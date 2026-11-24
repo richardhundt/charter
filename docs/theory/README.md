@@ -7,8 +7,9 @@
 | `forked_line_coverability.md` | the proof that the exact condition for forking is decidable |
 | `one-line-safety-proof-question.md` | the second question, 2026-11-24: safety on one line proved without going through L, six claims |
 | `one_line_safety_proofs.md` | the proof reader's answer to it, the same day |
-| `bindings-state-proof-question.md` | the third question, 2026-11-24, with the proof reader and not yet answered: under a strict key rule, is the state of one line its bindings? Nine claims |
+| `bindings-state-proof-question.md` | the third question, 2026-11-24: under a strict key rule, is the state of one line its bindings? Nine claims |
+| `one_line_bindings_proofs.md` | the proof reader's answer to it, the same day |
 
 The answers are hand proofs by one reader and are not mechanically checked. `../founding.md` says what was run and what was only read.
 
-The three answer files were written inside the Flint platform checkout. Their relative links (`../../packages/…`, `../decisions/…`, `lost_paper.md`, `key_shapes_proofs.md`) point into that checkout, at `/Users/richard/Projects/flint-platform`, and do not resolve here yet.
+The four answer files were written inside the Flint platform checkout. Their relative links (`../../packages/…`, `../decisions/…`, `lost_paper.md`, `key_shapes_proofs.md`) point into that checkout, at `/Users/richard/Projects/flint-platform`, and do not resolve here yet.

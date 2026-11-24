@@ -37,9 +37,9 @@ Richard's words in the parent conversation, in order, passed on at his request. 
 - It is LoST's own assumption: "the message schemas are in Boyce-Codd Normal Form" (LoST III-C). Flint's record 0013 is the looser reading.
 - It gives up reading or testing a task-level value in a round, as well as setting one. `StopAbove` is refused, and open point 9 is answered for now: "rounds until stopped" is given up.
 - Counted at Flint `fcd7e51b`, over 47 distinct protocols in its charter files and wire vectors: 13 have more than one key set, and one breaks the rule (`ReaderWithHome`, a test fixture).
-- That the bindings are then the whole state is partly proved and partly argued. Proved by the proof reader for the nearest form: the yes or no of enablement from facts filed by carrying key (`history_lookups_proofs.md` in the Flint checkout, sections 1 and 2; read by Claude, its scripts not re-run). Argued: the rest, asked in [theory/bindings-state-proof-question.md](theory/bindings-state-proof-question.md), which the proof reader has had since 2026-11-24; no answer yet.
+- Whether the bindings are then the whole state was asked in [theory/bindings-state-proof-question.md](theory/bindings-state-proof-question.md) and answered the same day: for the yes or no of enablement and for completion, yes; for reporting a repeat and for telling a second mint of a key on any key shape, no. See "The bindings as the state" under "What is proved".
 - Decided by Richard the same day: a transaction does not carry `in` values, and the `accepted` signal carries the completed message. His words: "Do not carry in values in the transaction, and have the accepted signal carry the completed message. That keeps the limited-disclosure extension possible and loses nothing an agent or a rules engine needs." Claude's reading: this is about non-key `in` values. The keys a message takes `in` stay in the transaction, since they say which key tuple the message is at.
-- Decided by Richard the same day: the form of the state is normative. His word, to the question "Is the form of the state normative?": "Normative". So the vectors take state in and give state out, and two implementations can pass `Transaction+State` between them. What the state holds beyond the bindings, who knows them and the key tuples each role has seen (reporting a repeat may need more) waits for the proof reader's answer.
+- Decided by Richard the same day: the form of the state is normative. His word, to the question "Is the form of the state normative?": "Normative". So the vectors take state in and give state out, and two implementations can pass `Transaction+State` between them. What the state holds, decided by Richard the same day after the proof reader's third answer: the seed, one value for each non-key parameter at its home, and the occupied slots (message, key tuple). His words, to the question "Should the normative state be the seed, the values and the occupied slots?": "Yes, with slots". Who knows a binding and which key tuples a role has seen are derived from the slots. The JSON form (field names, the order of each set, how a key tuple is written) is not decided.
 
 ## The three models
 
@@ -88,6 +88,28 @@ The proof reader's answer to [theory/one-line-safety-proof-question.md](theory/o
 One enactment per state document (open point 4) removes the many-tasks case. That is Claude's reading of the answer, not a statement in it.
 
 What Claude checked (2026-11-24): read the four new scripts before running them, then ran them one at a time at Flint `fcd7e51b` (`flint-wire` unchanged since `e778dc68`); every count and verdict in the answer reproduces. Read `one_line_safety.py` line by line against the rules of S and the definition of a double production. Followed Lemma 1, Lemma 2, the theorem and the insertion argument of section 1, and section 2, against `_agrees`, `known_for`, `blockers`, `insert` and `check_key_integrity`, and found no gap. Not checked: the repair of the pair solver and the claim that the chain and sibling limits survive it (section 3 beyond its two controls), which rest on Flint's constraint proofs; the finite-key decision beyond the protocols walked; the coordination conditions of section 5 beyond `Forget`, `EitherOpens` and `TwoRecipients`.
+
+### The bindings as the state (the third answer)
+
+The proof reader's answer to [theory/bindings-state-proof-question.md](theory/bindings-state-proof-question.md) is [theory/one_line_bindings_proofs.md](theory/one_line_bindings_proofs.md), 2026-11-24, written against the Python rules at Flint `0e5660f7`. Hand proofs by one reader, not mechanically checked. B is the bindings, who knows each, and the key tuples each role has seen. Every result below is under the strict key rule with `@external` parameters exempt, on a line reached with no second production.
+
+| Claim | Result |
+|---|---|
+| Each binding has one value | **Holds**; key integrity alone is enough. |
+| B gives the same yes or no for enablement as the rows | **Holds**, for every role and every concrete candidate, on every key shape. The lists of blockers can differ, even between two lines with the same B (`SeedEcho`). |
+| B is a fold of the line | **Holds with a correction**: externals are kept once in the seed, and then only newly produced values are written. |
+| A second production is visible in B | **Holds for a non-key parameter. Refuted for a key** on arbitrary key shapes (`Project`, `SameBindings`): a relayed key tuple is not a minted one, and two lines with the same B give opposite answers. Keeping the tuples of the actual mints makes the test exact. On a chain of keys, sibling kinds and flat protocols the tuples seen are enough. |
+| Complete and done are functions of B | **Hold.** |
+| B tells whether an instance is already on the line | **Refuted** (`Echo`; `Bid` against `Ask`). The occupied slots (message, key tuple) with the values decide it, and no exact form needs less than one bit for each optional slot (`EchoBits`). |
+| A step reads only its own key tuple and compatible ones | **Holds.** A key can be witnessed from a descendant or from the other sibling kind. |
+| Forks under the rule | **Holds** on the rooted shapes: the fork check passes for every protocol, every send replays immediately and every union succeeds, for a protocol safe in L or safe on one line. A fork can lack a key that the whole line has, so a send may have to wait for a join (`KeyRelay`). |
+| Values the engine never compares | **Holds** when `in` values are read from the state: the send decision, completion and the test for a second production compare no non-key value. Deciding that a submitted instance is an exact repeat compares its `out` values. |
+
+A form of the state that is enough for all of these: the seed, one value for each non-key parameter at its home, and the occupied slots. Who knows a binding and which key tuples a role has seen are derived from the slots.
+
+Two claims in the question were Claude's and were wrong as drafted: the test for a second mint of a key (claim 4), and the fold that writes only outputs without keeping externals in the seed (claim 3).
+
+What Claude checked (2026-11-24): read the four new scripts before running them, then ran them one at a time at Flint `0e5660f7` (`flint-wire` unchanged since `e778dc68`); every count in the answer reproduces, including 13 protocols, 438 states and 21,435 probes with no difference in the yes or no, and 582 differing lists. Read `binding_state_walk.py` line by line against the rule on B. Worked `Project` and `SameBindings` by hand against `_agrees`. Followed sections 1 and 2 against the code and found no gap. Not checked beyond reading and the runs: the condition under which carried tuples suffice for keys (section 4), the lower bound for any number of slots (section 6), and the proof that safety on one line is enough for forks (section 8).
 
 ## The language
 

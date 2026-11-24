@@ -1,6 +1,6 @@
 # A question for the proof reader: is the state of one line its bindings?
 
-Drafted 2026-11-24 and with the proof reader the same day; no answer yet. This is self-contained. The reader can open the Flint platform repository and run Python; paths are relative to its root. Nothing here is built, and nothing in the engine or in the model below is to be changed to make a proof go through: where a claim fails, the counterexample is the answer.
+Drafted 2026-11-24 and answered the same day in `one_line_bindings_proofs.md`. The answer refutes claim 4's test for a key and corrects claim 3. This is self-contained. The reader can open the Flint platform repository and run Python; paths are relative to its root. Nothing here is built, and nothing in the engine or in the model below is to be changed to make a proof go through: where a claim fails, the counterexample is the answer.
 
 ## What is being considered
 
