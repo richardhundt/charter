@@ -112,6 +112,19 @@ RACE_AND_CHOICE = """protocol RaceAndChoice {
 }"""
 # The same with the exclusion removed: X and Y can both be sent.
 RACE_NO_CHOICE = RACE_AND_CHOICE.replace("RaceAndChoice", "RaceNoChoice").replace(" nil tok;", "").replace(" nil p;", "")
+# Rounds until stopped: Round reads ask, and Counter tests nil stop, both homed
+# at the task, from messages of a round.  Key integrity holds; the strict key
+# rule, decided and then relaxed on 2026-11-24, would refuse it.
+STOP_ABOVE = """protocol StopAbove {
+  roles { a: Agent; b: Agent; }
+  bindings { id: String @key; r: String @key; ask: String; bid: String; counter: String; stop: String; }
+  messages {
+    a -> b.Open { out id; out ask; }
+    b -> a.Round { in id; out r; in ask; out bid; }
+    a -> b.Counter { in id; in r; in bid; out counter; nil stop; }
+    a -> b.Stop { in id; out stop; }
+  }
+}"""
 LOST_HOME = """protocol LostHome {
   roles { a: Agent; b: Agent; }
   bindings { id: String @key @external; r: String @key; q: String; p: String; }
@@ -245,6 +258,7 @@ CASES = [
     ("BuyerOrSellerOffer", lambda: _fixture("tests/bspl/protocols/canonical.charter", "BuyerOrSellerOffer"),
      Verdict.SAFE, [], (T, V, E), {}, set()),
     ("TokenChoice", lambda: _one(TOKEN_CHOICE), Verdict.SAFE, [Exposed("X", "Y", "p")], (T, E), {"id": 2}, set()),
+    ("StopAbove", lambda: _one(STOP_ABOVE), Verdict.SAFE, [], (T, V, E), {"r": 2, "bid": 2}, set()),
     ("Refund", lambda: _fixture("tests/bspl/protocols/refund.charter", "Refund"), Verdict.SAFE, None, (T, E), {}, set()),
     ("RaceAndChoice", lambda: _one(RACE_AND_CHOICE), Verdict.UNSAFE, [Exposed("X", "Y", "p")], (E,), {"id": 2}, set()),
     ("Coincident", lambda: _one(COINCIDENT), Verdict.UNSAFE, [Exposed("M2", "P", "p")], (E,), {"r": 2}, set()),

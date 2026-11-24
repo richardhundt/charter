@@ -37,3 +37,4 @@ Each has an internal time limit of at most 50 seconds and a cap on states. All t
 | `binding_slot_checks.py` | what the bindings forget: `SeedEcho`, `JoinEcho`, `EchoBits`, `Bid` against `Ask` |
 | `lookup_witnesses.py`, `history_lookups.py` | two Flint scripts from an earlier question, copied because `binding_state_walk.py` imports `Seeded` from the first and the first imports the second |
 | `census.py` | a rough count of which charter files pass the two text checks. It lists files with `git ls-files`, so here it counts the copied charters once they are committed; the numbers in the founding note are from the Flint checkout |
+| `slot_rebuild_checks.py` | written here on 2026-11-24, not the proof reader's: walks every one-line run of `StopAbove`, `LearnedBelow` and `Refund` at small palettes and checks that each line is rebuilt exactly from the seed, the values and the slots, with the same enablement; key integrity only, the strict key rule not assumed |
