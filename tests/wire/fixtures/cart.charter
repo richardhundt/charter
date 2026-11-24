@@ -1,3 +1,5 @@
+roleType User
+roleType Service
 /// The Shopping Cart from Singh's BSPL talk ("BSPL, the Blindingly Simple
 /// Protocol Language", April 2011, slide 33).  A cart has many lines, each
 /// keyed by the composite (ID, lineID); the cart's own outcome, finalize,

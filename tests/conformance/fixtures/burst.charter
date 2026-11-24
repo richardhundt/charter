@@ -1,3 +1,4 @@
+roleType User
 /// A case opened by a client, then any number of lines the clerk adds to
 /// it, each under a key of its own: every `Line` with a fresh `lineId` is
 /// enabled whatever the others, so twenty concurrent submits on one case

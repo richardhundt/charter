@@ -2,6 +2,8 @@
 // Review expects an item from outside and decides on it; the composite
 // aliases the collector with the review requester and the item bindings.
 
+roleType User
+roleType Service
 roleType Reviewer extends User {
   interactive: true;
 }

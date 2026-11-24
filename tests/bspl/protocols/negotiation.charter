@@ -1,3 +1,4 @@
+roleType User
 protocol Negotiation {
   roles {
     B: User;

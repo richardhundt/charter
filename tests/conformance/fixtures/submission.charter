@@ -1,3 +1,4 @@
+roleType User
 /// The spec's Submission example (section 6.10): a manuscript goes to a
 /// reviewer by reference.  `Reviewer` is a kind the charter declares; what
 /// a reviewer is belongs to each deployment's ontology, which binds it.

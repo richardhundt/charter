@@ -70,12 +70,37 @@ Checked on 2026-11-24 with this repository's own `_venv`:
 | the copy | 3,222 passed | all pass | 10,354 |
 | the first cut | 3,129 passed (93 went with the lookups) | same output | 9,806 |
 | the second cut | 3,187 passed (58 new, for the document reader) | same output | 9,829 |
+| role types and the form's name (a change, described below) | 3,216 passed (29 new, for the role-type rules) | same output | 9,880 |
 
 What the YAML cut changed in the tests, with no expected result changed:
 
 - The two YAML fixtures the tests used, `negotiation` and `bounded-dev`, are now charters, written by the borrowed printer and checked to compile to the same model and hash.
 - Four tests handed the model a protocol as a YAML document, to check that the model itself refuses what the compiler refuses. They now hand it the canonical document. Where YAML refused a mapping key written twice, the document carries two entries of one name and the model refuses that, in the model's words.
 - Two vector files were regenerated (`nilable.json`, `private_production.json`): their documents are now JSON objects in the canonical form and four case names changed from `loader-…` to `document-…`. Every expected result in them is the same as before. In `decimal_digits.json` the YAML template went and one member was renamed. In `report.json` two fixture paths changed.
+
+## What has been changed, as distinct from cut
+
+**Role types and the form's name** (Richard's decisions of 2026-11-24, in `founding.md`). In Flint a role's type was one of four built-in dispatch types, and a declared type compiled to its built-in base. Here:
+
+- `Agent` is the one built-in role type and the top one. `User`, `Logic` and `Service` are not known to the compiler; a charter or a library declares them.
+- `roleType Human` declares a type under `Agent`; `extends Agent` may be left out, and so may the body.
+- A role's type is a name in the model (`RoleDefinition.type`), and the protocol lists the declared types its roles name, each with the type it extends (`Protocol.role_types`). The model checks they line up.
+- The canonical form carries each role's type by name and lists those declared types as `roleTypes`, only when there are any. A declaration no role uses is not part of it.
+- The form is `spall.protocol/1`. Every protocol hash therefore differs from Flint's.
+- The compiler takes no list of role types.
+
+What it changed in the copied tests: every charter that named `User`, `Logic` or `Service` now declares it with a bare `roleType` line (22 charter files, 5 test files, 4 hand-kept vector files); protocol hashes were regenerated or recomputed; and five expected error positions moved down one line because of the added line. `tests/wire/test_role_types.py` holds the new rules.
+
+Not changed: a role type's metadata (`roleType Reviewer { interactive: true; }`) is still parsed and dropped, as in Flint.
+
+## A gap in the copy: Flint's tests of the front end
+
+The founding note's list of what to borrow named `tests/wire` and the fixture protocols. Flint also has `tests/bspl/`: eleven test files, about 3,000 lines, for the charter grammar, compiler and printer, the canonical form, the model, parameter types, references, the schema and the verifier's structural checks. **They were not copied.** Found on 2026-11-24, after the cuts and the role-type change above had been made.
+
+- Against the uncut copy (`c286486`, in a scratch worktree, with Flint's interpreter because they need YAML): all 288 pass.
+- Against the tree as it is now they do not run: seven of the eleven use the YAML loader, several use the four built-in role types as an enumeration, and two test things that were cut (`RoleBindings`, `Rows`). One reads Flint's specification document, which is not borrowed.
+- They are not in this repository yet. Bringing them in means adapting them to the cuts and to the role-type change. Until then the front end has less test cover here than it had in Flint: what covers it is `test_document.py`, `test_role_types.py`, `test_protocol_rules.py` and the use every other test makes of the compiler.
+- The nine YAML fixtures removed with the loader were described above as seven unused and two used. That was true of the tests copied at the time; `tests/bspl` uses more of them.
 
 ## Not borrowed yet
 

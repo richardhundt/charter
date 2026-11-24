@@ -1,3 +1,5 @@
+roleType User
+roleType Service
 /// The cart of spec 0.4 section 30.7 (record 0016): the talk's shopping cart
 /// (Singh, BSPL talk, April 2011, slide 33) with a nilable `qty` and a shared
 /// `lineOutcome`.  Each line (ID, lineID) is a round of its cart.  A line is

@@ -67,6 +67,7 @@ def test_a_key_scope_is_matched_normalised(name: str) -> None:
     spells it as the vector does, not only as it is bound: a key scope is
     normalised as the values are (spec 6.8; issue 134)."""
     protocol = compile_charter(f"""
+roleType User
 protocol Keyed {{
   roles {{ a: Agent; b: User; }}
   bindings {{ k: {name} @key; done: String; }}
@@ -80,6 +81,7 @@ protocol Keyed {{
 
 
 PROTOCOL = compile_charter("""
+roleType User
 protocol Stamp {
   roles { clerk: Agent; desk: User; }
   bindings { id: String @key; at: DateTime; }

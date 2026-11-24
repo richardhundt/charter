@@ -1,3 +1,4 @@
+roleType User
 /// Every parameter type a charter declares, for the message schema vectors:
 /// each scalar, an optional, an enumeration (plain and optional), a record,
 /// lists of scalars, records and references, and Ref<K> for every built-in

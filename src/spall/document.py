@@ -39,13 +39,14 @@ from .models import (
     ParamType,
     Protocol,
     RoleDefinition,
-    RoleType,
+    RoleTypeDefinition,
 )
 
 _PARAM_TYPE: TypeAdapter[ParamType] = TypeAdapter(ParamType)
 
-_DOCUMENT = ({"form", "name", "roles", "parameters", "messages"}, {"kinds"})
+_DOCUMENT = ({"form", "name", "roles", "parameters", "messages"}, {"kinds", "roleTypes"})
 _ROLE = ({"name", "type"}, set())
+_ROLE_TYPE = ({"name", "extends"}, set())
 _PARAMETER = ({"name", "is", "key", "type"}, {"role", "private", "nilable"})
 _MESSAGE = ({"name", "sender", "receiver", "in", "out", "nil"}, set())
 
@@ -83,7 +84,7 @@ def protocol_from_document(document: Any) -> Protocol:
         raise ValueError(f"the document: the form {doc['form']!r} is not {FORM!r}, the one this reads")
 
     roles = [
-        RoleDefinition(name=r["name"], type=RoleType(r["type"]))
+        RoleDefinition(name=r["name"], type=r["type"])
         for r in (_members(r, "a role", _ROLE) for r in _list(doc["roles"], "roles"))
     ]
 
@@ -125,6 +126,10 @@ def protocol_from_document(document: Any) -> Protocol:
         parameters=parameters,
         messages=messages,
         kinds=list(_list(doc.get("kinds", []), "kinds")),
+        role_types=[
+            RoleTypeDefinition(name=t["name"], extends=t["extends"])
+            for t in (_members(t, "a role type", _ROLE_TYPE) for t in _list(doc.get("roleTypes", []), "roleTypes"))
+        ],
     )
 
 

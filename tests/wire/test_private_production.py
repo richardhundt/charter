@@ -34,6 +34,7 @@ from spall.verify import verify
 VECTORS_PATH = Path(__file__).parent / "vectors" / "private_production.json"
 
 QUOTE = """\
+roleType User
 protocol Quote {{
   roles {{
     buyer: User;

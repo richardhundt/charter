@@ -3,6 +3,8 @@
 // record 0014).  Fragments whose key is established outside the example mark
 // it @external.
 
+roleType User
+roleType Service
 type SessionId = UUID;
 
 protocol PingPong {

@@ -116,10 +116,11 @@ class KindDecl:
 
 @dataclass(frozen=True)
 class RoleTypeDecl:
-    """``roleType Reviewer extends User { interactive: true; }``"""
+    """``roleType Reviewer extends Human { interactive: true; }``.  *base* is
+    ``None`` when ``extends`` is left out, which means ``extends Agent``."""
 
     name: str
-    base: str
+    base: str | None
     metadata: tuple[tuple[str, Literal], ...]
     span: Span
 

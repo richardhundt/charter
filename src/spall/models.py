@@ -251,19 +251,23 @@ def param_type_from_legacy(type_: str, format_: str | None) -> ParamType:
     raise ValueError(f"unknown parameter type '{type_}'")
 
 
-class RoleType(StrEnum):
-    """A role's dispatch type: the section 7.1 built-in it lowers to.
+AGENT = "Agent"
+"""The one built-in role type, and the top one: every role type is ``Agent``
+or is declared to extend it, directly or through other declared types.  A
+role declared ``Agent`` says nothing of who plays it; a declared type narrows
+that.  Nothing in the rules reads a role's type: it is part of the protocol's
+identity, and it is there for a system around the engine to route by."""
 
-    Each built-in keeps its own value.  ``Logic`` (deterministic: rules, a
-    classifier, a calculation) and ``Service`` (an external system reached
-    through an adapter or another control plane) were once both ``system``;
-    the team runtime binds them differently, so they stay apart.
-    """
 
-    AGENT = "agent"
-    USER = "user"
-    LOGIC = "logic"
-    SERVICE = "service"
+class RoleTypeDefinition(BaseModel):
+    """A role type the protocol declares (``roleType Human extends Agent``,
+    where ``extends Agent`` may be left out).  It narrows the type it
+    extends."""
+
+    model_config = ConfigDict(frozen=True)
+
+    name: str
+    extends: str = AGENT
 
 
 class Designation(StrEnum):
@@ -273,12 +277,13 @@ class Designation(StrEnum):
 
 
 class RoleDefinition(BaseModel):
-    """Protocol-level role with a dispatch type."""
+    """Protocol-level role with its declared role type: ``Agent`` or the name
+    of a type the protocol declares."""
 
     model_config = ConfigDict(frozen=True)
 
     name: str
-    type: RoleType
+    type: str = AGENT
 
 
 DIGITS_ARGUMENTS = "Decimal(p, s) takes two whole numbers, its precision p and its scale s"
@@ -459,9 +464,44 @@ class Protocol(BaseModel):
     in charter, spec 6.10): nominal, without structure, and part of the
     protocol's identity (appendix C).  The kinds the spec declares are not
     listed."""
+    role_types: list[RoleTypeDefinition] = Field(default_factory=list)
+    """The role types the protocol declares (``roleType Human;`` in charter):
+    each with the type it extends, and part of the protocol's identity.
+    ``Agent`` is built in and is not listed."""
+
+    def role_type_chain(self, name: str) -> list[str]:
+        """``[name, the type it extends, ..., "Agent"]`` for a role type of
+        this protocol."""
+        extends = {t.name: t.extends for t in self.role_types}
+        chain = [name]
+        while chain[-1] != AGENT:
+            chain.append(extends[chain[-1]])
+        return chain
 
     @model_validator(mode="after")
     def _validate_protocol(self) -> Protocol:
+        # Role types: Agent is built in; every other is declared once, and
+        # extends Agent or a declared type, with no type extending itself.
+        extends: dict[str, str] = {}
+        for t in self.role_types:
+            if t.name == AGENT:
+                raise ValueError(f"Role type '{AGENT}' is built in and cannot be declared")
+            if t.name in extends:
+                raise ValueError(f"Role type '{t.name}' is declared twice")
+            extends[t.name] = t.extends
+        for name, base in extends.items():
+            seen = {name}
+            while base != AGENT:
+                if base not in extends:
+                    raise ValueError(f"Role type '{name}' extends '{base}', which is neither '{AGENT}' nor declared")
+                if base in seen:
+                    raise ValueError(f"Role type '{name}' extends itself")
+                seen.add(base)
+                base = extends[base]
+        for r in self.roles:
+            if r.type != AGENT and r.type not in extends:
+                raise ValueError(f"Role '{r.name}': the role type '{r.type}' is neither '{AGENT}' nor declared")
+
         declared: set[str] = set()
         for k in self.kinds:
             builtin = builtin_ref_kind_like(k)

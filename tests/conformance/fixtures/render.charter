@@ -1,3 +1,4 @@
+roleType User
 /// A rendered artefact handed to a checker by reference: the code as raw
 /// bytes, the report as a document, each pinned by its hash
 /// (docs/theory/llm-as-transpiler-design-notes.md section 11.5 item 0).

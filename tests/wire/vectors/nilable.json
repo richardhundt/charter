@@ -4,33 +4,33 @@
     {
       "id": "refused-on-a-key",
       "note": "R-9.11-2",
-      "charter": "protocol Line {\n  roles {\n    buyer: User;\n    seller: Agent;\n  }\n\n  bindings {\n    lineId: String @key @nilable;\n    qty: Integer;\n    outcome: String;\n  }\n\n  messages {\n    buyer -> seller.Add {\n      out lineId;\n      out qty;\n      out outcome;\n    }\n  }\n}\n",
+      "charter": "roleType User\nprotocol Line {\n  roles {\n    buyer: User;\n    seller: Agent;\n  }\n\n  bindings {\n    lineId: String @key @nilable;\n    qty: Integer;\n    outcome: String;\n  }\n\n  messages {\n    buyer -> seller.Add {\n      out lineId;\n      out qty;\n      out outcome;\n    }\n  }\n}\n",
       "refused": {
         "code": "KeyConflict",
         "message": "binding 'lineId': a key is required and cannot be @nilable",
-        "line": 8,
+        "line": 9,
         "column": 5
       }
     },
     {
       "id": "refused-on-a-private",
       "note": "R-9.11-3",
-      "charter": "protocol Line {\n  roles {\n    buyer: User;\n    seller: Agent;\n  }\n\n  bindings {\n    lineId: String @key;\n    qty: Integer @private @nilable;\n    outcome: String;\n  }\n\n  messages {\n    buyer -> seller.Add {\n      out lineId;\n      out qty;\n      out outcome;\n    }\n  }\n}\n",
+      "charter": "roleType User\nprotocol Line {\n  roles {\n    buyer: User;\n    seller: Agent;\n  }\n\n  bindings {\n    lineId: String @key;\n    qty: Integer @private @nilable;\n    outcome: String;\n  }\n\n  messages {\n    buyer -> seller.Add {\n      out lineId;\n      out qty;\n      out outcome;\n    }\n  }\n}\n",
       "refused": {
         "code": "InvalidAnnotation",
         "message": "binding 'qty': a private parameter is never required and cannot be @nilable",
-        "line": 9,
+        "line": 10,
         "column": 5
       }
     },
     {
       "id": "refused-on-an-external",
       "note": "R-9.11-4",
-      "charter": "protocol Line {\n  roles {\n    buyer: User;\n    seller: Agent;\n  }\n\n  bindings {\n    lineId: String @key;\n    qty: Integer @external @nilable;\n    outcome: String;\n  }\n\n  messages {\n    buyer -> seller.Add {\n      out lineId;\n      in qty;\n      out outcome;\n    }\n  }\n}\n",
+      "charter": "roleType User\nprotocol Line {\n  roles {\n    buyer: User;\n    seller: Agent;\n  }\n\n  bindings {\n    lineId: String @key;\n    qty: Integer @external @nilable;\n    outcome: String;\n  }\n\n  messages {\n    buyer -> seller.Add {\n      out lineId;\n      in qty;\n      out outcome;\n    }\n  }\n}\n",
       "refused": {
         "code": "InvalidAnnotation",
         "message": "binding 'qty': an @external parameter is bound from the start and cannot be @nilable",
-        "line": 9,
+        "line": 10,
         "column": 5
       }
     },
@@ -38,16 +38,16 @@
       "id": "document-refuses-a-key",
       "note": "R-9.11-2, however the protocol was written",
       "document": {
-        "form": "verilon.protocol/2",
+        "form": "spall.protocol/1",
         "name": "Line",
         "roles": [
           {
             "name": "buyer",
-            "type": "user"
+            "type": "User"
           },
           {
             "name": "seller",
-            "type": "agent"
+            "type": "Agent"
           }
         ],
         "parameters": [
@@ -93,6 +93,12 @@
             ],
             "nil": []
           }
+        ],
+        "roleTypes": [
+          {
+            "name": "User",
+            "extends": "Agent"
+          }
         ]
       },
       "refused": {
@@ -103,16 +109,16 @@
       "id": "document-refuses-a-private",
       "note": "R-9.11-3, however the protocol was written",
       "document": {
-        "form": "verilon.protocol/2",
+        "form": "spall.protocol/1",
         "name": "Line",
         "roles": [
           {
             "name": "buyer",
-            "type": "user"
+            "type": "User"
           },
           {
             "name": "seller",
-            "type": "agent"
+            "type": "Agent"
           }
         ],
         "parameters": [
@@ -159,6 +165,12 @@
             ],
             "nil": []
           }
+        ],
+        "roleTypes": [
+          {
+            "name": "User",
+            "extends": "Agent"
+          }
         ]
       },
       "refused": {
@@ -169,16 +181,16 @@
       "id": "document-refuses-an-external",
       "note": "R-9.11-4, however the protocol was written",
       "document": {
-        "form": "verilon.protocol/2",
+        "form": "spall.protocol/1",
         "name": "Line",
         "roles": [
           {
             "name": "buyer",
-            "type": "user"
+            "type": "User"
           },
           {
             "name": "seller",
-            "type": "agent"
+            "type": "Agent"
           }
         ],
         "parameters": [
@@ -225,6 +237,12 @@
             ],
             "nil": []
           }
+        ],
+        "roleTypes": [
+          {
+            "name": "User",
+            "extends": "Agent"
+          }
         ]
       },
       "refused": {
@@ -235,16 +253,16 @@
       "id": "document-accepts",
       "note": "a public non-key parameter, from a document",
       "document": {
-        "form": "verilon.protocol/2",
+        "form": "spall.protocol/1",
         "name": "Line",
         "roles": [
           {
             "name": "buyer",
-            "type": "user"
+            "type": "User"
           },
           {
             "name": "seller",
-            "type": "agent"
+            "type": "Agent"
           }
         ],
         "parameters": [
@@ -290,6 +308,12 @@
             ],
             "nil": []
           }
+        ],
+        "roleTypes": [
+          {
+            "name": "User",
+            "extends": "Agent"
+          }
         ]
       },
       "refused": null,
@@ -327,7 +351,7 @@
     {
       "id": "composed-all-nilable",
       "note": "R-9.11-6: every member nilable, so the class is",
-      "charter": "protocol Line {\n  roles {\n    buyer: User;\n    seller: Agent;\n  }\n\n  bindings {\n    lineId: String @key;\n    qty: Integer @nilable;\n    outcome: String;\n  }\n\n  messages {\n    buyer -> seller.Add {\n      out lineId;\n      out qty;\n      out outcome;\n    }\n\n    buyer -> seller.Drop {\n      in lineId;\n      nil qty;\n      out outcome;\n    }\n  }\n}\n\nprotocol Count {\n  roles {\n    clerk: Agent;\n    auditor: Agent;\n  }\n\n  bindings {\n    lineId: String @key;\n    qty: Integer @nilable;\n  }\n\n  messages {\n    clerk -> auditor.Tally {\n      out lineId;\n      out qty;\n    }\n  }\n}\n\nprotocol Both {\n  include Line as line;\n  include Count as count;\n\n  aliases {\n    lineId: line.lineId | count.lineId;\n    qty: line.qty | count.qty;\n  }\n}\n",
+      "charter": "roleType User\nprotocol Line {\n  roles {\n    buyer: User;\n    seller: Agent;\n  }\n\n  bindings {\n    lineId: String @key;\n    qty: Integer @nilable;\n    outcome: String;\n  }\n\n  messages {\n    buyer -> seller.Add {\n      out lineId;\n      out qty;\n      out outcome;\n    }\n\n    buyer -> seller.Drop {\n      in lineId;\n      nil qty;\n      out outcome;\n    }\n  }\n}\n\nprotocol Count {\n  roles {\n    clerk: Agent;\n    auditor: Agent;\n  }\n\n  bindings {\n    lineId: String @key;\n    qty: Integer @nilable;\n  }\n\n  messages {\n    clerk -> auditor.Tally {\n      out lineId;\n      out qty;\n    }\n  }\n}\n\nprotocol Both {\n  include Line as line;\n  include Count as count;\n\n  aliases {\n    lineId: line.lineId | count.lineId;\n    qty: line.qty | count.qty;\n  }\n}\n",
       "protocol": "Both",
       "refused": null,
       "parameters": [
@@ -360,12 +384,12 @@
           "nilable": true
         }
       ],
-      "hash": "sha256:7222ba16394c54ccca368eedeb48da14283d92eae8a187b705604291f9e6a755"
+      "hash": "sha256:0c16c513c570061634cc67aaa5bd038037e0fe889d7cae85e58a12892899be04"
     },
     {
       "id": "composed-one-required",
       "note": "R-9.11-6: one member required, so the class is required",
-      "charter": "protocol Line {\n  roles {\n    buyer: User;\n    seller: Agent;\n  }\n\n  bindings {\n    lineId: String @key;\n    qty: Integer @nilable;\n    outcome: String;\n  }\n\n  messages {\n    buyer -> seller.Add {\n      out lineId;\n      out qty;\n      out outcome;\n    }\n\n    buyer -> seller.Drop {\n      in lineId;\n      nil qty;\n      out outcome;\n    }\n  }\n}\n\nprotocol Count {\n  roles {\n    clerk: Agent;\n    auditor: Agent;\n  }\n\n  bindings {\n    lineId: String @key;\n    qty: Integer;\n  }\n\n  messages {\n    clerk -> auditor.Tally {\n      out lineId;\n      out qty;\n    }\n  }\n}\n\nprotocol Both {\n  include Line as line;\n  include Count as count;\n\n  aliases {\n    lineId: line.lineId | count.lineId;\n    qty: line.qty | count.qty;\n  }\n}\n",
+      "charter": "roleType User\nprotocol Line {\n  roles {\n    buyer: User;\n    seller: Agent;\n  }\n\n  bindings {\n    lineId: String @key;\n    qty: Integer @nilable;\n    outcome: String;\n  }\n\n  messages {\n    buyer -> seller.Add {\n      out lineId;\n      out qty;\n      out outcome;\n    }\n\n    buyer -> seller.Drop {\n      in lineId;\n      nil qty;\n      out outcome;\n    }\n  }\n}\n\nprotocol Count {\n  roles {\n    clerk: Agent;\n    auditor: Agent;\n  }\n\n  bindings {\n    lineId: String @key;\n    qty: Integer;\n  }\n\n  messages {\n    clerk -> auditor.Tally {\n      out lineId;\n      out qty;\n    }\n  }\n}\n\nprotocol Both {\n  include Line as line;\n  include Count as count;\n\n  aliases {\n    lineId: line.lineId | count.lineId;\n    qty: line.qty | count.qty;\n  }\n}\n",
       "protocol": "Both",
       "refused": null,
       "parameters": [
@@ -397,12 +421,12 @@
           }
         }
       ],
-      "hash": "sha256:bfc9daba7acfcc1a0a7e6f8cadee596b59e1bb313e8a473b2aa3b2bba5906aee"
+      "hash": "sha256:bcc8cc3ef99c1f3788c2942cb01506289cff3fb529b17ec24df5afc01114df21"
     },
     {
       "id": "cart-with-nilable",
       "note": "spec 0.4 section 30.7: the canonical form carries \"nilable\": true",
-      "charter": "/// The cart of spec 0.4 section 30.7 (record 0016): the talk's shopping cart\n/// (Singh, BSPL talk, April 2011, slide 33) with a nilable `qty` and a shared\n/// `lineOutcome`.  Each line (ID, lineID) is a round of its cart.  A line is\n/// complete when `item`, `price`, `lineOutcome` and the cart-level\n/// `finalize` are bound; a removed line leaves `qty` unbound (R-9.11-1).\n/// `add` and `remove` share `lineOutcome`, so each line ends with one of\n/// them.  An empty cart has no enactment, so it is never done (R-9.10-4).\nprotocol Cart {\n  roles {\n    buyer: User;\n    seller: Service;\n  }\n\n  bindings {\n    ID: String @key;\n    lineID: String @key;\n    item: String;\n    qty: Integer @nilable;\n    price: Decimal;\n    lineOutcome: String;\n    finalize: String;\n    sum: Decimal @private;\n  }\n\n  messages {\n    buyer -> seller.create {\n      out ID;\n    }\n\n    seller -> buyer.quote {\n      in ID;\n      out lineID;\n      out item;\n      out price;\n    }\n\n    buyer -> seller.add {\n      in ID;\n      in lineID;\n      in item;\n      in price;\n      out qty;\n      out lineOutcome;\n    }\n\n    buyer -> seller.remove {\n      in ID;\n      in lineID;\n      nil qty;\n      out lineOutcome;\n    }\n\n    seller -> buyer.total {\n      in ID;\n      out sum;\n    }\n\n    buyer -> seller.settle {\n      in ID;\n      in sum;\n      out finalize;\n    }\n\n    buyer -> seller.discard {\n      in ID;\n      out finalize;\n    }\n  }\n}\n",
+      "charter": "roleType User\nroleType Service\n/// The cart of spec 0.4 section 30.7 (record 0016): the talk's shopping cart\n/// (Singh, BSPL talk, April 2011, slide 33) with a nilable `qty` and a shared\n/// `lineOutcome`.  Each line (ID, lineID) is a round of its cart.  A line is\n/// complete when `item`, `price`, `lineOutcome` and the cart-level\n/// `finalize` are bound; a removed line leaves `qty` unbound (R-9.11-1).\n/// `add` and `remove` share `lineOutcome`, so each line ends with one of\n/// them.  An empty cart has no enactment, so it is never done (R-9.10-4).\nprotocol Cart {\n  roles {\n    buyer: User;\n    seller: Service;\n  }\n\n  bindings {\n    ID: String @key;\n    lineID: String @key;\n    item: String;\n    qty: Integer @nilable;\n    price: Decimal;\n    lineOutcome: String;\n    finalize: String;\n    sum: Decimal @private;\n  }\n\n  messages {\n    buyer -> seller.create {\n      out ID;\n    }\n\n    seller -> buyer.quote {\n      in ID;\n      out lineID;\n      out item;\n      out price;\n    }\n\n    buyer -> seller.add {\n      in ID;\n      in lineID;\n      in item;\n      in price;\n      out qty;\n      out lineOutcome;\n    }\n\n    buyer -> seller.remove {\n      in ID;\n      in lineID;\n      nil qty;\n      out lineOutcome;\n    }\n\n    seller -> buyer.total {\n      in ID;\n      out sum;\n    }\n\n    buyer -> seller.settle {\n      in ID;\n      in sum;\n      out finalize;\n    }\n\n    buyer -> seller.discard {\n      in ID;\n      out finalize;\n    }\n  }\n}\n",
       "protocol": "Cart",
       "initial": {
         "ID": "C1",
@@ -489,14 +513,14 @@
           "private": true
         }
       ],
-      "hash": "sha256:a907e66835f2d4a0f3457a2d50be18f5df4a3f99436d6d0031f937bc5aa04c6b",
+      "hash": "sha256:c64886077a764307ff778a5f9fb307967c4077580d730cfb86e9d58eeb4316c4",
       "incomplete": [],
       "verify": []
     },
     {
       "id": "cart-without-nilable",
       "note": "the same cart with qty required: no member, another hash; the removed line is then not complete",
-      "charter": "/// The cart of spec 0.4 section 30.7 (record 0016): the talk's shopping cart\n/// (Singh, BSPL talk, April 2011, slide 33) with a nilable `qty` and a shared\n/// `lineOutcome`.  Each line (ID, lineID) is a round of its cart.  A line is\n/// complete when `item`, `price`, `lineOutcome` and the cart-level\n/// `finalize` are bound; a removed line leaves `qty` unbound (R-9.11-1).\n/// `add` and `remove` share `lineOutcome`, so each line ends with one of\n/// them.  An empty cart has no enactment, so it is never done (R-9.10-4).\nprotocol Cart {\n  roles {\n    buyer: User;\n    seller: Service;\n  }\n\n  bindings {\n    ID: String @key;\n    lineID: String @key;\n    item: String;\n    qty: Integer;\n    price: Decimal;\n    lineOutcome: String;\n    finalize: String;\n    sum: Decimal @private;\n  }\n\n  messages {\n    buyer -> seller.create {\n      out ID;\n    }\n\n    seller -> buyer.quote {\n      in ID;\n      out lineID;\n      out item;\n      out price;\n    }\n\n    buyer -> seller.add {\n      in ID;\n      in lineID;\n      in item;\n      in price;\n      out qty;\n      out lineOutcome;\n    }\n\n    buyer -> seller.remove {\n      in ID;\n      in lineID;\n      nil qty;\n      out lineOutcome;\n    }\n\n    seller -> buyer.total {\n      in ID;\n      out sum;\n    }\n\n    buyer -> seller.settle {\n      in ID;\n      in sum;\n      out finalize;\n    }\n\n    buyer -> seller.discard {\n      in ID;\n      out finalize;\n    }\n  }\n}\n",
+      "charter": "roleType User\nroleType Service\n/// The cart of spec 0.4 section 30.7 (record 0016): the talk's shopping cart\n/// (Singh, BSPL talk, April 2011, slide 33) with a nilable `qty` and a shared\n/// `lineOutcome`.  Each line (ID, lineID) is a round of its cart.  A line is\n/// complete when `item`, `price`, `lineOutcome` and the cart-level\n/// `finalize` are bound; a removed line leaves `qty` unbound (R-9.11-1).\n/// `add` and `remove` share `lineOutcome`, so each line ends with one of\n/// them.  An empty cart has no enactment, so it is never done (R-9.10-4).\nprotocol Cart {\n  roles {\n    buyer: User;\n    seller: Service;\n  }\n\n  bindings {\n    ID: String @key;\n    lineID: String @key;\n    item: String;\n    qty: Integer;\n    price: Decimal;\n    lineOutcome: String;\n    finalize: String;\n    sum: Decimal @private;\n  }\n\n  messages {\n    buyer -> seller.create {\n      out ID;\n    }\n\n    seller -> buyer.quote {\n      in ID;\n      out lineID;\n      out item;\n      out price;\n    }\n\n    buyer -> seller.add {\n      in ID;\n      in lineID;\n      in item;\n      in price;\n      out qty;\n      out lineOutcome;\n    }\n\n    buyer -> seller.remove {\n      in ID;\n      in lineID;\n      nil qty;\n      out lineOutcome;\n    }\n\n    seller -> buyer.total {\n      in ID;\n      out sum;\n    }\n\n    buyer -> seller.settle {\n      in ID;\n      in sum;\n      out finalize;\n    }\n\n    buyer -> seller.discard {\n      in ID;\n      out finalize;\n    }\n  }\n}\n",
       "protocol": "Cart",
       "initial": {
         "ID": "C1",
@@ -582,7 +606,7 @@
           "private": true
         }
       ],
-      "hash": "sha256:2e4a7e1ff9a4334e74fca6585c86eb9a31480d06db0d80927042b4ee240b9290",
+      "hash": "sha256:0feb2acbd043708820c18784f409af584f0eac11eeadd2fddaf4a692e5c01169",
       "incomplete": [
         "qty"
       ],

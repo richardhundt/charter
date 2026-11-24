@@ -1,3 +1,5 @@
+roleType User
+roleType Service
 /// Purchase: a buyer
 /// asks, the seller offers, the buyer accepts or rejects.  Accept and
 /// Reject are exclusive: both bind the public `outcome`, and each nils the

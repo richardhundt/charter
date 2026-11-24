@@ -103,6 +103,7 @@ def test_a_scaled_decimal_aliases_only_the_same_digits() -> None:
     """Section 6.6: identical types only, in either direction."""
     def composed(left: str, right: str) -> str:
         return f"""
+            roleType User
             protocol Left {{ roles {{ a: Agent; b: User; }} bindings {{ id: String @key; amount: {left}; }}
               messages {{ a -> b.M {{ out id; out amount; }} }} }}
             protocol Right {{ roles {{ a: Agent; b: User; }} bindings {{ id: String @key; amount: {right}; }}

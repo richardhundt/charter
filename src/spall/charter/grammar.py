@@ -203,7 +203,7 @@ def _kind_decl(r: Any) -> KindDecl:
 def _role_type_decl(r: Any) -> RoleTypeDecl:
     span, (name, base, body) = r
     meta = tuple((k, v) for k, v in (body[0] if body else []))
-    return RoleTypeDecl(name, base, meta, span)
+    return RoleTypeDecl(name, base[0] if base else None, meta, span)
 
 
 def _role(r: Any) -> RoleDecl:
@@ -331,7 +331,7 @@ class CharterGrammar(ParserContext, whitespace=WHITESPACE):  # type: ignore[call
     meta_entry = ident << ":" & literal << ";"
     role_type_body = "{" >> rep(meta_entry) << "}"
     role_type_decl = _spanned(
-        rep(doc) >> _kw("roleType") >> ident << _kw("extends") & ident & opt(role_type_body)
+        rep(doc) >> _kw("roleType") >> ident & opt(_kw("extends") >> ident) & opt(role_type_body)
     ) > _role_type_decl
 
     # Section 9: bindings

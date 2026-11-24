@@ -535,7 +535,7 @@
     },
     {
       "name": "no @external key: a key minted by a message that takes none, as before",
-      "charter": "protocol Refund {\n  roles { buyer: User; seller: Agent; }\n  bindings { returnId: String @key; item: String; ok: Boolean; }\n  messages {\n    buyer -> seller.Ask { out returnId; out item; }\n    seller -> buyer.Answer { in returnId; in item; out ok; }\n  }\n}",
+      "charter": "roleType User\nprotocol Refund {\n  roles { buyer: User; seller: Agent; }\n  bindings { returnId: String @key; item: String; ok: Boolean; }\n  messages {\n    buyer -> seller.Ask { out returnId; out item; }\n    seller -> buyer.Answer { in returnId; in item; out ok; }\n  }\n}",
       "protocol": "Refund",
       "entry_keys": [
         "returnId"

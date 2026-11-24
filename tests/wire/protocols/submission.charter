@@ -1,3 +1,4 @@
+roleType User
 /// The Submission example of spec 6.10, verbatim: a built-in kind behind an
 /// alias, a declared kind, and an optional reference.
 kind Reviewer;

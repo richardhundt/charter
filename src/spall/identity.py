@@ -11,7 +11,9 @@ everything that is documentation.
 
 Spec v0.3, appendix C, is the normative description.  In short:
 
-* **Semantic core only.**  Roles with their dispatch type, parameters with
+* **Semantic core only.**  Roles with their declared role type, the role
+  types the protocol declares with the type each extends (only when it
+  declares any), parameters with
   their adornment, key flag, declared type, participant role and
   ``"private": true`` when the parameter is private and ``"nilable": true``
   when it is nilable (each absent otherwise, so a protocol without them keeps
@@ -33,7 +35,7 @@ Spec v0.3, appendix C, is the normative description.  In short:
   code point, no whitespace, UTF-8.  It is :mod:`flint.core.identity`'s,
   copied byte for byte so this package stays dependency-free.  A protocol's
   form holds no numbers at all.
-* **Versioned form.**  The document carries ``"form": "verilon.protocol/1"``;
+* **Versioned form.**  The document carries ``"form": "spall.protocol/1"``;
   a later canonical form yields distinct hashes rather than silent
   collisions.
 
@@ -61,10 +63,10 @@ from .models import (
     ScalarType,
 )
 
-FORM = "verilon.protocol/2"
-"""Bumped from /1 on 2026-11-03: role types gained logic and service (Logic and
-Service no longer fold into system), references canonicalise as {"kind":"ref","of":K}
-and declared kinds enter the document as `kinds`."""
+FORM = "spall.protocol/1"
+"""``spall.protocol/1`` since 2026-11-24.  It is Flint's ``verilon.protocol/2``
+with a role's type as the name the charter declares (``Agent``, or a declared
+type) and the declared role types listed as `roleTypes`."""
 """Identifier of the canonical form this module produces."""
 
 HASH_PREFIX = "sha256:"
@@ -150,12 +152,19 @@ def canonical_form(protocol: Protocol) -> dict[str, Any]:
         "form": FORM,
         "name": protocol.name,
         "roles": [
-            {"name": r.name, "type": r.type.value}
+            {"name": r.name, "type": r.type}
             for r in sorted(protocol.roles, key=lambda r: r.name)
         ],
         "parameters": parameters,
         "messages": messages,
     }
+    # Absent rather than empty, as kinds are: a protocol whose roles are all
+    # Agent declares no role type.
+    if protocol.role_types:
+        document["roleTypes"] = [
+            {"name": t.name, "extends": t.extends}
+            for t in sorted(protocol.role_types, key=lambda t: t.name)
+        ]
     # Absent rather than empty, so a protocol without declared kinds hashes
     # as it did before kinds were declared.
     if protocol.kinds:

@@ -39,6 +39,7 @@ def declared(spelling: str) -> ParamType:
     """The type *spelling* declares, aliases resolved, as the compiler gives
     it a key over the vector's declarations."""
     source = f"""{VECTORS["declarations"]}
+roleType User
 protocol T {{
   roles {{ a: Agent; b: User; }}
   bindings {{ k: {spelling} @key; }}
@@ -90,6 +91,7 @@ def test_a_protocol_names_its_enactments_by_its_entry_keys(case: dict[str, Any])
 
 
 SLOT = compile_charter("""
+roleType User
 protocol Slot {
   roles { a: Agent; b: User; }
   bindings { score: Float @key; v: String; }

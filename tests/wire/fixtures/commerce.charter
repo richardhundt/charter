@@ -1,3 +1,5 @@
+roleType User
+roleType Service
 /// Figure 4 of the LoST paper (section III-D), at the seller: the bank's
 /// Funds carries the price the buyer's Order produces, and nothing orders
 /// their deliveries.  Ask is the buyer's question before it orders, with

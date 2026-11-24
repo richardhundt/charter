@@ -1,3 +1,4 @@
+roleType User
 /// A claim whose Decline branch is stuck by design: Decline binds the
 /// decision but never the public payout, and nothing after it can.  Every
 /// message is reachable; the verifier refuses it as not live.

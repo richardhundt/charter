@@ -36,8 +36,9 @@ from ..models import (
     MessageParameter,
     ParameterDefinition,
     Protocol,
+    AGENT,
     RoleDefinition,
-    RoleType,
+    RoleTypeDefinition,
     ScalarName,
     builtin_ref_kind_like,
     digits_refusal,
@@ -82,13 +83,9 @@ _BUILTIN_REF_KINDS_TEXT = ", ".join(sorted(BUILTIN_REF_KINDS))
 # like any other unknown one.
 KNOWN_ANNOTATIONS = frozenset({"key", "fresh", "external", "role", "private", "nilable"})
 
-# Section 7.1 built-ins, lowered to the engine's dispatch types.
-BUILTIN_ROLE_TYPES: dict[str, RoleType] = {
-    "Agent": RoleType.AGENT,
-    "User": RoleType.USER,
-    "Logic": RoleType.LOGIC,
-    "Service": RoleType.SERVICE,
-}
+# The one built-in role type, and the top one: every other is declared
+# (``roleType Human``), and extends Agent when it names no other type.
+BUILTIN_ROLE_TYPES: frozenset[str] = frozenset({AGENT})
 
 
 # --- Flat intermediate form -------------------------------------------------
@@ -204,7 +201,7 @@ class Compiler:
         for rt in self.module.role_types:
             if rt.name in BUILTIN_ROLE_TYPES or rt.name in self._role_type_bases:
                 raise self._error("DuplicateDeclaration", f"roleType '{rt.name}' is already declared", rt.span)
-            self._role_type_bases[rt.name] = rt.base
+            self._role_type_bases[rt.name] = rt.base or AGENT
             self._origin[id(rt)] = self.module.source
         for p in self.module.protocols:
             self._origin[id(p)] = self.module.source
@@ -222,7 +219,7 @@ class Compiler:
                     raise self._error("DuplicateDeclaration", f"roleType '{rt.name}' is declared twice in the library", rt.span, module.source)
                 library_role_type_owner[rt.name] = module
                 if rt.name not in self._role_type_bases:
-                    self._role_type_bases[rt.name] = rt.base
+                    self._role_type_bases[rt.name] = rt.base or AGENT
                     self._origin[id(rt)] = module.source
             for p in module.protocols:
                 self._origin.setdefault(id(p), module.source)
@@ -375,7 +372,7 @@ class Compiler:
     # -- role types --------------------------------------------------------
 
     def _role_type_chain(self, name: str, span: Span | None) -> list[str]:
-        """``[name, base, ..., builtin]`` for a role type."""
+        """``[name, base, ..., "Agent"]`` for a role type."""
         chain = [name]
         current = name
         while current not in BUILTIN_ROLE_TYPES:
@@ -386,9 +383,6 @@ class Compiler:
                 raise self._error("UnknownType", f"roleType '{name}' extends itself", span)
             chain.append(current)
         return chain
-
-    def _lower_role_type(self, name: str, span: Span | None) -> RoleType:
-        return BUILTIN_ROLE_TYPES[self._role_type_chain(name, span)[-1]]
 
     def _role_types_compatible(self, a: str, b: str, span: Span | None) -> str | None:
         """Section 16.5: equal, or one a declared subtype of the other.
@@ -675,9 +669,13 @@ class Compiler:
 
     def _emit(self, decl: ProtocolDecl, flat: _Flat) -> Protocol:
         roles = [
-            RoleDefinition(name=r.name, type=self._lower_role_type(r.type, r.span))
+            RoleDefinition(name=r.name, type=r.type)
             for r in flat.roles.values()
         ]
+        # The declared types the roles name, with every type those extend:
+        # what a reader needs to place each role's type under Agent.
+        named = {t for r in flat.roles.values() for t in self._role_type_chain(r.type, r.span)[:-1]}
+        role_types = [RoleTypeDefinition(name=t, extends=self._role_type_bases[t]) for t in sorted(named)]
         parameters: list[ParameterDefinition] = []
         for p in flat.params.values():
             parameters.append(ParameterDefinition(
@@ -699,4 +697,6 @@ class Compiler:
         kinds = sorted({
             r.of for p in parameters for r in ref_types(p.datatype) if not r.is_builtin
         })
-        return Protocol(name=decl.name, roles=roles, parameters=parameters, messages=messages, kinds=kinds)
+        return Protocol(
+            name=decl.name, roles=roles, parameters=parameters, messages=messages, kinds=kinds, role_types=role_types,
+        )

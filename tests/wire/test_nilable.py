@@ -37,6 +37,7 @@ VECTORS_PATH = Path(__file__).parent / "vectors" / "nilable.json"
 CART = ROOT / "tests" / "wire" / "protocols" / "cart-nilable.charter"
 
 ONE = """\
+roleType User
 protocol Line {{
   roles {{
     buyer: User;
@@ -73,6 +74,7 @@ def _document(*, key: dict[str, Any] | None = None, qty: dict[str, Any] | None =
 
 
 COMPOSED = """\
+roleType User
 protocol Line {{
   roles {{
     buyer: User;

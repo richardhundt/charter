@@ -1,3 +1,4 @@
+roleType User
 /// A case opened by a client and worked by a clerk: after `Open`, every
 /// other message is enabled before and after each of the others, so
 /// concurrent submits on one case all land in some order.
