@@ -1,18 +1,42 @@
-"""Pydantic models for BSPL protocol definitions and runtime bindings."""
+"""The protocol model: a protocol, its roles, parameters, messages and types.
+
+Each class is a frozen dataclass of the standard library.  A value is checked
+when it is built: every field has the type it is declared with, with no
+conversion (``1`` is not ``True``, ``"in"`` is not an adornment), and every
+rule about a protocol is checked by :class:`Protocol`.  What breaks one is
+refused with a ``ValueError`` that names it.  A list handed in is copied.
+"""
 
 from __future__ import annotations
 
 import math
 import re
 from collections.abc import Iterator
+from dataclasses import dataclass, field
 from enum import StrEnum
 from functools import cached_property
-from typing import Annotated, Literal
-
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StrictStr, model_validator
+from typing import Any, Literal, get_args
 
 
 JsonType = Literal["string", "number", "integer", "boolean", "object", "array"]
+
+
+def _is(value: Any, kind: type | tuple[type, ...], what: str, expected: str) -> None:
+    """Refuse *value* unless it is exactly of *kind*; ``True`` and ``False``
+    are never numbers."""
+    kinds = kind if isinstance(kind, tuple) else (kind,)
+    if not isinstance(value, kinds) or (isinstance(value, bool) and bool not in kinds):
+        raise ValueError(f"{what}: {expected} is expected, not {value!r}")
+
+
+def _list_of(value: Any, kind: type | tuple[type, ...], what: str, expected: str) -> list[Any]:
+    """*value*, a list or a tuple whose items are each of *kind*, as a new
+    list."""
+    if not isinstance(value, (list, tuple)):
+        raise ValueError(f"{what}: a list is expected, not {value!r}")
+    for item in value:
+        _is(item, kind, what, expected)
+    return list(value)
 
 # ---------------------------------------------------------------------------
 # Parameter types (charter spec section 6)
@@ -24,57 +48,77 @@ ScalarName = Literal[
 ]
 
 
-class ScalarType(BaseModel):
+SCALAR_NAMES: frozenset[str] = frozenset(get_args(ScalarName))
+
+
+@dataclass(frozen=True)
+class ScalarType:
     """A built-in scalar: ``String``, ``UUID``, ``Decimal`` and so on.
 
     A ``Decimal`` may declare its digits, ``Decimal(p, s)`` (record 0030):
     at most *precision* digits in all, at most *scale* of them after the
-    point.  Both are absent otherwise, and absent from the dump, so a type
-    without them has the form it had before they existed."""
+    point.  Both are absent otherwise, and absent from the canonical form, so
+    a type without them has the form it had before they existed."""
 
-    model_config = ConfigDict(frozen=True)
+    name: str
+    precision: int | None = None
+    scale: int | None = None
 
-    kind: Literal["scalar"] = "scalar"
-    name: ScalarName
-    precision: StrictInt | None = Field(default=None, exclude_if=lambda v: v is None)
-    scale: StrictInt | None = Field(default=None, exclude_if=lambda v: v is None)
+    def __post_init__(self) -> None:
+        if not isinstance(self.name, str) or self.name not in SCALAR_NAMES:
+            raise ValueError(f"a scalar type: {self.name!r} is not the name of a scalar")
+        for what, digits in (("precision", self.precision), ("scale", self.scale)):
+            if digits is not None:
+                _is(digits, int, f"{self.name}, {what}", "a whole number")
 
 
-class OptionalType(BaseModel):
+def _is_type(value: Any, what: str) -> None:
+    if not isinstance(value, _PARAM_TYPES):
+        raise ValueError(f"{what}: a parameter type is expected, not {value!r}")
+
+
+@dataclass(frozen=True)
+class OptionalType:
     """``T?``: the value domain of ``T`` plus ``null`` (spec 6.3)."""
 
-    model_config = ConfigDict(frozen=True)
-
-    kind: Literal["optional"] = "optional"
     inner: ParamType
 
+    def __post_init__(self) -> None:
+        _is_type(self.inner, "an optional type")
 
-class ListType(BaseModel):
+
+@dataclass(frozen=True)
+class ListType:
     """``T[]``."""
 
-    model_config = ConfigDict(frozen=True)
-
-    kind: Literal["list"] = "list"
     item: ParamType
 
+    def __post_init__(self) -> None:
+        _is_type(self.item, "a list type")
 
-class RecordField(BaseModel):
-    model_config = ConfigDict(frozen=True)
 
+@dataclass(frozen=True)
+class RecordField:
     name: str
     type: ParamType
 
+    def __post_init__(self) -> None:
+        _is(self.name, str, "a record field", "a name")
+        _is_type(self.type, f"record field '{self.name}'")
 
-class RecordType(BaseModel):
+
+@dataclass(frozen=True)
+class RecordType:
     """``{ amount: Decimal; currency: String; }``."""
 
-    model_config = ConfigDict(frozen=True)
-
-    kind: Literal["record"] = "record"
     fields: list[RecordField]
 
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "fields", _list_of(self.fields, RecordField, "a record type", "a record field"))
 
-class RefType(BaseModel):
+
+@dataclass(frozen=True)
+class RefType:
     """``Ref<K>``: a reference, a pointer to something that is not carried
     inline.  Its value is a URI, a string, of any scheme.
 
@@ -87,31 +131,25 @@ class RefType(BaseModel):
     pointer about which nothing is said is the scalar ``URI``.
     """
 
-    model_config = ConfigDict(frozen=True)
-
-    kind: Literal["ref"] = "ref"
     of: str
 
+    def __post_init__(self) -> None:
+        _is(self.of, str, "a reference type", "the name of a kind")
 
-class EnumType(BaseModel):
+
+@dataclass(frozen=True)
+class EnumType:
     """``"approve" | "reject"``: a closed set of string values, in declared
     order (spec 6.9).  The set is part of the protocol and of its identity."""
 
-    model_config = ConfigDict(frozen=True)
-
-    kind: Literal["enum"] = "enum"
     values: list[str]
 
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "values", _list_of(self.values, str, "an enumeration", "a string"))
 
-ParamType = Annotated[
-    ScalarType | OptionalType | ListType | RecordType | RefType | EnumType,
-    Field(discriminator="kind"),
-]
 
-OptionalType.model_rebuild()
-ListType.model_rebuild()
-RecordField.model_rebuild()
-RecordType.model_rebuild()
+ParamType = ScalarType | OptionalType | ListType | RecordType | RefType | EnumType
+_PARAM_TYPES = (ScalarType, OptionalType, ListType, RecordType, RefType, EnumType)
 
 STRING_TYPE = ScalarType(name="String")
 
@@ -137,13 +175,14 @@ that.  Nothing in the rules reads a role's type: it is part of the protocol's
 identity, and it is there for a system around the engine to route by."""
 
 
-MetadataValue = StrictBool | StrictInt | StrictFloat | StrictStr
+MetadataValue = bool | int | float | str
 """A value in a role type's body: what the charter can write there."""
 
 _METADATA_KEY = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
 
 
-class RoleTypeDefinition(BaseModel):
+@dataclass(frozen=True)
+class RoleTypeDefinition:
     """A role type the protocol declares (``roleType Human extends Agent``,
     where ``extends Agent`` may be left out).  It narrows the type it
     extends.
@@ -155,20 +194,25 @@ class RoleTypeDefinition(BaseModel):
     (:func:`spall.document.protocol_document`).  Nothing in the rules, the
     verifier or the engine reads it."""
 
-    model_config = ConfigDict(frozen=True)
-
     name: str
     extends: str = AGENT
-    metadata: dict[str, MetadataValue] = Field(default_factory=dict)
+    metadata: dict[str, MetadataValue] = field(default_factory=dict)
 
-    @model_validator(mode="after")
-    def _metadata_is_writable(self) -> "RoleTypeDefinition":
+    def __post_init__(self) -> None:
+        _is(self.name, str, "a role type", "a name")
+        _is(self.extends, str, f"Role type '{self.name}'", "the name of the type it extends")
+        if not isinstance(self.metadata, dict):
+            raise ValueError(f"Role type '{self.name}': its entries are an object, not {self.metadata!r}")
         for key, value in self.metadata.items():
-            if not _METADATA_KEY.fullmatch(key):
+            if not isinstance(key, str) or not _METADATA_KEY.fullmatch(key):
                 raise ValueError(f"Role type '{self.name}': the entry name {key!r} is not a name a charter can write")
+            if not isinstance(value, (bool, int, float, str)):
+                raise ValueError(
+                    f"Role type '{self.name}': the entry '{key}' is {value!r}, not true, false, a number or a string"
+                )
             if isinstance(value, float) and not math.isfinite(value):
                 raise ValueError(f"Role type '{self.name}': the entry '{key}' is not a finite number")
-        return self
+        object.__setattr__(self, "metadata", dict(self.metadata))
 
 
 class Designation(StrEnum):
@@ -177,14 +221,17 @@ class Designation(StrEnum):
     NIL = "nil"
 
 
-class RoleDefinition(BaseModel):
+@dataclass(frozen=True)
+class RoleDefinition:
     """Protocol-level role with its declared role type: ``Agent`` or the name
     of a type the protocol declares."""
 
-    model_config = ConfigDict(frozen=True)
-
     name: str
     type: str = AGENT
+
+    def __post_init__(self) -> None:
+        _is(self.name, str, "a role", "a name")
+        _is(self.type, str, f"Role '{self.name}'", "the name of a role type")
 
 
 DIGITS_ARGUMENTS = "Decimal(p, s) takes two whole numbers, its precision p and its scale s"
@@ -260,18 +307,16 @@ def nilable_refusal(nilable: bool, key: bool, private: bool, external: bool) -> 
     return None
 
 
-class ParameterDefinition(BaseModel):
+@dataclass(frozen=True)
+class ParameterDefinition:
     """Protocol-level parameter definition.
 
-    ``datatype`` is the declared type (spec section 6).  A member the model
-    does not have is refused, not ignored: the older ``type`` and ``format``
-    keys, which Flint converted, are among them.
+    ``is_`` is ``in`` for an ``@external`` parameter and ``out`` otherwise.
+    ``datatype`` is the declared type (spec section 6).
     """
 
-    model_config = ConfigDict(frozen=True, populate_by_name=True, extra="forbid")
-
     name: str
-    is_: Designation = Field(alias="is")
+    is_: Designation
     key: bool = False
     datatype: ParamType = STRING_TYPE
     role: str | None = None
@@ -285,8 +330,16 @@ class ParameterDefinition(BaseModel):
     not a key, and a complete enactment may leave it unbound.  It changes
     nothing but completion.  Never a key, private or ``@external``."""
 
-    @model_validator(mode="after")
-    def _key_is_public(self) -> ParameterDefinition:
+    def __post_init__(self) -> None:
+        _is(self.name, str, "a parameter", "a name")
+        where = f"parameter '{self.name}'"
+        _is(self.is_, Designation, where, "in, out or nil")
+        _is(self.key, bool, f"{where}, key", "true or false")
+        _is(self.private, bool, f"{where}, private", "true or false")
+        _is(self.nilable, bool, f"{where}, nilable", "true or false")
+        _is_type(self.datatype, where)
+        if self.role is not None:
+            _is(self.role, str, f"{where}, role", "the name of a role")
         if self.key and self.private:
             raise ValueError(f"parameter '{self.name}': a key is public and cannot be private")
         reason = nilable_refusal(self.nilable, self.key, self.private, self.is_ is Designation.IN)
@@ -300,22 +353,23 @@ class ParameterDefinition(BaseModel):
         # A key value identifies an enactment, and null identifies nothing (R-9.5-3).
         if self.key and isinstance(self.datatype, OptionalType):
             raise ValueError(f"parameter '{self.name}': a key cannot have an optional type")
-        return self
 
 
-class MessageParameter(BaseModel):
+@dataclass(frozen=True)
+class MessageParameter:
     """Parameter reference within a message, carrying only its designation."""
 
-    model_config = ConfigDict(frozen=True, populate_by_name=True)
-
     name: str
-    is_: Designation = Field(alias="is")
+    is_: Designation
+
+    def __post_init__(self) -> None:
+        _is(self.name, str, "a message's parameter", "a name")
+        _is(self.is_, Designation, f"a message's parameter '{self.name}'", "in, out or nil")
 
 
-class MessageDefinition(BaseModel):
+@dataclass(frozen=True)
+class MessageDefinition:
     """A message in the protocol."""
-
-    model_config = ConfigDict(frozen=True)
 
     name: str
     sender: str
@@ -323,30 +377,33 @@ class MessageDefinition(BaseModel):
     parameters: list[MessageParameter]
     instruction: str = ""
 
-    @model_validator(mode="after")
-    def _validate_sender_receiver_differ(self) -> MessageDefinition:
+    def __post_init__(self) -> None:
+        _is(self.name, str, "a message", "a name")
+        where = f"Message '{self.name}'"
+        _is(self.sender, str, f"{where}, sender", "the name of a role")
+        _is(self.receiver, str, f"{where}, receiver", "the name of a role")
+        _is(self.instruction, str, f"{where}, instruction", "a string")
+        object.__setattr__(self, "parameters", _list_of(self.parameters, MessageParameter, where, "a parameter"))
         if self.sender == self.receiver:
             raise ValueError(
                 f"Message '{self.name}': sender and receiver must differ"
             )
-        return self
 
 
-class Protocol(BaseModel):
+@dataclass(frozen=True)
+class Protocol:
     """Top-level BSPL protocol definition.  Every rule about a protocol is
     the model's, whatever form it was written in (record 0026)."""
-
-    model_config = ConfigDict(frozen=True)
 
     name: str
     roles: list[RoleDefinition]
     parameters: list[ParameterDefinition]
     messages: list[MessageDefinition]
-    kinds: list[str] = Field(default_factory=list)
+    kinds: list[str] = field(default_factory=list)
     """The declared kinds the protocol's references name (``kind Reviewer;``
     in charter): nominal, without structure, and part of the protocol's
     identity.  None is built in."""
-    role_types: list[RoleTypeDefinition] = Field(default_factory=list)
+    role_types: list[RoleTypeDefinition] = field(default_factory=list)
     """The role types the protocol declares (``roleType Human;`` in charter):
     each with the type it extends, and part of the protocol's identity.
     ``Agent`` is built in and is not listed."""
@@ -360,8 +417,20 @@ class Protocol(BaseModel):
             chain.append(extends[chain[-1]])
         return chain
 
-    @model_validator(mode="after")
-    def _validate_protocol(self) -> Protocol:
+    def __post_init__(self) -> None:
+        _is(self.name, str, "a protocol", "a name")
+        where = f"Protocol '{self.name}'"
+        for name, kind, expected in (
+            ("roles", RoleDefinition, "a role"),
+            ("parameters", ParameterDefinition, "a parameter"),
+            ("messages", MessageDefinition, "a message"),
+            ("kinds", str, "the name of a kind"),
+            ("role_types", RoleTypeDefinition, "a role type"),
+        ):
+            object.__setattr__(self, name, _list_of(getattr(self, name), kind, f"{where}, {name}", expected))
+        self._check_rules()
+
+    def _check_rules(self) -> None:
         # Role types: Agent is built in; every other is declared once, and
         # extends Agent or a declared type, with no type extending itself.
         extends: dict[str, str] = {}
@@ -462,8 +531,6 @@ class Protocol(BaseModel):
                 raise ValueError(
                     f"Parameter '{p.name}': role '{p.role}' not in roles"
                 )
-
-        return self
 
     @cached_property
     def param_defs(self) -> dict[str, ParameterDefinition]:

@@ -51,7 +51,7 @@ def test_charter_and_document_give_one_protocol_and_its_hash() -> None:
     plain = compile_charter(_charter("Decimal"))["Priced"]
     assert content_hash(plain) == V["plain_hash"] != V["protocol_hash"]
     # A plain Decimal's dump and canonical form carry no digits.
-    assert plain.param_defs["amount"].datatype.model_dump() == {"kind": "scalar", "name": "Decimal"}
+    assert plain.param_defs["amount"].datatype == ScalarType(name="Decimal")
     assert describe_type(amount) == "Decimal(12, 2)"
     assert compile_charter(to_charter(PRICED))["Priced"] == PRICED
     # Two spellings of one number are one type.

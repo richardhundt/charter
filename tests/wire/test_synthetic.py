@@ -55,8 +55,7 @@ FORMS: list[ParamType] = [
 
 def _forms_of(t: Any) -> set[type]:
     """The classes a ``ParamType`` annotation admits."""
-    union, *_ = get_args(t)
-    return set(get_args(union))
+    return set(get_args(t))
 
 
 def test_every_form_of_type_has_examples() -> None:
@@ -66,7 +65,7 @@ def test_every_form_of_type_has_examples() -> None:
     assert {t.name for t in FORMS if isinstance(t, ScalarType)} == set(get_args(ScalarName))
 
 
-@pytest.mark.parametrize("t", FORMS, ids=lambda t: t.model_dump_json())
+@pytest.mark.parametrize("t", FORMS, ids=repr)
 def test_every_value_made_satisfies_its_type(t: ParamType) -> None:
     validator = type_validator(t)
     for n in range(6):
@@ -74,7 +73,7 @@ def test_every_value_made_satisfies_its_type(t: ParamType) -> None:
         assert validator.is_valid(value), (n, value)
 
 
-@pytest.mark.parametrize("t", FORMS, ids=lambda t: t.model_dump_json())
+@pytest.mark.parametrize("t", FORMS, ids=repr)
 def test_values_are_distinct_as_far_as_the_type_has_them(t: ParamType) -> None:
     size = domain_size(t)
     count = 6 if size is None else size

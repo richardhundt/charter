@@ -676,14 +676,14 @@ class Compiler:
         for p in flat.params.values():
             parameters.append(ParameterDefinition(
                 name=p.name,
-                is_=Designation.IN if p.external else Designation.OUT,  # type: ignore[call-arg]  # pydantic alias "is"
+                is_=Designation.IN if p.external else Designation.OUT,
                 key=p.key, datatype=self._lower_type(p.type), role=p.role, private=p.private, nilable=p.nilable,
             ))
         messages = [
             MessageDefinition(
                 name=m.name, sender=m.sender, receiver=m.receiver,
                 parameters=[
-                    MessageParameter(name=n, is_=Designation(ad.value))  # type: ignore[call-arg]  # pydantic alias "is"
+                    MessageParameter(name=n, is_=Designation(ad.value))
                     for ad, n in m.params
                 ],
                 instruction=m.doc,

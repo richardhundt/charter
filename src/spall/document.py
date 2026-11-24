@@ -44,21 +44,36 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from pydantic import TypeAdapter, ValidationError
-
 from .charter import load_charter_file
 from .identity import FORM, canonical_form, content_hash
 from .models import (
+    Designation,
+    EnumType,
+    ListType,
     MessageDefinition,
     MessageParameter,
+    OptionalType,
     ParameterDefinition,
     ParamType,
     Protocol,
+    RecordField,
+    RecordType,
+    RefType,
     RoleDefinition,
     RoleTypeDefinition,
+    ScalarType,
 )
 
-_PARAM_TYPE: TypeAdapter[ParamType] = TypeAdapter(ParamType)
+_TYPES: dict[str, tuple[set[str], set[str]]] = {
+    "scalar": ({"kind", "name"}, {"precision", "scale"}),
+    "optional": ({"kind", "inner"}, set()),
+    "list": ({"kind", "item"}, set()),
+    "record": ({"kind", "fields"}, set()),
+    "ref": ({"kind", "of"}, set()),
+    "enum": ({"kind", "values"}, set()),
+}
+"""The members of a type in the body, by its kind: required, optional."""
+_FIELD = ({"name", "type"}, set())
 
 _DOCUMENT = ({"head", "body"}, set())
 _HEAD = ({"hash"}, {"roleTypes", "instructions"})
@@ -90,12 +105,45 @@ def _list(value: Any, what: str) -> list[Any]:
     return value
 
 
+def _type(value: Any) -> ParamType:
+    """The parameter type that *value* describes, as the canonical form
+    writes one.  Every member has the JSON type the form gives it; nothing is
+    converted."""
+    if not isinstance(value, Mapping):
+        raise ValueError(f"a type: an object is expected, not {type(value).__name__}")
+    kind = value.get("kind")
+    if not isinstance(kind, str) or kind not in _TYPES:
+        raise ValueError(f"a type: the kind {kind!r} is not one a type has")
+    t = _members(value, f"a type of kind '{kind}'", _TYPES[kind])
+    if kind == "scalar":
+        return ScalarType(name=t["name"], precision=t.get("precision"), scale=t.get("scale"))
+    if kind == "optional":
+        return OptionalType(inner=_type(t["inner"]))
+    if kind == "list":
+        return ListType(item=_type(t["item"]))
+    if kind == "ref":
+        return RefType(of=t["of"])
+    if kind == "enum":
+        return EnumType(values=_list(t["values"], "an enumeration's values"))
+    return RecordType(fields=[
+        RecordField(name=f["name"], type=_type(f["type"]))
+        for f in (_members(f, "a record field", _FIELD) for f in _list(t["fields"], "a record's fields"))
+    ])
+
+
+def _adornment(value: Any, where: str) -> Designation:
+    if not isinstance(value, str) or value not in ("in", "out", "nil"):
+        raise ValueError(f"{where}: 'is' is {value!r}, not in, out or nil")
+    return Designation(value)
+
+
 def protocol_from_body(body: Any) -> Protocol:
     """The protocol that the canonical form *body* describes.
 
-    Refused (``ValueError``; the model's ``ValidationError`` is one) when the
-    shape is not the canonical form's or when the protocol it describes
-    breaks a rule of the model.  The protocol read has no instructions and
+    Refused (``ValueError``) when the shape is not the canonical form's, when
+    a member has not the JSON type the form gives it (nothing is converted:
+    ``1`` is not ``true``), or when the protocol it describes breaks a rule
+    of the model.  The protocol read has no instructions and
     no role type has a body: those travel in the head.
     """
     return _read(body, {}, {})
@@ -118,15 +166,20 @@ def _read(body: Any, bodies: Mapping[str, Any], instructions: Mapping[str, str])
         p = _members(entry, "a parameter", _PARAMETER)
         name = p["name"]
         try:
-            datatype = _PARAM_TYPE.validate_python(p["type"])
-        except ValidationError as err:
+            datatype = _type(p["type"])
+        except ValueError as err:
             raise ValueError(f"parameter '{name}': invalid datatype: {err}") from err
+        role = None
+        if "role" in p:
+            role = p["role"]
+            if not isinstance(role, str):
+                raise ValueError(f"parameter '{name}', role: the name of a role is expected, not {role!r}")
         parameters.append(ParameterDefinition(
             name=name,
-            **{"is": p["is"]},
+            is_=_adornment(p["is"], f"parameter '{name}'"),
             key=p["key"],
             datatype=datatype,
-            role=p.get("role"),
+            role=role,
             private=p.get("private", False),
             nilable=p.get("nilable", False),
         ))
@@ -140,7 +193,7 @@ def _read(body: Any, bodies: Mapping[str, Any], instructions: Mapping[str, str])
             receiver=m["receiver"],
             instruction=instructions.get(m["name"], ""),
             parameters=[
-                MessageParameter(name=n, **{"is": adornment})
+                MessageParameter(name=n, is_=Designation(adornment))
                 for adornment in ("in", "out", "nil")
                 for n in _list(m[adornment], f"message '{m['name']}', '{adornment}'")
             ],

@@ -7,8 +7,8 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
-from pydantic import ValidationError
 
+from tests.support import as_dict, from_dict
 from spall.charter import CharterError, compile_charter, to_charter
 from spall.history import History, Instance, enabled_candidates, insert
 from spall.models import (
@@ -51,25 +51,25 @@ def accepts(value: Any, t: ParamType) -> bool:
 
 class TestTheModelHasOnlyTheDeclaredType:
     def test_the_older_type_and_format_keys_are_refused(self):
-        """Flint converted them; here a member the model does not have is
-        refused, so a stray ``type`` is not silently read as ``String``."""
-        with pytest.raises(ValidationError, match="type\n  Extra inputs are not permitted"):
+        """Flint converted them; here the class has no such field, so a stray
+        ``type`` is not silently read as ``String``."""
+        with pytest.raises(TypeError, match="unexpected keyword argument 'type'"):
             ParameterDefinition(name="when", is_=Designation.OUT, type="string")  # type: ignore[call-arg]
-        with pytest.raises(ValidationError, match="format\n  Extra inputs are not permitted"):
-            ParameterDefinition.model_validate({"name": "when", "is": "out", "format": "date"})
+        with pytest.raises(TypeError, match="unexpected keyword argument 'format'"):
+            ParameterDefinition(name="when", is_=Designation.OUT, format="date")  # type: ignore[call-arg]
 
-    def test_dump_carries_datatype_not_the_legacy_pair(self):
-        p = ParameterDefinition(name="x", is_=Designation.OUT, datatype=OptionalType(inner=UUID))  # type: ignore[call-arg]
-        dumped = p.model_dump(mode="json")
-        assert dumped["datatype"] == {"kind": "optional", "inner": {"kind": "scalar", "name": "UUID"}}
-        assert "type" not in dumped and "format" not in dumped
-        assert ParameterDefinition.model_validate(dumped) == p
+    def test_the_fields_are_the_declared_type_and_no_legacy_pair(self):
+        p = ParameterDefinition(name="x", is_=Designation.OUT, datatype=OptionalType(inner=UUID))
+        written = as_dict(p)
+        assert written["datatype"] == {"kind": "optional", "inner": {"kind": "scalar", "name": "UUID"}}
+        assert "type" not in written and "format" not in written
+        assert from_dict(ParameterDefinition, written) == p
 
 
 def test_text_is_not_a_scalar():
     """``Text`` was a second name for ``String`` (the same schema, another
     hash); the model has one name (decided 2026-11-24)."""
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValueError):
         ScalarType(name="Text")  # type: ignore[arg-type]
     assert json_schema(ScalarType(name="String")) == {"type": "string"}
 

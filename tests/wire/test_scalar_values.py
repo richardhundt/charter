@@ -28,7 +28,7 @@ VECTORS: dict[str, Any] = json.loads((Path(__file__).parent / "vectors" / "scala
 NAMES = sorted(VECTORS)
 
 def _scalar(name: str) -> ScalarType:
-    return ScalarType.model_validate({"kind": "scalar", "name": name})
+    return ScalarType(name=name)
 
 
 @pytest.mark.parametrize("name", NAMES)

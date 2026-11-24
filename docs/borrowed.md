@@ -40,6 +40,8 @@ No runtime string in the package mentioned Flint. What still does, to be dealt w
 | `jsonschema` | `schema.py` |
 | `pyyaml` | `loader.py` |
 
+Two of the four are gone since: `pyyaml` with the YAML form, and `pydantic` (see "What has been cut"). What is left is `parsita`, for the charter grammar, and `jsonschema`, for checking a value against its declared type; whether `jsonschema` stays is not decided.
+
 ## How the copy was checked
 
 On 2026-11-24, twice: first with Flint's Python 3.13 interpreter pointed at this repository's `src`, then with this repository's own `_venv`, in which no `flint` package exists. Both gave the same results:
@@ -66,6 +68,7 @@ The copy as it came is commit `c286486`. Each cut below is checked the same way 
 | The scalar `Text` | The name, from the model's list of scalars; six uses in two charters (`types.charter`, `bounded-dev.charter`) and sixteen in the charters written inside `vectors/rounds.json` now say `String`. | Richard, 2026-11-24: "Yes, drop Text". It validated exactly as `String` does, gave another hash and did not compose with `String`. | Nothing: `String` is the one name. A charter or a document that names `Text` is refused as naming an unknown type (three tests: the charter, the model, the document). |
 | The string that names an enactment | `enactment_id.py` (the id `Purchase:ID=order-123` written over the entry keys, and its reader), its nine tests and its vector; the error `MissingKey`, which only it raised. | Richard, 2026-11-24: the string form is out of the specification. One state document is one enactment, and the engine never looks one up by name. | Nothing. `entry_keys` in `history.py` stays: it defines what one enactment is. |
 | A vector nothing read | `tests/wire/vectors/transaction_ids.json`: Flint's vector for transaction ids and the signed envelope, read there by the control plane and here by no test. | A defect of the borrow, found on 2026-11-24. Its charter source was edited twice here (role types, references) and the hash recorded in it was never updated; no test noticed. Signing is an adapter's job. | Nothing. |
+| The dependency `pydantic` | The 14 model classes as its models, their validators, the reading of a parameter's type by its adapter, and the dependency with the three packages it pulls in (6.4 MB installed, one a compiled extension). Its serialization was never used by the source. | Richard, 2026-11-24: "Yeah, remove it." Its default conversion of values made the body reader accept `"key": 1`, `"key": "yes"` and `"private": "no"` with the same hash, so two implementations could disagree on whether a document is valid. | Frozen dataclasses of the standard library, each checking the type of every field with no conversion; the rules of a protocol in `Protocol` as before; `_type` in `document.py` reads a parameter's type by its kind, each kind with exactly its members. A refusal is a `ValueError`. `tests/support.py` goes between the classes and plain dicts for the tests that change one member of a well-formed protocol. |
 
 Checked on 2026-11-24 with this repository's own `_venv`:
 
@@ -83,6 +86,7 @@ Checked on 2026-11-24 with this repository's own `_venv`:
 | the protocol document as a head and a body (a change, described below) | 3,373 passed (37 new) | same output | 9,552 |
 | safety on one line added (not borrowed; described below) | 3,395 passed (22 new) | same output | 9,681 |
 | the third check, exposed pairs, added (described below) | 3,498 passed (103 new) | same output | 9,783 |
+| `pydantic` removed | 3,527 passed (29 new, for members of the wrong JSON type) | same output | 9,903 |
 
 What the YAML cut changed in the tests, with no expected result changed:
 

@@ -12,7 +12,6 @@ description = "A small protocol language for multi-party workflows, a verifier f
 dependencies = [
   "jsonschema>=4.23",
   "parsita>=2.3",
-  "pydantic>=2",
 ]
 
 [project.optional-dependencies]

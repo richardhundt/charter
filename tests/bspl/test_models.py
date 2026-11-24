@@ -2,6 +2,7 @@
 
 import pytest
 
+from tests.support import as_dict, from_dict
 from spall.models import (
     ScalarType,
     Designation,
@@ -131,7 +132,7 @@ class TestProtocolValidation:
         proto = _make_purchase_protocol()
         roles = [{"name": r.name, "type": "invalid"} for r in proto.roles]
         with pytest.raises(ValueError, match="the role type 'invalid' is neither 'Agent' nor declared"):
-            Protocol.model_validate({**proto.model_dump(by_alias=True), "roles": roles})
+            from_dict(Protocol, {**as_dict(proto), "roles": roles})
 
     def test_param_defs_property(self):
         proto = _make_purchase_protocol()

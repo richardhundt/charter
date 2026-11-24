@@ -17,8 +17,8 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from pydantic import ValidationError
 
+from tests.support import as_dict, from_dict
 from spall import compile_charter
 from spall.charter import CharterError
 from spall.document import protocol_from_body
@@ -54,11 +54,11 @@ def _document_message(**changes: Any) -> list[dict[str, Any]]:
 def _model(**changes: Any) -> Protocol:
     """``GOOD`` built as a model directly, through its validation, with
     *changes* to its fields."""
-    return Protocol.model_validate({**compile_charter(GOOD)["P"].model_dump(by_alias=True), **changes})
+    return from_dict(Protocol, {**as_dict(compile_charter(GOOD)["P"]), **changes})
 
 
 def _dump() -> dict[str, Any]:
-    return compile_charter(GOOD)["P"].model_dump(by_alias=True)
+    return as_dict(compile_charter(GOOD)["P"])
 
 
 def _adorned(e: str) -> list[dict[str, Any]]:
@@ -78,7 +78,7 @@ def test_the_nearest_well_formed_protocol_is_accepted_in_every_form() -> None:
 @pytest.mark.parametrize("adornment", ["out", "nil"])
 def test_an_external_parameter_adorned_other_than_in_is_refused(adornment: str) -> None:
     sentence = f"Message 'Open': @external parameter 'e' must not be adorned {adornment}"
-    with pytest.raises(ValidationError, match=sentence):
+    with pytest.raises(ValueError, match=sentence):
         _model(messages=_adorned(adornment))
     adorned: dict[str, list[str]] = {"in": ["id"], "out": ["v"], "nil": []}
     adorned[adornment] = sorted([*adorned[adornment], "e"])
@@ -105,14 +105,14 @@ NO_EXTERNAL_KEY = (
 def test_an_external_parameter_without_an_external_key_is_refused() -> None:
     [m] = _dump()["messages"]
     minted = [{**m, "parameters": [{"name": "id", "is": "out"}, *m["parameters"][1:]]}]
-    with pytest.raises(ValidationError, match=NO_EXTERNAL_KEY):
+    with pytest.raises(ValueError, match=NO_EXTERNAL_KEY):
         _model(parameters=_parameters(id={"is": "out"}), messages=minted)
     with pytest.raises(ValueError, match=NO_EXTERNAL_KEY):
         protocol_from_body(_document(
             parameters=_document_parameters(id={"is": "out"}),
             messages=_document_message(**{"in": ["e"], "out": ["id", "v"]}),
         ))
-    with pytest.raises(ValidationError, match=NO_EXTERNAL_KEY):
+    with pytest.raises(ValueError, match=NO_EXTERNAL_KEY):
         compile_charter(MINTED)
 
 
@@ -125,7 +125,7 @@ def test_without_its_external_parameter_the_minted_key_is_accepted() -> None:
 
 def test_a_role_declared_twice_is_refused() -> None:
     roles = _dump()["roles"]
-    with pytest.raises(ValidationError, match="Role 'a' is declared twice"):
+    with pytest.raises(ValueError, match="Role 'a' is declared twice"):
         _model(roles=[*roles, roles[0]])
     with pytest.raises(CharterError, match="role 'a' is declared twice"):
         compile_charter(GOOD.replace("b: Agent; }", "b: Agent; a: Agent; }"))
@@ -135,7 +135,7 @@ def test_a_role_declared_twice_is_refused() -> None:
 
 def test_a_parameter_declared_twice_is_refused() -> None:
     parameters = _dump()["parameters"]
-    with pytest.raises(ValidationError, match="Parameter 'v' is declared twice"):
+    with pytest.raises(ValueError, match="Parameter 'v' is declared twice"):
         _model(parameters=[*parameters, parameters[2]])
     with pytest.raises(CharterError, match="binding 'v' is declared twice"):
         compile_charter(GOOD.replace("v: String; }", "v: String; v: String; }"))
@@ -145,7 +145,7 @@ def test_a_parameter_declared_twice_is_refused() -> None:
 
 def test_a_message_declared_twice_is_refused() -> None:
     [m] = _dump()["messages"]
-    with pytest.raises(ValidationError, match="Message 'Open' is declared twice"):
+    with pytest.raises(ValueError, match="Message 'Open' is declared twice"):
         _model(messages=[m, m])
     with pytest.raises(CharterError, match="message 'Open' is declared twice"):
         compile_charter(GOOD.replace("  }\n}", "    a -> b.Open { in id; in e; out v; }\n  }\n}"))
@@ -156,7 +156,7 @@ def test_a_message_declared_twice_is_refused() -> None:
 def test_a_parameter_twice_in_one_message_is_refused() -> None:
     [m] = _dump()["messages"]
     twice = {**m, "parameters": [*m["parameters"], {"name": "v", "is": "in"}]}
-    with pytest.raises(ValidationError, match="Message 'Open': parameter 'v' appears twice"):
+    with pytest.raises(ValueError, match="Message 'Open': parameter 'v' appears twice"):
         _model(messages=[twice])
     with pytest.raises(CharterError, match="'v' appears twice in message 'Open'"):
         compile_charter(GOOD.replace("out v; }", "out v; in v; }"))
@@ -170,7 +170,7 @@ def test_a_parameter_twice_in_one_message_is_refused() -> None:
 def test_a_key_of_optional_type_is_refused() -> None:
     parameters = _dump()["parameters"]
     optional = {**parameters[0], "datatype": {"kind": "optional", "inner": parameters[0]["datatype"]}}
-    with pytest.raises(ValidationError, match="parameter 'id': a key cannot have an optional type"):
+    with pytest.raises(ValueError, match="parameter 'id': a key cannot have an optional type"):
         _model(parameters=[optional, *parameters[1:]])
     with pytest.raises(ValueError, match="parameter 'id': a key cannot have an optional type"):
         protocol_from_body(_document(parameters=_document_parameters(
@@ -192,7 +192,7 @@ _EMPTY: dict[str, Any] = {"kind": "enum", "values": []}
 ])
 def test_an_enumeration_with_no_values_is_refused_wherever_it_is(datatype: dict[str, Any]) -> None:
     sentence = "parameter 'v': an enumeration has at least one value"
-    with pytest.raises(ValidationError, match=sentence):
+    with pytest.raises(ValueError, match=sentence):
         _model(parameters=_parameters(v={"datatype": datatype}))
     with pytest.raises(ValueError, match=sentence):
         protocol_from_body(_document(parameters=_document_parameters(v={"type": datatype})))
@@ -262,7 +262,7 @@ def test_the_model_refuses_what_the_compiler_refuses(name: str, code: str, text:
     with pytest.raises(CharterError) as refused:
         compile_charter(text)
     assert refused.value.code == code, refused.value
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValueError):
         _model(**changes)
 
 

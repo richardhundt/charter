@@ -7,10 +7,9 @@ the same module (``flint_wire::integrity``).
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
-
-from pydantic import BaseModel, Field
 
 from .models import Designation, Protocol
 
@@ -20,13 +19,14 @@ class Severity(StrEnum):
     WARNING = "warning"
 
 
-class Violation(BaseModel):
+@dataclass(frozen=True)
+class Violation:
     """A protocol verification violation."""
 
     check: str
     severity: Severity
     message: str
-    context: dict[str, Any] = Field(default_factory=dict)
+    context: dict[str, Any] = field(default_factory=dict)
 
 
 def check_key_integrity(protocol: Protocol) -> list[Violation]:

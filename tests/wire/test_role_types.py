@@ -21,10 +21,10 @@ Nothing in the rules, the verifier or the engine reads a role's type.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 import pytest
-from pydantic import ValidationError
 
 from spall.charter import CharterError, compile_charter, library_from_sources, to_charter
 from spall.document import protocol_from_body
@@ -178,10 +178,10 @@ def test_an_entry_written_twice_in_a_body_is_refused() -> None:
 
 def test_a_number_the_charter_cannot_write_is_refused_by_the_printer() -> None:
     document = _document()
-    protocol = Protocol(**{
-        **_compile("a: Human; b: Agent;", "roleType Human").model_dump(by_alias=True),
-        "role_types": [{"name": "Human", "extends": AGENT, "metadata": {"tiny": 1e-9}}],
-    })
+    protocol = replace(
+        _compile("a: Human; b: Agent;", "roleType Human"),
+        role_types=[RoleTypeDefinition(name="Human", metadata={"tiny": 1e-9})],
+    )
     assert content_hash(protocol) == content_hash(protocol_from_body(document))
     with pytest.raises(CharterError, match="charter has no way to write the number 1e-09") as refused:
         to_charter(protocol)
@@ -195,7 +195,7 @@ def test_a_number_the_charter_cannot_write_is_refused_by_the_printer() -> None:
     ({"level": [1]}, "level"),
 ], ids=["a name with a space", "an infinite number", "null", "a list"])
 def test_the_model_refuses_a_body_a_charter_cannot_write(metadata: dict[str, Any], sentence: str) -> None:
-    with pytest.raises(ValidationError, match=sentence):
+    with pytest.raises(ValueError, match=sentence):
         RoleTypeDefinition(name="Human", metadata=metadata)
 
 
@@ -217,7 +217,7 @@ def _document(**changes: Any) -> dict[str, Any]:
      "Role type 'Human' extends itself"),
 ], ids=["a role of an undeclared type", "a type declared twice", "Agent declared", "an unknown parent", "a cycle"])
 def test_the_model_refuses_role_types_that_do_not_line_up(changes: dict[str, Any], sentence: str) -> None:
-    with pytest.raises(ValidationError, match=sentence):
+    with pytest.raises(ValueError, match=sentence):
         protocol_from_body(_document(**changes))
 
 

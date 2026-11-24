@@ -4,6 +4,7 @@ Run with _venv/bin/python -B experiments/lookup_witnesses.py.
 Only the two small verdict queries explore a graph (cap 2,000 states).
 """
 
+from dataclasses import fields, replace
 import signal
 from collections import Counter
 
@@ -185,10 +186,13 @@ def unchecked_nil_key():
     p = protocol(JOIN)
     candidate_schema = p.messages[-1]
     u, v = candidate_schema.parameters
-    changed = candidate_schema.model_copy(update={"parameters": [u.model_copy(update={"is_": Designation.NIL}), v]})
-    raw = p.model_copy(update={"messages": [*p.messages[:-1], changed]})
+    changed = replace(candidate_schema, parameters=[replace(u, is_=Designation.NIL), v])
+    unchecked = {f.name: getattr(p, f.name) for f in fields(p)} | {"messages": [*p.messages[:-1], changed]}
+    raw = object.__new__(Protocol)  # built without the model's checks, which refuse a nil key
+    for name, value in unchecked.items():
+        object.__setattr__(raw, name, value)
     try:
-        Protocol.model_validate(raw.model_dump())
+        Protocol(**unchecked)
     except ValueError as exc:
         assert "must not be adorned nil" in str(exc)
     else:

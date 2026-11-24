@@ -154,6 +154,74 @@ def test_a_document_that_names_text_as_a_type_is_refused() -> None:
 
 
 
+# -- nothing is converted: each member has the JSON type the form gives it -------------------
+
+
+@pytest.mark.parametrize(("change", "sentence"), [
+    (lambda d: d["parameters"][0].update(key=1), "parameter 'e', key: true or false is expected, not 1"),
+    (lambda d: d["parameters"][0].update(key="yes"), "parameter 'e', key: true or false is expected, not 'yes'"),
+    (lambda d: d["parameters"][0].update(key=None), "parameter 'e', key: true or false is expected, not None"),
+    (lambda d: d["parameters"][2].update(private="no"), "parameter 'v', private: true or false is expected, not 'no'"),
+    (lambda d: d["parameters"][2].update(nilable=0), "parameter 'v', nilable: true or false is expected, not 0"),
+    (lambda d: d["parameters"][2].update(role=5), "parameter 'v', role: the name of a role is expected, not 5"),
+    (lambda d: d["parameters"][2].update(role=None), "parameter 'v', role: the name of a role is expected, not None"),
+    (lambda d: d["parameters"][2].update({"is": "maybe"}), "parameter 'v': 'is' is 'maybe', not in, out or nil"),
+    (lambda d: d["parameters"][2].update({"is": True}), "parameter 'v': 'is' is True, not in, out or nil"),
+    (lambda d: d["parameters"][2].update(name=7), "a parameter: a name is expected, not 7"),
+    (lambda d: d.update(name=3), "a protocol: a name is expected, not 3"),
+    (lambda d: d["roles"][0].update(name=3), "a role: a name is expected, not 3"),
+    (lambda d: d["roles"][0].update(type=["Agent"]), "Role 'a': the name of a role type is expected, not ['Agent']"),
+    (lambda d: d["messages"][0].update(name=7), "a message: a name is expected, not 7"),
+    (lambda d: d["messages"][0].update(sender=1), "Message 'Open', sender: the name of a role is expected, not 1"),
+    (lambda d: d["messages"][0].update(out=[1]), "a message's parameter: a name is expected, not 1"),
+    (lambda d: d.update(kinds=[1]), "Protocol 'P', kinds: the name of a kind is expected, not 1"),
+    (lambda d: d.update(kinds="Document"), "kinds: a list is expected, not str"),
+    (lambda d: d["parameters"][2].update(type="String"), "parameter 'v': invalid datatype: a type: an object is expected, not str"),
+    (lambda d: d["parameters"][2].update(type={"kind": 7}), "parameter 'v': invalid datatype: a type: the kind 7 is not one a type has"),
+    (lambda d: d["parameters"][2].update(type={"kind": "scalar", "name": 7}), "parameter 'v': invalid datatype: a scalar type: 7 is not the name of a scalar"),
+    (lambda d: d["parameters"][2].update(type={"kind": "scalar", "name": "String", "of": "x"}),
+     "parameter 'v': invalid datatype: a type of kind 'scalar': the member 'of' is not one a protocol document has"),
+    (lambda d: d["parameters"][2].update(type={"kind": "scalar", "name": "Decimal", "precision": True, "scale": 0}),
+     "parameter 'v': invalid datatype: Decimal, precision: a whole number is expected, not True"),
+    (lambda d: d["parameters"][2].update(type={"kind": "enum", "values": ["a", 1]}),
+     "parameter 'v': invalid datatype: an enumeration: a string is expected, not 1"),
+    (lambda d: d["parameters"][2].update(type={"kind": "enum", "values": "ab"}),
+     "parameter 'v': invalid datatype: an enumeration's values: a list is expected, not str"),
+    (lambda d: d["parameters"][2].update(type={"kind": "optional"}),
+     "parameter 'v': invalid datatype: a type of kind 'optional': the member 'inner' is missing"),
+    (lambda d: d["parameters"][2].update(type={"kind": "record", "fields": [{"name": "n"}]}),
+     "parameter 'v': invalid datatype: a record field: the member 'type' is missing"),
+    (lambda d: d["parameters"][2].update(type={"kind": "ref", "of": 9}),
+     "parameter 'v': invalid datatype: a reference type: the name of a kind is expected, not 9"),
+], ids=[
+    "key 1", "key yes", "key null", "private no", "nilable 0", "role 5", "role null", "is maybe", "is true",
+    "a parameter named 7", "a protocol named 3", "a role named 3", "a role's type a list", "a message named 7",
+    "a sender 1", "an adorned name 1", "a kind 1", "kinds a string", "a type that is a string", "a kind of type 7",
+    "a scalar named 7", "a member of another kind of type", "a precision true", "an enumeration value 1",
+    "enumeration values a string", "an optional with no inner", "a record field with no type", "a reference to 9",
+])
+def test_a_member_of_another_json_type_is_refused(change: Any, sentence: str) -> None:
+    """A reader that converted values would take ``"key": 1`` or
+    ``"key": "yes"`` for ``true`` and give the same hash, and two
+    implementations could disagree on whether a document is valid.  Nothing
+    is converted: each of these is refused, naming the member."""
+    document = json.loads(json.dumps(_good()))
+    change(document)
+    with pytest.raises(ValueError) as refused:
+        protocol_from_body(document)
+    assert sentence in str(refused.value)
+
+
+def test_true_and_false_are_read_as_written() -> None:
+    document = json.loads(json.dumps(_good()))
+    assert [p["name"] for p in document["parameters"]] == ["e", "id", "v"]
+    document["parameters"][2].update(private=True)
+    assert protocol_from_body(document).param_defs["v"].private is True
+    document["parameters"][2].update(private=False, nilable=True)
+    read = protocol_from_body(document).param_defs["v"]
+    assert (read.private, read.nilable) == (False, True)
+
+
 # -- the head and the body -----------------------------------------------------------------
 
 CARRIED = """roleType Human {{ interactive: {interactive}; desk: "{desk}"; }}

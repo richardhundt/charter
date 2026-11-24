@@ -23,8 +23,8 @@ from typing import Any
 
 import pytest
 
-from pydantic import ValidationError
 
+from tests.support import as_dict, from_dict
 from spall.charter import CharterError, compile_charter, parse_charter, to_charter
 from spall.charter.ast import KindDecl
 from spall.document import protocol_from_body
@@ -100,11 +100,11 @@ class TestType:
 
     def test_dump_round_trips(self):
         p = _submission()
-        dumped = p.model_dump(mode="json", by_alias=True)
+        dumped = as_dict(p)
         manuscript = next(x for x in dumped["parameters"] if x["name"] == "manuscript")
         assert manuscript["datatype"] == {"kind": "ref", "of": "Document"}
         assert dumped["kinds"] == ["Document", "Reviewer"]
-        assert type(p).model_validate(dumped) == p
+        assert from_dict(type(p), dumped) == p
 
     def test_the_kind_is_part_of_the_protocols_identity(self):
         as_document = compile_charter(_with("kind Document;\nkind Report;", "x: Ref<Document>;"))["P"]
@@ -190,11 +190,11 @@ class TestKindDeclarations:
 
     def test_the_model_checks_the_kinds_line_up(self):
         p = _submission()
-        dumped = p.model_dump(mode="json", by_alias=True)
-        with pytest.raises(ValidationError, match=r"Parameter 'assignee': Ref<Reviewer> names a kind the protocol does not declare"):
-            Protocol.model_validate({**dumped, "kinds": ["Document"]})
-        with pytest.raises(ValidationError, match="Kind 'Reviewer' is listed twice"):
-            Protocol.model_validate({**dumped, "kinds": ["Document", "Reviewer", "Reviewer"]})
+        dumped = as_dict(p)
+        with pytest.raises(ValueError, match=r"Parameter 'assignee': Ref<Reviewer> names a kind the protocol does not declare"):
+            from_dict(Protocol, {**dumped, "kinds": ["Document"]})
+        with pytest.raises(ValueError, match="Kind 'Reviewer' is listed twice"):
+            from_dict(Protocol, {**dumped, "kinds": ["Document", "Reviewer", "Reviewer"]})
 
 
 class TestSchemaView:
@@ -277,5 +277,5 @@ class TestDocument:
     def test_document_protocol_must_declare_its_kinds(self):
         document = canonical_form(_submission())
         document["kinds"] = ["Document"]
-        with pytest.raises(ValidationError, match="Ref<Reviewer> names a kind the protocol does not declare"):
+        with pytest.raises(ValueError, match="Ref<Reviewer> names a kind the protocol does not declare"):
             protocol_from_body(document)

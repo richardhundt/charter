@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 
+from tests.support import as_dict, from_dict
 from spall.charter import compile_charter
 from spall.document import load_protocol_file
 from spall.models import (
@@ -47,9 +48,9 @@ def _purchase_protocol() -> Protocol:
             ParameterDefinition(name="ID", is_=Designation.OUT, key=True),
             ParameterDefinition(name="item", is_=Designation.OUT),
             ParameterDefinition(name="price", is_=Designation.OUT, datatype=ScalarType(name="Decimal")),
-            ParameterDefinition.model_validate({"name": "outcome", "is": "out", "datatype": {"kind": "scalar", "name": "String"}}),
-            ParameterDefinition.model_validate({"name": "accepted", "is": "out", "datatype": {"kind": "scalar", "name": "Boolean"}, "private": True}),
-            ParameterDefinition.model_validate({"name": "reason", "is": "out", "datatype": {"kind": "scalar", "name": "String"}, "private": True}),
+            from_dict(ParameterDefinition, {"name": "outcome", "is": "out", "datatype": {"kind": "scalar", "name": "String"}}),
+            from_dict(ParameterDefinition, {"name": "accepted", "is": "out", "datatype": {"kind": "scalar", "name": "Boolean"}, "private": True}),
+            from_dict(ParameterDefinition, {"name": "reason", "is": "out", "datatype": {"kind": "scalar", "name": "String"}, "private": True}),
         ],
         messages=[
             MessageDefinition(
@@ -72,7 +73,7 @@ def _purchase_protocol() -> Protocol:
                 parameters=[
                     MessageParameter(name="ID", is_=Designation.IN),
                     MessageParameter(name="price", is_=Designation.IN),
-                    MessageParameter.model_validate({"name": "outcome", "is": "out"}),
+                    from_dict(MessageParameter, {"name": "outcome", "is": "out"}),
                     MessageParameter(name="accepted", is_=Designation.OUT),
                     MessageParameter(name="reason", is_=Designation.NIL),
                 ],
@@ -82,7 +83,7 @@ def _purchase_protocol() -> Protocol:
                 parameters=[
                     MessageParameter(name="ID", is_=Designation.IN),
                     MessageParameter(name="price", is_=Designation.IN),
-                    MessageParameter.model_validate({"name": "outcome", "is": "out"}),
+                    from_dict(MessageParameter, {"name": "outcome", "is": "out"}),
                     MessageParameter(name="accepted", is_=Designation.NIL),
                     MessageParameter(name="reason", is_=Designation.OUT),
                 ],
@@ -188,7 +189,7 @@ class TestSafetyChecks:
                 RoleDefinition(name="B", type="Agent"),
             ],
             parameters=[
-                ParameterDefinition.model_validate({"name": "ID", "is": "out", "key": True}),
+                from_dict(ParameterDefinition, {"name": "ID", "is": "out", "key": True}),
                 ParameterDefinition(name="x", is_=Designation.OUT),
             ],
             messages=[
@@ -222,7 +223,7 @@ class TestCompletenessChecks:
                 RoleDefinition(name="B", type="Agent"),
             ],
             parameters=[
-                ParameterDefinition.model_validate({"name": "ID", "is": "out", "key": True}),
+                from_dict(ParameterDefinition, {"name": "ID", "is": "out", "key": True}),
                 ParameterDefinition(name="x", is_=Designation.OUT),
                 ParameterDefinition(name="orphan", is_=Designation.OUT),
             ],
@@ -253,7 +254,7 @@ class TestCompletenessChecks:
                 RoleDefinition(name="Ghost", type="Agent"),
             ],
             parameters=[
-                ParameterDefinition.model_validate({"name": "ID", "is": "out", "key": True}),
+                from_dict(ParameterDefinition, {"name": "ID", "is": "out", "key": True}),
             ],
             messages=[
                 MessageDefinition(
@@ -297,9 +298,9 @@ class TestEnactabilityChecks:
                 RoleDefinition(name="C", type="Agent"),
             ],
             parameters=[
-                ParameterDefinition.model_validate({"name": "ID", "is": "out", "key": True}),
+                from_dict(ParameterDefinition, {"name": "ID", "is": "out", "key": True}),
                 ParameterDefinition(name="secret", is_=Designation.OUT),
-                ParameterDefinition.model_validate({"name": "result", "is": "out"}),
+                from_dict(ParameterDefinition, {"name": "result", "is": "out"}),
             ],
             messages=[
                 MessageDefinition(
@@ -355,7 +356,7 @@ class TestEnactabilityChecks:
                 ParameterDefinition(
                     name="assignee", is_=Designation.OUT, role="Worker"
                 ),
-                ParameterDefinition.model_validate({"name": "result", "is": "out"}),
+                from_dict(ParameterDefinition, {"name": "result", "is": "out"}),
             ],
             messages=[
                 MessageDefinition(
@@ -427,9 +428,9 @@ class TestLivenessChecks:
                 RoleDefinition(name="B", type="Agent"),
             ],
             parameters=[
-                ParameterDefinition.model_validate({"name": "ID", "is": "out", "key": True}),
+                from_dict(ParameterDefinition, {"name": "ID", "is": "out", "key": True}),
                 ParameterDefinition(name="phantom", is_=Designation.OUT),
-                ParameterDefinition.model_validate({"name": "result", "is": "out"}),
+                from_dict(ParameterDefinition, {"name": "result", "is": "out"}),
             ],
             messages=[
                 MessageDefinition(
@@ -465,7 +466,7 @@ class TestLivenessChecks:
                 RoleDefinition(name="B", type="Agent"),
             ],
             parameters=[
-                ParameterDefinition.model_validate({"name": "ID", "is": "out", "key": True}),
+                from_dict(ParameterDefinition, {"name": "ID", "is": "out", "key": True}),
                 ParameterDefinition(name="decision", is_=Designation.OUT),
                 ParameterDefinition(name="receipt", is_=Designation.OUT),
             ],
