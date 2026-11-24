@@ -2,10 +2,9 @@
 
 The inverse of the compiler, as far as the protocol model allows: a role
 prints with its declared role type, the role types the protocol declares
-print as ``roleType`` declarations ahead of it (``extends Agent`` left out),
-and ``(type, format)`` pairs map back to the section 6.1 built-ins.  Message
-instructions become ``///`` doc comments, and the protocol's declared kinds
-``kind`` declarations ahead of it.
+print as ``roleType`` declarations ahead of it (``extends Agent`` left
+out).  Message instructions become ``///`` doc comments, and the protocol's
+declared kinds ``kind`` declarations ahead of it.
 """
 
 from __future__ import annotations

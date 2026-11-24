@@ -62,6 +62,7 @@ The copy as it came is commit `c286486`. Each cut below is checked the same way 
 |---|---|---|---|
 | Flint's runtime lookups | In `history.py`, the index over a role's stored rows and the questions asked of it (`Rows`, `lookup_blockers`, `enabled_by_keys`, `named_candidate`, `select`, `is_stuck`, `view`, `refusal_words`): 455 lines. In `models.py`, the classes only they used: 93 lines. Their test, generator and vector file. | They serve Flint's runtime over a store. Nothing else in the package used them. Spall's engine works on a state of seed, values and slots. | Nothing. |
 | The YAML form of a protocol | `loader.py` and the `pyyaml` dependency. Nine YAML fixtures, seven of them unused. | Richard, 2026-11-24: one syntax, the charter; the protocol stays as a JSON document, and that document is the canonical form. | `document.py`: `protocol_from_document` reads the canonical form of `identity.canonical_form` back into the model, the inverse of that function; `load_protocol_document` reads it from JSON text and refuses a member written twice. `tests/wire/test_document.py` checks it: every protocol in the copied charter files reads back to the same hash. |
+| The older `(type, format)` view of a parameter's type | In `models.py`: the conversion of the keys `type` and `format` on input (`param_type_from_legacy`, a validator), the same pair as read-only properties (`ParameterDefinition.type`, `.format`, `lower_param_type`), and their tables: 80 lines. In the tests: the tests of that view, 17 of them. | It served callers that predate the declared type. The compiler and the document reader both give the model the declared type, and nothing in the package read the properties. | The parameter model now refuses a member it does not have, so a stray `type` fails instead of being read as `String`. Tests that spelled a type with the old keys spell the declared type. |
 
 Checked on 2026-11-24 with this repository's own `_venv`:
 
@@ -72,6 +73,7 @@ Checked on 2026-11-24 with this repository's own `_venv`:
 | the second cut | 3,187 passed (58 new, for the document reader) | same output | 9,829 |
 | role types and the form's name (a change, described below) | 3,216 passed (29 new, for the role-type rules) | same output | 9,880 |
 | Flint's front-end tests brought in (described below) | 3,470 passed: 247 of them, and 7 more round trips of the document reader over the charters that came with them | same output | 9,880 |
+| the third cut: the older `(type, format)` view | 3,454 passed (17 went with the view, 1 new for the refusal) | same output | 9,787 |
 
 What the YAML cut changed in the tests, with no expected result changed:
 
@@ -120,7 +122,7 @@ What was left out, 41 tests in all:
 - The round trip of each YAML fixture through the printer. The round trip of every charter fixture stays, and now includes the converted ones.
 - The tests of `RoleBindings`, cut with the runtime lookups, and the test that compared the YAML and charter forms of `Refund`.
 
-One thing these tests show is still in the code with nothing reaching it but a direct call: the model accepts the older `type` and `format` keys for a parameter and converts them. The YAML form was the only way a protocol arrived with those keys. It is a candidate for the next cut.
+One thing these tests showed was still in the code with nothing reaching it but a direct call: the model accepted the older `type` and `format` keys for a parameter and converted them. The YAML form was the only way a protocol arrived with those keys. It is the third cut, in the table above.
 
 ## Not borrowed yet
 

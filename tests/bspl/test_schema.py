@@ -5,6 +5,7 @@ import pytest
 from spall.charter import compile_charter
 
 from spall.models import (
+    ScalarType,
     Designation,
     MessageDefinition,
     MessageParameter,
@@ -27,11 +28,11 @@ def _purchase_protocol() -> Protocol:
             RoleDefinition(name="S", type="Agent"),
         ],
         parameters=[
-            ParameterDefinition(name="ID", is_=Designation.OUT, key=True, type="string", format="uuid"),
-            ParameterDefinition(name="item", is_=Designation.OUT, type="string"),
-            ParameterDefinition(name="price", is_=Designation.OUT, type="number"),
-            ParameterDefinition(name="accepted", is_=Designation.OUT, type="boolean"),
-            ParameterDefinition(name="reason", is_=Designation.OUT, type="string"),
+            ParameterDefinition(name="ID", is_=Designation.OUT, key=True, datatype=ScalarType(name="UUID")),
+            ParameterDefinition(name="item", is_=Designation.OUT, datatype=ScalarType(name="String")),
+            ParameterDefinition(name="price", is_=Designation.OUT, datatype=ScalarType(name="Decimal")),
+            ParameterDefinition(name="accepted", is_=Designation.OUT, datatype=ScalarType(name="Boolean")),
+            ParameterDefinition(name="reason", is_=Designation.OUT, datatype=ScalarType(name="String")),
         ],
         messages=[
             MessageDefinition(
@@ -163,7 +164,7 @@ class TestValidateOutValues:
             ],
             parameters=[
                 ParameterDefinition(name="ID", is_=Designation.OUT, key=True),
-                ParameterDefinition(name="count", is_=Designation.OUT, type="integer"),
+                ParameterDefinition(name="count", is_=Designation.OUT, datatype=ScalarType(name="Integer")),
             ],
             messages=[
                 MessageDefinition(

@@ -5,19 +5,12 @@ from __future__ import annotations
 from collections.abc import Iterator
 from enum import StrEnum
 from functools import cached_property
-from typing import Annotated, Any, Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
 
 JsonType = Literal["string", "number", "integer", "boolean", "object", "array"]
-
-# BsplType extends JsonType with "text" — behaves as "string" in the engine;
-# signals full-text indexing to the storage layer.  It is the *lowered* view
-# of a parameter's type (see ``ParameterDefinition.type``); the declared type
-# is a ``ParamType``.
-BsplType = Literal["string", "number", "integer", "boolean", "object", "array", "text"]
-
 
 # ---------------------------------------------------------------------------
 # Parameter types (charter spec section 6)
@@ -183,74 +176,6 @@ def ref_types(t: ParamType) -> Iterator[RefType]:
             yield from ref_types(f.type)
 
 
-# Lowering of scalars to the engine's (type, format) pair, and back.
-_SCALAR_LOWERING: dict[str, tuple[BsplType, str | None]] = {
-    "String": ("string", None),
-    "Text": ("text", None),
-    "Boolean": ("boolean", None),
-    "Integer": ("integer", None),
-    "Decimal": ("number", None),
-    "Float": ("number", "float"),
-    "Date": ("string", "date"),
-    "DateTime": ("string", "date-time"),
-    "Duration": ("string", "duration"),
-    "URI": ("string", "uri"),
-    "UUID": ("string", "uuid"),
-    "Bytes": ("string", "byte"),
-    "JSON": ("object", None),
-}
-_FORMAT_SCALARS: dict[str, ScalarName] = {
-    "date": "Date", "date-time": "DateTime", "duration": "Duration",
-    "uri": "URI", "uuid": "UUID", "byte": "Bytes",
-}
-
-
-def lower_param_type(t: ParamType) -> tuple[BsplType, str | None]:
-    """The engine's ``(type, format)`` view of a declared type.
-
-    Optionality is not visible here; lists lower to ``array``, records and
-    ``JSON`` to ``object``, and a ``Ref<K>`` to an object with format
-    ``ref:K``.
-    """
-    if isinstance(t, ScalarType):
-        return _SCALAR_LOWERING[t.name]
-    if isinstance(t, OptionalType):
-        return lower_param_type(t.inner)
-    if isinstance(t, ListType):
-        return ("array", None)
-    if isinstance(t, RefType):
-        return ("object", f"ref:{t.of}")
-    if isinstance(t, EnumType):
-        return ("string", None)
-    return ("object", None)
-
-
-def param_type_from_legacy(type_: str, format_: str | None) -> ParamType:
-    """The declared type that a legacy ``type``/``format`` pair denotes.
-
-    ``object`` with format ``ref:K`` is a ``Ref<K>``; so is ``string`` with
-    that format, the spelling written before references became objects.
-    """
-    if format_ is not None and format_.startswith("ref:") and type_ in ("object", "string"):
-        return RefType(of=format_[4:])
-    if type_ in ("string", "text"):
-        if format_ is None:
-            return ScalarType(name="Text" if type_ == "text" else "String")
-        return ScalarType(name=_FORMAT_SCALARS.get(format_, "String"))
-    if type_ == "number":
-        # Legacy ``number`` is Decimal; ``format: float`` asks for Float.
-        return ScalarType(name="Float" if format_ == "float" else "Decimal")
-    if type_ == "integer":
-        return ScalarType(name="Integer")
-    if type_ == "boolean":
-        return ScalarType(name="Boolean")
-    if type_ == "array":
-        return ListType(item=ScalarType(name="JSON"))
-    if type_ == "object":
-        return ScalarType(name="JSON")
-    raise ValueError(f"unknown parameter type '{type_}'")
-
-
 AGENT = "Agent"
 """The one built-in role type, and the top one: every role type is ``Agent``
 or is declared to extend it, directly or through other declared types.  A
@@ -362,14 +287,12 @@ def nilable_refusal(nilable: bool, key: bool, private: bool, external: bool) -> 
 class ParameterDefinition(BaseModel):
     """Protocol-level parameter definition.
 
-    ``datatype`` is the declared type (spec section 6).  ``type`` and
-    ``format`` are its lowered JSON-Schema view, kept as read-only
-    properties for the engine and for callers that predate ``datatype``;
-    the legacy ``type``/``format`` keys are still accepted on input and
-    converted.
+    ``datatype`` is the declared type (spec section 6).  A member the model
+    does not have is refused, not ignored: the older ``type`` and ``format``
+    keys, which Flint converted, are among them.
     """
 
-    model_config = ConfigDict(frozen=True, populate_by_name=True)
+    model_config = ConfigDict(frozen=True, populate_by_name=True, extra="forbid")
 
     name: str
     is_: Designation = Field(alias="is")
@@ -385,22 +308,6 @@ class ParameterDefinition(BaseModel):
     """A *nilable* parameter (spec 0.4 R-9.11-1, record 0016): public and
     not a key, and a complete enactment may leave it unbound.  It changes
     nothing but completion.  Never a key, private or ``@external``."""
-
-    @model_validator(mode="before")
-    @classmethod
-    def _accept_legacy_type(cls, data: Any) -> Any:
-        if isinstance(data, dict) and "datatype" not in data and ("type" in data or "format" in data):
-            data = dict(data)
-            data["datatype"] = param_type_from_legacy(data.pop("type", "string"), data.pop("format", None))
-        return data
-
-    @property
-    def type(self) -> BsplType:
-        return lower_param_type(self.datatype)[0]
-
-    @property
-    def format(self) -> str | None:
-        return lower_param_type(self.datatype)[1]
 
     @model_validator(mode="after")
     def _key_is_public(self) -> ParameterDefinition:

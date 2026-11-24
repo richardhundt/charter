@@ -2,7 +2,7 @@
 declared kind, the ``kind`` declaration and the closed namespace the
 compiler resolves ``K`` in, the value ``{uri, hash?}``, the schema it lowers
 to (which is the acceptance rule: spec 6.10, docs/refs.md section 10), the
-legacy YAML spelling, and the engine refusing a malformed reference."""
+protocol as a document, and the engine refusing a malformed reference."""
 
 from pathlib import Path
 from typing import Any
@@ -22,8 +22,6 @@ from spall.models import (
     ParamType,
     Protocol,
     RefType,
-    lower_param_type,
-    param_type_from_legacy,
 )
 from spall.refs import HASH_PATTERN, HTTP_URI_PATTERN, URI_KINDS, parse_tag_uri, ref_problem, tag_uri_pattern
 from spall.schema import describe_type, json_schema, message_schema, type_validator, validate_out_values
@@ -314,21 +312,11 @@ class TestValues:
             parse_tag_uri("https://example.org/x")
 
 
-class TestLegacyYaml:
-    def test_object_spelling_both_ways(self):
-        assert lower_param_type(DOCUMENT) == ("object", "ref:Document")
-        assert lower_param_type(REVIEWER) == ("object", "ref:Reviewer")
-        assert param_type_from_legacy("object", "ref:Document") == DOCUMENT
-        assert param_type_from_legacy("object", "ref:Reviewer") == REVIEWER
-
-    def test_old_string_spelling_still_loads(self):
-        assert param_type_from_legacy("string", "ref:Reviewer") == REVIEWER
-
+class TestDocument:
     def test_document_protocol_agrees_with_charter(self):
         p = protocol_from_document(canonical_form(_submission()))
         assert p.param_defs["manuscript"].datatype == DOCUMENT
         assert p.param_defs["assignee"].datatype == REVIEWER
-        assert (p.param_defs["assignee"].type, p.param_defs["assignee"].format) == ("object", "ref:Reviewer")
         assert p.kinds == ["Reviewer"]
         assert "    assignee: Ref<Reviewer>;\n" in to_charter(p)
 

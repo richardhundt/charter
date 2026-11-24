@@ -3,6 +3,7 @@
 import pytest
 
 from spall.models import (
+    ScalarType,
     Designation,
     MessageDefinition,
     MessageParameter,
@@ -23,8 +24,8 @@ def _make_purchase_protocol(**overrides):
         parameters=[
             ParameterDefinition(name="ID", is_=Designation.OUT, key=True),
             ParameterDefinition(name="item", is_=Designation.OUT),
-            ParameterDefinition(name="price", is_=Designation.OUT, type="number"),
-            ParameterDefinition(name="accepted", is_=Designation.OUT, type="boolean"),
+            ParameterDefinition(name="price", is_=Designation.OUT, datatype=ScalarType(name="Decimal")),
+            ParameterDefinition(name="accepted", is_=Designation.OUT, datatype=ScalarType(name="Boolean")),
         ],
         messages=[
             MessageDefinition(

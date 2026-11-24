@@ -26,6 +26,7 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from typing import get_args
 
 from .. import models as mt
 from ..models import (
@@ -62,7 +63,7 @@ from .errors import CharterError, Span
 from .grammar import KIND_KEYWORD
 
 # Section 6.1 built-ins plus ``Text`` (an implementation scalar).
-BUILTIN_TYPES: frozenset[str] = frozenset(mt._SCALAR_LOWERING)
+BUILTIN_TYPES: frozenset[str] = frozenset(get_args(mt.ScalarName))
 
 _BUILTIN_REF_KINDS_TEXT = ", ".join(sorted(BUILTIN_REF_KINDS))
 

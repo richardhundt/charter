@@ -10,6 +10,7 @@ import pytest
 from spall.charter import compile_charter
 from spall.document import load_protocol_file
 from spall.models import (
+    ScalarType,
     Designation,
     MessageDefinition,
     MessageParameter,
@@ -45,10 +46,10 @@ def _purchase_protocol() -> Protocol:
         parameters=[
             ParameterDefinition(name="ID", is_=Designation.OUT, key=True),
             ParameterDefinition(name="item", is_=Designation.OUT),
-            ParameterDefinition(name="price", is_=Designation.OUT, type="number"),
-            ParameterDefinition.model_validate({"name": "outcome", "is": "out", "type": "string"}),
-            ParameterDefinition.model_validate({"name": "accepted", "is": "out", "type": "boolean", "private": True}),
-            ParameterDefinition.model_validate({"name": "reason", "is": "out", "type": "string", "private": True}),
+            ParameterDefinition(name="price", is_=Designation.OUT, datatype=ScalarType(name="Decimal")),
+            ParameterDefinition.model_validate({"name": "outcome", "is": "out", "datatype": {"kind": "scalar", "name": "String"}}),
+            ParameterDefinition.model_validate({"name": "accepted", "is": "out", "datatype": {"kind": "scalar", "name": "Boolean"}, "private": True}),
+            ParameterDefinition.model_validate({"name": "reason", "is": "out", "datatype": {"kind": "scalar", "name": "String"}, "private": True}),
         ],
         messages=[
             MessageDefinition(
@@ -100,11 +101,11 @@ def _negotiation_protocol() -> Protocol:
         parameters=[
             ParameterDefinition(name="ID", is_=Designation.OUT, key=True),
             ParameterDefinition(name="item", is_=Designation.OUT),
-            ParameterDefinition(name="round", is_=Designation.OUT, key=True, type="integer"),
-            ParameterDefinition(name="price", is_=Designation.OUT, type="number"),
-            ParameterDefinition(name="accepted", is_=Designation.OUT, type="boolean"),
-            ParameterDefinition(name="counter", is_=Designation.OUT, type="number"),
-            ParameterDefinition(name="deal", is_=Designation.OUT, type="boolean"),
+            ParameterDefinition(name="round", is_=Designation.OUT, key=True, datatype=ScalarType(name="Integer")),
+            ParameterDefinition(name="price", is_=Designation.OUT, datatype=ScalarType(name="Decimal")),
+            ParameterDefinition(name="accepted", is_=Designation.OUT, datatype=ScalarType(name="Boolean")),
+            ParameterDefinition(name="counter", is_=Designation.OUT, datatype=ScalarType(name="Decimal")),
+            ParameterDefinition(name="deal", is_=Designation.OUT, datatype=ScalarType(name="Boolean")),
         ],
         messages=[
             MessageDefinition(

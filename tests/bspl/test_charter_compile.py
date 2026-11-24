@@ -13,7 +13,7 @@ from spall.charter import (
 )
 from spall.history import History, Instance, insert
 from spall.document import load_protocol_file
-from spall.models import Designation, Protocol
+from spall.models import Designation, Protocol, ScalarType
 from spall.verify import verify
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"
@@ -57,11 +57,11 @@ class TestRefund:
     def test_compiles_and_verifies_clean(self, refund: Protocol):
         assert verify(refund) == []
 
-    def test_types_lower_to_type_and_format(self, refund: Protocol):
+    def test_types_are_the_declared_types(self, refund: Protocol):
         defs = refund.param_defs
-        assert (defs["shippedAt"].type, defs["shippedAt"].format) == ("string", "date-time")
-        assert (defs["amount"].type, defs["amount"].format) == ("number", None)
-        assert (defs["orderId"].type, defs["orderId"].format) == ("string", None)
+        assert defs["shippedAt"].datatype == ScalarType(name="DateTime")
+        assert defs["amount"].datatype == ScalarType(name="Decimal")
+        assert defs["orderId"].datatype == ScalarType(name="String")
 
     def test_doc_comment_becomes_instruction(self, refund: Protocol):
         assert refund.messages[0].instruction == "Open a return for an item on an order."
@@ -88,9 +88,9 @@ class TestCanonicalExamples:
 
     def test_type_aliases_resolve_to_builtins(self, protocols: dict[str, Protocol]):
         ping = protocols["PingPong"]
-        assert (ping.param_defs["sessionId"].type, ping.param_defs["sessionId"].format) == ("string", "uuid")
+        assert ping.param_defs["sessionId"].datatype == ScalarType(name="UUID")
         amount = protocols["Purchase"].param_defs["amount"]
-        assert (amount.type, amount.format) == ("number", None)
+        assert amount.datatype == ScalarType(name="Decimal")
         assert [p.name for p in ping.key_params] == ["sessionId", "n"]
 
     def test_external_lowers_to_protocol_level_in(self, protocols: dict[str, Protocol]):
@@ -301,7 +301,7 @@ class TestErrors:
 
     def test_text_type(self):
         p = _compile_one("id: UUID @key; body: Text;", "a -> b.M { out id; out body; }")
-        assert p.param_defs["body"].type == "text"
+        assert p.param_defs["body"].datatype == ScalarType(name="Text")
 
     def test_cyclic_type_alias(self):
         err = _error("type A = B; type B = A; " + MINIMAL.format(bindings="id: A @key;", messages="a -> b.M { out id; }"))

@@ -7,6 +7,7 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
+from pydantic import ValidationError
 
 from spall.charter import CharterError, compile_charter, to_charter
 from spall.history import History, Instance, enabled_candidates, insert
@@ -20,8 +21,6 @@ from spall.models import (
     RecordType,
     RefType,
     ScalarType,
-    lower_param_type,
-    param_type_from_legacy,
 )
 from spall.identity import PLAIN_DECIMAL_PATTERN, CanonicalFloat, canonical_json
 from spall.schema import (
@@ -50,33 +49,14 @@ def accepts(value: Any, t: ParamType) -> bool:
     return type_validator(t).is_valid(value)
 
 
-class TestLegacyView:
-    @pytest.mark.parametrize("legacy, declared", [
-        (("string", None), ScalarType(name="String")),
-        (("text", None), ScalarType(name="Text")),
-        (("string", "uuid"), UUID),
-        (("string", "date-time"), ScalarType(name="DateTime")),
-        (("number", None), ScalarType(name="Decimal")),
-        (("number", "float"), ScalarType(name="Float")),
-        (("integer", None), ScalarType(name="Integer")),
-        (("boolean", None), ScalarType(name="Boolean")),
-        (("object", None), ScalarType(name="JSON")),
-        (("array", None), ListType(item=ScalarType(name="JSON"))),
-        (("object", "ref:Reviewer"), RefType(of="Reviewer")),
-        (("object", "ref:Document"), RefType(of="Document")),
-    ])
-    def test_legacy_pair_round_trips(self, legacy, declared):
-        assert param_type_from_legacy(*legacy) == declared
-        assert lower_param_type(declared) == legacy
-
-    def test_legacy_keys_are_accepted_on_input(self):
-        p = ParameterDefinition(name="when", is_=Designation.OUT, type="string", format="date")  # type: ignore[call-arg]
-        assert p.datatype == ScalarType(name="Date")
-        assert (p.type, p.format) == ("string", "date")
-
-    def test_unknown_legacy_type_is_refused(self):
-        with pytest.raises(ValueError, match="unknown parameter type 'blob'"):
-            ParameterDefinition(name="x", is_=Designation.OUT, type="blob")  # type: ignore[call-arg]
+class TestTheModelHasOnlyTheDeclaredType:
+    def test_the_older_type_and_format_keys_are_refused(self):
+        """Flint converted them; here a member the model does not have is
+        refused, so a stray ``type`` is not silently read as ``String``."""
+        with pytest.raises(ValidationError, match="type\n  Extra inputs are not permitted"):
+            ParameterDefinition(name="when", is_=Designation.OUT, type="string")  # type: ignore[call-arg]
+        with pytest.raises(ValidationError, match="format\n  Extra inputs are not permitted"):
+            ParameterDefinition.model_validate({"name": "when", "is": "out", "format": "date"})
 
     def test_dump_carries_datatype_not_the_legacy_pair(self):
         p = ParameterDefinition(name="x", is_=Designation.OUT, datatype=OptionalType(inner=UUID))  # type: ignore[call-arg]
@@ -84,10 +64,6 @@ class TestLegacyView:
         assert dumped["datatype"] == {"kind": "optional", "inner": {"kind": "scalar", "name": "UUID"}}
         assert "type" not in dumped and "format" not in dumped
         assert ParameterDefinition.model_validate(dumped) == p
-
-    def test_optional_lowers_like_its_inner(self):
-        assert lower_param_type(OptionalType(inner=ScalarType(name="Text"))) == ("text", None)
-        assert lower_param_type(MONEY) == ("object", None)
 
 
 class TestJsonSchema:
@@ -393,7 +369,6 @@ class TestEnum:
         assert p.param_defs["priority"].datatype == EnumType(values=["low", "normal", "high"])
         assert p.param_defs["decision"].datatype == EnumType(values=["approve", "reject"])
         assert p.param_defs["note"].datatype == OptionalType(inner=EnumType(values=["short", "long"]))
-        assert lower_param_type(p.param_defs["decision"].datatype) == ("string", None)
 
     def test_json_schema_and_description(self):
         p = self._triage()
