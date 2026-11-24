@@ -13,7 +13,13 @@ from spall.models import (
     Protocol,
 )
 from spall.verify import verify
-from spall.document import load_protocol_document, load_protocol_file, protocol_from_document
+from spall.document import (
+    load_protocol_document,
+    load_protocol_file,
+    protocol_document,
+    protocol_from_body,
+    protocol_from_document,
+)
 
 __all__ = [
     "WireError",
@@ -25,6 +31,8 @@ __all__ = [
     "verify",
     "load_protocol_file",
     "load_protocol_document",
+    "protocol_document",
+    "protocol_from_body",
     "protocol_from_document",
     "compile_charter",
     "load_charter_file",

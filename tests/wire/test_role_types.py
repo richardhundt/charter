@@ -27,9 +27,9 @@ import pytest
 from pydantic import ValidationError
 
 from spall.charter import CharterError, compile_charter, library_from_sources, to_charter
-from spall.document import protocol_from_document
+from spall.document import protocol_from_body
 from spall.identity import canonical_form, content_hash
-from spall.models import AGENT, Protocol
+from spall.models import AGENT, Protocol, RoleTypeDefinition
 
 BODY = """
   bindings { id: String @key; v: String; }
@@ -136,7 +136,67 @@ def test_the_printer_and_the_document_keep_the_types() -> None:
     printed = to_charter(protocol)
     assert printed.splitlines()[:2] == ["roleType Human { }", "roleType Senior extends Human { }"]
     assert compile_charter(printed)["P"] == protocol
-    assert content_hash(protocol_from_document(canonical_form(protocol))) == content_hash(protocol)
+    assert content_hash(protocol_from_body(canonical_form(protocol))) == content_hash(protocol)
+
+
+# -- a role type's body travels with the protocol, outside its identity ---------------------
+
+
+def test_the_body_of_a_declaration_is_kept_and_changes_no_hash() -> None:
+    """Decided on 2026-11-24: "Carry it, outside the hash."  A caller can read
+    the body to route by type; changing it does not change the protocol."""
+    plain = _compile("a: Human; b: Agent;", "roleType Human")
+    one = _compile("a: Human; b: Agent;", 'roleType Human { interactive: true; desk: "north"; level: 3; ratio: 0.5; }')
+    two = _compile("a: Human; b: Agent;", "roleType Human { interactive: false; }")
+    assert one.role_types[0].metadata == {"interactive": True, "desk": "north", "level": 3, "ratio": 0.5}
+    assert two.role_types[0].metadata == {"interactive": False}
+    assert plain.role_types[0].metadata == {}
+    assert content_hash(one) == content_hash(two) == content_hash(plain)
+    assert canonical_form(one) == canonical_form(plain)
+
+
+def test_the_body_of_a_type_in_a_library_is_kept() -> None:
+    library = library_from_sources("roleType Human { interactive: true; }\nroleType Senior extends Human { level: 2; }")
+    protocol = compile_charter(_charter("a: Senior; b: Agent;"), library)["P"]
+    assert {t.name: t.metadata for t in protocol.role_types} == {"Human": {"interactive": True}, "Senior": {"level": 2}}
+
+
+def test_the_printer_writes_the_body_and_it_compiles_back() -> None:
+    protocol = _compile(
+        "a: Human; b: Agent;", 'roleType Human { ratio: 0.5; interactive: true; label: "a \\"b\\" c"; level: -3; }',
+    )
+    printed = to_charter(protocol)
+    assert printed.splitlines()[0] == 'roleType Human { interactive: true; label: "a \\"b\\" c"; level: -3; ratio: 0.5; }'
+    assert compile_charter(printed)["P"] == protocol
+
+
+def test_an_entry_written_twice_in_a_body_is_refused() -> None:
+    with pytest.raises(CharterError, match="roleType 'Human' gives the entry 'level' twice") as refused:
+        _compile("a: Human; b: Agent;", "roleType Human { level: 1; level: 2; }")
+    assert refused.value.code == "DuplicateDeclaration"
+
+
+def test_a_number_the_charter_cannot_write_is_refused_by_the_printer() -> None:
+    document = _document()
+    protocol = Protocol(**{
+        **_compile("a: Human; b: Agent;", "roleType Human").model_dump(by_alias=True),
+        "role_types": [{"name": "Human", "extends": AGENT, "metadata": {"tiny": 1e-9}}],
+    })
+    assert content_hash(protocol) == content_hash(protocol_from_body(document))
+    with pytest.raises(CharterError, match="charter has no way to write the number 1e-09") as refused:
+        to_charter(protocol)
+    assert refused.value.code == "UnsupportedFeature"
+
+
+@pytest.mark.parametrize(("metadata", "sentence"), [
+    ({"two words": 1}, "the entry name 'two words' is not a name a charter can write"),
+    ({"level": float("inf")}, "the entry 'level' is not a finite number"),
+    ({"level": None}, "level"),
+    ({"level": [1]}, "level"),
+], ids=["a name with a space", "an infinite number", "null", "a list"])
+def test_the_model_refuses_a_body_a_charter_cannot_write(metadata: dict[str, Any], sentence: str) -> None:
+    with pytest.raises(ValidationError, match=sentence):
+        RoleTypeDefinition(name="Human", metadata=metadata)
 
 
 # -- the model refuses a document that breaks the rules ------------------------------------
@@ -158,14 +218,14 @@ def _document(**changes: Any) -> dict[str, Any]:
 ], ids=["a role of an undeclared type", "a type declared twice", "Agent declared", "an unknown parent", "a cycle"])
 def test_the_model_refuses_role_types_that_do_not_line_up(changes: dict[str, Any], sentence: str) -> None:
     with pytest.raises(ValidationError, match=sentence):
-        protocol_from_document(_document(**changes))
+        protocol_from_body(_document(**changes))
 
 
 def test_a_role_type_entry_has_exactly_its_two_members() -> None:
     with pytest.raises(ValueError, match="a role type: the member 'extends' is missing"):
-        protocol_from_document(_document(roleTypes=[{"name": "Human"}]))
+        protocol_from_body(_document(roleTypes=[{"name": "Human"}]))
     with pytest.raises(ValueError, match="a role type: the member 'meta' is not one a protocol document has"):
-        protocol_from_document(_document(roleTypes=[{"name": "Human", "extends": "Agent", "meta": {}}]))
+        protocol_from_body(_document(roleTypes=[{"name": "Human", "extends": "Agent", "meta": {}}]))
 
 
 # -- composition: merged roles take the more specific type ---------------------------------

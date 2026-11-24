@@ -29,7 +29,7 @@ from spall.identity import (
     is_content_hash,
     short_hash,
 )
-from spall.document import load_protocol_file, protocol_from_document
+from spall.document import load_protocol_file, protocol_from_body
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"
 VECTORS_PATH = Path(__file__).parent / "vectors" / "content_hash.json"
@@ -328,8 +328,8 @@ def test_private_false_and_absent_hash_alike():
     """A protocol document that spells ``private: false`` is the protocol
     that does not mention it."""
     document = canonical_form(compile_charter(QUOTE)["Quote"])
-    absent = protocol_from_document(document)
-    spelled = protocol_from_document({
+    absent = protocol_from_body(document)
+    spelled = protocol_from_body({
         **document,
         "parameters": [{**p, "private": False} if p["name"] == "item" else p for p in document["parameters"]],
     })

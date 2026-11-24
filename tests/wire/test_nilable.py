@@ -28,7 +28,7 @@ from spall.history import History, is_complete, unbound_parameters
 from spall.charter import CharterError
 from spall.charter.printer import to_charter
 from spall.identity import canonical_form, content_hash
-from spall.document import protocol_from_document
+from spall.document import protocol_from_body
 from spall.models import Protocol
 from spall.verify import verify
 
@@ -173,7 +173,7 @@ def _parameters(protocol: Protocol) -> list[dict[str, Any]]:
 def _observe(case: dict[str, Any]) -> dict[str, Any]:
     if "document" in case:
         try:
-            protocol = protocol_from_document(case["document"])
+            protocol = protocol_from_body(case["document"])
         except ValueError as err:
             reason = next(line for line in str(err).splitlines() if "@nilable" in line)
             return {"refused": {"reason": reason.split("parameter ", 1)[1].split(" [", 1)[0]}}

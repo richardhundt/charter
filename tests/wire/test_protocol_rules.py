@@ -21,7 +21,7 @@ from pydantic import ValidationError
 
 from spall import compile_charter
 from spall.charter import CharterError
-from spall.document import protocol_from_document
+from spall.document import protocol_from_body
 from spall.identity import canonical_form, content_hash
 from spall.models import Protocol
 
@@ -69,7 +69,7 @@ def _adorned(e: str) -> list[dict[str, Any]]:
 
 def test_the_nearest_well_formed_protocol_is_accepted_in_every_form() -> None:
     assert _model() == compile_charter(GOOD)["P"]
-    assert content_hash(protocol_from_document(_document())) == content_hash(compile_charter(GOOD)["P"])
+    assert content_hash(protocol_from_body(_document())) == content_hash(compile_charter(GOOD)["P"])
 
 
 # -- an @external parameter is in wherever a message carries it (R-9.7-2; BSPL section 3.3) --
@@ -83,7 +83,7 @@ def test_an_external_parameter_adorned_other_than_in_is_refused(adornment: str) 
     adorned: dict[str, list[str]] = {"in": ["id"], "out": ["v"], "nil": []}
     adorned[adornment] = sorted([*adorned[adornment], "e"])
     with pytest.raises(ValueError, match=sentence):
-        protocol_from_document(_document(messages=_document_message(**adorned)))
+        protocol_from_body(_document(messages=_document_message(**adorned)))
     with pytest.raises(CharterError) as refused:
         compile_charter(GOOD.replace("in e;", f"{adornment} e;"))
     assert refused.value.code == "InvalidAdornment"
@@ -108,7 +108,7 @@ def test_an_external_parameter_without_an_external_key_is_refused() -> None:
     with pytest.raises(ValidationError, match=NO_EXTERNAL_KEY):
         _model(parameters=_parameters(id={"is": "out"}), messages=minted)
     with pytest.raises(ValueError, match=NO_EXTERNAL_KEY):
-        protocol_from_document(_document(
+        protocol_from_body(_document(
             parameters=_document_parameters(id={"is": "out"}),
             messages=_document_message(**{"in": ["e"], "out": ["id", "v"]}),
         ))
@@ -130,7 +130,7 @@ def test_a_role_declared_twice_is_refused() -> None:
     with pytest.raises(CharterError, match="role 'a' is declared twice"):
         compile_charter(GOOD.replace("b: Agent; }", "b: Agent; a: Agent; }"))
     with pytest.raises(ValueError, match="Role 'a' is declared twice"):
-        protocol_from_document(_document(roles=[*_document()["roles"], _document()["roles"][0]]))
+        protocol_from_body(_document(roles=[*_document()["roles"], _document()["roles"][0]]))
 
 
 def test_a_parameter_declared_twice_is_refused() -> None:
@@ -140,7 +140,7 @@ def test_a_parameter_declared_twice_is_refused() -> None:
     with pytest.raises(CharterError, match="binding 'v' is declared twice"):
         compile_charter(GOOD.replace("v: String; }", "v: String; v: String; }"))
     with pytest.raises(ValueError, match="Parameter 'v' is declared twice"):
-        protocol_from_document(_document(parameters=[*_document()["parameters"], _document_parameters()[-1]]))
+        protocol_from_body(_document(parameters=[*_document()["parameters"], _document_parameters()[-1]]))
 
 
 def test_a_message_declared_twice_is_refused() -> None:
@@ -150,7 +150,7 @@ def test_a_message_declared_twice_is_refused() -> None:
     with pytest.raises(CharterError, match="message 'Open' is declared twice"):
         compile_charter(GOOD.replace("  }\n}", "    a -> b.Open { in id; in e; out v; }\n  }\n}"))
     with pytest.raises(ValueError, match="Message 'Open' is declared twice"):
-        protocol_from_document(_document(messages=_document_message() * 2))
+        protocol_from_body(_document(messages=_document_message() * 2))
 
 
 def test_a_parameter_twice_in_one_message_is_refused() -> None:
@@ -161,7 +161,7 @@ def test_a_parameter_twice_in_one_message_is_refused() -> None:
     with pytest.raises(CharterError, match="'v' appears twice in message 'Open'"):
         compile_charter(GOOD.replace("out v; }", "out v; in v; }"))
     with pytest.raises(ValueError, match="Message 'Open': parameter 'v' appears twice"):
-        protocol_from_document(_document(messages=_document_message(**{"in": ["e", "id", "v"]})))
+        protocol_from_body(_document(messages=_document_message(**{"in": ["e", "id", "v"]})))
 
 
 # -- a key has no optional type (R-9.5-3) --------------------------------------------------
@@ -173,7 +173,7 @@ def test_a_key_of_optional_type_is_refused() -> None:
     with pytest.raises(ValidationError, match="parameter 'id': a key cannot have an optional type"):
         _model(parameters=[optional, *parameters[1:]])
     with pytest.raises(ValueError, match="parameter 'id': a key cannot have an optional type"):
-        protocol_from_document(_document(parameters=_document_parameters(
+        protocol_from_body(_document(parameters=_document_parameters(
             id={"type": {"kind": "optional", "inner": {"kind": "scalar", "name": "String"}}}
         )))
     with pytest.raises(CharterError, match="key 'id' cannot have an optional type"):
@@ -195,7 +195,7 @@ def test_an_enumeration_with_no_values_is_refused_wherever_it_is(datatype: dict[
     with pytest.raises(ValidationError, match=sentence):
         _model(parameters=_parameters(v={"datatype": datatype}))
     with pytest.raises(ValueError, match=sentence):
-        protocol_from_document(_document(parameters=_document_parameters(v={"type": datatype})))
+        protocol_from_body(_document(parameters=_document_parameters(v={"type": datatype})))
 
 
 # -- every refusal of the compiler that is a rule about a protocol --------------------------

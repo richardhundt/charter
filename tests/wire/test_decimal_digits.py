@@ -20,7 +20,7 @@ import pytest
 from spall.charter import CharterError, compile_charter, library_from_sources, to_charter
 from spall.errors import InvalidValues
 from spall.identity import canonical_form, canonical_type, content_hash
-from spall.document import protocol_from_document
+from spall.document import protocol_from_body
 from spall.models import ScalarType
 from spall.schema import describe_type, digits_pattern, json_schema, validate_out_values
 
@@ -43,7 +43,7 @@ PRICED = compile_charter(_charter("Decimal(12, 2)"))["Priced"]
 
 
 def test_charter_and_document_give_one_protocol_and_its_hash() -> None:
-    from_document = protocol_from_document(_document({"kind": "scalar", "name": "Decimal", **DIGITS}))
+    from_document = protocol_from_body(_document({"kind": "scalar", "name": "Decimal", **DIGITS}))
     amount = PRICED.param_defs["amount"].datatype
     assert amount == from_document.param_defs["amount"].datatype == ScalarType(name="Decimal", **DIGITS)
     assert canonical_type(amount) == V["canonical_type"]
@@ -78,7 +78,7 @@ def test_the_largest_precision_compiles_and_loads(case: dict[str, Any]) -> None:
     """Record 0032: a precision of 38 is a type in charter and in a document."""
     digits = {"precision": case["precision"], "scale": case["scale"]}
     from_charter = compile_charter(_charter(f"Decimal({case['precision']}, {case['scale']})"))["Priced"]
-    from_document = protocol_from_document(_document({"kind": "scalar", "name": "Decimal", **digits}))
+    from_document = protocol_from_body(_document({"kind": "scalar", "name": "Decimal", **digits}))
     amount = from_charter.param_defs["amount"].datatype
     assert amount == from_document.param_defs["amount"].datatype == ScalarType(name="Decimal", **digits)
     assert json_schema(amount) == case["schema"]
@@ -95,7 +95,7 @@ def test_a_declaration_with_no_such_digits_is_refused_in_charter(case: dict[str,
 @pytest.mark.parametrize("case", V["document_refused"], ids=lambda c: json.dumps(c["datatype"]))
 def test_a_declaration_with_no_such_digits_is_refused_in_a_document(case: dict[str, Any]) -> None:
     with pytest.raises(ValueError) as info:
-        protocol_from_document(_document(case["datatype"]))
+        protocol_from_body(_document(case["datatype"]))
     assert case["error"] in str(info.value)
 
 

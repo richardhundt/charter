@@ -3,13 +3,17 @@
 The inverse of the compiler, as far as the protocol model allows: a role
 prints with its declared role type, the role types the protocol declares
 print as ``roleType`` declarations ahead of it (``extends Agent`` left
-out).  Message instructions become ``///`` doc comments, and the protocol's
-declared kinds ``kind`` declarations ahead of it.
+out), each with its body, the entries in the order of their names.  Message
+instructions become ``///`` doc comments, and the protocol's declared kinds
+``kind`` declarations ahead of it.
 """
 
 from __future__ import annotations
 
-from ..models import AGENT, Designation, ParameterDefinition, Protocol
+import json
+import re
+
+from ..models import AGENT, Designation, MetadataValue, ParameterDefinition, Protocol, RoleTypeDefinition
 from ..schema import describe_type
 from .errors import CharterError
 from .grammar import KIND_KEYWORD
@@ -17,6 +21,31 @@ from .grammar import KIND_KEYWORD
 def charter_type(param: ParameterDefinition) -> str:
     """The charter spelling of a parameter's declared type."""
     return describe_type(param.datatype)
+
+
+_NUMBER = re.compile(r"-?[0-9]+(?:\.[0-9]+)?")
+"""A number as the charter grammar reads one."""
+
+
+def _literal(value: MetadataValue, where: str) -> str:
+    """*value* as the charter writes a literal: ``true``, ``false``, a number
+    or a quoted string."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, str):
+        return json.dumps(value)
+    text = repr(value)
+    if not _NUMBER.fullmatch(text):
+        raise CharterError("UnsupportedFeature", f"{where}: charter has no way to write the number {text}")
+    return text
+
+
+def _role_type(t: RoleTypeDefinition) -> str:
+    extends = "" if t.extends == AGENT else f" extends {t.extends}"
+    entries = "".join(
+        f" {key}: {_literal(t.metadata[key], f'roleType {t.name}, {key}')};" for key in sorted(t.metadata)
+    )
+    return f"roleType {t.name}{extends} {{{entries} }}"
 
 
 def to_charter(protocol: Protocol) -> str:
@@ -37,10 +66,7 @@ def to_charter(protocol: Protocol) -> str:
             f"'{dotted[0]}' is a namespaced name from a normalized composition; charter has no declaration syntax for it",
         )
     out: list[str] = [f"{KIND_KEYWORD} {k};" for k in sorted(protocol.kinds)]
-    out += [
-        f"roleType {t.name} {{ }}" if t.extends == AGENT else f"roleType {t.name} extends {t.extends} {{ }}"
-        for t in sorted(protocol.role_types, key=lambda t: t.name)
-    ]
+    out += [_role_type(t) for t in sorted(protocol.role_types, key=lambda t: t.name)]
     if out:
         out.append("")
     out += [f"protocol {protocol.name} {{", "  roles {"]

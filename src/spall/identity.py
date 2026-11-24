@@ -20,7 +20,9 @@ Spec v0.3, appendix C, is the normative description.  In short:
   its hash), messages
   with sender, receiver and adorned parameters, and the kinds the protocol
   declares for its references (only when it declares any).  Message
-  instructions (``///`` doc comments) and UI metadata are not part of it.
+  instructions (``///`` doc comments) and the bodies of role type
+  declarations are not part of it: they travel in the head of the protocol
+  document (:mod:`spall.document`), and the canonical form is its body.
 * **Order-free.**  Roles, parameters, messages, a message's parameters and
   a record type's fields are sorted by name, so declaration order does
   not change the identity.  An enumeration's values are the exception:

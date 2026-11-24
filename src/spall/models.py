@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import math
+import re
 from collections.abc import Iterator
 from enum import StrEnum
 from functools import cached_property
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StrictStr, model_validator
 
 
 JsonType = Literal["string", "number", "integer", "boolean", "object", "array"]
@@ -135,15 +137,38 @@ that.  Nothing in the rules reads a role's type: it is part of the protocol's
 identity, and it is there for a system around the engine to route by."""
 
 
+MetadataValue = StrictBool | StrictInt | StrictFloat | StrictStr
+"""A value in a role type's body: what the charter can write there."""
+
+_METADATA_KEY = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
+
+
 class RoleTypeDefinition(BaseModel):
     """A role type the protocol declares (``roleType Human extends Agent``,
     where ``extends Agent`` may be left out).  It narrows the type it
-    extends."""
+    extends.
+
+    *metadata* is the declaration's body, ``{ interactive: true; }``: what a
+    caller may read to route by type.  It is not part of the protocol's
+    identity (:func:`spall.identity.canonical_form` leaves it out) and it
+    travels in the head of the protocol document
+    (:func:`spall.document.protocol_document`).  Nothing in the rules, the
+    verifier or the engine reads it."""
 
     model_config = ConfigDict(frozen=True)
 
     name: str
     extends: str = AGENT
+    metadata: dict[str, MetadataValue] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _metadata_is_writable(self) -> "RoleTypeDefinition":
+        for key, value in self.metadata.items():
+            if not _METADATA_KEY.fullmatch(key):
+                raise ValueError(f"Role type '{self.name}': the entry name {key!r} is not a name a charter can write")
+            if isinstance(value, float) and not math.isfinite(value):
+                raise ValueError(f"Role type '{self.name}': the entry '{key}' is not a finite number")
+        return self
 
 
 class Designation(StrEnum):

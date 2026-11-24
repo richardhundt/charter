@@ -25,7 +25,7 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import get_args
+from typing import Any, get_args
 
 from .. import models as mt
 from ..models import (
@@ -152,6 +152,7 @@ class Compiler:
         self._type_aliases: dict[str, TypeExpr] = {}
         self._kinds: set[str] = set()
         self._role_type_bases: dict[str, str] = {}
+        self._role_type_metadata: dict[str, dict[str, Any]] = {}
         self._flat_cache: dict[str, _Flat] = {}
         # Declaration object -> the source text its spans index into.
         self._origin: dict[int, str | None] = {}
@@ -198,6 +199,7 @@ class Compiler:
             if rt.name in BUILTIN_ROLE_TYPES or rt.name in self._role_type_bases:
                 raise self._error("DuplicateDeclaration", f"roleType '{rt.name}' is already declared", rt.span)
             self._role_type_bases[rt.name] = rt.base or AGENT
+            self._role_type_metadata[rt.name] = self._role_type_body(rt, self.module.source)
             self._origin[id(rt)] = self.module.source
         for p in self.module.protocols:
             self._origin[id(p)] = self.module.source
@@ -215,6 +217,7 @@ class Compiler:
                 library_role_type_owner[rt.name] = module
                 if rt.name not in self._role_type_bases:
                     self._role_type_bases[rt.name] = rt.base or AGENT
+                    self._role_type_metadata[rt.name] = self._role_type_body(rt, module.source)
                     self._origin[id(rt)] = module.source
             for p in module.protocols:
                 self._origin.setdefault(id(p), module.source)
@@ -348,6 +351,18 @@ class Compiler:
         return None
 
     # -- role types --------------------------------------------------------
+
+    def _role_type_body(self, rt: Any, source: str | None) -> dict[str, Any]:
+        """The entries of a ``roleType`` declaration's body, by name.  An
+        entry written twice is refused."""
+        body: dict[str, Any] = {}
+        for key, value in rt.metadata:
+            if key in body:
+                raise self._error(
+                    "DuplicateDeclaration", f"roleType '{rt.name}' gives the entry '{key}' twice", rt.span, source,
+                )
+            body[key] = value
+        return body
 
     def _role_type_chain(self, name: str, span: Span | None) -> list[str]:
         """``[name, base, ..., "Agent"]`` for a role type."""
@@ -653,7 +668,10 @@ class Compiler:
         # The declared types the roles name, with every type those extend:
         # what a reader needs to place each role's type under Agent.
         named = {t for r in flat.roles.values() for t in self._role_type_chain(r.type, r.span)[:-1]}
-        role_types = [RoleTypeDefinition(name=t, extends=self._role_type_bases[t]) for t in sorted(named)]
+        role_types = [
+            RoleTypeDefinition(name=t, extends=self._role_type_bases[t], metadata=self._role_type_metadata[t])
+            for t in sorted(named)
+        ]
         parameters: list[ParameterDefinition] = []
         for p in flat.params.values():
             parameters.append(ParameterDefinition(

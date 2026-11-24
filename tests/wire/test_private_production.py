@@ -26,7 +26,7 @@ import pytest
 
 from spall import compile_charter
 from spall.charter import CharterError
-from spall.document import protocol_from_document
+from spall.document import protocol_from_body
 from spall.identity import canonical_form
 from spall.models import Protocol
 from spall.verify import verify
@@ -115,7 +115,7 @@ def _private_production(protocol: Protocol) -> list[dict[str, Any]]:
 
 def _observe(case: dict[str, Any]) -> dict[str, Any]:
     if "document" in case:
-        return {"refused": None, "private_production": _private_production(protocol_from_document(case["document"]))}
+        return {"refused": None, "private_production": _private_production(protocol_from_body(case["document"]))}
     source = case["charter"]
     try:
         protocol = compile_charter(source)["Quote"]

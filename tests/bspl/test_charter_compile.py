@@ -387,6 +387,7 @@ protocol Claims {
         printed = to_charter(compile_charter(self.SOURCE)["Claims"])
         assert "policy: Logic;" in printed
         assert "rules: RulesEngine;" in printed  # a declared type prints as itself
-        assert "roleType RulesEngine extends Logic { }" in printed
+        # the declaration prints with its body, which travels outside the hash
+        assert "roleType RulesEngine extends Logic { deterministic: true; }" in printed
         assert "insurer: Service;" in printed
         assert compile_charter(printed)["Claims"].role_defs["policy"].type == "Logic"

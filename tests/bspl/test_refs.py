@@ -27,7 +27,7 @@ from pydantic import ValidationError
 
 from spall.charter import CharterError, compile_charter, parse_charter, to_charter
 from spall.charter.ast import KindDecl
-from spall.document import protocol_from_document
+from spall.document import protocol_from_body
 from spall.identity import canonical_form, content_hash
 from spall.models import (
     ListType,
@@ -268,7 +268,7 @@ class TestValues:
 
 class TestDocument:
     def test_document_protocol_agrees_with_charter(self):
-        p = protocol_from_document(canonical_form(_submission()))
+        p = protocol_from_body(canonical_form(_submission()))
         assert p.param_defs["manuscript"].datatype == DOCUMENT
         assert p.param_defs["assignee"].datatype == REVIEWER
         assert p.kinds == ["Document", "Reviewer"]
@@ -278,4 +278,4 @@ class TestDocument:
         document = canonical_form(_submission())
         document["kinds"] = ["Document"]
         with pytest.raises(ValidationError, match="Ref<Reviewer> names a kind the protocol does not declare"):
-            protocol_from_document(document)
+            protocol_from_body(document)

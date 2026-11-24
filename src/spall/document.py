@@ -1,22 +1,38 @@
-"""A protocol as a document: reading the canonical form back into the model.
+"""A protocol as a document: a head and a body.
 
-A protocol is written in the charter syntax and compiled.  What a verifier
-hashes and what an engine is handed is the compiled protocol as data: the
-canonical form of :func:`spall.identity.canonical_form`, a JSON document that
-holds the protocol's meaning and nothing of its text.  This module is the
-inverse of that function.
+A protocol is written in the charter syntax and compiled.  What travels is
+the compiled protocol as data, a JSON document of two members::
 
-* :func:`protocol_from_document` builds a :class:`~spall.models.Protocol`
-  from the document as a value.  Every rule about a protocol is the model's,
-  so a document that breaks one is refused by the model, with its words.
-  The document's own shape is checked here: an unknown member, a missing one
-  and an unknown form are each refused, naming it.
+    {"head": {"hash": "sha256:...", "roleTypes": {...}, "instructions": {...}},
+     "body": {"form": "spall.protocol/1", "name": ..., "roles": [...], ...}}
+
+* The **body** is the canonical form of :func:`spall.identity.canonical_form`:
+  the protocol's meaning and nothing of its text.  The protocol's hash is the
+  hash of the body alone, and the rules, the verifier and the engine read
+  only the body.
+* The **head** holds what travels with the protocol and is not part of its
+  identity: ``hash``, the hash of the body; ``roleTypes``, the body of each
+  role type's declaration, by the type's name; ``instructions``, each
+  message's instruction, by the message's name.  Changing the head does not
+  change the hash.
+
+The functions:
+
+* :func:`protocol_document` writes the document of a protocol.
+* :func:`protocol_from_document` reads one.  A head whose hash is not the
+  hash of the body is refused, and so is a head that names a role type or a
+  message the body does not have.
+* :func:`protocol_from_body` reads a body alone: what a verifier or an
+  engine needs.  Every rule about a protocol is the model's, so a body that
+  breaks one is refused by the model, with its words.  The shape is checked
+  here: an unknown member, a missing one and an unknown form are each
+  refused, naming it.
 * :func:`load_protocol_document` reads the document from JSON text, and
   refuses a member written twice in one object, naming it.
 * :func:`load_protocol_file` reads a ``.charter`` file through the compiler
   and any other file as a document.
 
-The entries of the document need not be sorted: the hash is taken of the
+The entries of the body need not be sorted: the hash is taken of the
 canonical form of the protocol that was read, which sorts them.  A message's
 parameters are read in the order ``in``, ``out``, ``nil``, each as listed.
 """
@@ -31,7 +47,7 @@ from typing import Any
 from pydantic import TypeAdapter, ValidationError
 
 from .charter import load_charter_file
-from .identity import FORM
+from .identity import FORM, canonical_form, content_hash
 from .models import (
     MessageDefinition,
     MessageParameter,
@@ -44,7 +60,9 @@ from .models import (
 
 _PARAM_TYPE: TypeAdapter[ParamType] = TypeAdapter(ParamType)
 
-_DOCUMENT = ({"form", "name", "roles", "parameters", "messages"}, {"kinds", "roleTypes"})
+_DOCUMENT = ({"head", "body"}, set())
+_HEAD = ({"hash"}, {"roleTypes", "instructions"})
+_BODY = ({"form", "name", "roles", "parameters", "messages"}, {"kinds", "roleTypes"})
 _ROLE = ({"name", "type"}, set())
 _ROLE_TYPE = ({"name", "extends"}, set())
 _PARAMETER = ({"name", "is", "key", "type"}, {"role", "private", "nilable"})
@@ -72,16 +90,23 @@ def _list(value: Any, what: str) -> list[Any]:
     return value
 
 
-def protocol_from_document(document: Any) -> Protocol:
-    """The protocol that the canonical document *document* describes.
+def protocol_from_body(body: Any) -> Protocol:
+    """The protocol that the canonical form *body* describes.
 
     Refused (``ValueError``; the model's ``ValidationError`` is one) when the
-    document's shape is not the canonical form's or when the protocol it
-    describes breaks a rule of the model.
+    shape is not the canonical form's or when the protocol it describes
+    breaks a rule of the model.  The protocol read has no instructions and
+    no role type has a body: those travel in the head.
     """
-    doc = _members(document, "the document", _DOCUMENT)
+    return _read(body, {}, {})
+
+
+def _read(body: Any, bodies: Mapping[str, Any], instructions: Mapping[str, str]) -> Protocol:
+    """The protocol of *body*, each role type with its entry of *bodies* and
+    each message with its entry of *instructions*."""
+    doc = _members(body, "the body", _BODY)
     if doc["form"] != FORM:
-        raise ValueError(f"the document: the form {doc['form']!r} is not {FORM!r}, the one this reads")
+        raise ValueError(f"the body: the form {doc['form']!r} is not {FORM!r}, the one this reads")
 
     roles = [
         RoleDefinition(name=r["name"], type=r["type"])
@@ -113,6 +138,7 @@ def protocol_from_document(document: Any) -> Protocol:
             name=m["name"],
             sender=m["sender"],
             receiver=m["receiver"],
+            instruction=instructions.get(m["name"], ""),
             parameters=[
                 MessageParameter(name=n, **{"is": adornment})
                 for adornment in ("in", "out", "nil")
@@ -127,10 +153,65 @@ def protocol_from_document(document: Any) -> Protocol:
         messages=messages,
         kinds=list(_list(doc.get("kinds", []), "kinds")),
         role_types=[
-            RoleTypeDefinition(name=t["name"], extends=t["extends"])
+            RoleTypeDefinition(name=t["name"], extends=t["extends"], metadata=bodies.get(t["name"], {}))
             for t in (_members(t, "a role type", _ROLE_TYPE) for t in _list(doc.get("roleTypes", []), "roleTypes"))
         ],
     )
+
+
+def protocol_document(protocol: Protocol) -> dict[str, Any]:
+    """The document of *protocol*: its canonical form as the body, and a head
+    with the hash of that body, the body of each role type that has one and
+    the instruction of each message that has one."""
+    head: dict[str, Any] = {"hash": content_hash(protocol)}
+    bodies = {t.name: dict(t.metadata) for t in protocol.role_types if t.metadata}
+    if bodies:
+        head["roleTypes"] = bodies
+    instructions = {m.name: m.instruction for m in protocol.messages if m.instruction}
+    if instructions:
+        head["instructions"] = instructions
+    return {"head": head, "body": canonical_form(protocol)}
+
+
+def _object(value: Any, what: str) -> Mapping[str, Any]:
+    if not isinstance(value, Mapping):
+        raise ValueError(f"{what}: an object is expected, not {type(value).__name__}")
+    return value
+
+
+def protocol_from_document(document: Any) -> Protocol:
+    """The protocol that the document *document* describes, with what its
+    head carries.
+
+    Refused (``ValueError``) when the document is not a head and a body, when
+    the body is refused (:func:`protocol_from_body`), when the head's hash is
+    not the hash of the body, and when the head names a role type the body
+    does not declare or a message it does not have.
+    """
+    doc = _members(document, "the document", _DOCUMENT)
+    head = _members(doc["head"], "the head", _HEAD)
+    bodies = _object(head.get("roleTypes", {}), "the head, 'roleTypes'")
+    instructions = _object(head.get("instructions", {}), "the head, 'instructions'")
+    for name, text in instructions.items():
+        if not isinstance(text, str):
+            raise ValueError(f"the head: the instruction of '{name}' is not a string")
+    for name, entries in bodies.items():
+        _object(entries, f"the head, the role type '{name}'")
+
+    protocol = _read(doc["body"], bodies, instructions)
+
+    declared = {t.name for t in protocol.role_types}
+    unknown = sorted(bodies.keys() - declared)
+    if unknown:
+        raise ValueError(f"the head: the role type '{unknown[0]}' is not one the body declares")
+    unknown = sorted(instructions.keys() - {m.name for m in protocol.messages})
+    if unknown:
+        raise ValueError(f"the head: the message '{unknown[0]}' is not one the body has")
+    if head["hash"] != content_hash(protocol):
+        raise ValueError(
+            f"the head: the hash {head['hash']!r} is not the hash of the body, {content_hash(protocol)!r}"
+        )
+    return protocol
 
 
 def _no_member_twice(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -143,14 +224,14 @@ def _no_member_twice(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 
 def load_protocol_document(text: str) -> Protocol:
-    """The protocol of a canonical document given as JSON *text*.  A member
-    written twice in one object is refused, naming it."""
+    """The protocol of a document, a head and a body, given as JSON *text*.
+    A member written twice in one object is refused, naming it."""
     return protocol_from_document(json.loads(text, object_pairs_hook=_no_member_twice))
 
 
 def load_protocol_file(path: str | Path) -> Protocol:
-    """The protocol of a ``.charter`` source file, or of a canonical document
-    in any other file."""
+    """The protocol of a ``.charter`` source file, or of a document, a head
+    and a body, in any other file."""
     path = Path(path)
     if path.suffix == ".charter":
         return load_charter_file(path)
