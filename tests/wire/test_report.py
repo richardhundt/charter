@@ -21,7 +21,6 @@ from typing import Any
 import pytest
 
 from spall import compile_charter
-from spall.loader import load_protocol_file
 from spall.models import Protocol
 from spall.search import MAX_STATES
 from spall.verify import Report, report, rounds_text
@@ -45,8 +44,8 @@ PROTOCOLS: dict[str, dict[str, str]] = {
     "JoinByMint": {"vector": "safety.json"},
     "JoinByMintX": {"vector": "safety.json"},
     "TwoStarts": {"vector": "search.json"},
-    "NegotiationRewritten": {"fixture": "tests/bspl/protocols/negotiation.bspl.yaml"},
-    "BoundedDevelopmentRewritten": {"fixture": "specs/bounded-dev.bspl.yaml"},
+    "NegotiationRewritten": {"fixture": "tests/bspl/protocols/negotiation.charter", "name": "Negotiation"},
+    "BoundedDevelopmentRewritten": {"fixture": "specs/bounded-dev.charter", "name": "BoundedDevelopment"},
     "LateRace": {"vector": "safety.json"},
     "NullableKey": {"vector": "liveness.json"},
     "Commerce": {"fixture": "tests/wire/fixtures/commerce.charter", "name": "Commerce"},
@@ -214,8 +213,6 @@ def _protocol(name: str) -> Protocol:
     spec = PROTOCOLS[name]
     if "vector" in spec:
         spec = json.loads((HERE / spec["vector"]).read_text())["protocols"][name]
-    if "fixture" in spec and not spec["fixture"].endswith(".charter"):
-        return load_protocol_file(ROOT / spec["fixture"])
     if "fixture" in spec:
         return compile_charter((ROOT / spec["fixture"]).read_text())[spec["name"]]
     return compile_charter("\n".join(spec["charter"]) + "\n")[name]

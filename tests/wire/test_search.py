@@ -18,7 +18,7 @@ import pytest
 
 from spall import compile_charter
 from spall.history import History, Instance, enabled_candidates, is_enabled
-from spall.loader import load_protocol_file
+from spall.document import load_protocol_file
 from spall.models import Protocol
 from spall.rounds import Basis, rounds
 from spall.search import Move, Outcome, Step, _Search, search

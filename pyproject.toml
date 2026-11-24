@@ -13,7 +13,6 @@ dependencies = [
   "jsonschema>=4.23",
   "parsita>=2.3",
   "pydantic>=2",
-  "pyyaml>=6",
 ]
 
 [project.optional-dependencies]

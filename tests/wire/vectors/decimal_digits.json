@@ -1,7 +1,6 @@
 {
-  "about": "Decimal(p, s) (record 0030, its precision bounded by record 0032): the protocol Priced with amount: Decimal(12, 2) in charter and in the YAML form, its hash beside the same protocol with a plain Decimal, the message schema of Decimal(12, 2), values accepted with the value bound and values refused, patterns of other digits, the declarations at the largest precision with their schemas, and declarations refused with the text each plane gives. Read by tests/wire/test_decimal_digits.py and crates/flint-wire/tests/decimal_digits.rs.",
+  "about": "Decimal(p, s) (record 0030, its precision bounded by record 0032): the protocol Priced with amount: Decimal(12, 2) in charter and as a document, its hash beside the same protocol with a plain Decimal, the message schema of Decimal(12, 2), values accepted with the value bound and values refused, patterns of other digits, the declarations at the largest precision with their schemas, and declarations refused with the text each plane gives. Read by tests/wire/test_decimal_digits.py and crates/flint-wire/tests/decimal_digits.rs.",
   "charter": "protocol Priced {\n  roles { buyer: User; seller: Agent; }\n  bindings { orderId: String @key; amount: AMOUNT; }\n  messages { seller -> buyer.Quote { out orderId; out amount; } }\n}\n",
-  "yaml": "name: Priced\nroles: { buyer: { type: user }, seller: { type: agent } }\nparameters:\n  orderId: { is: out, key: true }\n  amount: { is: out, datatype: DATATYPE }\nmessages:\n  Quote: { sender: seller, receiver: buyer, parameters: { orderId: out, amount: out } }\n",
   "digits": {
     "precision": 12,
     "scale": 2
@@ -126,7 +125,7 @@
       "error": "binding 'amount': Decimal(100000, 2): the precision is at most 38"
     }
   ],
-  "yaml_refused": [
+  "document_refused": [
     {
       "datatype": {
         "kind": "scalar",

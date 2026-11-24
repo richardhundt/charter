@@ -5,8 +5,8 @@ Language", April 2011, slide 24): a private parameter must be adorned
 ``out`` in at least one reference.  The charter compiler refuses a
 ``@private`` binding no message binds ``out`` at its declaration
 (``InvalidAnnotation``); the verifier reports the same as
-``completeness:private_production`` for a protocol document that reaches it
-another way (YAML).
+``completeness:private_production`` for a protocol document, which reaches
+it without passing the compiler.
 
 ``vectors/private_production.json`` holds the cases; the Rust plane reads
 the same file (``crates/flint-wire/tests/private_production.rs``).
@@ -26,7 +26,8 @@ import pytest
 
 from spall import compile_charter
 from spall.charter import CharterError
-from spall.loader import load_protocol_string
+from spall.document import protocol_from_document
+from spall.identity import canonical_form
 from spall.models import Protocol
 from spall.verify import verify
 
@@ -62,26 +63,15 @@ protocol Quote {{
 }}
 """
 
-QUOTE_YAML = """\
-name: Quote
-roles:
-  buyer: {{ type: user }}
-  seller: {{ type: agent }}
-parameters:
-  quoteId: {{ is: out, key: true, type: string }}
-  item:    {{ is: out, type: string }}
-  outcome: {{ is: out, type: string }}
-  note:    {{ is: out, type: string, private: true }}
-messages:
-  Ask:
-    sender: buyer
-    receiver: seller
-    parameters: {{ quoteId: out, item: out }}
-  Answer:
-    sender: seller
-    receiver: buyer
-    parameters: {{ quoteId: in, item: in, outcome: out{note} }}
-"""
+def _document(*, produced: bool) -> dict[str, Any]:
+    """``Quote`` as its canonical document (``spall.identity.canonical_form``),
+    with ``Answer`` binding the private note ``out``, or with no message
+    mentioning it, which only a document can say: the compiler refuses that
+    charter."""
+    document = canonical_form(compile_charter(QUOTE.format(note="      out note;"))["Quote"])
+    if not produced:
+        document["messages"] = [{**m, "out": [n for n in m["out"] if n != "note"]} for m in document["messages"]]
+    return document
 
 
 def _cases() -> list[dict[str, Any]]:
@@ -103,13 +93,13 @@ def _cases() -> list[dict[str, Any]]:
         },
         {
             "id": "document-unproduced",
-            "note": "a protocol document (YAML) declaring a private note nothing binds: the verifier reports it",
-            "document": QUOTE_YAML.format(note=""),
+            "note": "a protocol document declaring a private note nothing binds: the verifier reports it",
+            "document": _document(produced=False),
         },
         {
             "id": "document-produced",
             "note": "the same document with Answer binding note out: nothing to report",
-            "document": QUOTE_YAML.format(note=", note: out"),
+            "document": _document(produced=True),
         },
     ]
 
@@ -124,7 +114,7 @@ def _private_production(protocol: Protocol) -> list[dict[str, Any]]:
 
 def _observe(case: dict[str, Any]) -> dict[str, Any]:
     if "document" in case:
-        return {"refused": None, "private_production": _private_production(load_protocol_string(case["document"]))}
+        return {"refused": None, "private_production": _private_production(protocol_from_document(case["document"]))}
     source = case["charter"]
     try:
         protocol = compile_charter(source)["Quote"]

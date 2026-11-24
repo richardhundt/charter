@@ -34,8 +34,86 @@
     },
     {
       "id": "document-unproduced",
-      "note": "a protocol document (YAML) declaring a private note nothing binds: the verifier reports it",
-      "document": "name: Quote\nroles:\n  buyer: { type: user }\n  seller: { type: agent }\nparameters:\n  quoteId: { is: out, key: true, type: string }\n  item:    { is: out, type: string }\n  outcome: { is: out, type: string }\n  note:    { is: out, type: string, private: true }\nmessages:\n  Ask:\n    sender: buyer\n    receiver: seller\n    parameters: { quoteId: out, item: out }\n  Answer:\n    sender: seller\n    receiver: buyer\n    parameters: { quoteId: in, item: in, outcome: out }\n",
+      "note": "a protocol document declaring a private note nothing binds: the verifier reports it",
+      "document": {
+        "form": "verilon.protocol/2",
+        "name": "Quote",
+        "roles": [
+          {
+            "name": "buyer",
+            "type": "user"
+          },
+          {
+            "name": "seller",
+            "type": "agent"
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item",
+            "is": "out",
+            "key": false,
+            "type": {
+              "kind": "scalar",
+              "name": "String"
+            }
+          },
+          {
+            "name": "note",
+            "is": "out",
+            "key": false,
+            "type": {
+              "kind": "scalar",
+              "name": "String"
+            },
+            "private": true
+          },
+          {
+            "name": "outcome",
+            "is": "out",
+            "key": false,
+            "type": {
+              "kind": "scalar",
+              "name": "String"
+            }
+          },
+          {
+            "name": "quoteId",
+            "is": "out",
+            "key": true,
+            "type": {
+              "kind": "scalar",
+              "name": "String"
+            }
+          }
+        ],
+        "messages": [
+          {
+            "name": "Answer",
+            "sender": "seller",
+            "receiver": "buyer",
+            "in": [
+              "item",
+              "quoteId"
+            ],
+            "out": [
+              "outcome"
+            ],
+            "nil": []
+          },
+          {
+            "name": "Ask",
+            "sender": "buyer",
+            "receiver": "seller",
+            "in": [],
+            "out": [
+              "item",
+              "quoteId"
+            ],
+            "nil": []
+          }
+        ]
+      },
       "refused": null,
       "private_production": [
         {
@@ -49,7 +127,86 @@
     {
       "id": "document-produced",
       "note": "the same document with Answer binding note out: nothing to report",
-      "document": "name: Quote\nroles:\n  buyer: { type: user }\n  seller: { type: agent }\nparameters:\n  quoteId: { is: out, key: true, type: string }\n  item:    { is: out, type: string }\n  outcome: { is: out, type: string }\n  note:    { is: out, type: string, private: true }\nmessages:\n  Ask:\n    sender: buyer\n    receiver: seller\n    parameters: { quoteId: out, item: out }\n  Answer:\n    sender: seller\n    receiver: buyer\n    parameters: { quoteId: in, item: in, outcome: out, note: out }\n",
+      "document": {
+        "form": "verilon.protocol/2",
+        "name": "Quote",
+        "roles": [
+          {
+            "name": "buyer",
+            "type": "user"
+          },
+          {
+            "name": "seller",
+            "type": "agent"
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item",
+            "is": "out",
+            "key": false,
+            "type": {
+              "kind": "scalar",
+              "name": "String"
+            }
+          },
+          {
+            "name": "note",
+            "is": "out",
+            "key": false,
+            "type": {
+              "kind": "scalar",
+              "name": "String"
+            },
+            "private": true
+          },
+          {
+            "name": "outcome",
+            "is": "out",
+            "key": false,
+            "type": {
+              "kind": "scalar",
+              "name": "String"
+            }
+          },
+          {
+            "name": "quoteId",
+            "is": "out",
+            "key": true,
+            "type": {
+              "kind": "scalar",
+              "name": "String"
+            }
+          }
+        ],
+        "messages": [
+          {
+            "name": "Answer",
+            "sender": "seller",
+            "receiver": "buyer",
+            "in": [
+              "item",
+              "quoteId"
+            ],
+            "out": [
+              "note",
+              "outcome"
+            ],
+            "nil": []
+          },
+          {
+            "name": "Ask",
+            "sender": "buyer",
+            "receiver": "seller",
+            "in": [],
+            "out": [
+              "item",
+              "quoteId"
+            ],
+            "nil": []
+          }
+        ]
+      },
       "refused": null,
       "private_production": []
     }

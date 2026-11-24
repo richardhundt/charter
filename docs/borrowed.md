@@ -54,6 +54,29 @@ To repeat it, from the repository root, one run at a time:
 _venv/bin/python -B -m pytest tests/wire -q -m "not slow" -p no:cacheprovider
 ```
 
+## What has been cut
+
+The copy as it came is commit `c286486`. Each cut below is checked the same way as the copy: the tests without the slow ones, then the twelve experiment scripts.
+
+| Cut | What went | Why | What replaced it |
+|---|---|---|---|
+| Flint's runtime lookups | In `history.py`, the index over a role's stored rows and the questions asked of it (`Rows`, `lookup_blockers`, `enabled_by_keys`, `named_candidate`, `select`, `is_stuck`, `view`, `refusal_words`): 455 lines. In `models.py`, the classes only they used: 93 lines. Their test, generator and vector file. | They serve Flint's runtime over a store. Nothing else in the package used them. Spall's engine works on a state of seed, values and slots. | Nothing. |
+| The YAML form of a protocol | `loader.py` and the `pyyaml` dependency. Nine YAML fixtures, seven of them unused. | Richard, 2026-11-24: one syntax, the charter; the protocol stays as a JSON document, and that document is the canonical form. | `document.py`: `protocol_from_document` reads the canonical form of `identity.canonical_form` back into the model, the inverse of that function; `load_protocol_document` reads it from JSON text and refuses a member written twice. `tests/wire/test_document.py` checks it: every protocol in the copied charter files reads back to the same hash. |
+
+Checked on 2026-11-24 with this repository's own `_venv`:
+
+| After | Tests, without the six slow ones | The twelve scripts | Lines in `src/spall` |
+|---|---|---|---|
+| the copy | 3,222 passed | all pass | 10,354 |
+| the first cut | 3,129 passed (93 went with the lookups) | same output | 9,806 |
+| the second cut | 3,187 passed (58 new, for the document reader) | same output | 9,829 |
+
+What the YAML cut changed in the tests, with no expected result changed:
+
+- The two YAML fixtures the tests used, `negotiation` and `bounded-dev`, are now charters, written by the borrowed printer and checked to compile to the same model and hash.
+- Four tests handed the model a protocol as a YAML document, to check that the model itself refuses what the compiler refuses. They now hand it the canonical document. Where YAML refused a mapping key written twice, the document carries two entries of one name and the model refuses that, in the model's words.
+- Two vector files were regenerated (`nilable.json`, `private_production.json`): their documents are now JSON objects in the canonical form and four case names changed from `loader-…` to `document-…`. Every expected result in them is the same as before. In `decimal_digits.json` the YAML template went and one member was renamed. In `report.json` two fixture paths changed.
+
 ## Not borrowed yet
 
 - The other theory notes the founding note lists (sibling bounds, verifying by constraints, the notes the answers link to).

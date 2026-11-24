@@ -1,0 +1,69 @@
+protocol BoundedDevelopment {
+  roles {
+    PM: Agent;
+    Owner: Agent;
+    Requester: Agent;
+  }
+
+  bindings {
+    taskId: UUID @key @external;
+    round: Integer @key;
+    specification: Text;
+    subsystem: String;
+    request: Text;
+    contract: Text;
+    impl_ref: String;
+    issue: Text @nilable;
+    revision: Text @nilable;
+    accepted: Boolean;
+  }
+
+  messages {
+    /// Assign this development task. Write a clear full specification in the `specification` field and name the subsystem. The Requester will relay the specification to the Owner when requesting implementation. Call this once — it is your only action.
+    PM -> Requester.AssignOwnership {
+      in taskId;
+      out specification;
+      out subsystem;
+    }
+
+    /// Request an implementation from the Owner (coder). Describe exactly what you need built in `request`. The specification from the PM is included for context. Call this as soon as you are ready to begin — the Owner cannot start work until you send this message.
+    Requester -> Owner.RequestChange {
+      in taskId;
+      in specification;
+      out request;
+    }
+
+    /// Deliver your implementation to the Requester (tester). Set `round` to an integer (start at 1, increment on each revision). Write what you built in `contract` and the file path or reference in `impl_ref`. Call this as soon as the file is written and compiles cleanly (exit 0) — do NOT rewrite the file again or do further verification before calling this. One compile check is sufficient.
+    Owner -> Requester.DeliverContract {
+      in taskId;
+      in request;
+      out round;
+      out contract;
+      out impl_ref;
+    }
+
+    /// You MUST call either AcceptContract or RejectContract after reviewing the delivery — do not finish your turn without calling one of them. Call AcceptContract when the implementation meets all requirements. Set `accepted` to true. This completes the enactment.
+    Requester -> PM.AcceptContract {
+      in taskId;
+      in round;
+      in contract;
+      out accepted;
+    }
+
+    /// You MUST call either AcceptContract or RejectContract after reviewing the delivery — do not finish your turn without calling one of them. Call RejectContract when the implementation does NOT meet requirements. Describe the specific problem in `issue` so the Owner can fix it.
+    Requester -> Owner.RejectContract {
+      in taskId;
+      in round;
+      nil accepted;
+      out issue;
+    }
+
+    /// Deliver a revised implementation after a rejection. Fix the issue described in the RejectContract message, save the updated file, then call this with a summary of what you changed in `revision`. The Requester will then re-evaluate and accept or reject again.
+    Owner -> Requester.ReviseContract {
+      in taskId;
+      in round;
+      in issue;
+      out revision;
+    }
+  }
+}

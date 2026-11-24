@@ -35,33 +35,263 @@
       }
     },
     {
-      "id": "loader-refuses-a-key",
-      "note": "R-9.11-2, however the protocol was loaded",
-      "document": "name: Line\nroles:\n  buyer: { type: user }\n  seller: { type: agent }\nparameters:\n  lineId: { is: out, key: true, type: string, nilable: true }\n  qty:    { is: out, type: integer }\n  outcome: { is: out, type: string }\nmessages:\n  Add:\n    sender: buyer\n    receiver: seller\n    parameters: { lineId: out, qty: out, outcome: out }\n",
+      "id": "document-refuses-a-key",
+      "note": "R-9.11-2, however the protocol was written",
+      "document": {
+        "form": "verilon.protocol/2",
+        "name": "Line",
+        "roles": [
+          {
+            "name": "buyer",
+            "type": "user"
+          },
+          {
+            "name": "seller",
+            "type": "agent"
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lineId",
+            "is": "out",
+            "key": true,
+            "type": {
+              "kind": "scalar",
+              "name": "String"
+            },
+            "nilable": true
+          },
+          {
+            "name": "outcome",
+            "is": "out",
+            "key": false,
+            "type": {
+              "kind": "scalar",
+              "name": "String"
+            }
+          },
+          {
+            "name": "qty",
+            "is": "out",
+            "key": false,
+            "type": {
+              "kind": "scalar",
+              "name": "Integer"
+            }
+          }
+        ],
+        "messages": [
+          {
+            "name": "Add",
+            "sender": "buyer",
+            "receiver": "seller",
+            "in": [],
+            "out": [
+              "lineId",
+              "outcome",
+              "qty"
+            ],
+            "nil": []
+          }
+        ]
+      },
       "refused": {
         "reason": "'lineId': a key is required and cannot be @nilable"
       }
     },
     {
-      "id": "loader-refuses-a-private",
-      "note": "R-9.11-3, however the protocol was loaded",
-      "document": "name: Line\nroles:\n  buyer: { type: user }\n  seller: { type: agent }\nparameters:\n  lineId: { is: out, key: true, type: string }\n  qty:    { is: out, type: integer, private: true, nilable: true }\n  outcome: { is: out, type: string }\nmessages:\n  Add:\n    sender: buyer\n    receiver: seller\n    parameters: { lineId: out, qty: out, outcome: out }\n",
+      "id": "document-refuses-a-private",
+      "note": "R-9.11-3, however the protocol was written",
+      "document": {
+        "form": "verilon.protocol/2",
+        "name": "Line",
+        "roles": [
+          {
+            "name": "buyer",
+            "type": "user"
+          },
+          {
+            "name": "seller",
+            "type": "agent"
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lineId",
+            "is": "out",
+            "key": true,
+            "type": {
+              "kind": "scalar",
+              "name": "String"
+            }
+          },
+          {
+            "name": "outcome",
+            "is": "out",
+            "key": false,
+            "type": {
+              "kind": "scalar",
+              "name": "String"
+            }
+          },
+          {
+            "name": "qty",
+            "is": "out",
+            "key": false,
+            "type": {
+              "kind": "scalar",
+              "name": "Integer"
+            },
+            "private": true,
+            "nilable": true
+          }
+        ],
+        "messages": [
+          {
+            "name": "Add",
+            "sender": "buyer",
+            "receiver": "seller",
+            "in": [],
+            "out": [
+              "lineId",
+              "outcome",
+              "qty"
+            ],
+            "nil": []
+          }
+        ]
+      },
       "refused": {
         "reason": "'qty': a private parameter is never required and cannot be @nilable"
       }
     },
     {
-      "id": "loader-refuses-an-external",
-      "note": "R-9.11-4, however the protocol was loaded",
-      "document": "name: Line\nroles:\n  buyer: { type: user }\n  seller: { type: agent }\nparameters:\n  lineId: { is: out, key: true, type: string }\n  qty:    { is: in, type: integer, nilable: true }\n  outcome: { is: out, type: string }\nmessages:\n  Add:\n    sender: buyer\n    receiver: seller\n    parameters: { lineId: out, qty: in, outcome: out }\n",
+      "id": "document-refuses-an-external",
+      "note": "R-9.11-4, however the protocol was written",
+      "document": {
+        "form": "verilon.protocol/2",
+        "name": "Line",
+        "roles": [
+          {
+            "name": "buyer",
+            "type": "user"
+          },
+          {
+            "name": "seller",
+            "type": "agent"
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lineId",
+            "is": "out",
+            "key": true,
+            "type": {
+              "kind": "scalar",
+              "name": "String"
+            }
+          },
+          {
+            "name": "outcome",
+            "is": "out",
+            "key": false,
+            "type": {
+              "kind": "scalar",
+              "name": "String"
+            }
+          },
+          {
+            "name": "qty",
+            "is": "in",
+            "key": false,
+            "type": {
+              "kind": "scalar",
+              "name": "Integer"
+            },
+            "nilable": true
+          }
+        ],
+        "messages": [
+          {
+            "name": "Add",
+            "sender": "buyer",
+            "receiver": "seller",
+            "in": [
+              "qty"
+            ],
+            "out": [
+              "lineId",
+              "outcome"
+            ],
+            "nil": []
+          }
+        ]
+      },
       "refused": {
         "reason": "'qty': an @external parameter is bound from the start and cannot be @nilable"
       }
     },
     {
-      "id": "loader-accepts",
+      "id": "document-accepts",
       "note": "a public non-key parameter, from a document",
-      "document": "name: Line\nroles:\n  buyer: { type: user }\n  seller: { type: agent }\nparameters:\n  lineId: { is: out, key: true, type: string }\n  qty:    { is: out, type: integer, nilable: true }\n  outcome: { is: out, type: string }\nmessages:\n  Add:\n    sender: buyer\n    receiver: seller\n    parameters: { lineId: out, qty: out, outcome: out }\n",
+      "document": {
+        "form": "verilon.protocol/2",
+        "name": "Line",
+        "roles": [
+          {
+            "name": "buyer",
+            "type": "user"
+          },
+          {
+            "name": "seller",
+            "type": "agent"
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lineId",
+            "is": "out",
+            "key": true,
+            "type": {
+              "kind": "scalar",
+              "name": "String"
+            }
+          },
+          {
+            "name": "outcome",
+            "is": "out",
+            "key": false,
+            "type": {
+              "kind": "scalar",
+              "name": "String"
+            }
+          },
+          {
+            "name": "qty",
+            "is": "out",
+            "key": false,
+            "type": {
+              "kind": "scalar",
+              "name": "Integer"
+            },
+            "nilable": true
+          }
+        ],
+        "messages": [
+          {
+            "name": "Add",
+            "sender": "buyer",
+            "receiver": "seller",
+            "in": [],
+            "out": [
+              "lineId",
+              "outcome",
+              "qty"
+            ],
+            "nil": []
+          }
+        ]
+      },
       "refused": null,
       "parameters": [
         {

@@ -23,7 +23,7 @@ from spall import compile_charter
 from spall.constraints.autonomy import disturbance
 from spall.constraints.machine import Covered, coverage
 from spall.constraints.sets import chain_liveness, one_child
-from spall.loader import load_protocol_file
+from spall.document import load_protocol_file
 from spall.models import Protocol
 from spall.rounds import round_keys, rounds
 from spall.search import Life, Liveness, LivenessBy, Reason, Verdict, search, verdicts

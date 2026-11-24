@@ -10,18 +10,12 @@ from spall.errors import (
 )
 from spall.identity import canonical_form, content_hash
 from spall.models import (
-    Ambiguous,
-    EnabledMessage,
     MessageDefinition,
-    NoneEnabled,
     ParameterDefinition,
     Protocol,
-    Selection,
-    Unique,
-    Unmet,
 )
 from spall.verify import verify
-from spall.loader import load_protocol_file
+from spall.document import load_protocol_document, load_protocol_file, protocol_from_document
 
 __all__ = [
     "enactment_id_for",
@@ -30,17 +24,13 @@ __all__ = [
     "NotEnabled",
     "MissingKey",
     "InvalidValues",
-    "EnabledMessage",
-    "Selection",
-    "Unique",
-    "Ambiguous",
-    "NoneEnabled",
-    "Unmet",
     "Protocol",
     "MessageDefinition",
     "ParameterDefinition",
     "verify",
     "load_protocol_file",
+    "load_protocol_document",
+    "protocol_from_document",
     "compile_charter",
     "load_charter_file",
     "to_charter",

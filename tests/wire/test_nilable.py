@@ -28,7 +28,7 @@ from spall.history import History, is_complete, unbound_parameters
 from spall.charter import CharterError
 from spall.charter.printer import to_charter
 from spall.identity import canonical_form, content_hash
-from spall.loader import load_protocol_string
+from spall.document import protocol_from_document
 from spall.models import Protocol
 from spall.verify import verify
 
@@ -59,21 +59,18 @@ protocol Line {{
 }}
 """
 
-YAML = """\
-name: Line
-roles:
-  buyer: {{ type: user }}
-  seller: {{ type: agent }}
-parameters:
-  lineId: {{ is: out, key: true, type: string{key} }}
-  qty:    {{ is: {qty_is}, type: integer{qty} }}
-  outcome: {{ is: out, type: string }}
-messages:
-  Add:
-    sender: buyer
-    receiver: seller
-    parameters: {{ lineId: out, {qty_ad}outcome: out }}
-"""
+def _document(*, key: dict[str, Any] | None = None, qty: dict[str, Any] | None = None) -> dict[str, Any]:
+    """``Line`` as its canonical document (``spall.identity.canonical_form``),
+    with members added to ``lineId`` and to ``qty``.  A ``qty`` taken ``in``
+    is adorned ``in`` in ``Add`` as well."""
+    document = canonical_form(compile_charter(ONE.format(key="", qty=""))["Line"])
+    changes = {"lineId": key or {}, "qty": qty or {}}
+    document["parameters"] = [{**p, **changes.get(p["name"], {})} for p in document["parameters"]]
+    if (qty or {}).get("is") == "in":
+        [add] = document["messages"]
+        document["messages"] = [{**add, "in": ["qty"], "out": [n for n in add["out"] if n != "qty"]}]
+    return document
+
 
 COMPOSED = """\
 protocol Line {{
@@ -147,14 +144,14 @@ def _cases() -> list[dict[str, Any]]:
         {"id": "refused-on-a-private", "note": "R-9.11-3", "charter": ONE.format(key="", qty=" @private @nilable")},
         {"id": "refused-on-an-external", "note": "R-9.11-4", "charter": ONE.format(key="", qty=" @external @nilable")
             .replace("out qty;", "in qty;")},
-        {"id": "loader-refuses-a-key", "note": "R-9.11-2, however the protocol was loaded",
-         "document": YAML.format(key=", nilable: true", qty_is="out", qty="", qty_ad="qty: out, ")},
-        {"id": "loader-refuses-a-private", "note": "R-9.11-3, however the protocol was loaded",
-         "document": YAML.format(key="", qty_is="out", qty=", private: true, nilable: true", qty_ad="qty: out, ")},
-        {"id": "loader-refuses-an-external", "note": "R-9.11-4, however the protocol was loaded",
-         "document": YAML.format(key="", qty_is="in", qty=", nilable: true", qty_ad="qty: in, ")},
-        {"id": "loader-accepts", "note": "a public non-key parameter, from a document",
-         "document": YAML.format(key="", qty_is="out", qty=", nilable: true", qty_ad="qty: out, ")},
+        {"id": "document-refuses-a-key", "note": "R-9.11-2, however the protocol was written",
+         "document": _document(key={"nilable": True})},
+        {"id": "document-refuses-a-private", "note": "R-9.11-3, however the protocol was written",
+         "document": _document(qty={"private": True, "nilable": True})},
+        {"id": "document-refuses-an-external", "note": "R-9.11-4, however the protocol was written",
+         "document": _document(qty={"is": "in", "nilable": True})},
+        {"id": "document-accepts", "note": "a public non-key parameter, from a document",
+         "document": _document(qty={"nilable": True})},
         {"id": "composed-all-nilable", "note": "R-9.11-6: every member nilable, so the class is",
          "charter": COMPOSED.format(qty=" @nilable"), "protocol": "Both"},
         {"id": "composed-one-required", "note": "R-9.11-6: one member required, so the class is required",
@@ -174,7 +171,7 @@ def _parameters(protocol: Protocol) -> list[dict[str, Any]]:
 def _observe(case: dict[str, Any]) -> dict[str, Any]:
     if "document" in case:
         try:
-            protocol = load_protocol_string(case["document"])
+            protocol = protocol_from_document(case["document"])
         except ValueError as err:
             reason = next(line for line in str(err).splitlines() if "@nilable" in line)
             return {"refused": {"reason": reason.split("parameter ", 1)[1].split(" [", 1)[0]}}
@@ -226,9 +223,9 @@ def test_the_vectors_say_what_the_rules_say() -> None:
     assert by_id["refused-on-a-key"]["refused"]["code"] == "KeyConflict"
     assert by_id["refused-on-a-private"]["refused"]["code"] == "InvalidAnnotation"
     assert by_id["refused-on-an-external"]["refused"]["code"] == "InvalidAnnotation"
-    for case_id in ("loader-refuses-a-key", "loader-refuses-a-private", "loader-refuses-an-external"):
+    for case_id in ("document-refuses-a-key", "document-refuses-a-private", "document-refuses-an-external"):
         assert "cannot be @nilable" in by_id[case_id]["refused"]["reason"]
-    assert _qty("loader-accepts").get("nilable") is True
+    assert _qty("document-accepts").get("nilable") is True
     assert _qty("composed-all-nilable").get("nilable") is True
     assert "nilable" not in _qty("composed-one-required")
     assert _qty("cart-with-nilable")["nilable"] is True

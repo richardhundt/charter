@@ -50,10 +50,12 @@
    "vector": "search.json"
   },
   "NegotiationRewritten": {
-   "fixture": "tests/bspl/protocols/negotiation.bspl.yaml"
+   "fixture": "tests/bspl/protocols/negotiation.charter",
+   "name": "Negotiation"
   },
   "BoundedDevelopmentRewritten": {
-   "fixture": "specs/bounded-dev.bspl.yaml"
+   "fixture": "specs/bounded-dev.charter",
+   "name": "BoundedDevelopment"
   },
   "LateRace": {
    "vector": "safety.json"

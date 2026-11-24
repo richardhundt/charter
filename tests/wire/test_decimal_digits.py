@@ -1,7 +1,7 @@
 """A Decimal may declare its digits (record 0030), on the shared vector.
 
 ``vectors/decimal_digits.json`` holds a protocol with ``amount:
-Decimal(12, 2)`` in charter and in the YAML form, its hash beside the same
+Decimal(12, 2)`` in charter and as a document, its hash beside the same
 protocol with a plain ``Decimal``, the message schema of ``Decimal(12, 2)``,
 values accepted (with the value bound) and refused, the patterns of other
 digits, the declarations at the largest precision (record 0032) with their
@@ -19,8 +19,8 @@ import pytest
 
 from spall.charter import CharterError, compile_charter, library_from_sources, to_charter
 from spall.errors import InvalidValues
-from spall.identity import canonical_type, content_hash
-from spall.loader import load_protocol_string
+from spall.identity import canonical_form, canonical_type, content_hash
+from spall.document import protocol_from_document
 from spall.models import ScalarType
 from spall.schema import describe_type, digits_pattern, json_schema, validate_out_values
 
@@ -32,19 +32,22 @@ def _charter(t: str) -> str:
     return V["charter"].replace("AMOUNT", t)
 
 
-def _yaml(datatype: dict[str, Any]) -> str:
-    return V["yaml"].replace("DATATYPE", json.dumps(datatype))
+def _document(datatype: dict[str, Any]) -> dict[str, Any]:
+    """``Priced`` as its canonical document, with *datatype* as the type of ``amount``."""
+    document = canonical_form(compile_charter(_charter("Decimal"))["Priced"])
+    document["parameters"] = [{**p, "type": datatype} if p["name"] == "amount" else p for p in document["parameters"]]
+    return document
 
 
 PRICED = compile_charter(_charter("Decimal(12, 2)"))["Priced"]
 
 
-def test_charter_and_yaml_give_one_protocol_and_its_hash() -> None:
-    from_yaml = load_protocol_string(_yaml({"kind": "scalar", "name": "Decimal", **DIGITS}))
+def test_charter_and_document_give_one_protocol_and_its_hash() -> None:
+    from_document = protocol_from_document(_document({"kind": "scalar", "name": "Decimal", **DIGITS}))
     amount = PRICED.param_defs["amount"].datatype
-    assert amount == from_yaml.param_defs["amount"].datatype == ScalarType(name="Decimal", **DIGITS)
+    assert amount == from_document.param_defs["amount"].datatype == ScalarType(name="Decimal", **DIGITS)
     assert canonical_type(amount) == V["canonical_type"]
-    assert content_hash(PRICED) == content_hash(from_yaml) == V["protocol_hash"]
+    assert content_hash(PRICED) == content_hash(from_document) == V["protocol_hash"]
     plain = compile_charter(_charter("Decimal"))["Priced"]
     assert content_hash(plain) == V["plain_hash"] != V["protocol_hash"]
     # A plain Decimal's dump and canonical form carry no digits.
@@ -72,12 +75,12 @@ def test_values_within_the_digits_are_bound_normalised_and_others_refused() -> N
 
 @pytest.mark.parametrize("case", V["largest"], ids=lambda c: f"Decimal({c['precision']}, {c['scale']})")
 def test_the_largest_precision_compiles_and_loads(case: dict[str, Any]) -> None:
-    """Record 0032: a precision of 38 is a type in charter and in YAML."""
+    """Record 0032: a precision of 38 is a type in charter and in a document."""
     digits = {"precision": case["precision"], "scale": case["scale"]}
     from_charter = compile_charter(_charter(f"Decimal({case['precision']}, {case['scale']})"))["Priced"]
-    from_yaml = load_protocol_string(_yaml({"kind": "scalar", "name": "Decimal", **digits}))
+    from_document = protocol_from_document(_document({"kind": "scalar", "name": "Decimal", **digits}))
     amount = from_charter.param_defs["amount"].datatype
-    assert amount == from_yaml.param_defs["amount"].datatype == ScalarType(name="Decimal", **digits)
+    assert amount == from_document.param_defs["amount"].datatype == ScalarType(name="Decimal", **digits)
     assert json_schema(amount) == case["schema"]
 
 
@@ -89,10 +92,10 @@ def test_a_declaration_with_no_such_digits_is_refused_in_charter(case: dict[str,
     assert str(info.value).endswith(case["error"])
 
 
-@pytest.mark.parametrize("case", V["yaml_refused"], ids=lambda c: json.dumps(c["datatype"]))
-def test_a_declaration_with_no_such_digits_is_refused_in_yaml(case: dict[str, Any]) -> None:
+@pytest.mark.parametrize("case", V["document_refused"], ids=lambda c: json.dumps(c["datatype"]))
+def test_a_declaration_with_no_such_digits_is_refused_in_a_document(case: dict[str, Any]) -> None:
     with pytest.raises(ValueError) as info:
-        load_protocol_string(_yaml(case["datatype"]))
+        protocol_from_document(_document(case["datatype"]))
     assert case["error"] in str(info.value)
 
 

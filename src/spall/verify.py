@@ -207,7 +207,7 @@ def _check_private_production(protocol: Protocol) -> list[Violation]:
     BSPL's well-formedness rule (Singh, BSPL talk, April 2011, slide 24):
     "A private parameter must be out in at least one reference".  The charter
     compiler refuses such a binding at its declaration; this reports it for a
-    protocol document that reaches the verifier another way (YAML).
+    protocol document, which reaches the verifier without passing the compiler.
     """
     produced = {mp.name for msg in protocol.messages for mp in msg.parameters if mp.is_ == Designation.OUT}
     return [

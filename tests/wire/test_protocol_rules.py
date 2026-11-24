@@ -2,11 +2,9 @@
 (record 0026, issue 116).
 
 Each rule of the record is refused by the ``Protocol`` model built
-directly, by the charter compiler and by the YAML loader, with the message
-or the parameter named, and the nearest well-formed protocol is accepted.  A
-role, parameter or message declared twice, or a parameter twice in one
-message, is in the YAML form a mapping key written twice, which the loader
-refuses with the key named (issue 117).
+directly, by the charter compiler and by the reader of a protocol document
+(the canonical form, ``spall.document``), with the message or the parameter
+named, and the nearest well-formed protocol is accepted.
 A protocol with an ``@external`` parameter and no ``@external`` key is
 refused in every form (record 0042).
 Then every refusal of the compiler that is a rule about a protocol, not
@@ -19,12 +17,12 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-import yaml
 from pydantic import ValidationError
 
 from spall import compile_charter
 from spall.charter import CharterError
-from spall.loader import load_protocol_string
+from spall.document import protocol_from_document
+from spall.identity import canonical_form, content_hash
 from spall.models import Protocol
 
 GOOD = """protocol P {
@@ -38,20 +36,19 @@ GOOD = """protocol P {
 """The nearest well-formed protocol of every rule: ``e`` is ``@external``
 and taken ``in``, and so is the key ``id`` (record 0042)."""
 
-GOOD_YAML = """protocol: P
-roles:
-  a: { type: agent }
-  b: { type: agent }
-parameters:
-  id: { is: in, key: true }
-  e:  { is: in }
-  v:  { is: out }
-messages:
-  Open:
-    sender: a
-    receiver: b
-    parameters: { id: in, e: in, v: out }
-"""
+def _document(**changes: Any) -> dict[str, Any]:
+    """``GOOD`` as its canonical document, with *changes* to its members."""
+    return {**canonical_form(compile_charter(GOOD)["P"]), **changes}
+
+
+def _document_parameters(**changes: dict[str, Any]) -> list[dict[str, Any]]:
+    return [{**p, **changes.get(p["name"], {})} for p in _document()["parameters"]]
+
+
+def _document_message(**changes: Any) -> list[dict[str, Any]]:
+    """``GOOD``'s one message as the document writes it, with *changes*."""
+    [m] = _document()["messages"]
+    return [{**m, **changes}]
 
 
 def _model(**changes: Any) -> Protocol:
@@ -71,7 +68,8 @@ def _adorned(e: str) -> list[dict[str, Any]]:
 
 
 def test_the_nearest_well_formed_protocol_is_accepted_in_every_form() -> None:
-    assert _model() == compile_charter(GOOD)["P"] == load_protocol_string(GOOD_YAML)
+    assert _model() == compile_charter(GOOD)["P"]
+    assert content_hash(protocol_from_document(_document())) == content_hash(compile_charter(GOOD)["P"])
 
 
 # -- an @external parameter is in wherever a message carries it (R-9.7-2; BSPL section 3.3) --
@@ -82,8 +80,10 @@ def test_an_external_parameter_adorned_other_than_in_is_refused(adornment: str) 
     sentence = f"Message 'Open': @external parameter 'e' must not be adorned {adornment}"
     with pytest.raises(ValidationError, match=sentence):
         _model(messages=_adorned(adornment))
+    adorned: dict[str, list[str]] = {"in": ["id"], "out": ["v"], "nil": []}
+    adorned[adornment] = sorted([*adorned[adornment], "e"])
     with pytest.raises(ValueError, match=sentence):
-        load_protocol_string(GOOD_YAML.replace("e: in, v: out }", f"e: {adornment}, v: out }}"))
+        protocol_from_document(_document(messages=_document_message(**adorned)))
     with pytest.raises(CharterError) as refused:
         compile_charter(GOOD.replace("in e;", f"{adornment} e;"))
     assert refused.value.code == "InvalidAdornment"
@@ -107,9 +107,11 @@ def test_an_external_parameter_without_an_external_key_is_refused() -> None:
     minted = [{**m, "parameters": [{"name": "id", "is": "out"}, *m["parameters"][1:]]}]
     with pytest.raises(ValidationError, match=NO_EXTERNAL_KEY):
         _model(parameters=_parameters(id={"is": "out"}), messages=minted)
-    yaml = GOOD_YAML.replace("id: { is: in, key: true }", "id: { is: out, key: true }").replace("id: in,", "id: out,")
     with pytest.raises(ValueError, match=NO_EXTERNAL_KEY):
-        load_protocol_string(yaml)
+        protocol_from_document(_document(
+            parameters=_document_parameters(id={"is": "out"}),
+            messages=_document_message(**{"in": ["e"], "out": ["id", "v"]}),
+        ))
     with pytest.raises(ValidationError, match=NO_EXTERNAL_KEY):
         compile_charter(MINTED)
 
@@ -127,8 +129,8 @@ def test_a_role_declared_twice_is_refused() -> None:
         _model(roles=[*roles, roles[0]])
     with pytest.raises(CharterError, match="role 'a' is declared twice"):
         compile_charter(GOOD.replace("b: Agent; }", "b: Agent; a: Agent; }"))
-    with pytest.raises(yaml.YAMLError, match='duplicate entry with key "a"'):
-        load_protocol_string(GOOD_YAML.replace("  b: { type: agent }\n", "  b: { type: agent }\n  a: { type: agent }\n"))
+    with pytest.raises(ValueError, match="Role 'a' is declared twice"):
+        protocol_from_document(_document(roles=[*_document()["roles"], _document()["roles"][0]]))
 
 
 def test_a_parameter_declared_twice_is_refused() -> None:
@@ -137,8 +139,8 @@ def test_a_parameter_declared_twice_is_refused() -> None:
         _model(parameters=[*parameters, parameters[2]])
     with pytest.raises(CharterError, match="binding 'v' is declared twice"):
         compile_charter(GOOD.replace("v: String; }", "v: String; v: String; }"))
-    with pytest.raises(yaml.YAMLError, match='duplicate entry with key "v"'):
-        load_protocol_string(GOOD_YAML.replace("  v:  { is: out }\n", "  v:  { is: out }\n  v:  { is: out }\n"))
+    with pytest.raises(ValueError, match="Parameter 'v' is declared twice"):
+        protocol_from_document(_document(parameters=[*_document()["parameters"], _document_parameters()[-1]]))
 
 
 def test_a_message_declared_twice_is_refused() -> None:
@@ -147,8 +149,8 @@ def test_a_message_declared_twice_is_refused() -> None:
         _model(messages=[m, m])
     with pytest.raises(CharterError, match="message 'Open' is declared twice"):
         compile_charter(GOOD.replace("  }\n}", "    a -> b.Open { in id; in e; out v; }\n  }\n}"))
-    with pytest.raises(yaml.YAMLError, match='duplicate entry with key "Open"'):
-        load_protocol_string(GOOD_YAML + GOOD_YAML[GOOD_YAML.index("  Open:"):])
+    with pytest.raises(ValueError, match="Message 'Open' is declared twice"):
+        protocol_from_document(_document(messages=_document_message() * 2))
 
 
 def test_a_parameter_twice_in_one_message_is_refused() -> None:
@@ -158,8 +160,8 @@ def test_a_parameter_twice_in_one_message_is_refused() -> None:
         _model(messages=[twice])
     with pytest.raises(CharterError, match="'v' appears twice in message 'Open'"):
         compile_charter(GOOD.replace("out v; }", "out v; in v; }"))
-    with pytest.raises(yaml.YAMLError, match='duplicate entry with key "v"'):
-        load_protocol_string(GOOD_YAML.replace("e: in, v: out }", "e: in, v: out, v: in }"))
+    with pytest.raises(ValueError, match="Message 'Open': parameter 'v' appears twice"):
+        protocol_from_document(_document(messages=_document_message(**{"in": ["e", "id", "v"]})))
 
 
 # -- a key has no optional type (R-9.5-3) --------------------------------------------------
@@ -170,11 +172,10 @@ def test_a_key_of_optional_type_is_refused() -> None:
     optional = {**parameters[0], "datatype": {"kind": "optional", "inner": parameters[0]["datatype"]}}
     with pytest.raises(ValidationError, match="parameter 'id': a key cannot have an optional type"):
         _model(parameters=[optional, *parameters[1:]])
-    yaml = GOOD_YAML.replace(
-        "id: { is: in, key: true }", "id: { is: in, key: true, datatype: { kind: optional, inner: { kind: scalar, name: String } } }"
-    )
     with pytest.raises(ValueError, match="parameter 'id': a key cannot have an optional type"):
-        load_protocol_string(yaml)
+        protocol_from_document(_document(parameters=_document_parameters(
+            id={"type": {"kind": "optional", "inner": {"kind": "scalar", "name": "String"}}}
+        )))
     with pytest.raises(CharterError, match="key 'id' cannot have an optional type"):
         compile_charter(GOOD.replace("id: String @key @external;", "id: String? @key @external;"))
 
@@ -182,11 +183,6 @@ def test_a_key_of_optional_type_is_refused() -> None:
 # -- an enumeration has at least one value (spec 6.9) ---------------------------------------
 
 _EMPTY: dict[str, Any] = {"kind": "enum", "values": []}
-
-EMPTY_ENUMERATION = GOOD_YAML.replace("v:  { is: out }", "v:  { is: out, datatype: { kind: enum, values: [] } }")
-"""``GOOD`` as YAML with ``v`` an enumeration of no values, which only a
-protocol document can write."""
-
 
 @pytest.mark.parametrize("datatype", [
     _EMPTY,
@@ -199,7 +195,7 @@ def test_an_enumeration_with_no_values_is_refused_wherever_it_is(datatype: dict[
     with pytest.raises(ValidationError, match=sentence):
         _model(parameters=_parameters(v={"datatype": datatype}))
     with pytest.raises(ValueError, match=sentence):
-        load_protocol_string(EMPTY_ENUMERATION)
+        protocol_from_document(_document(parameters=_document_parameters(v={"type": datatype})))
 
 
 # -- every refusal of the compiler that is a rule about a protocol --------------------------

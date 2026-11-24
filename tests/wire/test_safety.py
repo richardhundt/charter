@@ -29,7 +29,7 @@ from spall import compile_charter
 from spall.constraints.machine import Covered, coverage
 from spall.constraints.safety import safety
 from spall.history import Instance
-from spall.loader import load_protocol_file
+from spall.document import load_protocol_file
 from spall.models import Protocol
 from spall.rounds import Basis, round_keys, rounds
 from spall.search import Safety, Step, search, verdicts

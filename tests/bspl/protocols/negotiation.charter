@@ -1,0 +1,53 @@
+protocol Negotiation {
+  roles {
+    B: User;
+    S: Agent;
+  }
+
+  bindings {
+    ID: UUID @key;
+    item: String;
+    round: Integer @key;
+    price: Decimal;
+    accepted: Boolean @nilable;
+    counter: Decimal @nilable;
+    outcome: String;
+    deal: Boolean;
+  }
+
+  messages {
+    B -> S.Propose {
+      out ID;
+      out item;
+    }
+
+    S -> B.Offer {
+      in ID;
+      out round;
+      out price;
+    }
+
+    B -> S.Accept {
+      in ID;
+      in round;
+      in price;
+      out accepted;
+      nil counter;
+      out outcome;
+    }
+
+    B -> S.Counter {
+      in ID;
+      in round;
+      in price;
+      nil accepted;
+      out counter;
+      out outcome;
+    }
+
+    B -> S.Close {
+      in ID;
+      out deal;
+    }
+  }
+}
