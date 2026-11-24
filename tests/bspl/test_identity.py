@@ -1,0 +1,420 @@
+"""Content identity of protocols (spec v0.3 appendix C).
+
+The vectors in ``vectors/content_hash.json`` are the conformance target for
+every other implementation of the canonical form (the Rust engine first).
+Regenerate them after a deliberate change of the form with::
+
+    python tests/bspl/test_identity.py --write
+
+and review the diff: a changed hash for an unchanged protocol is a
+compatibility break, which is why ``FORM`` carries a version.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+from spall.charter import compile_charter
+from spall.identity import (
+    FORM,
+    canonical_bytes,
+    canonical_form,
+    canonical_json,
+    content_hash,
+    is_content_hash,
+    short_hash,
+)
+from spall.document import load_protocol_file, protocol_from_document
+
+PROTOCOLS_DIR = Path(__file__).parent / "protocols"
+VECTORS_PATH = Path(__file__).parent / "vectors" / "content_hash.json"
+
+REFUND = (PROTOCOLS_DIR / "refund.charter").read_text()
+CANONICAL = (PROTOCOLS_DIR / "canonical.charter").read_text()
+COMPOSITION = (PROTOCOLS_DIR / "composition.charter").read_text()
+REFS = (PROTOCOLS_DIR / "refs.charter").read_text()
+
+REVIEW = """\
+roleType User
+protocol Review {
+  roles {
+    requester: Agent;
+    reviewer: User;
+  }
+
+  bindings {
+    reviewId: UUID @key;
+    subject: String;
+    approved: Boolean;
+  }
+
+  messages {
+    requester -> reviewer.Request {
+      out reviewId;
+      out subject;
+    }
+
+    reviewer -> requester.Decision {
+      in reviewId;
+      out approved;
+    }
+  }
+}
+"""
+
+
+def _review(source: str = REVIEW):
+    return compile_charter(source)["Review"]
+
+
+# ── The form ─────────────────────────────────────────────────────────
+
+
+def test_canonical_form_is_the_semantic_core_sorted():
+    form = canonical_form(_review())
+    assert form == {
+        "form": FORM,
+        "name": "Review",
+        "roles": [
+            {"name": "requester", "type": "Agent"},
+            {"name": "reviewer", "type": "User"},
+        ],
+        "parameters": [
+            {"name": "approved", "is": "out", "key": False, "type": {"kind": "scalar", "name": "Boolean"}},
+            {"name": "reviewId", "is": "out", "key": True, "type": {"kind": "scalar", "name": "UUID"}},
+            {"name": "subject", "is": "out", "key": False, "type": {"kind": "scalar", "name": "String"}},
+        ],
+        "messages": [
+            {"name": "Decision", "sender": "reviewer", "receiver": "requester",
+             "in": ["reviewId"], "out": ["approved"], "nil": []},
+            {"name": "Request", "sender": "requester", "receiver": "reviewer",
+             "in": [], "out": ["reviewId", "subject"], "nil": []},
+        ],
+        "roleTypes": [{"name": "User", "extends": "Agent"}],
+    }
+
+
+def test_hash_is_sha256_of_the_canonical_bytes():
+    protocol = _review()
+    digest = hashlib.sha256(canonical_bytes(protocol)).hexdigest()
+    assert content_hash(protocol) == f"sha256:{digest}"
+    assert is_content_hash(content_hash(protocol))
+    assert not is_content_hash("sha256:nope")
+    assert not is_content_hash(digest)
+    assert short_hash(content_hash(protocol)) == digest[:12]
+
+
+def test_canonical_json_is_rfc8785_shaped():
+    assert canonical_json({"b": 1, "a": [True, None, "é\n"]}) == b'{"a":[true,null,"\xc3\xa9\\n"],"b":1}'
+    with pytest.raises(TypeError, match="floats"):
+        canonical_json({"x": 1.5})
+    with pytest.raises(TypeError, match="members must be strings"):
+        canonical_json({1: "x"})
+
+
+# ── What does not change the identity ────────────────────────────────
+
+
+def test_doc_comments_and_layout_do_not_change_the_hash():
+    documented = REVIEW.replace(
+        "    requester -> reviewer.Request {",
+        "    /// Ask for a review of the subject.\n    requester -> reviewer.Request {",
+    )
+    squeezed = "\n".join(line.strip() for line in REVIEW.splitlines() if line.strip())
+    assert content_hash(_review(documented)) == content_hash(_review())
+    assert content_hash(_review(squeezed)) == content_hash(_review())
+    # The instruction is in the compiled protocol, just not in its identity.
+    assert _review(documented).messages[0].instruction == "Ask for a review of the subject."
+
+
+def test_declaration_order_does_not_change_the_hash():
+    reordered = """\
+roleType User
+protocol Review {
+  roles {
+    reviewer: User;
+    requester: Agent;
+  }
+
+  bindings {
+    approved: Boolean;
+    subject: String;
+    reviewId: UUID @key;
+  }
+
+  messages {
+    reviewer -> requester.Decision {
+      out approved;
+      in reviewId;
+    }
+
+    requester -> reviewer.Request {
+      out subject;
+      out reviewId;
+    }
+  }
+}
+"""
+    assert content_hash(_review(reordered)) == content_hash(_review())
+
+
+def test_type_aliases_do_not_change_the_hash():
+    aliased = "type ReviewId = UUID;\n\n" + REVIEW.replace("reviewId: UUID @key;", "reviewId: ReviewId @key;")
+    assert content_hash(_review(aliased)) == content_hash(_review())
+
+
+def test_a_narrower_role_type_is_another_protocol_and_its_body_is_metadata():
+    """A role's declared type is part of the identity, so a type that narrows
+    ``User`` gives another protocol.  A ``roleType`` body is metadata and is
+    not part of it."""
+    narrowed = REVIEW.replace("reviewer: User;", "reviewer: Approver;")
+    bare = "roleType Approver extends User\n\n" + narrowed
+    with_body = "roleType Approver extends User {\n  interactive: true;\n}\n\n" + narrowed
+    assert content_hash(_review(bare)) != content_hash(_review())
+    assert content_hash(_review(with_body)) == content_hash(_review(bare))
+
+
+def test_a_printed_charter_has_the_identity_of_its_protocol():
+    """A protocol printed to charter and compiled again has one identity."""
+    from spall.charter import to_charter
+
+    purchase = load_protocol_file(PROTOCOLS_DIR / "purchase.charter")
+    [reprinted] = compile_charter(to_charter(purchase)).values()
+    assert content_hash(reprinted) == content_hash(purchase)
+
+
+# ── What does change it ──────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("edit", [
+    pytest.param(("protocol Review {", "protocol Audit {"), id="protocol-name"),
+    pytest.param(("reviewer: User;", "reviewer: Agent;"), id="role-type"),
+    pytest.param(("subject: String;", "subject: Text;"), id="parameter-type"),
+    pytest.param(("subject: String;", "subject: String?;"), id="optionality"),
+    pytest.param(("subject: String;", "subject: String @role(requester);"), id="participant-role"),
+    pytest.param(("approved: Boolean;", "approved: Boolean;\n    note: String;"), id="added-parameter"),
+    pytest.param(("reviewer -> requester.Decision", "reviewer -> requester.Verdict"), id="message-name"),
+    pytest.param(("      out subject;\n", "      out subject;\n      nil approved;\n"), id="added-nil"),
+])
+def test_semantic_edits_change_the_hash(edit: tuple[str, str]):
+    old, new = edit
+    assert old in REVIEW
+    edited = REVIEW.replace(old, new)
+    protocols = compile_charter(edited)
+    [protocol] = protocols.values()
+    assert content_hash(protocol) != content_hash(_review())
+
+
+def test_adornment_swap_changes_the_hash():
+    """``in`` and ``out`` of the same name are different protocols."""
+    swapped = REVIEW.replace("      in reviewId;\n      out approved;", "      in reviewId;\n      in approved;")
+    swapped = swapped.replace("      out subject;", "      out subject;\n      out approved;")
+    [protocol] = compile_charter(swapped).values()
+    assert content_hash(protocol) != content_hash(_review())
+
+
+def test_composite_hashes_by_its_normalized_form():
+    composite = compile_charter(COMPOSITION)["ReviewedCollection"]
+    form = canonical_form(composite)
+    assert any("." in m["name"] for m in form["messages"]), "namespaced names survive normalization"
+    assert content_hash(composite) != content_hash(compile_charter(COMPOSITION)["Review"])
+
+
+# ── Conformance vectors ──────────────────────────────────────────────
+
+
+TRIAGE = """\
+roleType User
+type Decision = "approve" | "reject";
+
+protocol Triage {
+  roles {
+    nurse: User;
+    doctor: User;
+  }
+
+  bindings {
+    caseId: UUID @key;
+    priority: "low" | "normal" | "high";
+    decision: Decision;
+    note: ("short" | "long")?;
+  }
+
+  messages {
+    nurse -> doctor.Present {
+      out caseId;
+      out priority;
+    }
+
+    doctor -> nurse.Decide {
+      in caseId;
+      out decision;
+      out note;
+    }
+  }
+}
+"""
+
+
+QUOTE = """\
+protocol Quote {
+  roles {
+    buyer: Agent;
+    seller: Agent;
+  }
+
+  bindings {
+    quoteId: String @key;
+    item: String;
+    outcome: String;
+    price: Decimal @private;
+    refusal: String @private;
+  }
+
+  messages {
+    buyer -> seller.Ask {
+      out quoteId;
+      out item;
+    }
+
+    seller -> buyer.Offer {
+      in quoteId;
+      out outcome;
+      out price;
+      nil refusal;
+    }
+
+    seller -> buyer.Decline {
+      in quoteId;
+      out outcome;
+      out refusal;
+      nil price;
+    }
+  }
+}
+"""
+
+
+def _vector_sources() -> list[tuple[str, str, str]]:
+    """``(vector id, charter source, protocol name)`` for every vector."""
+    vectors: list[tuple[str, str, str]] = []
+    for name in compile_charter(CANONICAL):
+        vectors.append((f"canonical:{name}", CANONICAL, name))
+    vectors.append(("refund:Refund", REFUND, "Refund"))
+    for name in compile_charter(COMPOSITION):
+        vectors.append((f"composition:{name}", COMPOSITION, name))
+    vectors.append(("enum:Triage", TRIAGE, "Triage"))
+    vectors.append(("refs:Submission", REFS, "Submission"))
+    vectors.append(("private:Quote", QUOTE, "Quote"))
+    return vectors
+
+
+def test_private_is_in_the_form_only_when_set():
+    """Appendix C: a parameter carries ``"private": true`` only when it is
+    private, so a protocol without private parameters keeps its hash."""
+    form = canonical_form(compile_charter(QUOTE)["Quote"])
+    private = {p["name"]: p.get("private") for p in form["parameters"]}
+    assert private == {"quoteId": None, "item": None, "outcome": None, "price": True, "refusal": True}
+    public = QUOTE.replace(" @private", "")
+    assert content_hash(compile_charter(public)["Quote"]) != content_hash(compile_charter(QUOTE)["Quote"])
+
+
+def test_private_false_and_absent_hash_alike():
+    """A protocol document that spells ``private: false`` is the protocol
+    that does not mention it."""
+    document = canonical_form(compile_charter(QUOTE)["Quote"])
+    absent = protocol_from_document(document)
+    spelled = protocol_from_document({
+        **document,
+        "parameters": [{**p, "private": False} if p["name"] == "item" else p for p in document["parameters"]],
+    })
+    assert spelled.param_defs["item"].private is False
+    assert content_hash(spelled) == content_hash(absent)
+    assert canonical_bytes(spelled) == canonical_bytes(absent)
+
+
+def test_enumeration_order_is_part_of_the_identity():
+    """Spec 6.9: the value list is declared meaning, so reordering it is a different protocol."""
+    reordered = TRIAGE.replace('"low" | "normal" | "high"', '"high" | "normal" | "low"')
+    assert content_hash(compile_charter(reordered)["Triage"]) != content_hash(compile_charter(TRIAGE)["Triage"])
+    form = canonical_form(compile_charter(TRIAGE)["Triage"])
+    priority = next(p for p in form["parameters"] if p["name"] == "priority")
+    assert priority["type"] == {"kind": "enum", "values": ["low", "normal", "high"]}
+
+
+def test_reference_types_are_canonical_by_what_they_refer_to():
+    """Appendix C: ``Ref<K>`` is ``{"kind":"ref","of":K}``, built-in or declared kind alike."""
+    form = canonical_form(compile_charter(REFS)["Submission"])
+    types = {p["name"]: p["type"] for p in form["parameters"]}
+    assert types["manuscript"] == {"kind": "ref", "of": "Document"}
+    assert types["assignee"] == {"kind": "ref", "of": "Reviewer"}
+    assert types["report"] == {"kind": "optional", "inner": {"kind": "ref", "of": "Document"}}
+    relabelled = REFS.replace("kind Reviewer;", "kind Referee;").replace(
+        "assignee: Ref<Reviewer>;", "assignee: Ref<Referee>;",
+    )
+    assert content_hash(compile_charter(relabelled)["Submission"]) != content_hash(compile_charter(REFS)["Submission"])
+
+
+def test_declared_kinds_are_part_of_the_identity():
+    """Appendix C: the protocol document lists its declared kinds, sorted, and
+    only when it has any, so a protocol without them hashes as before."""
+    submission = compile_charter(REFS)["Submission"]
+    assert canonical_form(submission)["kinds"] == ["Reviewer"]
+    assert "kinds" not in canonical_form(_review())
+    # A declaration the protocol does not use is not part of it.
+    padded = "kind Unused;\n" + REFS
+    assert content_hash(compile_charter(padded)["Submission"]) == content_hash(submission)
+    # Two kinds in either declaration order are one identity.
+    two = REFS.replace("kind Reviewer;", "kind Reviewer;\nkind Editor;").replace(
+        "report: Ref<Document>?;", "report: Ref<Document>?;\n    editor: Ref<Editor>?;",
+    ).replace("out report;", "out report;\n      out editor;")
+    swapped = two.replace("kind Reviewer;\nkind Editor;", "kind Editor;\nkind Reviewer;")
+    assert canonical_form(compile_charter(two)["Submission"])["kinds"] == ["Editor", "Reviewer"]
+    assert content_hash(compile_charter(two)["Submission"]) == content_hash(compile_charter(swapped)["Submission"])
+
+
+def build_vectors() -> dict:
+    entries = []
+    for vector_id, source, name in _vector_sources():
+        protocol = compile_charter(source)[name]
+        entries.append({
+            "id": vector_id,
+            "source": source,
+            "protocol": name,
+            "canonical": canonical_bytes(protocol).decode("utf-8"),
+            "hash": content_hash(protocol),
+        })
+    return {"form": FORM, "vectors": entries}
+
+
+def test_vectors_match():
+    """The checked-in vectors are what this implementation produces.
+
+    A failure here means the canonical form changed.  If that was the
+    intent, bump ``FORM`` and regenerate; if not, the change is a bug.
+    """
+    recorded = json.loads(VECTORS_PATH.read_text())
+    assert recorded["form"] == FORM
+    assert recorded == build_vectors()
+
+
+def test_vectors_verify_from_their_canonical_text():
+    """A foreign implementation needs only ``canonical`` to check ``hash``."""
+    for entry in json.loads(VECTORS_PATH.read_text())["vectors"]:
+        digest = hashlib.sha256(entry["canonical"].encode("utf-8")).hexdigest()
+        assert entry["hash"] == f"sha256:{digest}", entry["id"]
+        # and the canonical text is itself in canonical form
+        assert canonical_json(json.loads(entry["canonical"])).decode() == entry["canonical"], entry["id"]
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] != ["--write"]:
+        sys.exit("usage: python tests/bspl/test_identity.py --write")
+    VECTORS_PATH.parent.mkdir(exist_ok=True)
+    VECTORS_PATH.write_text(json.dumps(build_vectors(), indent=2, ensure_ascii=False) + "\n")
+    print(f"wrote {VECTORS_PATH}")

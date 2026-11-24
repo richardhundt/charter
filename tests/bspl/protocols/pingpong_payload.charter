@@ -1,0 +1,29 @@
+protocol PingPongPayload {
+  roles {
+    pinger: Agent;
+    ponger: Agent;
+  }
+
+  bindings {
+    sessionId: String @key;
+    n: String @key;
+    payload: String;
+  }
+
+  messages {
+    pinger -> ponger.Start {
+      out sessionId;
+    }
+
+    pinger -> ponger.Ping {
+      in sessionId;
+      out n;
+    }
+
+    ponger -> pinger.Pong {
+      in sessionId;
+      in n;
+      out payload;
+    }
+  }
+}

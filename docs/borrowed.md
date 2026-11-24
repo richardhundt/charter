@@ -51,7 +51,7 @@ On 2026-11-24, twice: first with Flint's Python 3.13 interpreter pointed at this
 To repeat it, from the repository root, one run at a time:
 
 ```sh
-_venv/bin/python -B -m pytest tests/wire -q -m "not slow" -p no:cacheprovider
+_venv/bin/python -B -m pytest tests -q -m "not slow" -p no:cacheprovider
 ```
 
 ## What has been cut
@@ -71,6 +71,7 @@ Checked on 2026-11-24 with this repository's own `_venv`:
 | the first cut | 3,129 passed (93 went with the lookups) | same output | 9,806 |
 | the second cut | 3,187 passed (58 new, for the document reader) | same output | 9,829 |
 | role types and the form's name (a change, described below) | 3,216 passed (29 new, for the role-type rules) | same output | 9,880 |
+| Flint's front-end tests brought in (described below) | 3,470 passed: 247 of them, and 7 more round trips of the document reader over the charters that came with them | same output | 9,880 |
 
 What the YAML cut changed in the tests, with no expected result changed:
 
@@ -93,14 +94,33 @@ What it changed in the copied tests: every charter that named `User`, `Logic` or
 
 Not changed: a role type's metadata (`roleType Reviewer { interactive: true; }`) is still parsed and dropped, as in Flint.
 
-## A gap in the copy: Flint's tests of the front end
+## Flint's tests of the front end: missed in the copy, then brought in
 
-The founding note's list of what to borrow named `tests/wire` and the fixture protocols. Flint also has `tests/bspl/`: eleven test files, about 3,000 lines, for the charter grammar, compiler and printer, the canonical form, the model, parameter types, references, the schema and the verifier's structural checks. **They were not copied.** Found on 2026-11-24, after the cuts and the role-type change above had been made.
+The founding note's list of what to borrow named `tests/wire` and the fixture protocols. Flint also has `tests/bspl/`: eleven test files, about 3,000 lines, for the charter grammar, compiler and printer, the canonical form, the model, parameter types, references, the schema and the verifier's structural checks. They were not part of the copy. That was found on 2026-11-24, after the two cuts and the role-type change had been made without them.
 
-- Against the uncut copy (`c286486`, in a scratch worktree, with Flint's interpreter because they need YAML): all 288 pass.
-- Against the tree as it is now they do not run: seven of the eleven use the YAML loader, several use the four built-in role types as an enumeration, and two test things that were cut (`RoleBindings`, `Rows`). One reads Flint's specification document, which is not borrowed.
-- They are not in this repository yet. Bringing them in means adapting them to the cuts and to the role-type change. Until then the front end has less test cover here than it had in Flint: what covers it is `test_document.py`, `test_role_types.py`, `test_protocol_rules.py` and the use every other test makes of the compiler.
-- The nine YAML fixtures removed with the loader were described above as seven unused and two used. That was true of the tests copied at the time; `tests/bspl` uses more of them.
+- **Baseline.** Against the uncut copy (`c286486`, in a scratch worktree, with Flint's interpreter because they need YAML): all 288 pass.
+- **Brought in the same day**, from Flint `0e5660f7`, into `tests/bspl/`, and adapted to the tree as it is: ten of the eleven files, with their vector file. 247 tests pass.
+
+What the adaptation changed:
+
+| Change | Why |
+|---|---|
+| The seven YAML fixtures these tests load are charters again, printed by the uncut code from the YAML and checked there to be the same protocol | one syntax |
+| `refund.bspl.yaml` is not converted: `refund.charter` is the same protocol with doc comments, and the tests use it | one syntax |
+| Roles built directly in tests are `Agent`, where the type played no part | the four built-ins went |
+| Tests of role types now expect a declared type to keep its name, and a narrower type to be another protocol | the role-type decision; in Flint a declared type hashed as its built-in base |
+| Two tests that fed the model a YAML document feed it the canonical document | the document is the canonical form |
+| Charters written inline declare `User`, `Logic` and `Service` where they name them | the four built-ins went |
+| `vectors/content_hash.json` regenerated | the form's name and the role types changed every hash |
+
+What was left out, 41 tests in all:
+
+- `test_loader.py`, the YAML loader's own test. Its three tests of rules of the model (a message without a key, a key adorned `nil`, a message whose only key is `out`) are covered by `tests/wire/test_protocol_rules.py` and by every protocol that opens with `out` on its key.
+- The test that parsed every charter example in Flint's specification document, which is not borrowed.
+- The round trip of each YAML fixture through the printer. The round trip of every charter fixture stays, and now includes the converted ones.
+- The tests of `RoleBindings`, cut with the runtime lookups, and the test that compared the YAML and charter forms of `Refund`.
+
+One thing these tests show is still in the code with nothing reaching it but a direct call: the model accepts the older `type` and `format` keys for a parameter and converts them. The YAML form was the only way a protocol arrived with those keys. It is a candidate for the next cut.
 
 ## Not borrowed yet
 

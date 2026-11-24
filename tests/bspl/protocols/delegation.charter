@@ -1,0 +1,36 @@
+roleType User
+protocol Delegation {
+  roles {
+    Manager: User;
+    Worker: Agent;
+    Reviewer: Agent;
+  }
+
+  bindings {
+    taskId: UUID @key;
+    assignee: String @role(Worker);
+    reviewedBy: String @role(Reviewer);
+    task: String;
+    result: String;
+    approved: Boolean;
+  }
+
+  messages {
+    Manager -> Worker.Assign {
+      out taskId;
+      out assignee;
+      out task;
+    }
+
+    Worker -> Reviewer.Complete {
+      in taskId;
+      out reviewedBy;
+      out result;
+    }
+
+    Reviewer -> Manager.Approve {
+      in taskId;
+      out approved;
+    }
+  }
+}

@@ -1,0 +1,27 @@
+protocol PeekB {
+  roles {
+    r: Agent;
+    s: Agent;
+  }
+
+  bindings {
+    a: String @key;
+    b: String @key;
+    v: String;
+    w: String;
+  }
+
+  messages {
+    r -> s.Open {
+      out a;
+      out b;
+      out v;
+    }
+
+    s -> r.PeekB {
+      in b;
+      in v;
+      out w;
+    }
+  }
+}

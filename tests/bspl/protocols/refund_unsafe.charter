@@ -1,0 +1,87 @@
+roleType User
+roleType Service
+protocol Refund {
+  roles {
+    customer: User;
+    support: Agent;
+    carrier: Service;
+    payments: Service;
+    finance: User;
+  }
+
+  bindings {
+    returnId: String @key;
+    orderId: String;
+    item: String;
+    reason: String;
+    label: String;
+    rejection: String;
+    shippedAt: String;
+    receivedAt: String;
+    amount: String;
+    escalation: String;
+    authorization: String;
+    transactionId: String;
+  }
+
+  messages {
+    customer -> support.RequestReturn {
+      out returnId;
+      out orderId;
+      out item;
+      out reason;
+    }
+
+    support -> customer.Approve {
+      in returnId;
+      out label;
+      nil rejection;
+    }
+
+    support -> customer.Reject {
+      in returnId;
+      out rejection;
+      nil label;
+    }
+
+    customer -> carrier.Ship {
+      in returnId;
+      in label;
+      out shippedAt;
+    }
+
+    carrier -> support.Received {
+      in returnId;
+      in shippedAt;
+      out receivedAt;
+    }
+
+    support -> payments.Refund {
+      in returnId;
+      in receivedAt;
+      out amount;
+      nil escalation;
+      nil authorization;
+    }
+
+    support -> finance.Escalate {
+      in returnId;
+      in receivedAt;
+      out escalation;
+      out amount;
+    }
+
+    finance -> payments.Authorize {
+      in returnId;
+      in escalation;
+      in amount;
+      out authorization;
+    }
+
+    payments -> customer.Refunded {
+      in returnId;
+      out amount;
+      out transactionId;
+    }
+  }
+}

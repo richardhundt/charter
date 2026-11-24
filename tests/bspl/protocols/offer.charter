@@ -1,0 +1,38 @@
+protocol BuyerOrSellerOffer {
+  roles {
+    buyer: Agent;
+    seller: Agent;
+  }
+
+  bindings {
+    id: String @key @external;
+    item: String;
+    price: Decimal;
+  }
+
+  messages {
+    buyer -> seller.RfqWithPrice {
+      in id;
+      out item;
+      nil price;
+    }
+
+    buyer -> seller.RfqWithBid {
+      in id;
+      out item;
+      out price;
+    }
+
+    seller -> buyer.QuoteGenerated {
+      in id;
+      in item;
+      out price;
+    }
+
+    seller -> buyer.QuoteAccepted {
+      in id;
+      in item;
+      in price;
+    }
+  }
+}

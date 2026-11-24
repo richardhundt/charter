@@ -1,0 +1,45 @@
+roleType User
+protocol Purchase {
+  roles {
+    B: User;
+    S: Agent;
+  }
+
+  bindings {
+    ID: UUID @key;
+    item: String;
+    price: Decimal(12, 2);
+    outcome: String;
+    accepted: Boolean @private;
+    reason: String @private;
+  }
+
+  messages {
+    B -> S.Request {
+      out ID;
+      out item;
+    }
+
+    S -> B.Offer {
+      in ID;
+      in item;
+      out price;
+    }
+
+    B -> S.Accept {
+      in ID;
+      in price;
+      out outcome;
+      out accepted;
+      nil reason;
+    }
+
+    B -> S.Reject {
+      in ID;
+      in price;
+      out outcome;
+      nil accepted;
+      out reason;
+    }
+  }
+}
