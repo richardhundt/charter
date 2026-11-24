@@ -487,10 +487,9 @@ class _Task:
 
 def entry_keys(protocol: Protocol) -> frozenset[str]:
     """The entry keys (R-4.7-3): the ``@external`` keys and the keys minted
-    by a message that takes no key.  An enactment id is written over them
-    (:func:`spall.enactment_id.enactment_id_for`, record 0041), so each
-    binding of the ``@external`` keys is its own enactment.  Rust:
-    ``history::entry_keys``."""
+    by a message that takes no key.  One binding of them is one enactment
+    (Flint's record 0041), so each binding of the ``@external`` keys is its
+    own enactment.  How a caller names an enactment is not specified."""
     keys = _keys(protocol)
     external = {p.name for p in protocol.key_params if p.is_ is Designation.IN}
     minted = {
