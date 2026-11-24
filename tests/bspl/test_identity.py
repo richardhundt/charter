@@ -364,7 +364,7 @@ def test_declared_kinds_are_part_of_the_identity():
     """Appendix C: the protocol document lists its declared kinds, sorted, and
     only when it has any, so a protocol without them hashes as before."""
     submission = compile_charter(REFS)["Submission"]
-    assert canonical_form(submission)["kinds"] == ["Reviewer"]
+    assert canonical_form(submission)["kinds"] == ["Document", "Reviewer"]
     assert "kinds" not in canonical_form(_review())
     # A declaration the protocol does not use is not part of it.
     padded = "kind Unused;\n" + REFS
@@ -374,7 +374,7 @@ def test_declared_kinds_are_part_of_the_identity():
         "report: Ref<Document>?;", "report: Ref<Document>?;\n    editor: Ref<Editor>?;",
     ).replace("out report;", "out report;\n      out editor;")
     swapped = two.replace("kind Reviewer;\nkind Editor;", "kind Editor;\nkind Reviewer;")
-    assert canonical_form(compile_charter(two)["Submission"])["kinds"] == ["Editor", "Reviewer"]
+    assert canonical_form(compile_charter(two)["Submission"])["kinds"] == ["Document", "Editor", "Reviewer"]
     assert content_hash(compile_charter(two)["Submission"]) == content_hash(compile_charter(swapped)["Submission"])
 
 

@@ -13,7 +13,7 @@ Rust port first) derives the same document and accepts the same payloads:
   (``protocols/submission.charter``);
 - ``protocols/types.charter``, which declares every parameter type: each
   scalar, an optional, an enumeration, a record, lists, ``Decimal`` and
-  ``Ref<K>`` for every built-in kind.  The charter has no map type; ``JSON``
+  ``Ref<K>`` for five declared kinds.  The charter has no map type; ``JSON``
   is any JSON value but ``null``.
 
 Each case is a whole message payload, as JSON, with ``valid`` and the
@@ -68,19 +68,18 @@ SOURCES = (
 KEYWORDS = frozenset({
     "$schema", "type", "properties", "required", "additionalProperties", "items",
     "enum", "const", "anyOf", "pattern", "minimum", "maximum", "minItems", "maxItems",
-    "title", "description", "x-entity", "x-ref", "x-type", "x-precision", "x-scale",
+    "title", "description", "x-ref", "x-type", "x-precision", "x-scale",
 })
 """The keywords a message schema may use: those a compliant validator
 enforces and a constrained decoder enforces as well (docs/refs.md section
-10), plus annotations, which nothing relies on: the Studio's ``x-ref``,
-naming ``K`` on every ``Ref<K>`` (spec 6.10), ``x-entity``, and ``x-type``,
+10), plus annotations, which nothing relies on: ``x-ref``, naming ``K`` on
+every ``Ref<K>``, and ``x-type``,
 naming the charter scalar (``Decimal``, ``Date``, ``UUID``, ...), with
 ``x-precision`` and ``x-scale`` on a ``Decimal(p, s)`` (record 0030).  No
 ``format`` or ``contentEncoding`` (record 0034), no ``if``/``then``/``else``,
 no ``oneOf``/``allOf``/``not``, no ``$ref``/``$defs``."""
 
 HASH = "sha256:" + "ab" * 32
-BAD_HASH = "sha256:" + "AB" * 32
 MISSING = object()
 """An override that removes the member from the payload."""
 
@@ -118,7 +117,7 @@ def sample(t: ParamType) -> Any:
     if isinstance(t, EnumType):
         return t.values[0]
     assert isinstance(t, RefType)
-    return {"uri": _tag(t.uri_kind), "hash": HASH}
+    return f"https://example.org/{t.of.lower()}/01M6H125J37Y04QS16X3GR49NZ"
 
 
 def _protocols() -> list[tuple[str, Protocol]]:
@@ -189,42 +188,27 @@ _VARIATIONS: list[tuple[str, str, dict[str, Any], bool, str]] = [
     ("Types", "Shapes", {"tags": ["a", 1]}, False, "a list's items are of its type"),
     ("Types", "Shapes", {"lines": [{"sku": "A", "qty": 2, "price": 1.25}]}, True, "a list of records"),
     ("Types", "Shapes", {"lines": [{"sku": "A", "qty": 2.5, "price": "1"}]}, False, "an Integer field in a list of records"),
-    # References.
-    ("Types", "Refs", {"blob": {"uri": _tag("blob")}}, False, "a tag reference carries its hash"),
-    ("Types", "Refs", {"blob": {"uri": _tag("document"), "hash": HASH}}, False, "a document URI in a Ref<Blob> slot"),
-    ("Types", "Refs", {"blob": {"uri": "https://example.org/code.py"}}, True, "an https reference without hash"),
-    ("Types", "Refs", {"blob": {"uri": "http://example.org/code.py", "hash": HASH}}, True, "an http reference with hash"),
-    ("Types", "Refs", {"blob": {"uri": "https://example.org/code.py", "hash": BAD_HASH}}, False, "a hash is sha256: and 64 lowercase hex digits"),
-    ("Types", "Refs", {"blob": {"uri": _tag("blob"), "hash": "sha256:ab"}}, False, "a short hash"),
-    ("Types", "Refs", {"blob": {"uri": _tag("blob"), "hash": HASH, "size": 3}}, False, "a reference carries only uri and hash"),
-    ("Types", "Refs", {"blob": {"hash": HASH}}, False, "a reference needs its uri"),
-    ("Types", "Refs", {"blob": _tag("blob")}, False, "a reference is an object, not a string"),
-    ("Types", "Refs", {"blob": {"uri": "urn:isbn:0451450523"}}, False, "schemes are enumerated: tag, https, http"),
-    ("Types", "Refs", {"blob": {"uri": "ftp://example.org/code.py"}}, False, "schemes are enumerated: tag, https, http"),
-    ("Types", "Refs", {"blob": {"uri": "TAG:acme,2026:blob/01M6", "hash": HASH}}, True, "a scheme is case-insensitive"),
-    ("Types", "Refs", {"blob": {"uri": "tag:acme,2026-11-04:blob/01M6", "hash": HASH}}, True, "a tag date YYYY-MM-DD"),
-    ("Types", "Refs", {"blob": {"uri": "tag:acme,2026-11:blob/01M6", "hash": HASH}}, True, "a tag date YYYY-MM"),
-    ("Types", "Refs", {"blob": {"uri": "tag:acme,26:blob/01M6", "hash": HASH}}, False, "a tag date has four digits of year"),
-    ("Types", "Refs", {"blob": {"uri": "tag:acme:blob/01M6", "hash": HASH}}, False, "a tag URI has a date"),
-    ("Types", "Refs", {"blob": {"uri": "tag:acme,2026:blob/", "hash": HASH}}, False, "a tag URI's id is not empty"),
-    ("Types", "Refs", {"blob": {"uri": "tag:acme,2026:Blob/01M6", "hash": HASH}}, False, "the kind segment is lower case"),
-    ("Types", "Refs", {"blob": {"uri": _tag("blob") + "\n", "hash": HASH}}, False, "a pattern's $ matches only at the end (ECMA-262)"),
-    ("Types", "Refs", {"document": {"uri": _tag("blob"), "hash": HASH}}, False, "a blob URI in a Ref<Document> slot"),
-    ("Types", "Refs", {"entity": {"uri": _tag("document"), "hash": HASH}}, False, "a document URI in a Ref<Entity> slot"),
-    ("Types", "Refs", {"protocolRef": {"uri": _tag("transaction"), "hash": HASH}}, False, "a transaction URI in a Ref<Protocol> slot"),
-    ("Types", "Refs", {"trail": {"uri": _tag("protocol"), "hash": HASH}}, False, "a protocol URI in a Ref<Transaction> slot"),
-    ("Types", "Refs", {"trail": {"uri": "https://example.org/trail"}}, True, "an https reference carries no kind"),
+    # References: a reference is a URI, a string, of any scheme.  Its kind is
+    # an annotation, and nothing reads it from the value.
+    ("Types", "Refs", {"blob": "https://example.org/code.py"}, True, "a reference is a URI"),
+    ("Types", "Refs", {"blob": "https://example.org/code.py#" + HASH}, True, "a hash may ride in the fragment; nothing reads it"),
+    ("Types", "Refs", {"blob": _tag("blob")}, True, "any scheme: tag"),
+    ("Types", "Refs", {"blob": "urn:isbn:0451450523"}, True, "any scheme: urn"),
+    ("Types", "Refs", {"blob": "ftp://example.org/code.py"}, True, "any scheme: ftp"),
+    ("Types", "Refs", {"blob": _tag("document")}, True, "the kind is not read from the URI: a document path in a Ref<Blob> slot"),
+    ("Types", "Refs", {"blob": {"uri": "https://example.org/code.py"}}, False, "a reference is a string, not an object"),
+    ("Types", "Refs", {"blob": "not a uri"}, False, "a reference has a scheme and no space"),
+    ("Types", "Refs", {"blob": ""}, False, "an empty string is no URI"),
+    ("Types", "Refs", {"blob": "https://example.org/code.py\n"}, False, "a pattern's $ matches only at the end (ECMA-262)"),
+    ("Types", "Refs", {"blob": None}, False, "a plain reference refuses null"),
     ("Types", "Refs", {"attachments": []}, True, "an empty list of references"),
-    ("Types", "Refs", {"attachments": [{"uri": _tag("document")}]}, False, "a tag reference in a list carries its hash"),
+    ("Types", "Refs", {"attachments": ["https://example.org/a", "not a uri"]}, False, "each reference in a list is a URI"),
     ("Types", "Refs", {"cover": None}, True, "an optional reference takes null"),
-    ("Types", "Refs", {"cover": {"uri": _tag("document"), "hash": HASH}}, False, "a document URI in a Ref<Blob>? slot"),
-    ("Submission", "Submit", {"assignee": {"uri": _tag("document"), "hash": HASH}}, False,
-     "a declared kind keeps the entity/ grammar"),
-    ("Submission", "Submit", {"manuscript": {"uri": _tag("document")}}, False, "a tag reference carries its hash"),
+    ("Submission", "Submit", {"assignee": "https://example.org/people/7"}, True, "a reference of a declared kind is a URI like any other"),
+    ("Submission", "Submit", {"manuscript": {"uri": _tag("document"), "hash": HASH}}, False, "the object form of a reference is refused"),
     ("Submission", "Submit", {"submissionId": None}, False, "a key is not optional"),
     ("Submission", "Report", {"report": None}, True, "an optional reference takes null"),
-    ("Render", "Rendered", {"code": {"uri": _tag("document"), "hash": HASH}}, False, "a document URI in a Ref<Blob> slot"),
-    ("Render", "Rendered", {"report": {"uri": _tag("blob"), "hash": HASH}}, False, "a blob URI in a Ref<Document> slot"),
+    ("Render", "Rendered", {"code": _tag("document")}, True, "the kind is not read from the URI"),
     ("Refund", "Refund", {"amount": 12.5}, True, "a Decimal as a JSON number"),
     ("Refund", "Refund", {"amount": "12,50"}, False, "a Decimal string has a point, not a comma"),
 ]

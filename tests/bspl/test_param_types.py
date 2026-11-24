@@ -94,7 +94,7 @@ class TestJsonSchema:
             "required": ["amount", "currency"],
             "additionalProperties": False,
         }
-        assert json_schema(RefType(of="Reviewer"))["x-entity"] == "Reviewer"
+        assert json_schema(RefType(of="Reviewer"))["x-ref"] == "Reviewer"
 
     def test_message_schema_uses_declared_types(self):
         [p] = compile_charter("""

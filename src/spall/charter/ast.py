@@ -40,9 +40,8 @@ class ListType:
 
 @dataclass(frozen=True)
 class RefType:
-    """``Ref<K>``: ``K`` is a kind the spec declares (``Document``) or one
-    the charter declares (``Reviewer``); spec 6.10.  Unresolved
-    here; the compiler checks ``K`` against both."""
+    """``Ref<K>``: ``K`` is a kind the charter declares (``kind Reviewer;``).
+    Unresolved here; the compiler checks ``K`` against the declarations."""
 
     of: str
 

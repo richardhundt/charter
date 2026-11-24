@@ -72,72 +72,23 @@ class RecordType(BaseModel):
     fields: list[RecordField]
 
 
-_BUILTIN_URI_KINDS: dict[str, str] = {
-    "Document": "document",
-    "Blob": "blob",
-    "Transaction": "transaction",
-    "Protocol": "protocol",
-    "Entity": "entity",
-}
-
-BUILTIN_REF_KINDS: frozenset[str] = frozenset(_BUILTIN_URI_KINDS)
-"""The kinds the spec declares, which a ``Ref<K>`` may name without a
-declaration (spec 6.10), spelled as types are.  Any other ``K`` is a kind
-the charter declares (``kind Reviewer;``); ``Entity`` is any entity, of no
-declared kind.
-
-These are type names.  The path segments of a ``tag:`` URI are a separate,
-lower-case vocabulary (:data:`spall.refs.URI_KINDS`), and
-:attr:`RefType.uri_kind` maps one to the other."""
-
-
-def builtin_ref_kind_like(name: str) -> str | None:
-    """The built-in reference kind *name* spells, ignoring case, or ``None``.
-
-    ``document`` is not ``Document``, but declaring it as a kind would
-    make the old spelling compile to something else, so a declaration
-    that differs from a built-in only in case is refused with it."""
-    folded = name.casefold()
-    return next((k for k in BUILTIN_REF_KINDS if k.casefold() == folded), None)
-
-
 class RefType(BaseModel):
-    """``Ref<K>``: a reference to an asset, carried as ``{uri, hash?}``
-    (spec 6.10).
+    """``Ref<K>``: a reference, a pointer to something that is not carried
+    inline.  Its value is a URI, a string, of any scheme.
 
-    ``of`` is a type name: a built-in kind from :data:`BUILTIN_REF_KINDS`
-    (``Ref<Document>``) or a kind the protocol declares (``Ref<Reviewer>``),
-    which the :class:`Protocol` lists in its ``kinds``.  The namespace is
-    closed, so a name that is not built in is a declared kind and the type
-    alone says which it is.  The engine checks a reference's shape and
-    compares it by equality, the same for every kind; it never dereferences
-    it, never reads its URI's path, and never checks a declared kind against
-    a data model.
+    ``of`` names what is addressed there: a kind the charter declares
+    (``kind Reviewer;``), which the :class:`Protocol` lists in its ``kinds``.
+    No kind is built in.  The engine checks that the value is a URI and
+    compares it by equality; it never reads ``of``, never looks at the URI's
+    scheme or path, and never follows it.  A caller that wants to pin what
+    is addressed can put a hash in the URI, in its fragment for one.  A
+    pointer about which nothing is said is the scalar ``URI``.
     """
 
     model_config = ConfigDict(frozen=True)
 
     kind: Literal["ref"] = "ref"
     of: str
-
-    @property
-    def is_builtin(self) -> bool:
-        """Is ``of`` a kind the spec declares?"""
-        return self.of in BUILTIN_REF_KINDS
-
-    @property
-    def is_declared(self) -> bool:
-        """Is ``of`` a kind the charter declares (``kind Reviewer;``)?  A
-        deployment binds such a kind, as it does ``Entity``, to entity types."""
-        return not self.is_builtin
-
-    @property
-    def uri_kind(self) -> str:
-        """The first path segment a ``tag:`` URI of this type carries when a
-        resolver looks it up: the built-in kind's own (``Document`` →
-        ``document``), or ``entity`` for ``Entity`` and every declared kind.
-        A resolution helper; the engine never reads it."""
-        return _BUILTIN_URI_KINDS.get(self.of, "entity")
 
 
 class EnumType(BaseModel):
@@ -368,9 +319,8 @@ class Protocol(BaseModel):
     messages: list[MessageDefinition]
     kinds: list[str] = Field(default_factory=list)
     """The declared kinds the protocol's references name (``kind Reviewer;``
-    in charter, spec 6.10): nominal, without structure, and part of the
-    protocol's identity (appendix C).  The kinds the spec declares are not
-    listed."""
+    in charter): nominal, without structure, and part of the protocol's
+    identity.  None is built in."""
     role_types: list[RoleTypeDefinition] = Field(default_factory=list)
     """The role types the protocol declares (``roleType Human;`` in charter):
     each with the type it extends, and part of the protocol's identity.
@@ -411,19 +361,13 @@ class Protocol(BaseModel):
 
         declared: set[str] = set()
         for k in self.kinds:
-            builtin = builtin_ref_kind_like(k)
-            if builtin is not None:
-                raise ValueError(f"Kind '{k}' is '{builtin}', a kind the spec declares")
             if k in declared:
                 raise ValueError(f"Kind '{k}' is listed twice")
             declared.add(k)
         for p in self.parameters:
             for r in ref_types(p.datatype):
-                if not r.is_builtin and r.of not in declared:
-                    raise ValueError(
-                        f"Parameter '{p.name}': Ref<{r.of}> names neither a kind the spec declares "
-                        f"nor one the protocol declares"
-                    )
+                if r.of not in declared:
+                    raise ValueError(f"Parameter '{p.name}': Ref<{r.of}> names a kind the protocol does not declare")
 
         # Nothing is declared twice (R-10.1-1 for messages).
         for what, names in (

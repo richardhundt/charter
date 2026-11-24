@@ -9,8 +9,8 @@ well (``type``, ``properties``, ``required``, ``additionalProperties``,
 ``items``, ``enum``, ``anyOf``, ``pattern``, ``minimum``, ``maximum``),
 positively, without ``format``, ``contentEncoding``, conditionals or
 lookaround (record 0034): a decoder may read ``format`` in place of the
-pattern, or refuse the schema for it.  ``x-type``, ``x-ref`` and
-``x-entity`` are annotations, which nothing relies on.  The typed walk
+pattern, or refuse the schema for it.  ``x-type`` and ``x-ref`` are
+annotations, which nothing relies on.  The typed walk
 (:func:`normalize_value`) only normalises what was accepted.
 """
 
@@ -48,7 +48,6 @@ from .models import (
     RefType,
     ScalarType,
 )
-from .refs import HASH_PATTERN, HTTP_URI_PATTERN, tag_uri_pattern
 
 JSON_SCHEMA_DIALECT = "https://json-schema.org/draft/2020-12/schema"
 """The dialect every message schema names in ``$schema`` and is validated in."""
@@ -200,9 +199,7 @@ def json_schema(t: ParamType) -> dict[str, Any]:
         return schema
     if isinstance(t, OptionalType):
         inner = json_schema(t.inner)
-        # ``type`` is widened only where no ``anyOf`` sits beside it: a
-        # reference's alternatives would admit null only vacuously, which a
-        # decoder need not read as a validator does, so it is an alternative.
+        # ``type`` is widened only where no ``anyOf`` sits beside it.
         if isinstance(inner.get("type"), str) and "anyOf" not in inner:
             widened: dict[str, Any] = {**inner, "type": [inner["type"], "null"]}
             if "enum" in inner:
@@ -249,47 +246,10 @@ def _digits_schema(precision: int, scale: int) -> dict[str, Any]:
 
 
 def _ref_schema(t: RefType) -> dict[str, Any]:
-    """``Ref<K>`` lowered (spec 6.10, docs/refs.md section 10): an object of
-    ``uri`` and ``hash`` only, in one of two positive shapes.
-
-    * a ``tag:`` URI whose path begins with ``K``'s segment
-      (:attr:`RefType.uri_kind`: ``blob/`` for ``Blob``, ``entity/`` for
-      ``Entity`` and every declared kind), with ``hash`` required;
-    * an ``https:`` or ``http:`` URI, which carries no kind, with ``hash``
-      optional.
-
-    The outer ``properties`` name both members so that
-    ``additionalProperties`` (which reads only its sibling ``properties``)
-    closes the object; each branch restates them with its own ``uri``
-    pattern so a decoder can take a branch on its own.  ``x-ref`` names
-    ``K`` for forms; a declared kind also carries ``x-entity``.
-    """
-    hash_schema = {"type": "string", "pattern": HASH_PATTERN}
-    schema: dict[str, Any] = {
-        "type": "object",
-        "properties": {"uri": {"type": "string"}, "hash": dict(hash_schema)},
-        "additionalProperties": False,
-        "anyOf": [
-            {
-                "properties": {
-                    "uri": {"type": "string", "pattern": tag_uri_pattern(t.uri_kind)},
-                    "hash": dict(hash_schema),
-                },
-                "required": ["uri", "hash"],
-            },
-            {
-                "properties": {
-                    "uri": {"type": "string", "pattern": HTTP_URI_PATTERN},
-                    "hash": dict(hash_schema),
-                },
-                "required": ["uri"],
-            },
-        ],
-        "x-ref": t.of,
-    }
-    if not t.is_builtin:
-        schema["x-entity"] = t.of
-    return schema
+    """``Ref<K>``: a URI, as the scalar ``URI`` is (:data:`URI_PATTERN`), of
+    any scheme.  ``x-ref`` names ``K``; it is an annotation, and nothing
+    checks the value against it."""
+    return {"type": "string", "pattern": URI_PATTERN, "x-ref": t.of}
 
 
 # -- The validator -------------------------------------------------------------

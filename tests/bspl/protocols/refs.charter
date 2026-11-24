@@ -1,3 +1,4 @@
+kind Document;
 roleType User
 /// The kind an assignee is.  Declared, not defined: what a
 /// Reviewer is belongs to each party's data model, not to the protocol.

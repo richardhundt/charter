@@ -1,3 +1,8 @@
+kind Document;
+kind Blob;
+kind Transaction;
+kind Protocol;
+kind Entity;
 roleType User
 /// Every parameter type a charter declares, for the message schema vectors:
 /// each scalar, an optional, an enumeration (plain and optional), a record,

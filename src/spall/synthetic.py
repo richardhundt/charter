@@ -79,7 +79,7 @@ def synthetic_value(t: ParamType, name: str, n: int) -> Any:
     if isinstance(t, ListType):
         return [synthetic_value(t.item, name, 0)] * n
     if isinstance(t, RefType):
-        return {"uri": f"https://verify.invalid/{name}_{n}"}
+        return f"https://verify.invalid/{name}_{n}"
     if isinstance(t, EnumType):
         return t.values[n % len(t.values)]
     record: dict[str, Any] = {}

@@ -8,8 +8,7 @@ Lowering, per protocol:
 
 1. resolve role types and binding types against the module's declarations
    and the built-ins (sections 6 and 7), and the kind ``K`` of every
-   ``Ref<K>`` against the kinds the spec declares and those the module
-   declares (section 6.10);
+   ``Ref<K>`` against the kinds the module declares;
 2. expand ``include`` declarations, alpha-renaming each component into its
    namespace, and fold ``aliases``/``align`` into equivalence classes with
    a canonical name each (section 16.6);
@@ -30,7 +29,6 @@ from typing import get_args
 
 from .. import models as mt
 from ..models import (
-    BUILTIN_REF_KINDS,
     DIGITS_ARGUMENTS,
     Designation,
     MessageDefinition,
@@ -41,7 +39,6 @@ from ..models import (
     RoleDefinition,
     RoleTypeDefinition,
     ScalarName,
-    builtin_ref_kind_like,
     digits_refusal,
     nilable_refusal,
     ref_types,
@@ -65,7 +62,6 @@ from .grammar import KIND_KEYWORD
 # Section 6.1 built-ins plus ``Text`` (an implementation scalar).
 BUILTIN_TYPES: frozenset[str] = frozenset(get_args(mt.ScalarName))
 
-_BUILTIN_REF_KINDS_TEXT = ", ".join(sorted(BUILTIN_REF_KINDS))
 
 # Binding annotations the core compiler understands.  ``@key`` and ``@fresh``
 # are spec; ``@external`` is this implementation's spelling of a protocol-level
@@ -184,14 +180,13 @@ class Compiler:
         role type name in two library modules is an error rather than a
         silent pick.  Kinds are nominal and have no body, so the same kind
         declared in several modules is one kind.  A name is a type or a kind,
-        never both, and never the name of a kind the spec declares.
+        never both.
         """
         library_type_owner: dict[str, Module] = {}
         library_role_type_owner: dict[str, Module] = {}
         for t in self.module.types:
             if t.name in BUILTIN_TYPES or t.name in self._type_aliases:
                 raise self._error("DuplicateDeclaration", f"type '{t.name}' is already declared", t.span)
-            self._check_not_builtin_ref_kind("type", t.name, t.span, self.module.source)
             self._type_aliases[t.name] = t.type
             self._origin[id(t)] = self.module.source
         local_kinds: set[str] = set()
@@ -210,7 +205,6 @@ class Compiler:
             for t in module.types:
                 if t.name in BUILTIN_TYPES or t.name in library_type_owner:
                     raise self._error("DuplicateDeclaration", f"type '{t.name}' is declared twice in the library", t.span, module.source)
-                self._check_not_builtin_ref_kind("type", t.name, t.span, module.source)
                 library_type_owner[t.name] = module
                 if t.name not in self._type_aliases:
                     self._type_aliases[t.name] = t.type
@@ -226,7 +220,6 @@ class Compiler:
                 self._origin.setdefault(id(p), module.source)
         for module in (self.module, *self.library):
             for e in module.kinds:
-                self._check_not_builtin_ref_kind(KIND_KEYWORD, e.name, e.span, module.source)
                 if e.name in BUILTIN_TYPES:
                     raise self._error("DuplicateDeclaration", f"{KIND_KEYWORD} '{e.name}' is a built-in type", e.span, module.source)
                 if e.name in self._type_aliases:
@@ -241,18 +234,6 @@ class Compiler:
                 self._role_type_chain(rt.name, rt.span)  # bases exist, no cycles
             for t in module.types:
                 self._check_digits(self._expand_type(t.type, t.span, (), module.source), f"type '{t.name}'", t.span, module.source)
-
-    def _check_not_builtin_ref_kind(self, what: str, name: str, span: Span, source: str | None) -> None:
-        """Refuse a declaration that takes, or differs only in case from, the
-        name of a kind the spec declares (``kind Document;``)."""
-        builtin = builtin_ref_kind_like(name)
-        if builtin is None:
-            return
-        if builtin == name:
-            message = f"{what} '{name}' is a kind the spec declares; Ref<{name}> needs no declaration"
-        else:
-            message = f"{what} '{name}' differs only in case from '{builtin}', a kind the spec declares"
-        raise self._error("DuplicateDeclaration", message, span, source)
 
     def _find_protocol(self, name: str, span: Span | None) -> ProtocolDecl:
         for module in (self.module, *self.library):
@@ -276,7 +257,7 @@ class Compiler:
                 if t.name in seen:
                     raise self._error("UnknownType", f"type '{t.name}' is defined in terms of itself", span, source)
                 return self._expand_type(self._type_aliases[t.name], span, (*seen, t.name), source)
-            if t.name in self._kinds or t.name in BUILTIN_REF_KINDS:
+            if t.name in self._kinds:
                 raise self._error(
                     "UnknownType",
                     f"'{t.name}' is a kind, not a type; a binding refers to one as Ref<{t.name}>",
@@ -325,19 +306,15 @@ class Compiler:
                 self._check_digits(ft, owner, span, source)
 
     def _check_ref_kind(self, t: RefType, span: Span | None, source: str | None) -> None:
-        """Section 6.10: ``K`` is a kind the spec declares or one the charter
-        declares; the namespace is closed."""
-        if t.of in BUILTIN_REF_KINDS or t.of in self._kinds:
+        """``K`` is a kind the charter declares.  None is built in, so a
+        mistyped kind is noticed."""
+        if t.of in self._kinds:
             return
-        builtin = builtin_ref_kind_like(t.of)
-        if builtin is not None:
-            message = f"unknown kind '{t.of}' in Ref<{t.of}>; the spec declares it as '{builtin}'"
-        else:
-            message = (
-                f"unknown kind '{t.of}' in Ref<{t.of}>: declare it with '{KIND_KEYWORD} {t.of};' "
-                f"or use one the spec declares ({_BUILTIN_REF_KINDS_TEXT})"
-            )
-        raise self._error("UnknownType", message, span, source)
+        raise self._error(
+            "UnknownType",
+            f"unknown kind '{t.of}' in Ref<{t.of}>: declare it with '{KIND_KEYWORD} {t.of};'",
+            span, source,
+        )
 
     @staticmethod
     def _lower_type(t: TypeExpr) -> mt.ParamType:
@@ -696,7 +673,7 @@ class Compiler:
             for m in flat.messages
         ]
         kinds = sorted({
-            r.of for p in parameters for r in ref_types(p.datatype) if not r.is_builtin
+            r.of for p in parameters for r in ref_types(p.datatype)
         })
         return Protocol(
             name=decl.name, roles=roles, parameters=parameters, messages=messages, kinds=kinds, role_types=role_types,
