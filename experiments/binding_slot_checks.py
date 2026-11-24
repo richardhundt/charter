@@ -3,8 +3,8 @@
 import signal
 from itertools import combinations
 
-from flint.wire import compile_charter
-from flint.wire.history import History, Instance, blockers, insert, is_enabled
+from spall import compile_charter
+from spall.history import History, Instance, blockers, insert, is_enabled
 
 from binding_state_walk import Summary, tuple_of
 from line_copy_checks import EITHER

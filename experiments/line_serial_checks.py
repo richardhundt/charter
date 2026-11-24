@@ -8,11 +8,11 @@ if __name__ == "__main__":
 from collections import deque
 from collections.abc import Iterator
 
-from flint.wire import compile_charter
-from flint.wire.history import Block, Blocker, History, Instance, blockers, insert, is_done, is_enabled
-from flint.wire.integrity import check_key_integrity
-from flint.wire.models import Protocol
-from flint.wire.search import verdicts
+from spall import compile_charter
+from spall.history import Block, Blocker, History, Instance, blockers, insert, is_done, is_enabled
+from spall.integrity import check_key_integrity
+from spall.models import Protocol
+from spall.search import verdicts
 
 
 CROSSING = """protocol Crossing {

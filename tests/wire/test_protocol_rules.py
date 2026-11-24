@@ -1,0 +1,284 @@
+"""A protocol's rules are the model's, whatever form it was written in
+(record 0026, issue 116).
+
+Each rule of the record is refused by the ``Protocol`` model built
+directly, by the charter compiler and by the YAML loader, with the message
+or the parameter named, and the nearest well-formed protocol is accepted.  A
+role, parameter or message declared twice, or a parameter twice in one
+message, is in the YAML form a mapping key written twice, which the loader
+refuses with the key named (issue 117).
+A protocol with an ``@external`` parameter and no ``@external`` key is
+refused in every form (record 0042).
+Then every refusal of the compiler that is a rule about a protocol, not
+about its text, is refused by the model too.  The Rust plane has the same
+tests (``crates/flint-wire/tests/protocol_rules.rs``).
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+import yaml
+from pydantic import ValidationError
+
+from spall import compile_charter
+from spall.charter import CharterError
+from spall.loader import load_protocol_string
+from spall.models import Protocol
+
+GOOD = """protocol P {
+  roles { a: Agent; b: Agent; }
+  bindings { id: String @key @external; e: String @external; v: String; }
+  messages {
+    a -> b.Open { in id; in e; out v; }
+  }
+}
+"""
+"""The nearest well-formed protocol of every rule: ``e`` is ``@external``
+and taken ``in``, and so is the key ``id`` (record 0042)."""
+
+GOOD_YAML = """protocol: P
+roles:
+  a: { type: agent }
+  b: { type: agent }
+parameters:
+  id: { is: in, key: true }
+  e:  { is: in }
+  v:  { is: out }
+messages:
+  Open:
+    sender: a
+    receiver: b
+    parameters: { id: in, e: in, v: out }
+"""
+
+
+def _model(**changes: Any) -> Protocol:
+    """``GOOD`` built as a model directly, through its validation, with
+    *changes* to its fields."""
+    return Protocol.model_validate({**compile_charter(GOOD)["P"].model_dump(by_alias=True), **changes})
+
+
+def _dump() -> dict[str, Any]:
+    return compile_charter(GOOD)["P"].model_dump(by_alias=True)
+
+
+def _adorned(e: str) -> list[dict[str, Any]]:
+    """``GOOD``'s messages with ``e`` adorned *e*."""
+    [m] = _dump()["messages"]
+    return [{**m, "parameters": [{"name": "id", "is": "in"}, {"name": "e", "is": e}, {"name": "v", "is": "out"}]}]
+
+
+def test_the_nearest_well_formed_protocol_is_accepted_in_every_form() -> None:
+    assert _model() == compile_charter(GOOD)["P"] == load_protocol_string(GOOD_YAML)
+
+
+# -- an @external parameter is in wherever a message carries it (R-9.7-2; BSPL section 3.3) --
+
+
+@pytest.mark.parametrize("adornment", ["out", "nil"])
+def test_an_external_parameter_adorned_other_than_in_is_refused(adornment: str) -> None:
+    sentence = f"Message 'Open': @external parameter 'e' must not be adorned {adornment}"
+    with pytest.raises(ValidationError, match=sentence):
+        _model(messages=_adorned(adornment))
+    with pytest.raises(ValueError, match=sentence):
+        load_protocol_string(GOOD_YAML.replace("e: in, v: out }", f"e: {adornment}, v: out }}"))
+    with pytest.raises(CharterError) as refused:
+        compile_charter(GOOD.replace("in e;", f"{adornment} e;"))
+    assert refused.value.code == "InvalidAdornment"
+    assert "message 'Open': 'e' is @external and cannot be" in str(refused.value)
+
+
+# -- an @external parameter needs an @external key (record 0042; LoST III-C; BSPL 3.3) --
+
+MINTED = GOOD.replace("id: String @key @external;", "id: String @key;").replace("in id;", "out id;")
+"""Record 0026's own example, kept as the refused case: ``e`` is
+``@external`` and the key ``id`` is minted by ``Open``, so no creation can
+name the enactment ``e`` is for."""
+
+NO_EXTERNAL_KEY = (
+    "Parameter 'e' is @external and no key is: an external value needs an external key; declare the key @external"
+)
+
+
+def test_an_external_parameter_without_an_external_key_is_refused() -> None:
+    [m] = _dump()["messages"]
+    minted = [{**m, "parameters": [{"name": "id", "is": "out"}, *m["parameters"][1:]]}]
+    with pytest.raises(ValidationError, match=NO_EXTERNAL_KEY):
+        _model(parameters=_parameters(id={"is": "out"}), messages=minted)
+    yaml = GOOD_YAML.replace("id: { is: in, key: true }", "id: { is: out, key: true }").replace("id: in,", "id: out,")
+    with pytest.raises(ValueError, match=NO_EXTERNAL_KEY):
+        load_protocol_string(yaml)
+    with pytest.raises(ValidationError, match=NO_EXTERNAL_KEY):
+        compile_charter(MINTED)
+
+
+def test_without_its_external_parameter_the_minted_key_is_accepted() -> None:
+    compile_charter(MINTED.replace(" e: String @external;", "").replace(" in e;", ""))
+
+
+# -- nothing is declared twice (R-10.1-1) ----------------------------------------------
+
+
+def test_a_role_declared_twice_is_refused() -> None:
+    roles = _dump()["roles"]
+    with pytest.raises(ValidationError, match="Role 'a' is declared twice"):
+        _model(roles=[*roles, roles[0]])
+    with pytest.raises(CharterError, match="role 'a' is declared twice"):
+        compile_charter(GOOD.replace("b: Agent; }", "b: Agent; a: Agent; }"))
+    with pytest.raises(yaml.YAMLError, match='duplicate entry with key "a"'):
+        load_protocol_string(GOOD_YAML.replace("  b: { type: agent }\n", "  b: { type: agent }\n  a: { type: agent }\n"))
+
+
+def test_a_parameter_declared_twice_is_refused() -> None:
+    parameters = _dump()["parameters"]
+    with pytest.raises(ValidationError, match="Parameter 'v' is declared twice"):
+        _model(parameters=[*parameters, parameters[2]])
+    with pytest.raises(CharterError, match="binding 'v' is declared twice"):
+        compile_charter(GOOD.replace("v: String; }", "v: String; v: String; }"))
+    with pytest.raises(yaml.YAMLError, match='duplicate entry with key "v"'):
+        load_protocol_string(GOOD_YAML.replace("  v:  { is: out }\n", "  v:  { is: out }\n  v:  { is: out }\n"))
+
+
+def test_a_message_declared_twice_is_refused() -> None:
+    [m] = _dump()["messages"]
+    with pytest.raises(ValidationError, match="Message 'Open' is declared twice"):
+        _model(messages=[m, m])
+    with pytest.raises(CharterError, match="message 'Open' is declared twice"):
+        compile_charter(GOOD.replace("  }\n}", "    a -> b.Open { in id; in e; out v; }\n  }\n}"))
+    with pytest.raises(yaml.YAMLError, match='duplicate entry with key "Open"'):
+        load_protocol_string(GOOD_YAML + GOOD_YAML[GOOD_YAML.index("  Open:"):])
+
+
+def test_a_parameter_twice_in_one_message_is_refused() -> None:
+    [m] = _dump()["messages"]
+    twice = {**m, "parameters": [*m["parameters"], {"name": "v", "is": "in"}]}
+    with pytest.raises(ValidationError, match="Message 'Open': parameter 'v' appears twice"):
+        _model(messages=[twice])
+    with pytest.raises(CharterError, match="'v' appears twice in message 'Open'"):
+        compile_charter(GOOD.replace("out v; }", "out v; in v; }"))
+    with pytest.raises(yaml.YAMLError, match='duplicate entry with key "v"'):
+        load_protocol_string(GOOD_YAML.replace("e: in, v: out }", "e: in, v: out, v: in }"))
+
+
+# -- a key has no optional type (R-9.5-3) --------------------------------------------------
+
+
+def test_a_key_of_optional_type_is_refused() -> None:
+    parameters = _dump()["parameters"]
+    optional = {**parameters[0], "datatype": {"kind": "optional", "inner": parameters[0]["datatype"]}}
+    with pytest.raises(ValidationError, match="parameter 'id': a key cannot have an optional type"):
+        _model(parameters=[optional, *parameters[1:]])
+    yaml = GOOD_YAML.replace(
+        "id: { is: in, key: true }", "id: { is: in, key: true, datatype: { kind: optional, inner: { kind: scalar, name: String } } }"
+    )
+    with pytest.raises(ValueError, match="parameter 'id': a key cannot have an optional type"):
+        load_protocol_string(yaml)
+    with pytest.raises(CharterError, match="key 'id' cannot have an optional type"):
+        compile_charter(GOOD.replace("id: String @key @external;", "id: String? @key @external;"))
+
+
+# -- an enumeration has at least one value (spec 6.9) ---------------------------------------
+
+_EMPTY: dict[str, Any] = {"kind": "enum", "values": []}
+
+EMPTY_ENUMERATION = GOOD_YAML.replace("v:  { is: out }", "v:  { is: out, datatype: { kind: enum, values: [] } }")
+"""``GOOD`` as YAML with ``v`` an enumeration of no values, which only a
+protocol document can write."""
+
+
+@pytest.mark.parametrize("datatype", [
+    _EMPTY,
+    {"kind": "optional", "inner": _EMPTY},
+    {"kind": "list", "item": _EMPTY},
+    {"kind": "record", "fields": [{"name": "f", "type": _EMPTY}]},
+])
+def test_an_enumeration_with_no_values_is_refused_wherever_it_is(datatype: dict[str, Any]) -> None:
+    sentence = "parameter 'v': an enumeration has at least one value"
+    with pytest.raises(ValidationError, match=sentence):
+        _model(parameters=_parameters(v={"datatype": datatype}))
+    with pytest.raises(ValueError, match=sentence):
+        load_protocol_string(EMPTY_ENUMERATION)
+
+
+# -- every refusal of the compiler that is a rule about a protocol --------------------------
+
+COMPILER_RULES: list[tuple[str, str, str, dict[str, Any]]] = []
+"""Filled below: name, the compiler's code, the charter text, and the change
+to ``GOOD``'s model that says the same."""
+
+
+def _rule(name: str, code: str, old: str, new: str, **changes: Any) -> None:
+    assert GOOD.count(old) == 1, old
+    COMPILER_RULES.append((name, code, GOOD.replace(old, new), changes))
+
+
+def _message(*parameters: tuple[str, str], sender: str = "a", receiver: str = "b") -> list[dict[str, Any]]:
+    return [{
+        "name": "Open", "sender": sender, "receiver": receiver, "instruction": "",
+        "parameters": [{"name": n, "is": a} for n, a in parameters],
+    }]
+
+
+def _parameters(**changes: dict[str, Any]) -> list[dict[str, Any]]:
+    return [{**p, **changes.get(p["name"], {})} for p in _dump()["parameters"]]
+
+
+_GOOD_PARAMETERS = (("id", "in"), ("e", "in"), ("v", "out"))
+_rule("a role declared twice", "DuplicateDeclaration", "b: Agent; }", "b: Agent; a: Agent; }",
+      roles=[*_dump()["roles"], _dump()["roles"][0]])
+_rule("a parameter declared twice", "DuplicateDeclaration", "v: String; }", "v: String; v: String; }",
+      parameters=[*_dump()["parameters"], _dump()["parameters"][2]])
+_rule("a message declared twice", "DuplicateDeclaration", "  }\n}", "    a -> b.Open { in id; in e; out v; }\n  }\n}",
+      messages=_message(*_GOOD_PARAMETERS) * 2)
+_rule("a parameter twice in one message", "DuplicateDeclaration", "out v; }", "out v; in v; }",
+      messages=_message(*_GOOD_PARAMETERS, ("v", "in")))
+_rule("a private key", "KeyConflict", "id: String @key @external;", "id: String @key @external @private;", parameters=_parameters(id={"private": True}))
+_rule("a nilable key", "KeyConflict", "id: String @key @external;", "id: String @key @external @nilable;", parameters=_parameters(id={"nilable": True}))
+_rule("a nilable private parameter", "InvalidAnnotation", "v: String;", "v: String @private @nilable;",
+      parameters=_parameters(v={"private": True, "nilable": True}))
+_rule("a nilable @external parameter", "InvalidAnnotation", "e: String @external;", "e: String @external @nilable;",
+      parameters=_parameters(e={"nilable": True}))
+_rule("a key of optional type", "TypeMismatch", "id: String @key @external;", "id: String? @key @external;",
+      parameters=_parameters(id={"datatype": {"kind": "optional", "inner": {"kind": "scalar", "name": "String"}}}))
+_rule("an unknown sender", "UnknownRole", "a -> b.Open", "c -> b.Open", messages=_message(*_GOOD_PARAMETERS, sender="c"))
+_rule("an unknown receiver", "UnknownRole", "a -> b.Open", "a -> c.Open", messages=_message(*_GOOD_PARAMETERS, receiver="c"))
+_rule("sender and receiver the same", "InvalidMessage", "a -> b.Open", "a -> a.Open",
+      messages=_message(*_GOOD_PARAMETERS, receiver="a"))
+_rule("an unknown parameter", "UnknownBinding", "out v; }", "out v; out w; }", messages=_message(*_GOOD_PARAMETERS, ("w", "out")))
+_rule("a key adorned nil", "InvalidAdornment", "a -> b.Open { in id;", "a -> b.Open { in id; } a -> b.Note { nil id;",
+      messages=[*_message(*_GOOD_PARAMETERS), {**_message(("id", "nil"))[0], "name": "Note"}])
+_rule("an @external parameter adorned out", "InvalidAdornment", "in e;", "out e;", messages=_adorned("out"))
+_rule("an @external parameter adorned nil", "InvalidAdornment", "in e;", "nil e;", messages=_adorned("nil"))
+_rule("@role naming an unknown role", "UnknownRole", "v: String;", "v: String @role(c);", parameters=_parameters(v={"role": "c"}))
+_rule("no key", "KeyConflict", "id: String @key @external;", "id: String @external;", parameters=_parameters(id={"key": False}))
+_rule("a message with no key", "KeyConflict", "a -> b.Open { in id;", "a -> b.Open { in id; } a -> b.Note {",
+      messages=[*_message(*_GOOD_PARAMETERS), {**_message(("v", "in"))[0], "name": "Note"}])
+
+
+@pytest.mark.parametrize(("name", "code", "text", "changes"), COMPILER_RULES, ids=[r[0] for r in COMPILER_RULES])
+def test_the_model_refuses_what_the_compiler_refuses(name: str, code: str, text: str, changes: dict[str, Any]) -> None:
+    """Of the compiler's refusals (``spall.charter.compiler``), those
+    that are rules about a protocol, not about its text (names, types,
+    aliases, includes, annotations, positions): the model refuses each."""
+    assert len(COMPILER_RULES) == 19
+    with pytest.raises(CharterError) as refused:
+        compile_charter(text)
+    assert refused.value.code == code, refused.value
+    with pytest.raises(ValidationError):
+        _model(**changes)
+
+
+def test_the_one_known_exception_is_a_private_parameter_no_message_binds() -> None:
+    """The compiler refuses a private parameter that no message binds
+    ``out``; the model does not, and the verifier reports it (record 0026
+    leaves it there)."""
+    with pytest.raises(CharterError, match="binding 'v' is private and no message binds it") as refused:
+        compile_charter(GOOD.replace("v: String;", "v: String @private;").replace(" out v;", ""))
+    assert refused.value.code == "InvalidAnnotation"
+    [m] = _dump()["messages"]
+    _model(
+        parameters=_parameters(v={"private": True}),
+        messages=[{**m, "parameters": [p for p in m["parameters"] if p["name"] != "v"]}],
+    )

@@ -11,14 +11,14 @@ from pathlib import Path
 if __name__ == "__main__":
     signal.alarm(50)
 
-from flint.wire import compile_charter
-from flint.wire.history import Block, History, Instance, blockers, insert
-from flint.wire.models import Designation as D, MessageDefinition, Protocol
-from flint.wire.search import verdicts
-from flint.wire.synthetic import domain_size, synthetic_value
+from spall import compile_charter
+from spall.history import Block, History, Instance, blockers, insert
+from spall.models import Designation as D, MessageDefinition, Protocol
+from spall.search import verdicts
+from spall.synthetic import domain_size, synthetic_value
 from fork_order_checks import CYCLE, LEARNED, SIBLING, STOP
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 CAP = 1_000
 
 

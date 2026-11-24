@@ -1,0 +1,39 @@
+/// The mailroom's mail as the dogfood found it (issue 68): Arrive binds the
+/// sender and the subject between the mailer and the sorter, and the policy
+/// role is told the mail's id and its folder, never its sender or its
+/// subject.  test_rule_knowledge.py gives File `in subject;` for the policy
+/// role that is told it.
+protocol Mail {
+  roles {
+    mailer: User;
+    sorter: User;
+    policy: Logic;
+  }
+
+  bindings {
+    mailId: String @key;
+    sender: String;
+    subject: String;
+    folder: String;
+    urgent: Boolean;
+  }
+
+  messages {
+    mailer -> sorter.Arrive {
+      out mailId;
+      out sender;
+      out subject;
+    }
+
+    sorter -> policy.File {
+      in mailId;
+      out folder;
+    }
+
+    policy -> sorter.Flag {
+      in mailId;
+      in folder;
+      out urgent;
+    }
+  }
+}

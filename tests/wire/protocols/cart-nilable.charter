@@ -1,0 +1,69 @@
+/// The cart of spec 0.4 section 30.7 (record 0016): the talk's shopping cart
+/// (Singh, BSPL talk, April 2011, slide 33) with a nilable `qty` and a shared
+/// `lineOutcome`.  Each line (ID, lineID) is a round of its cart.  A line is
+/// complete when `item`, `price`, `lineOutcome` and the cart-level
+/// `finalize` are bound; a removed line leaves `qty` unbound (R-9.11-1).
+/// `add` and `remove` share `lineOutcome`, so each line ends with one of
+/// them.  An empty cart has no enactment, so it is never done (R-9.10-4).
+protocol Cart {
+  roles {
+    buyer: User;
+    seller: Service;
+  }
+
+  bindings {
+    ID: String @key;
+    lineID: String @key;
+    item: String;
+    qty: Integer @nilable;
+    price: Decimal;
+    lineOutcome: String;
+    finalize: String;
+    sum: Decimal @private;
+  }
+
+  messages {
+    buyer -> seller.create {
+      out ID;
+    }
+
+    seller -> buyer.quote {
+      in ID;
+      out lineID;
+      out item;
+      out price;
+    }
+
+    buyer -> seller.add {
+      in ID;
+      in lineID;
+      in item;
+      in price;
+      out qty;
+      out lineOutcome;
+    }
+
+    buyer -> seller.remove {
+      in ID;
+      in lineID;
+      nil qty;
+      out lineOutcome;
+    }
+
+    seller -> buyer.total {
+      in ID;
+      out sum;
+    }
+
+    buyer -> seller.settle {
+      in ID;
+      in sum;
+      out finalize;
+    }
+
+    buyer -> seller.discard {
+      in ID;
+      out finalize;
+    }
+  }
+}

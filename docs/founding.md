@@ -120,6 +120,9 @@ It is BSPL's language as Flint's charter syntax writes it, restricted. What is s
 - **Exclusive choice is a shared `out`** (the papers' own idiom: in LoST's Listing 1 accept and reject both bind `response`; in BSPL's Listing 3 they both bind `rID`). Richard: enforced by the verifier.
 - **A `nil` whose evidence can sit on another line is what breaks forking.** Two cases. (1) The parameter's home is above the message's line, and the evidence is on the home's line or on a line of a sibling kind ("stop the rounds once decided": `StopAbove`, `SiblingGuard`). (2) The parameter is homed at the message's own line, and the sender learned it on a line below (`LearnedBelow`, `Acknowledged`, `ForkCycle`). A rule that looks only at where the parameter is homed misses (2). Under the strict key rule neither case can be written: in both, some message mentions a parameter under keys that are not its home.
 - **The strict key rule** (Richard, 2026-11-24; see "Direction"): a message mentions only non-key parameters homed at exactly its own keys, with keys and `@external` parameters exempt.
+- **One syntax** (Richard, 2026-11-24: "One syntax"): a protocol is written in the charter syntax. The YAML form Flint also reads is not carried over.
+- **Value types** (Richard, 2026-11-24: "I'd like most if not all value types"). The borrowed model has the scalars `String`, `Integer`, `Decimal(p, s)`, `Float`, `Boolean`, `UUID`, `Date`, `DateTime`, `Duration`, `Bytes`, `URI` and `JSON`, and the composites `T?`, lists, records, enumerations and references `Ref<K>`. Which, if any, is dropped is not decided.
+- **The engine checks the types of values** (Richard, 2026-11-24: "Yes", to "Does the engine check value types?"). So type checking is part of the small engine, and every type kept is something a second implementation has to check. How that sits with values a capsule adapter has encrypted, which the engine cannot read, is not worked out.
 
 Not settled:
 
@@ -199,9 +202,9 @@ Keys live only in adapters. Flint has a capsule design that can be read for idea
 ## Order of work
 
 1. This repository, its principles and this note. Done.
-2. Copy in the theory and the scripts. Done; the scripts still import Flint's engine.
+2. Copy in the theory and the scripts. Done. Since the copy of step 4 the scripts run here, against the borrowed code.
 3. Settle open points 1 to 4 with Richard. Done, 2026-11-24.
-4. Borrow the engine and cut it down (see below). Start in Python: the borrowed verifier and the proof scripts run there.
+4. Borrow the engine and cut it down (see below). Start in Python: the borrowed verifier and the proof scripts run there. Borrowed on 2026-11-24 and checked ([borrowed.md](borrowed.md)); not yet cut.
 5. Write the specification and the test vectors together, each rule with its vector.
 6. Port five to ten real workflows as the usefulness test. Candidates: Richard's GitHub maintenance pipeline, the mail application and the returns desk.
 7. A second implementation of the engine (not the verifier; see open point 2), from the specification and the vectors alone, as the test of "easy to implement".
@@ -221,7 +224,7 @@ From the Flint platform checkout at `/Users/richard/Projects/flint-platform`, pa
 | The verifier by constraints | `constraints/` |
 | Identity and hashes | `identity.py`, `refs.py`, `enactment_id.py` |
 | Test protocols | `tests/wire/vectors/`, `tests/wire/protocols/`, `tests/conformance/fixtures/*.charter` |
-| Theory already proved for L | `docs/theory/` (key shapes, sibling bounds, verifying by constraints, the LoST and BSPL reading notes) |
+| Theory already proved for L | `docs/theory/` (key shapes, sibling bounds, verifying by constraints). The LoST and BSPL notes there read as the papers' text and are not copied: Richard, 2026-11-24, "leave it out and reference". |
 | The language specification to restrict | `docs/agent-protocol-language-spec-v0.4-draft.md` |
 
 Sizes on 2026-11-24: `flint-wire` is about 10,400 lines of Python and 14,000 of Rust.

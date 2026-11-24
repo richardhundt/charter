@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools >= 76.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spall"
+version = "0.0.0"
+requires-python = ">=3.13"
+description = "A small protocol language for multi-party workflows, a verifier for it, and a pure engine"
+# No licence yet: see README.md. The dependencies are those of the borrowed
+# code as it was copied; cutting it down is expected to drop some of them.
+dependencies = [
+  "jsonschema>=4.23",
+  "parsita>=2.3",
+  "pydantic>=2",
+  "pyyaml>=6",
+]
+
+[project.optional-dependencies]
+test = [
+  "pytest>=8",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-dir]
+"" = "src"
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+markers = [
+  "slow: a comparison against the exhaustive search that takes over ten seconds",
+]

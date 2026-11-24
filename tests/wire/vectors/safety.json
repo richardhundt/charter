@@ -1,0 +1,5669 @@
+{
+ "spec": "The safety verdict under LoST (records 0013 to 0016; spec 0.4 draft R-17A-1, R-17A-5, R-17A-6; docs/theory/how_many_siblings_are_enough.md, 'The number', 'Key shapes', 'Safety and liveness separately'; issue 103, step 4), read by spall.search.safety and flint_wire::search::safety. Each case names a protocol and the state limit of each search, and gives the whole verdict: verdict, reason, basis, the rounds needed, the breaches as [breach, subject, groups], record 0013's errors, each search as [rounds, states, finished], the rounds searched to the end, and the conflict with its run, each round named by the order the run first sends it. A protocol is given inline, by a fixture, or by the vector that already holds it ('vector'). 'first_conflict_at' is the round count at which the conflict first shows, as the study and the brief state it; 'why' says what is expected. 'by' says which way decided it, 'search' or 'constraints'. For a protocol the constraints cover (record 0021; spall.constraints, flint_wire::constraints) the verdict is theirs ('by' is 'constraints'): each search is [rounds, candidate supports tried, finished] and the run is the replayed and reduced run of the constraints. Every number of rounds (issue 114, step 5) is a list with a count for each round key, the protocol's keys other than its entry keys in its order of keys: empty for one key level, one number for a task with rounds; a search takes one number for every round key. The counts and the runs were computed by the Python plane and must come out the same on both. For a chain (record 0024), a covered protocol with two round keys or more, safety is the series of capacities of spall.constraints.safety.series: each search is a point of it, [capacities, candidate supports tried, finished], and 'needed' is the series' bounds, every list in the protocol's order of keys, mapped by key name from the chain's order by depth.",
+ "protocols": {
+  "KeyKnowledge": {
+   "fixture": "tests/wire/protocols/key-knowledge.charter",
+   "name": "KeyKnowledge"
+  },
+  "ThreeRounds": {
+   "vector": "rounds.json"
+  },
+  "Relay": {
+   "vector": "rounds.json"
+  },
+  "NilOrder": {
+   "vector": "rounds.json"
+  },
+  "PastTheCut": {
+   "charter": [
+    "protocol PastTheCut {",
+    "  roles { a: Agent; b: Agent; c: Agent; d: Agent; x: Agent; y: Agent; }",
+    "  bindings { t: String @key @external; r: String @key; p: String; gate: String; u: String; g: String; }",
+    "  messages {",
+    "    b -> a.PB   { in t; out p; out gate; }      a -> c.Gate { in t; in gate; }",
+    "    c -> d.PC   { in t; in gate; out p; }       b -> y.RB   { in t; out r; in p; }",
+    "    c -> y.RC   { in t; out r; in p; }          y -> x.F    { in t; in r; in p; }",
+    "    x -> d.Use  { in t; in p; out u; }          a -> b.GA   { in t; out g; }",
+    "    d -> b.GD   { in t; in u; out g; } } }"
+   ]
+  },
+  "ChainedRace": {
+   "vector": "search.json"
+  },
+  "InFlightRace": {
+   "vector": "search.json"
+  },
+  "Purchase": {
+   "fixture": "tests/wire/fixtures/purchase.charter",
+   "name": "Purchase"
+  },
+  "Refund": {
+   "fixture": "tests/bspl/protocols/refund.charter",
+   "name": "Refund"
+  },
+  "NilShared": {
+   "vector": "search.json"
+  },
+  "Negotiation": {
+   "vector": "rounds.json"
+  },
+  "Cart": {
+   "fixture": "tests/wire/fixtures/cart.charter",
+   "name": "Cart"
+  },
+  "Burst": {
+   "fixture": "tests/conformance/fixtures/burst.charter",
+   "name": "Burst"
+  },
+  "BoundedDevelopment": {
+   "vector": "rounds.json"
+  },
+  "ReaderWithHome": {
+   "fixture": "tests/wire/protocols/reader-with-home.charter",
+   "name": "ReaderWithHome"
+  },
+  "Planning": {
+   "vector": "rounds.json"
+  },
+  "Development": {
+   "vector": "rounds.json"
+  },
+  "ThreeLevels": {
+   "vector": "rounds.json"
+  },
+  "SibTwo": {
+   "vector": "rounds.json"
+  },
+  "PingPongChain": {
+   "fixture": "tests/wire/protocols/ping-pong-chain.charter",
+   "name": "PingPongChain"
+  },
+  "ReaderWithoutHome": {
+   "fixture": "tests/wire/protocols/reader-without-home.charter",
+   "name": "ReaderWithoutHome"
+  },
+  "StopOther": {
+   "vector": "rounds.json"
+  },
+  "Finite": {
+   "vector": "rounds.json"
+  },
+  "MintHeld": {
+   "charter": [
+    "protocol MintHeld {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { k0: String @key; k1: String @key; k2: String @key; p0: String @nilable; p1: String @nilable; }",
+    "  messages {",
+    "    b -> a.M0 { out k0; out p0; }",
+    "    a -> b.M1 { in k0; in p0; }",
+    "    a -> b.M2 { in k0; in k2; in p0; }",
+    "    b -> a.M3 { in k0; out k1; out k2; out p1; }",
+    "    b -> a.M4 { in k0; out k1; in k2; in p0; out p1; } } }"
+   ],
+   "note": "a key minted under two sets of keys (the second reader, 2026-11-18)"
+  },
+  "TwoParents": {
+   "vector": "rounds.json"
+  },
+  "JoinByMint": {
+   "charter": [
+    "protocol JoinByMint {",
+    "  roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { t: String @key; r: String @key; x: String; y: String; }",
+    "  messages {",
+    "    a -> c.Open { out t; }",
+    "    a -> b.X    { in t; out r; out x; }",
+    "    c -> b.Y    { in t; out r; out y; } } }"
+   ]
+  },
+  "JoinByMintX": {
+   "charter": [
+    "protocol JoinByMintX {",
+    "  roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { t: String @key; r: String @key; x: String; }",
+    "  messages {",
+    "    a -> c.Open { out t; }",
+    "    a -> b.X    { in t; out r; out x; }",
+    "    c -> b.Y    { in t; out r; out x; } } }"
+   ]
+  },
+  "SeenFirst": {
+   "charter": [
+    "protocol SeenFirst {",
+    "  roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { t: String @key; s: String @key; r: String @key; x: String; k: String; g: String; y: String; }",
+    "  messages {",
+    "    a -> c.Open { out t; }",
+    "    a -> c.X    { in t; out s; out r; out x; }",
+    "    c -> a.Ack  { in t; in s; out k; }",
+    "    a -> c.Go   { in t; in s; in k; out g; }",
+    "    c -> b.Y    { in t; in s; in g; out r; out y; } } }"
+   ]
+  },
+  "Reminted": {
+   "charter": [
+    "protocol Reminted {",
+    "  roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { t: String @key; s: String @key; r: String @key; x: String; z: String; y: String; }",
+    "  messages {",
+    "    a -> c.Open  { out t; }",
+    "    a -> c.X     { in t; out s; out r; out x; }",
+    "    c -> b.Fwd   { in t; in s; in r; }",
+    "    b -> c.Relay { in t; in s; out z; }",
+    "    c -> b.Y     { in t; in s; out r; out y; } } }"
+   ]
+  },
+  "OneStarter": {
+   "charter": [
+    "protocol OneStarter {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { id: String @key; q: String; ok: String; }",
+    "  messages {",
+    "    a -> b.Buy  { out id; out q; }",
+    "    a -> b.Sell { out id; out q; }",
+    "    b -> a.Done { in id; in q; out ok; } } }"
+   ]
+  },
+  "AtTheLimit": {
+   "charter": [
+    "protocol AtTheLimit {",
+    "  roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { id: String @key @external; r: String @key; x: String; n: String @nilable; }",
+    "  messages {",
+    "    a -> c.StartA { in id; out r; out x; }",
+    "    b -> c.StartB { in id; out r; out x; }",
+    "    a -> c.Note   { in id; out n; } } }"
+   ]
+  },
+  "FiniteMint": {
+   "charter": [
+    "protocol FiniteMint {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { id: String @key; r: \"only\" @key; }",
+    "  messages {",
+    "    a -> b.Open { out id; }",
+    "    a -> b.X    { in id; out r; }",
+    "    b -> a.Y    { in id; out r; } } }"
+   ]
+  },
+  "TwoStarts": {
+   "vector": "search.json"
+  },
+  "SenderInsert": {
+   "vector": "search.json"
+  },
+  "SiblingEnable": {
+   "vector": "history.json"
+  },
+  "Exist": {
+   "vector": "history.json"
+  },
+  "LateRace": {
+   "charter": [
+    "protocol LateRace { roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+    "  bindings { id: String @key; r: String @key; go: String; x: String; g: String; }",
+    "  messages { a -> b.Abort { out id; } a -> b.Open { out id; out go; } a -> b.Start { in id; in go; out r; }",
+    "             b -> c.TellC { in id; in r; out x; } b -> d.TellD { in id; in r; out x; }",
+    "             c -> a.ActC { in id; out g; } d -> a.ActD { in id; out g; } } }"
+   ]
+  },
+  "SlowA": {
+   "charter": [
+    "protocol SlowA {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { id: String @key; r: String @key; o0: String @private; o1: String @nilable; o2: String @private; i0: String; }",
+    "  messages {",
+    "    a -> b.Open0 { out id; out o0; out o1; }",
+    "    a -> b.Start0 { in id; out r; out i0; }",
+    "    a -> b.T2 { in id; out o0; in o1; in o2; }",
+    "    b -> a.R3 { in id; in r; in o0; nil o1; out i0; }",
+    "    b -> a.R4 { in id; in r; in o0; }",
+    "    a -> b.T5 { in id; in o0; out o1; out o2; }",
+    "    a -> b.R6 { in id; in r; in o0; nil o2; in i0; }",
+    "    b -> a.R7 { in id; in r; in o1; in o2; out i0; }",
+    "  }",
+    "}"
+   ]
+  },
+  "SlowB": {
+   "charter": [
+    "protocol SlowB {",
+    "  roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { id: String @key; r: String @key; o0: String; i0: String; }",
+    "  messages {",
+    "    a -> c.Open0 { out id; out o0; }",
+    "    c -> b.Start0 { in id; out r; nil i0; }",
+    "    b -> a.T2 { in id; nil o0; }",
+    "    c -> a.R3 { in id; in r; in o0; out i0; }",
+    "    c -> a.T4 { in id; out o0; }",
+    "    c -> a.R5 { in id; in r; in o0; nil i0; }",
+    "    b -> c.R6 { in id; in r; }",
+    "    a -> c.R7 { in id; in r; in o0; in i0; }",
+    "  }",
+    "}"
+   ]
+  },
+  "SlowC": {
+   "charter": [
+    "protocol SlowC {",
+    "  roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { id: String @key; r: String @key; o0: String; o1: String @nilable; i1: String @private; }",
+    "  messages {",
+    "    b -> a.Open0 { out id; out o0; out o1; }",
+    "    b -> a.Start0 { in id; out r; in o0; nil o1; nil i1; }",
+    "    b -> c.R2 { in id; in r; out i1; }",
+    "    a -> b.R3 { in id; in r; nil o1; out i1; }",
+    "    b -> c.T4 { in id; in o0; }",
+    "    b -> a.R5 { in id; in r; nil o0; in o1; in i1; }",
+    "  }",
+    "}"
+   ]
+  },
+  "SlowD": {
+   "charter": [
+    "protocol SlowD {",
+    "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+    "  bindings { id: String @key; r: String @key; o0: String; o1: String @nilable; i0: String; }",
+    "  messages {",
+    "    b -> a.Open0 { out id; out o0; out o1; }",
+    "    a -> d.Start0 { in id; out r; in o1; }",
+    "    a -> c.R2 { in id; in r; in o0; in i0; }",
+    "    b -> c.R3 { in id; in r; }",
+    "    c -> d.R4 { in id; in r; nil o1; out i0; }",
+    "    d -> b.T5 { in id; out o0; out o1; }",
+    "    a -> b.T6 { in id; out o0; in o1; }",
+    "    c -> a.X7 { in id; out o0; in o1; }",
+    "    b -> d.X8 { in id; out o0; nil o1; }",
+    "  }",
+    "}"
+   ]
+  },
+  "NeverSecond": {
+   "charter": [
+    "protocol NeverSecond {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { id: String @key; v: String; x: String; }",
+    "  messages {",
+    "    a -> b.Open { out id; out v; }",
+    "    b -> a.P { in id; in v; out x; }",
+    "    a -> b.Q { in id; nil v; out x; }",
+    "  }",
+    "}"
+   ]
+  },
+  "KeptInFlight": {
+   "charter": [
+    "protocol KeptInFlight {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { id: String @key; x: String; }",
+    "  messages {",
+    "    a -> b.Open { out id; }",
+    "    a -> b.P { in id; out x; }",
+    "    b -> a.Q { in id; out x; }",
+    "  }",
+    "}"
+   ]
+  },
+  "Outside": {
+   "vector": "search.json"
+  },
+  "OutsideGate": {
+   "vector": "rounds.json"
+  },
+  "OutsideSplit": {
+   "vector": "rounds.json"
+  },
+  "OutsideSplitFinite": {
+   "vector": "rounds.json"
+  },
+  "SharedAbove": {
+   "vector": "rounds.json"
+  },
+  "NullInput": {
+   "charter": [
+    "protocol NullInput {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { t: String @key; lock: String; p: Boolean?; q: String; }",
+    "  messages {",
+    "    a -> b.Open { out t; out lock; }",
+    "    a -> b.P0 { in t; nil lock; out p; }",
+    "    a -> b.P1 { in t; nil lock; out p; }",
+    "    a -> b.P2 { in t; out p; }",
+    "    a -> b.X { in t; out q; }",
+    "    b -> a.Y { in t; in p; out q; }",
+    "  }",
+    "}"
+   ]
+  },
+  "NullInputRound": {
+   "charter": [
+    "protocol NullInputRound {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { t: String @key; r: String @key; lock: String; p: Boolean?; q: String; }",
+    "  messages {",
+    "    a -> b.Open { out t; out lock; }",
+    "    a -> b.P0 { in t; nil lock; out p; }",
+    "    a -> b.P1 { in t; nil lock; out p; }",
+    "    a -> b.P2 { in t; out p; }",
+    "    a -> b.Round { in t; out r; }",
+    "    a -> b.X { in t; in r; out q; }",
+    "    b -> a.Y { in t; in r; in p; out q; }",
+    "  }",
+    "}"
+   ]
+  },
+  "DoneStuck": {
+   "vector": "liveness.json"
+  },
+  "NestedFinite": {
+   "charter": [
+    "protocol NestedFinite {",
+    " roles { a: Agent; b: Agent; c: Agent; }",
+    " bindings { t: String @key; r: String @key; s: Boolean @key; bit: String; result: String; }",
+    " messages { a -> b.Open { out t; } a -> b.Round { in t; out r; }",
+    "            a -> b.Start { in t; in r; out s; }",
+    "            a -> b.Fail { in t; in r; in s; out bit; }",
+    "            a -> c.Success { in t; in r; in s; out bit; }",
+    "            c -> a.Result { in t; in r; out result; } } }"
+   ]
+  },
+  "NewPrefix": {
+   "vector": "chains.json"
+  },
+  "HiddenBad": {
+   "vector": "chains.json"
+  },
+  "FiniteUnderTwo": {
+   "vector": "chains.json"
+  },
+  "OutOfOrder": {
+   "vector": "chain_safety.json"
+  },
+  "ByBound": {
+   "vector": "one_child.json"
+  },
+  "Exact": {
+   "vector": "one_child.json"
+  },
+  "Mixed": {
+   "vector": "one_child.json"
+  },
+  "BothFinite": {
+   "vector": "one_child.json"
+  },
+  "KillDeep": {
+   "vector": "chain_liveness.json"
+  },
+  "DeepStop": {
+   "vector": "one_child.json"
+  },
+  "FirstOnly": {
+   "vector": "one_child.json"
+  },
+  "KillDeepReordered": {
+   "vector": "liveness.json"
+  },
+  "HandedOver": {
+   "vector": "liveness.json"
+  },
+  "SiblingKeys": {
+   "vector": "history.json"
+  },
+  "Listing14": {
+   "vector": "chains.json"
+  },
+  "RowBlocks": {
+   "vector": "chain_liveness.json"
+  },
+  "RelayRows": {
+   "vector": "chains.json"
+  },
+  "RelayStop": {
+   "vector": "chain_safety.json"
+  },
+  "Stranded": {
+   "charter": [
+    "protocol Stranded {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { t: String @key @external; e: String @external; r: Boolean @key; x: String; }",
+    "  messages {",
+    "    a -> b.With   { in t; in e; out r; }",
+    "    a -> b.Plain  { in t; out r; }",
+    "    b -> a.Finish { in t; in r; in e; out x; }",
+    "  }",
+    "}"
+   ]
+  }
+ },
+ "cases": [
+  {
+   "name": "KeyKnowledge",
+   "protocol": "KeyKnowledge",
+   "max_states": 20000,
+   "why": "unsafe: conflict first at two rounds; needs 4",
+   "first_conflict_at": 2,
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     4
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      38,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      10,
+      true
+     ]
+    ],
+    "searched": [
+     2
+    ],
+    "conflict": {
+     "parameter": "g",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "ActC",
+      {
+       "id": "id_0",
+       "g": "g_0"
+      }
+     ],
+     "second": [
+      "ActD",
+      {
+       "id": "id_0",
+       "g": "g_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "TellC",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "TellC",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "TellD",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "receive",
+       "TellD",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "ActC",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "ActD",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "sender": null
+    },
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "ThreeRounds",
+   "protocol": "ThreeRounds",
+   "max_states": 20000,
+   "why": "unsafe: no conflict at one or two rounds, conflict at three",
+   "first_conflict_at": 3,
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     6
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      84,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      1588,
+      true
+     ],
+     [
+      [
+       3
+      ],
+      61,
+      true
+     ]
+    ],
+    "searched": [
+     3
+    ],
+    "conflict": {
+     "parameter": "g",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "ActC",
+      {
+       "id": "id_0",
+       "g": "g_0"
+      }
+     ],
+     "second": [
+      "ActD",
+      {
+       "id": "id_0",
+       "o1": "o1_0",
+       "o2": "o2_0",
+       "g": "g_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "TellC",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "TellC",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "TellD1",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "receive",
+       "TellD1",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_2"
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_2"
+       }
+      ],
+      [
+       "send",
+       "TellD2",
+       {
+        "id": "id_0",
+        "r": "r_2"
+       }
+      ],
+      [
+       "receive",
+       "TellD2",
+       {
+        "id": "id_0",
+        "r": "r_2"
+       }
+      ],
+      [
+       "send",
+       "ActC",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "ActD",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "sender": null
+    },
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "Relay",
+   "protocol": "Relay",
+   "max_states": 20000,
+   "why": "unsafe: no conflict at one or two rounds, conflict at three",
+   "first_conflict_at": 3,
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     7
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      109,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      1825,
+      true
+     ],
+     [
+      [
+       3
+      ],
+      200,
+      true
+     ]
+    ],
+    "searched": [
+     3
+    ],
+    "conflict": {
+     "parameter": "g",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "ActC",
+      {
+       "id": "id_0",
+       "g": "g_0"
+      }
+     ],
+     "second": [
+      "ActE",
+      {
+       "id": "id_0",
+       "f": "f_0",
+       "o2": "o2_0",
+       "g": "g_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "TellC",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "TellC",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "TellD",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "receive",
+       "TellD",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_2"
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_2"
+       }
+      ],
+      [
+       "send",
+       "TellE",
+       {
+        "id": "id_0",
+        "r": "r_2"
+       }
+      ],
+      [
+       "receive",
+       "TellE",
+       {
+        "id": "id_0",
+        "r": "r_2"
+       }
+      ],
+      [
+       "send",
+       "Fwd",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Fwd",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "ActC",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "ActE",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "sender": null
+    },
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "NilOrder",
+   "protocol": "NilOrder",
+   "max_states": 20000,
+   "why": "unsafe: no conflict at one or two rounds, conflict at three",
+   "first_conflict_at": 3,
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     6
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      223,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      6225,
+      true
+     ],
+     [
+      [
+       3
+      ],
+      62,
+      true
+     ]
+    ],
+    "searched": [
+     3
+    ],
+    "conflict": {
+     "parameter": "g",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "ActC",
+      {
+       "id": "id_0",
+       "q": "q_0",
+       "g": "g_0"
+      }
+     ],
+     "second": [
+      "ActD",
+      {
+       "id": "id_0",
+       "o1": "o1_0",
+       "o2": "o2_0",
+       "g": "g_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "TellC",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "TellC",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "TellD1",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "receive",
+       "TellD1",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_2"
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_2"
+       }
+      ],
+      [
+       "send",
+       "TellD2",
+       {
+        "id": "id_0",
+        "r": "r_2"
+       }
+      ],
+      [
+       "receive",
+       "TellD2",
+       {
+        "id": "id_0",
+        "r": "r_2"
+       }
+      ],
+      [
+       "send",
+       "Q",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "ActC",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "ActD",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "sender": null
+    },
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "PastTheCut",
+   "protocol": "PastTheCut",
+   "max_states": 20000,
+   "why": "unsafe (the study, 'Enabling by absence')",
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     3
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      3,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "conflict": {
+     "parameter": "p",
+     "home": {
+      "t": "t_0"
+     },
+     "first": [
+      "PB",
+      {
+       "t": "t_0",
+       "p": "p_0",
+       "gate": "gate_0"
+      }
+     ],
+     "second": [
+      "PC",
+      {
+       "t": "t_0",
+       "gate": "gate_0",
+       "p": "p_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "PB",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "PB",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Gate",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Gate",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "PC",
+       {
+        "t": "t_0"
+       }
+      ]
+     ],
+     "sender": null
+    },
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "ChainedRace",
+   "protocol": "ChainedRace",
+   "max_states": 20000,
+   "why": "unsafe, one key",
+   "first_conflict_at": 1,
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "not needed",
+    "needed": [],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [],
+      5,
+      true
+     ]
+    ],
+    "searched": [],
+    "conflict": {
+     "parameter": "p",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "X",
+      {
+       "id": "id_0",
+       "p": "p_0",
+       "q": "q_0"
+      }
+     ],
+     "second": [
+      "Y",
+      {
+       "id": "id_0",
+       "q": "q_0",
+       "p": "p_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "X",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "X",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Tell",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Tell",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Y",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "sender": null
+    },
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "InFlightRace",
+   "protocol": "InFlightRace",
+   "max_states": 20000,
+   "why": "unsafe, one key",
+   "first_conflict_at": 1,
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "not needed",
+    "needed": [],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [],
+      5,
+      true
+     ]
+    ],
+    "searched": [],
+    "conflict": {
+     "parameter": "p",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "X",
+      {
+       "id": "id_0",
+       "p": "p_0",
+       "q": "q_0"
+      }
+     ],
+     "second": [
+      "Y",
+      {
+       "id": "id_0",
+       "q": "q_0",
+       "p": "p_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "X",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "F",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "F",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "T",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "T",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Y",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "sender": null
+    },
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "Purchase",
+   "protocol": "Purchase",
+   "max_states": 20000,
+   "why": "safe, one key",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "not needed",
+    "needed": [],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [],
+      0,
+      true
+     ]
+    ],
+    "searched": [],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "Refund",
+   "protocol": "Refund",
+   "max_states": 20000,
+   "why": "safe, one key",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "not needed",
+    "needed": [],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [],
+      117,
+      true
+     ]
+    ],
+    "searched": [],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "NilShared",
+   "protocol": "NilShared",
+   "max_states": 20000,
+   "why": "safe, one key",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "not needed",
+    "needed": [],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [],
+      0,
+      true
+     ]
+    ],
+    "searched": [],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "Negotiation",
+   "protocol": "Negotiation",
+   "max_states": 20000,
+   "why": "safe from one round, for any number",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     1
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "Cart",
+   "protocol": "Cart",
+   "max_states": 20000,
+   "why": "safe from one round, for any number",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     1
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "Burst",
+   "protocol": "Burst",
+   "max_states": 20000,
+   "why": "safe from one round, for any number",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     1
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "BoundedDevelopment",
+   "protocol": "BoundedDevelopment",
+   "max_states": 20000,
+   "why": "safe from one round, for any number",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     1
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "ReaderWithHome",
+   "protocol": "ReaderWithHome",
+   "max_states": 20000,
+   "why": "number 1",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     1
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "Planning",
+   "protocol": "Planning",
+   "max_states": 20000,
+   "why": "whatever the search finds at its number 2",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     2
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     2
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "Development",
+   "protocol": "Development",
+   "max_states": 50000,
+   "why": "whatever the search finds",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     4
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       4
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     4
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "ThreeLevels",
+   "protocol": "ThreeLevels",
+   "max_states": 20000,
+   "why": "Record 0024's confirmation: a chain, covered, so the constraints decide it: unsafe on g from one round with two steps, and no conflict from two rounds with one step each.",
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     4,
+     7
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      106,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      11,
+      true
+     ]
+    ],
+    "searched": [
+     1,
+     2
+    ],
+    "conflict": {
+     "parameter": "g",
+     "home": {
+      "id": "id_0",
+      "r": "r_0"
+     },
+     "first": [
+      "ActC",
+      {
+       "id": "id_0",
+       "r": "r_0",
+       "g": "g_0"
+      }
+     ],
+     "second": [
+      "ActD",
+      {
+       "id": "id_0",
+       "r": "r_0",
+       "g": "g_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Round",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Step",
+       {
+        "id": "id_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ],
+      [
+       "receive",
+       "Step",
+       {
+        "id": "id_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ],
+      [
+       "send",
+       "TellC",
+       {
+        "id": "id_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ],
+      [
+       "receive",
+       "TellC",
+       {
+        "id": "id_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ],
+      [
+       "send",
+       "Step",
+       {
+        "id": "id_0",
+        "r": "r_0",
+        "q": "q_1"
+       }
+      ],
+      [
+       "receive",
+       "Step",
+       {
+        "id": "id_0",
+        "r": "r_0",
+        "q": "q_1"
+       }
+      ],
+      [
+       "send",
+       "TellD",
+       {
+        "id": "id_0",
+        "r": "r_0",
+        "q": "q_1"
+       }
+      ],
+      [
+       "receive",
+       "TellD",
+       {
+        "id": "id_0",
+        "r": "r_0",
+        "q": "q_1"
+       }
+      ],
+      [
+       "send",
+       "ActC",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "ActD",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ]
+     ],
+     "sender": null
+    },
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "SibTwo",
+   "protocol": "SibTwo",
+   "max_states": 20000,
+   "why": "no number, or unsafe if a conflict shows at one or two rounds",
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "none",
+    "needed": null,
+    "breaches": [
+     [
+      "message carries two keys of which neither is above the other",
+      "Bridge1",
+      [
+       [
+        "r",
+        "s"
+       ]
+      ]
+     ],
+     [
+      "message carries two keys of which neither is above the other",
+      "Bridge2",
+      [
+       [
+        "r",
+        "s"
+       ]
+      ]
+     ]
+    ],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      33,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      7965,
+      true
+     ]
+    ],
+    "searched": [
+     2,
+     2
+    ],
+    "conflict": {
+     "parameter": "q",
+     "home": {
+      "t": "t_0",
+      "r": "r_0"
+     },
+     "first": [
+      "Rival",
+      {
+       "t": "t_0",
+       "r": "r_0",
+       "q": "q_1"
+      }
+     ],
+     "second": [
+      "Act",
+      {
+       "t": "t_0",
+       "r": "r_0",
+       "p": "p_0",
+       "p2": "p2_0",
+       "q": "q_0"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "MintR",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "MintS",
+       {
+        "t": "t_0",
+        "s": "s_0"
+       }
+      ],
+      [
+       "send",
+       "MintS",
+       {
+        "t": "t_0",
+        "s": "s_1"
+       }
+      ],
+      [
+       "send",
+       "Rival",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "MintR",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "MintS",
+       {
+        "t": "t_0",
+        "s": "s_0"
+       }
+      ],
+      [
+       "send",
+       "Bridge1",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "s": "s_0"
+       }
+      ],
+      [
+       "receive",
+       "MintS",
+       {
+        "t": "t_0",
+        "s": "s_1"
+       }
+      ],
+      [
+       "send",
+       "Bridge2",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "s": "s_1"
+       }
+      ],
+      [
+       "receive",
+       "Bridge1",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "s": "s_0"
+       }
+      ],
+      [
+       "receive",
+       "Bridge2",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "s": "s_1"
+       }
+      ],
+      [
+       "send",
+       "Act",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ]
+     ],
+     "sender": null
+    },
+    "by": "search"
+   }
+  },
+  {
+   "name": "PingPongChain",
+   "protocol": "PingPongChain",
+   "max_states": 20000,
+   "why": "no number (keys minted under each other)",
+   "expect": {
+    "verdict": "bounded",
+    "reason": "no number",
+    "basis": "none",
+    "needed": null,
+    "breaches": [
+     [
+      "key minted under more than one set of keys",
+      "pingId",
+      [
+       [],
+       [
+        "pongId"
+       ]
+      ]
+     ]
+    ],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      5,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      9,
+      true
+     ]
+    ],
+    "searched": [
+     2,
+     2
+    ],
+    "conflict": null,
+    "by": "search"
+   }
+  },
+  {
+   "name": "ReaderWithoutHome",
+   "protocol": "ReaderWithoutHome",
+   "max_states": 20000,
+   "why": "key integrity (record 0013): no number",
+   "expect": {
+    "verdict": "bounded",
+    "reason": "key integrity",
+    "basis": "proved",
+    "needed": null,
+    "breaches": [],
+    "integrity": [
+     "Message 'Report' mentions 'verdict' (in) carrying the keys ['taskId'], not its home ['round', 'taskId'], the keys 'Decide' binds it under"
+    ],
+    "searches": [],
+    "searched": [
+     0
+    ],
+    "conflict": null,
+    "by": "search"
+   }
+  },
+  {
+   "name": "StopOther",
+   "protocol": "StopOther",
+   "max_states": 20000,
+   "why": "a liveness example; for safety, as found",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     5
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       4
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       5
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     5
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "Finite",
+   "protocol": "Finite",
+   "max_states": 20000,
+   "why": "a finite round key of four values: the search covers every round there is",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     3
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     3
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "Budget",
+   "protocol": "Refund",
+   "max_states": 10,
+   "why": "a limit below what the constraints try for Refund (117 candidate supports): bounded, budget",
+   "expect": {
+    "verdict": "bounded",
+    "reason": "budget",
+    "basis": "not needed",
+    "needed": [],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [],
+      10,
+      false
+     ]
+    ],
+    "searched": [],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "MintHeld",
+   "protocol": "MintHeld",
+   "max_states": 20000,
+   "why": "M4 under k2 mints the least value of k1 no instance agreeing with (k0, k2) carries, never the k1 its sender holds there: no conflict; the basis is none",
+   "expect": {
+    "verdict": "bounded",
+    "reason": "no number",
+    "basis": "none",
+    "needed": null,
+    "breaches": [
+     [
+      "key minted under more than one set of keys",
+      "k1",
+      [
+       [
+        "k0"
+       ],
+       [
+        "k0",
+        "k2"
+       ]
+      ]
+     ]
+    ],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      19,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      137,
+      true
+     ]
+    ],
+    "searched": [
+     2,
+     2
+    ],
+    "conflict": null,
+    "by": "search"
+   }
+  },
+  {
+   "name": "TwoParents",
+   "protocol": "TwoParents",
+   "max_states": 20000,
+   "why": "r is minted under (id) by a and under (id, s) by b: FromS mints r_0 while a's FromId(r_0), which agrees on id, is in flight: the mint conflict (R-17A-8; was bounded, no number)",
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "none",
+    "needed": null,
+    "breaches": [
+     [
+      "key minted under more than one set of keys",
+      "r",
+      [
+       [
+        "id"
+       ],
+       [
+        "id",
+        "s"
+       ]
+      ]
+     ]
+    ],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      23,
+      true
+     ]
+    ],
+    "searched": [
+     1,
+     1
+    ],
+    "conflict": {
+     "parameter": "r",
+     "home": {
+      "id": "id_0",
+      "s": "s_0"
+     },
+     "first": [
+      "FromId",
+      {
+       "id": "id_0",
+       "r": "r_0"
+      }
+     ],
+     "second": [
+      "FromS",
+      {
+       "id": "id_0",
+       "s": "s_0",
+       "r": "r_0"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Side",
+       {
+        "id": "id_0",
+        "s": "s_0"
+       }
+      ],
+      [
+       "send",
+       "FromId",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Side",
+       {
+        "id": "id_0",
+        "s": "s_0"
+       }
+      ],
+      [
+       "send",
+       "FromS",
+       {
+        "id": "id_0",
+        "s": "s_0",
+        "r": "r_0"
+       }
+      ]
+     ],
+     "sender": "b"
+    },
+    "by": "search"
+   }
+  },
+  {
+   "name": "JoinByMint",
+   "protocol": "JoinByMint",
+   "max_states": 20000,
+   "why": "record 0018: X of a and Y of c both mint r under t; c may pick a's value, unseen: unsafe, the mint conflict on r (R-17A-8)",
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     2
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      3,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "conflict": {
+     "parameter": "r",
+     "home": {
+      "t": "t_0"
+     },
+     "first": [
+      "X",
+      {
+       "t": "t_0",
+       "r": "r_0",
+       "x": "x_0"
+      }
+     ],
+     "second": [
+      "Y",
+      {
+       "t": "t_0",
+       "r": "r_0"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "X",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Y",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ]
+     ],
+     "sender": "c"
+    },
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "JoinByMintX",
+   "protocol": "JoinByMintX",
+   "max_states": 20000,
+   "why": "JoinByMint with out x on both: the mint conflict on r is met first, since no run gives x two values under one binding of (t, r) without the coincidence",
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     2
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      3,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "conflict": {
+     "parameter": "r",
+     "home": {
+      "t": "t_0"
+     },
+     "first": [
+      "X",
+      {
+       "t": "t_0",
+       "r": "r_0",
+       "x": "x_0"
+      }
+     ],
+     "second": [
+      "Y",
+      {
+       "t": "t_0",
+       "r": "r_0"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "X",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Y",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ]
+     ],
+     "sender": "c"
+    },
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "SeenFirst",
+   "protocol": "SeenFirst",
+   "max_states": 20000,
+   "why": "c mints r under (t, s) only after it holds a's X for that s (Ack, Go), so its Y is no conflict; a's next X with c's (s, r) is not enabled, since a holds Ack and Go with that s: no mint conflict (R-17A-8, by what is enabled); the basis is none",
+   "expect": {
+    "verdict": "bounded",
+    "reason": "no number",
+    "basis": "none",
+    "needed": null,
+    "breaches": [
+     [
+      "key minted under more than one set of keys",
+      "r",
+      [
+       [
+        "s",
+        "t"
+       ],
+       [
+        "t"
+       ]
+      ]
+     ]
+    ],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      15,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      147,
+      true
+     ]
+    ],
+    "searched": [
+     2,
+     2
+    ],
+    "conflict": null,
+    "by": "search"
+   }
+  },
+  {
+   "name": "Reminted",
+   "protocol": "Reminted",
+   "max_states": 20000,
+   "why": "SeenFirst's counterpart: c learns s through b's Relay, which carries no r and never reaches a, and mints Y(t, s_0, r_1), no conflict since it holds X with r_0; a holds only its own X, so its next X with (s_0, r_1) is enabled: the mint conflict on r",
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "none",
+    "needed": null,
+    "breaches": [
+     [
+      "key minted under more than one set of keys",
+      "r",
+      [
+       [
+        "s",
+        "t"
+       ],
+       [
+        "t"
+       ]
+      ]
+     ]
+    ],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      15,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      315,
+      true
+     ]
+    ],
+    "searched": [
+     2,
+     2
+    ],
+    "conflict": {
+     "parameter": "r",
+     "home": {
+      "t": "t_0"
+     },
+     "first": [
+      "Y",
+      {
+       "t": "t_0",
+       "s": "s_0",
+       "r": "r_1",
+       "y": "y_0"
+      }
+     ],
+     "second": [
+      "X",
+      {
+       "t": "t_0",
+       "s": "s_0",
+       "r": "r_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "X",
+       {
+        "t": "t_0",
+        "s": "s_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "X",
+       {
+        "t": "t_0",
+        "s": "s_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Fwd",
+       {
+        "t": "t_0",
+        "s": "s_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Fwd",
+       {
+        "t": "t_0",
+        "s": "s_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Relay",
+       {
+        "t": "t_0",
+        "s": "s_0"
+       }
+      ],
+      [
+       "receive",
+       "Relay",
+       {
+        "t": "t_0",
+        "s": "s_0"
+       }
+      ],
+      [
+       "send",
+       "Y",
+       {
+        "t": "t_0",
+        "s": "s_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "X",
+       {
+        "t": "t_0",
+        "s": "s_0",
+        "r": "r_1"
+       }
+      ]
+     ],
+     "sender": "a"
+    },
+    "by": "search"
+   }
+  },
+  {
+   "name": "OneStarter",
+   "protocol": "OneStarter",
+   "max_states": 20000,
+   "why": "two entry messages of one role that mint id: alternatives, as before; no mint conflict",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "not needed",
+    "needed": [],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [],
+      0,
+      true
+     ]
+    ],
+    "searched": [],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "AtTheLimit",
+   "protocol": "AtTheLimit",
+   "max_states": 20000,
+   "why": "the round limit (1) keeps StartB back once StartA has minted r_0; the test, made before a value is supplied, finds the mint conflict at the limit",
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     1
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      1,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "conflict": {
+     "parameter": "r",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "StartA",
+      {
+       "id": "id_0",
+       "r": "r_0",
+       "x": "x_0"
+      }
+     ],
+     "second": [
+      "StartB",
+      {
+       "id": "id_0",
+       "r": "r_0"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "StartA",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "StartB",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ]
+     ],
+     "sender": "b"
+    },
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "FiniteMint",
+   "protocol": "FiniteMint",
+   "max_states": 20000,
+   "why": "r has one value: Y has no value left once X has minted it; the test, made before a value is supplied, finds the mint conflict (was safe)",
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     2
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      3,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "conflict": {
+     "parameter": "r",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "X",
+      {
+       "id": "id_0",
+       "r": "only"
+      }
+     ],
+     "second": [
+      "Y",
+      {
+       "id": "id_0",
+       "r": "only"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "X",
+       {
+        "id": "id_0",
+        "r": "only"
+       }
+      ],
+      [
+       "send",
+       "Y",
+       {
+        "id": "id_0",
+        "r": "only"
+       }
+      ]
+     ],
+     "sender": "b"
+    },
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "TwoStarts",
+   "protocol": "TwoStarts",
+   "max_states": 20000,
+   "why": "two entry messages of different roles that mint id: the mint conflict on id (was safe)",
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "not needed",
+    "needed": [],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [],
+      1,
+      true
+     ]
+    ],
+    "searched": [],
+    "conflict": {
+     "parameter": "id",
+     "home": {},
+     "first": [
+      "OpenA",
+      {
+       "id": "id_0",
+       "v": "v_0"
+      }
+     ],
+     "second": [
+      "OpenB",
+      {
+       "id": "id_0"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "OpenA",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "OpenB",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "sender": "b"
+    },
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "SenderInsert",
+   "protocol": "SenderInsert",
+   "max_states": 20000,
+   "why": "RoundB and RoundC of b and c both mint r; the conflict on p is met first, as before",
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     3
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      4,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "conflict": {
+     "parameter": "p",
+     "home": {
+      "t": "t_0"
+     },
+     "first": [
+      "ProdB",
+      {
+       "t": "t_0",
+       "p": "p_0"
+      }
+     ],
+     "second": [
+      "ProdC",
+      {
+       "t": "t_0",
+       "p": "p_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "OpenB",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "OpenB",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "OpenC",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "OpenC",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "ProdB",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "ProdC",
+       {
+        "t": "t_0"
+       }
+      ]
+     ],
+     "sender": null
+    },
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "SiblingEnable",
+   "protocol": "SiblingEnable",
+   "max_states": 20000,
+   "why": "Seed of b and Seed2 of a both mint r, but Seed2 takes v from Seed, which carries r, so it is never enabled: safe, as before",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     2
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     2
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "Exist",
+   "protocol": "Exist",
+   "max_states": 20000,
+   "why": "RoundC and RoundD of c and d both mint r; the conflict on p is met first, as before",
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     5
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      4,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "conflict": {
+     "parameter": "p",
+     "home": {
+      "t": "t_0"
+     },
+     "first": [
+      "ProdC",
+      {
+       "t": "t_0",
+       "p": "p_0"
+      }
+     ],
+     "second": [
+      "ProdD",
+      {
+       "t": "t_0",
+       "p": "p_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "OpenC",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "OpenC",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "OpenD",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "OpenD",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "ProdC",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "ProdD",
+       {
+        "t": "t_0"
+       }
+      ]
+     ],
+     "sender": null
+    },
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "LateRace",
+   "protocol": "LateRace",
+   "max_states": 20000,
+   "first_conflict_at": 2,
+   "why": "two rounds of r reach c and d, and ActC and ActD bind g under one id: unsafe; at one round there is only Abort's dead end",
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     5
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      78,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      44,
+      true
+     ]
+    ],
+    "searched": [
+     2
+    ],
+    "conflict": {
+     "parameter": "g",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "ActC",
+      {
+       "id": "id_0",
+       "g": "g_0"
+      }
+     ],
+     "second": [
+      "ActD",
+      {
+       "id": "id_0",
+       "g": "g_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "TellC",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "TellC",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "TellD",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "receive",
+       "TellD",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "ActC",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "ActD",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "sender": null
+    },
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "SlowA",
+   "protocol": "SlowA",
+   "max_states": 20000,
+   "why": "safe; the filter by possible predecessors dismisses every rival pair at every limit, so no support is tried (record 0021; the proofs, 'The four input protocols')",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     6
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       4
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       5
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       6
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     6
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "SlowB",
+   "protocol": "SlowB",
+   "max_states": 20000,
+   "why": "safe; every rival pair dismissed by the filter: T4 cannot learn id at c without o0",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     4
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       4
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     4
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "SlowC",
+   "protocol": "SlowC",
+   "max_states": 20000,
+   "why": "safe; every rival pair dismissed by the filter: without Open0's send no id exists for Start0",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     5
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       4
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       5
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     5
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "SlowD",
+   "protocol": "SlowD",
+   "max_states": 20000,
+   "why": "safe; every rival pair dismissed by the filter: the slots that bind o0 are removed in turn until Open0 has no rival",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     5
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       4
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       5
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     5
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "NeverSecond",
+   "protocol": "NeverSecond",
+   "max_states": 20000,
+   "why": "a pair the filter dismisses: Q (nil v) can learn id only from Open or P, both of which carry v, so no support is tried: safe",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "not needed",
+    "needed": [],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [],
+      0,
+      true
+     ]
+    ],
+    "searched": [],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "KeptInFlight",
+   "protocol": "KeptInFlight",
+   "max_states": 20000,
+   "why": "a pair the filter must keep: Q's sender may not have received P, but P's send stays possible while it is in flight: unsafe",
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "not needed",
+    "needed": [],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [],
+      3,
+      true
+     ]
+    ],
+    "searched": [],
+    "conflict": {
+     "parameter": "x",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "P",
+      {
+       "id": "id_0",
+       "x": "x_0"
+      }
+     ],
+     "second": [
+      "Q",
+      {
+       "id": "id_0",
+       "x": "x_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "P",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Q",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "sender": null
+    },
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "Outside",
+   "protocol": "Outside",
+   "max_states": 20000,
+   "why": "Record 0023: an @external key with lineId minted under it, every message carrying both, is covered with lineId as the round key and a count of zero: the constraints decide it from one round, safe.",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     1
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "OutsideGate",
+   "protocol": "OutsideGate",
+   "max_states": 20000,
+   "why": "Record 0023's shape: one round, no parameter with two producers, no key two roles mint: safe by the constraints.",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     1
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "OutsideSplit",
+   "protocol": "OutsideSplit",
+   "max_states": 20000,
+   "why": "Record 0023's shape with two roles that mint r (record 0018): a sends X, and b, which has not seen it, may pick the same value of r; one round shows it, by the constraints.",
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     1
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      1,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "conflict": {
+     "parameter": "r",
+     "home": {
+      "t": "t_0"
+     },
+     "first": [
+      "X",
+      {
+       "t": "t_0",
+       "r": "r_0"
+      }
+     ],
+     "second": [
+      "Y",
+      {
+       "t": "t_0",
+       "r": "r_0"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "X",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Y",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ]
+     ],
+     "sender": "b"
+    },
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "OutsideSplitFinite",
+   "protocol": "OutsideSplitFinite",
+   "max_states": 20000,
+   "why": "OutsideSplit with a single-valued r (docs/theory/key_shapes_proofs.md, part 3): the second mint uses the only value there is, and the conflict is found at exhaustion, from one round.",
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     1
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      1,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "conflict": {
+     "parameter": "r",
+     "home": {
+      "t": "t_0"
+     },
+     "first": [
+      "X",
+      {
+       "t": "t_0",
+       "r": "only"
+      }
+     ],
+     "second": [
+      "Y",
+      {
+       "t": "t_0",
+       "r": "only"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "X",
+       {
+        "t": "t_0",
+        "r": "only"
+       }
+      ],
+      [
+       "send",
+       "Y",
+       {
+        "t": "t_0",
+        "r": "only"
+       }
+      ]
+     ],
+     "sender": "b"
+    },
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "SharedAbove",
+   "protocol": "SharedAbove",
+   "max_states": 20000,
+   "why": "Not record 0023's shape (Supply, Left and Right carry t alone): covered as a task and its rounds, D = 2, and its conflict on win needs two lines; one line is not enough once the shape is left (docs/theory/key_shapes_proofs.md, part 3). Unchanged by record 0023.",
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     3
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      18,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      10,
+      true
+     ]
+    ],
+    "searched": [
+     2
+    ],
+    "conflict": {
+     "parameter": "win",
+     "home": {
+      "t": "t_0"
+     },
+     "first": [
+      "Left",
+      {
+       "t": "t_0",
+       "p": "p_0",
+       "win": "win_0"
+      }
+     ],
+     "second": [
+      "Right",
+      {
+       "t": "t_0",
+       "p": "p_0",
+       "win": "win_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Supply",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Supply",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Line",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Line",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "C",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "C",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Line",
+       {
+        "t": "t_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "receive",
+       "Line",
+       {
+        "t": "t_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "D",
+       {
+        "t": "t_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "receive",
+       "D",
+       {
+        "t": "t_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "Left",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Right",
+       {
+        "t": "t_0"
+       }
+      ]
+     ],
+     "sender": null
+    },
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "NullInput",
+   "protocol": "NullInput",
+   "max_states": 20000,
+   "why": "One key level: P2 is the third producer of p, whose value there is null (Boolean?); b relays it to Y while X is in flight, a conflict on q. Before issue 114 the replay took the null value for no teacher and raised ReplayError.",
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "not needed",
+    "needed": [],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [],
+      4,
+      true
+     ]
+    ],
+    "searched": [],
+    "conflict": {
+     "parameter": "q",
+     "home": {
+      "t": "t_0"
+     },
+     "first": [
+      "X",
+      {
+       "t": "t_0",
+       "q": "q_0"
+      }
+     ],
+     "second": [
+      "Y",
+      {
+       "t": "t_0",
+       "p": null,
+       "q": "q_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "P2",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "P2",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "X",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Y",
+       {
+        "t": "t_0"
+       }
+      ]
+     ],
+     "sender": null
+    },
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "NullInputRound",
+   "protocol": "NullInputRound",
+   "max_states": 20000,
+   "why": "The same with a round key: a conflict on q in round 0, its input p a null value at the task.",
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     3
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      6,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "conflict": {
+     "parameter": "q",
+     "home": {
+      "t": "t_0",
+      "r": "r_0"
+     },
+     "first": [
+      "X",
+      {
+       "t": "t_0",
+       "r": "r_0",
+       "q": "q_0"
+      }
+     ],
+     "second": [
+      "Y",
+      {
+       "t": "t_0",
+       "r": "r_0",
+       "p": null,
+       "q": "q_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "P2",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "P2",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Round",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Round",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "X",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Y",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ]
+     ],
+     "sender": null
+    },
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "DoneStuck",
+   "protocol": "DoneStuck",
+   "max_states": 50000,
+   "why": "A chain (record 0024), covered: safe, one sender for every parameter; not live, exact, from one child of each parent: W before any A blocks every round for good.",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     2,
+     1
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     2,
+     1
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "NestedFinite",
+   "protocol": "NestedFinite",
+   "max_states": 50000,
+   "why": "Record 0024's confirmation: a Boolean key under two parents (experiments/key_shapes): safe as the experiment gives it; its liveness, which the experiment's search did not finish, is not live by the bound, decided by the series: both values of s fail under one round, and nothing can tell c the round.",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     3,
+     2
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       2
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     3,
+     2
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "NewPrefix",
+   "protocol": "NewPrefix",
+   "max_states": 50000,
+   "why": "Part 2, section 2.5: a done set is not cut; live from one child of each parent.",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     2,
+     3
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     2,
+     3
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "HiddenBad",
+   "protocol": "HiddenBad",
+   "max_states": 50000,
+   "why": "Part 2, section 2.5: a leaf Bad never completes; not live by the bound, from one child of each parent.",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     2,
+     3
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     2,
+     3
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "FiniteUnderTwo",
+   "protocol": "FiniteUnderTwo",
+   "max_states": 50000,
+   "why": "A finite key under two parents: live from one child of each parent.",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     2,
+     2
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     2,
+     2
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "OutOfOrder",
+   "protocol": "OutOfOrder",
+   "max_states": 50000,
+   "why": "The chain t, r, q declared q, r, t: every list in the protocol's order of keys, q before r, mapped by key name; safe and live.",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     3,
+     2
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       2
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     3,
+     2
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "ByBound",
+   "protocol": "ByBound",
+   "max_states": 50000,
+   "why": "Part 2, section 2.5: not live by the bound from one child of each parent.",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     2,
+     3
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     2,
+     3
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "Exact",
+   "protocol": "Exact",
+   "max_states": 50000,
+   "why": "Part 2, section 2.5: not live, exact, at the rows' exhaustion.",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     2,
+     3
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     2,
+     3
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "Mixed",
+   "protocol": "Mixed",
+   "max_states": 50000,
+   "why": "Part 2, section 2.5: not live, exact, the six-send terminal.",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     2,
+     1
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     2,
+     1
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "BothFinite",
+   "protocol": "BothFinite",
+   "max_states": 50000,
+   "why": "Part 2, section 2.5: not live, exact, both Boolean levels exhausted.",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     2,
+     2
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     2,
+     2
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "KillDeep",
+   "protocol": "KillDeep",
+   "max_states": 50000,
+   "why": "The task certified, the row not: one child of the task fails, so the series decides: not live by the bound at 1 of r and 3 of q under each parent.",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     1,
+     2
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     1,
+     2
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "DeepStop",
+   "protocol": "DeepStop",
+   "max_states": 50000,
+   "why": "No level certified: the series decides, not live by the bound at 1 of r and 6 of s under each parent.",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     1,
+     5
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       4
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       5
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     1,
+     5
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "FirstOnly",
+   "protocol": "FirstOnly",
+   "max_states": 50000,
+   "why": "The task certified, the row not: live from one child of the task and the full numbers below it.",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     1,
+     2
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     1,
+     2
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "ChainBudget",
+   "protocol": "DeepStop",
+   "max_states": 1000,
+   "why": "The series of a chain stops at its budget of sets: liveness bounded, budget.",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     1,
+     5
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       4
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       5
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     1,
+     5
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "ThreeLevelsBudget",
+   "protocol": "ThreeLevels",
+   "max_states": 100,
+   "why": "The safety series of a chain stops at its budget at its first point: both bounded, budget.",
+   "expect": {
+    "verdict": "bounded",
+    "reason": "budget",
+    "basis": "proved",
+    "needed": [
+     4,
+     7
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      100,
+      false
+     ]
+    ],
+    "searched": [
+     0,
+     0
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "KillDeepReordered",
+   "protocol": "KillDeepReordered",
+   "max_states": 50000,
+   "why": "KillDeep with its keys declared q, r, t, out of the chain's order r, q: every list and every text names each count with its key, q before r (issue 114, step 5).",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     2,
+     1
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     2,
+     1
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "HandedOver",
+   "protocol": "HandedOver",
+   "max_states": 50000,
+   "why": "A chain drawn from seed 6282 of the generator: one child of the task fails at 1 of r and 3 of q, the series decides at 1 of r and 2 of q. The counts searched to the end are the last point walked to the end, the one that decided, not the most of each level over every walk (issue 114, step 5).",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     1,
+     2
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     1,
+     2
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "SiblingKeys",
+   "protocol": "SiblingKeys",
+   "max_states": 50000,
+   "why": "Two kinds of round under one task, the shape of BSPL's Listing 14 (record 0025): covered, its counts 2 and 2, senders included; safe by the series within 3 of each, live by the series through 5 of each.",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     3,
+     3
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     3,
+     3
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "Listing14",
+   "protocol": "Listing14",
+   "max_states": 50000,
+   "why": "BSPL's Listing 14 with its id supplied (record 0025): counts of zero, decided from one quote and one accept; safe and live.",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     1,
+     1
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     1,
+     1
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "RowBlocks",
+   "protocol": "RowBlocks",
+   "max_states": 50000,
+   "why": "Two kinds of round, one able to block the other for good (record 0025): Lock, which only a row's Quote follows, makes every Accept's nil lock fail; safe, and not live by the bound, decided by the series.",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     5,
+     3
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       4,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       5,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     5,
+     3
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "RelayRows",
+   "protocol": "RelayRows",
+   "max_states": 50000,
+   "why": "Section 4.1's RelayRows (record 0025): counts 6 and 4, senders included; no conflict at one row and one column, a conflict on q at two of each, so unsafe with its replayed run; liveness not asked.",
+   "expect": {
+    "verdict": "unsafe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     7,
+     5
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      14,
+      true
+     ]
+    ],
+    "searched": [
+     2,
+     2
+    ],
+    "conflict": {
+     "parameter": "q",
+     "home": {
+      "t": "t_0",
+      "s": "s_0"
+     },
+     "first": [
+      "Rival",
+      {
+       "t": "t_0",
+       "s": "s_0",
+       "q": "q_0"
+      }
+     ],
+     "second": [
+      "Act",
+      {
+       "t": "t_0",
+       "s": "s_0",
+       "p1": "p1_0",
+       "p2": "p2_0",
+       "q": "q_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Supply",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Supply",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "MintR",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Tell",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Tell",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "MintR",
+       {
+        "t": "t_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "Tell",
+       {
+        "t": "t_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "receive",
+       "Tell",
+       {
+        "t": "t_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "MintS",
+       {
+        "t": "t_0",
+        "s": "s_0"
+       }
+      ],
+      [
+       "receive",
+       "MintS",
+       {
+        "t": "t_0",
+        "s": "s_0"
+       }
+      ],
+      [
+       "send",
+       "Rival",
+       {
+        "t": "t_0",
+        "s": "s_0"
+       }
+      ],
+      [
+       "send",
+       "MintS",
+       {
+        "t": "t_0",
+        "s": "s_1"
+       }
+      ],
+      [
+       "send",
+       "C1",
+       {
+        "t": "t_0",
+        "s": "s_1"
+       }
+      ],
+      [
+       "receive",
+       "C1",
+       {
+        "t": "t_0",
+        "s": "s_1"
+       }
+      ],
+      [
+       "send",
+       "C2",
+       {
+        "t": "t_0",
+        "s": "s_1"
+       }
+      ],
+      [
+       "receive",
+       "C2",
+       {
+        "t": "t_0",
+        "s": "s_1"
+       }
+      ],
+      [
+       "send",
+       "R1",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "R2",
+       {
+        "t": "t_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "Act",
+       {
+        "t": "t_0",
+        "s": "s_0"
+       }
+      ]
+     ],
+     "sender": null
+    },
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "RelayStop",
+   "protocol": "RelayStop",
+   "max_states": 50000,
+   "why": "Section 4.1's RelayStop (record 0025): counts 6 and 4; safe by the series within 7 of r and 5 of s; its liveness by the series stops at the budget of a deployment.",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     7,
+     5
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       4,
+       4
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       5,
+       5
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       6,
+       5
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       7,
+       5
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     7,
+     5
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  },
+  {
+   "name": "Stranded",
+   "protocol": "Stranded",
+   "max_states": 20000,
+   "why": "an @external key t and an @external value e, read inside a round of a Boolean key (docs/theory/external_knowledge_proofs.md, 'Stranded'): every role holds e from the creation, so the second Finish may be sent: safe",
+   "expect": {
+    "verdict": "safe",
+    "reason": null,
+    "basis": "proved",
+    "needed": [
+     1
+    ],
+    "breaches": [],
+    "integrity": [],
+    "searches": [
+     [
+      [
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "conflict": null,
+    "by": "constraints"
+   }
+  }
+ ]
+}

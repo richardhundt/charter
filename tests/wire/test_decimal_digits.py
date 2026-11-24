@@ -1,0 +1,119 @@
+"""A Decimal may declare its digits (record 0030), on the shared vector.
+
+``vectors/decimal_digits.json`` holds a protocol with ``amount:
+Decimal(12, 2)`` in charter and in the YAML form, its hash beside the same
+protocol with a plain ``Decimal``, the message schema of ``Decimal(12, 2)``,
+values accepted (with the value bound) and refused, the patterns of other
+digits, the declarations at the largest precision (record 0032) with their
+schemas, and declarations refused with their texts.  The Rust plane reads the
+same file (``crates/flint-wire/tests/decimal_digits.rs``).
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from spall.charter import CharterError, compile_charter, library_from_sources, to_charter
+from spall.errors import InvalidValues
+from spall.identity import canonical_type, content_hash
+from spall.loader import load_protocol_string
+from spall.models import ScalarType
+from spall.schema import describe_type, digits_pattern, json_schema, validate_out_values
+
+V: dict[str, Any] = json.loads((Path(__file__).parent / "vectors" / "decimal_digits.json").read_text())
+DIGITS = V["digits"]
+
+
+def _charter(t: str) -> str:
+    return V["charter"].replace("AMOUNT", t)
+
+
+def _yaml(datatype: dict[str, Any]) -> str:
+    return V["yaml"].replace("DATATYPE", json.dumps(datatype))
+
+
+PRICED = compile_charter(_charter("Decimal(12, 2)"))["Priced"]
+
+
+def test_charter_and_yaml_give_one_protocol_and_its_hash() -> None:
+    from_yaml = load_protocol_string(_yaml({"kind": "scalar", "name": "Decimal", **DIGITS}))
+    amount = PRICED.param_defs["amount"].datatype
+    assert amount == from_yaml.param_defs["amount"].datatype == ScalarType(name="Decimal", **DIGITS)
+    assert canonical_type(amount) == V["canonical_type"]
+    assert content_hash(PRICED) == content_hash(from_yaml) == V["protocol_hash"]
+    plain = compile_charter(_charter("Decimal"))["Priced"]
+    assert content_hash(plain) == V["plain_hash"] != V["protocol_hash"]
+    # A plain Decimal's dump and canonical form carry no digits.
+    assert plain.param_defs["amount"].datatype.model_dump() == {"kind": "scalar", "name": "Decimal"}
+    assert describe_type(amount) == "Decimal(12, 2)"
+    assert compile_charter(to_charter(PRICED))["Priced"] == PRICED
+    # Two spellings of one number are one type.
+    assert content_hash(compile_charter(_charter("Decimal(012, 2)"))["Priced"]) == V["protocol_hash"]
+
+
+def test_the_schema_is_the_records() -> None:
+    assert json_schema(PRICED.param_defs["amount"].datatype) == V["schema"]
+    for case in V["patterns"]:
+        assert digits_pattern(case["precision"], case["scale"]) == case["pattern"]
+
+
+def test_values_within_the_digits_are_bound_normalised_and_others_refused() -> None:
+    [quote] = PRICED.messages
+    for case in V["accepted"]:
+        assert validate_out_values(quote, PRICED, {"orderId": "o-1", "amount": case["value"]})["amount"] == case["bound"]
+    for case in V["refused"]:
+        with pytest.raises(InvalidValues, match="expected type 'Decimal\\(12, 2\\)'"):
+            validate_out_values(quote, PRICED, {"orderId": "o-1", "amount": case["value"]})
+
+
+@pytest.mark.parametrize("case", V["largest"], ids=lambda c: f"Decimal({c['precision']}, {c['scale']})")
+def test_the_largest_precision_compiles_and_loads(case: dict[str, Any]) -> None:
+    """Record 0032: a precision of 38 is a type in charter and in YAML."""
+    digits = {"precision": case["precision"], "scale": case["scale"]}
+    from_charter = compile_charter(_charter(f"Decimal({case['precision']}, {case['scale']})"))["Priced"]
+    from_yaml = load_protocol_string(_yaml({"kind": "scalar", "name": "Decimal", **digits}))
+    amount = from_charter.param_defs["amount"].datatype
+    assert amount == from_yaml.param_defs["amount"].datatype == ScalarType(name="Decimal", **digits)
+    assert json_schema(amount) == case["schema"]
+
+
+@pytest.mark.parametrize("case", V["charter_refused"], ids=lambda c: c["type"])
+def test_a_declaration_with_no_such_digits_is_refused_in_charter(case: dict[str, str]) -> None:
+    with pytest.raises(CharterError) as info:
+        compile_charter(_charter(case["type"]))
+    assert info.value.code == "InvalidType"
+    assert str(info.value).endswith(case["error"])
+
+
+@pytest.mark.parametrize("case", V["yaml_refused"], ids=lambda c: json.dumps(c["datatype"]))
+def test_a_declaration_with_no_such_digits_is_refused_in_yaml(case: dict[str, Any]) -> None:
+    with pytest.raises(ValueError) as info:
+        load_protocol_string(_yaml(case["datatype"]))
+    assert case["error"] in str(info.value)
+
+
+def test_a_scaled_decimal_aliases_only_the_same_digits() -> None:
+    """Section 6.6: identical types only, in either direction."""
+    def composed(left: str, right: str) -> str:
+        return f"""
+            protocol Left {{ roles {{ a: Agent; b: User; }} bindings {{ id: String @key; amount: {left}; }}
+              messages {{ a -> b.M {{ out id; out amount; }} }} }}
+            protocol Right {{ roles {{ a: Agent; b: User; }} bindings {{ id: String @key; amount: {right}; }}
+              messages {{ a -> b.N {{ out id; out amount; }} }} }}
+        """
+    both = """
+        protocol Both {
+          include Left as l;
+          include Right as r;
+          aliases { amount: l.amount | r.amount; }
+        }
+    """
+    compile_charter(both, library_from_sources(composed("Decimal(12, 2)", "Decimal(12, 2)")))
+    for left, right in (("Decimal(12, 2)", "Decimal"), ("Decimal", "Decimal(12, 2)"), ("Decimal(12, 2)", "Decimal(10, 2)")):
+        with pytest.raises(CharterError) as info:
+            compile_charter(both, library_from_sources(composed(left, right)))
+        assert info.value.code == "TypeMismatch", (left, right)

@@ -9,6 +9,7 @@
 | `one_line_safety_proofs.md` | the proof reader's answer to it, the same day |
 | `bindings-state-proof-question.md` | the third question, 2026-11-24: under a strict key rule, is the state of one line its bindings? Nine claims |
 | `one_line_bindings_proofs.md` | the proof reader's answer to it, the same day |
+| `key_shapes_proofs.md` | Flint's proofs for the key shapes the verifier covers; borrowed with the code because a test reads it |
 
 The answers are hand proofs by one reader and are not mechanically checked. `../founding.md` says what was run and what was only read.
 

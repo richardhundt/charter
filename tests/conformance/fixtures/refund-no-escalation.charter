@@ -1,0 +1,81 @@
+/// The Refund contract from the Verilon brief: five roles, nine messages,
+/// two exclusive choices and a gate on the carrier's confirmation.
+/// Public: what every enactment ends by binding, `decision` from Approve or
+/// Reject and `settlement` from Reject or, at the end, Refunded.  Private:
+/// what one branch alone binds.
+/// Without escalation: support refunds every received return itself, so
+/// Escalate and Authorize are gone, with the parameters only they bind.
+protocol Refund {
+  roles {
+    customer: User;
+    support: Agent;
+    carrier: Logic;
+    payments: Service;
+    finance: User;
+  }
+
+  bindings {
+    returnId: String @key;
+    orderId: String;
+    item: String;
+    reason: String;
+    decision: String;
+    settlement: String;
+    label: String @private;
+    rejection: String @private;
+    shippedAt: DateTime @private;
+    receivedAt: DateTime @private;
+    amount: Decimal @private;
+    transactionId: String @private;
+  }
+
+  messages {
+    /// Open a return for an item on an order.
+    customer -> support.RequestReturn {
+      out returnId;
+      out orderId;
+      out item;
+      out reason;
+    }
+
+    support -> customer.Approve {
+      in returnId;
+      out decision;
+      out label;
+      nil rejection;
+    }
+
+    support -> customer.Reject {
+      in returnId;
+      out decision;
+      out rejection;
+      out settlement;
+      nil label;
+    }
+
+    customer -> carrier.Ship {
+      in returnId;
+      in label;
+      out shippedAt;
+    }
+
+    carrier -> support.Received {
+      in returnId;
+      in shippedAt;
+      out receivedAt;
+    }
+
+    support -> payments.Refund {
+      in returnId;
+      in receivedAt;
+      out amount;
+    }
+
+    payments -> customer.Refunded {
+      in returnId;
+      in amount;
+      out transactionId;
+      out settlement;
+    }
+  }
+}

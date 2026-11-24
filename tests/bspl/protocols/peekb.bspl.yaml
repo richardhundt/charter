@@ -1,0 +1,31 @@
+# PeekB reads `v`, whose home is {a, b}, carrying only `b`: the verifier
+# refuses it (safety:key_integrity, record 0013), so it cannot be applied.
+# It is kept for the engine's own tests (enablement through the second key
+# alone, an integrity conflict between two correlated values), which load
+# it without verifying it: only a protocol the check refuses can make two
+# enactments with different entry keys meet in one store.
+kind: protocol
+name: PeekB
+roles:
+  r: {type: agent}
+  s: {type: agent}
+parameters:
+  a: {is: out, key: true, type: string}
+  b: {is: out, key: true, type: string}
+  v: {is: out, type: string}
+  w: {is: out, type: string}
+messages:
+  Open:
+    sender: r
+    receiver: s
+    parameters:
+      a: out
+      b: out
+      v: out
+  PeekB:
+    sender: s
+    receiver: r
+    parameters:
+      b: in
+      v: in
+      w: out

@@ -1,0 +1,28 @@
+kind: protocol
+name: PingPongPayload
+roles:
+  pinger: {type: agent}
+  ponger: {type: agent}
+parameters:
+  sessionId: {is: out, key: true, type: string}
+  n: {is: out, key: true, type: string}
+  payload: {is: out, type: string}
+messages:
+  Start:
+    sender: pinger
+    receiver: ponger
+    parameters:
+      sessionId: out
+  Ping:
+    sender: pinger
+    receiver: ponger
+    parameters:
+      sessionId: in
+      n: out
+  Pong:
+    sender: ponger
+    receiver: pinger
+    parameters:
+      sessionId: in
+      n: in
+      payload: out

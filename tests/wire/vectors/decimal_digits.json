@@ -1,0 +1,237 @@
+{
+  "about": "Decimal(p, s) (record 0030, its precision bounded by record 0032): the protocol Priced with amount: Decimal(12, 2) in charter and in the YAML form, its hash beside the same protocol with a plain Decimal, the message schema of Decimal(12, 2), values accepted with the value bound and values refused, patterns of other digits, the declarations at the largest precision with their schemas, and declarations refused with the text each plane gives. Read by tests/wire/test_decimal_digits.py and crates/flint-wire/tests/decimal_digits.rs.",
+  "charter": "protocol Priced {\n  roles { buyer: User; seller: Agent; }\n  bindings { orderId: String @key; amount: AMOUNT; }\n  messages { seller -> buyer.Quote { out orderId; out amount; } }\n}\n",
+  "yaml": "name: Priced\nroles: { buyer: { type: user }, seller: { type: agent } }\nparameters:\n  orderId: { is: out, key: true }\n  amount: { is: out, datatype: DATATYPE }\nmessages:\n  Quote: { sender: seller, receiver: buyer, parameters: { orderId: out, amount: out } }\n",
+  "digits": {
+    "precision": 12,
+    "scale": 2
+  },
+  "canonical_type": {
+    "kind": "scalar",
+    "name": "Decimal",
+    "precision": 12,
+    "scale": 2
+  },
+  "protocol_hash": "sha256:822b7b506e87e9d0b8144cc32f079342a7ec4a9f45ce410089f0ee8162f51090",
+  "plain_hash": "sha256:2d05ba2dc1ee8b65741ecf71d83c8b3086bd61906c26d9a90b0cc2e1e66865fd",
+  "schema": {
+    "type": "string",
+    "pattern": "^-?[0-9]{1,10}(\\.[0-9]{1,2})?$",
+    "x-type": "Decimal",
+    "x-precision": 12,
+    "x-scale": 2
+  },
+  "accepted": [
+    {
+      "value": "9.99",
+      "bound": "9.99"
+    },
+    {
+      "value": "9.9",
+      "bound": "9.9"
+    },
+    {
+      "value": "9.90",
+      "bound": "9.9"
+    },
+    {
+      "value": "1234567890.12",
+      "bound": "1234567890.12"
+    },
+    {
+      "value": "-0.50",
+      "bound": "-0.5"
+    },
+    {
+      "value": "0",
+      "bound": "0"
+    }
+  ],
+  "refused": [
+    {
+      "value": "9.999",
+      "reason": "three digits after the point"
+    },
+    {
+      "value": "12345678901",
+      "reason": "eleven digits before the point"
+    },
+    {
+      "value": "1e3",
+      "reason": "no exponent"
+    },
+    {
+      "value": 9.99,
+      "reason": "a scaled decimal is a string only"
+    },
+    {
+      "value": ".5",
+      "reason": "a digit before the point"
+    }
+  ],
+  "patterns": [
+    {
+      "precision": 12,
+      "scale": 2,
+      "pattern": "^-?[0-9]{1,10}(\\.[0-9]{1,2})?$"
+    },
+    {
+      "precision": 9,
+      "scale": 0,
+      "pattern": "^-?[0-9]{1,9}$"
+    },
+    {
+      "precision": 2,
+      "scale": 2,
+      "pattern": "^-?0(\\.[0-9]{1,2})?$"
+    },
+    {
+      "precision": 1,
+      "scale": 0,
+      "pattern": "^-?[0-9]{1,1}$"
+    },
+    {
+      "precision": 15,
+      "scale": 6,
+      "pattern": "^-?[0-9]{1,9}(\\.[0-9]{1,6})?$"
+    }
+  ],
+  "charter_refused": [
+    {
+      "type": "Decimal(0, 0)",
+      "error": "binding 'amount': Decimal(0, 0): the precision is at least 1"
+    },
+    {
+      "type": "Decimal(2, 3)",
+      "error": "binding 'amount': Decimal(2, 3): the scale is from 0 to the precision"
+    },
+    {
+      "type": "Decimal(12)",
+      "error": "binding 'amount': Decimal(12): Decimal(p, s) takes two whole numbers, its precision p and its scale s"
+    },
+    {
+      "type": "Decimal(12, x)",
+      "error": "binding 'amount': Decimal(12, x): Decimal(p, s) takes two whole numbers, its precision p and its scale s"
+    },
+    {
+      "type": "Decimal(1.5, 0)",
+      "error": "binding 'amount': Decimal(1.5, 0): Decimal(p, s) takes two whole numbers, its precision p and its scale s"
+    },
+    {
+      "type": "Decimal(39, 0)",
+      "error": "binding 'amount': Decimal(39, 0): the precision is at most 38"
+    },
+    {
+      "type": "Decimal(100000, 2)",
+      "error": "binding 'amount': Decimal(100000, 2): the precision is at most 38"
+    }
+  ],
+  "yaml_refused": [
+    {
+      "datatype": {
+        "kind": "scalar",
+        "name": "Decimal",
+        "precision": 0,
+        "scale": 0
+      },
+      "error": "parameter 'amount': Decimal(0, 0): the precision is at least 1"
+    },
+    {
+      "datatype": {
+        "kind": "scalar",
+        "name": "Decimal",
+        "precision": 2,
+        "scale": 3
+      },
+      "error": "parameter 'amount': Decimal(2, 3): the scale is from 0 to the precision"
+    },
+    {
+      "datatype": {
+        "kind": "scalar",
+        "name": "Decimal",
+        "precision": 12
+      },
+      "error": "parameter 'amount': Decimal(p, s) takes two whole numbers, its precision p and its scale s"
+    },
+    {
+      "datatype": {
+        "kind": "scalar",
+        "name": "String",
+        "precision": 12,
+        "scale": 2
+      },
+      "error": "parameter 'amount': String declares no digits; a Decimal does"
+    },
+    {
+      "datatype": {
+        "kind": "scalar",
+        "name": "Decimal",
+        "precision": 1.5,
+        "scale": 0
+      },
+      "error": "parameter 'amount': invalid datatype"
+    },
+    {
+      "datatype": {
+        "kind": "scalar",
+        "name": "Decimal",
+        "precision": "12",
+        "scale": 2
+      },
+      "error": "parameter 'amount': invalid datatype"
+    },
+    {
+      "datatype": {
+        "kind": "scalar",
+        "name": "Decimal",
+        "precision": 39,
+        "scale": 0
+      },
+      "error": "parameter 'amount': Decimal(39, 0): the precision is at most 38"
+    },
+    {
+      "datatype": {
+        "kind": "scalar",
+        "name": "Decimal",
+        "precision": 100000,
+        "scale": 2
+      },
+      "error": "parameter 'amount': Decimal(100000, 2): the precision is at most 38"
+    }
+  ],
+  "largest": [
+    {
+      "precision": 38,
+      "scale": 0,
+      "schema": {
+        "type": "string",
+        "pattern": "^-?[0-9]{1,38}$",
+        "x-type": "Decimal",
+        "x-precision": 38,
+        "x-scale": 0
+      }
+    },
+    {
+      "precision": 38,
+      "scale": 38,
+      "schema": {
+        "type": "string",
+        "pattern": "^-?0(\\.[0-9]{1,38})?$",
+        "x-type": "Decimal",
+        "x-precision": 38,
+        "x-scale": 38
+      }
+    },
+    {
+      "precision": 38,
+      "scale": 2,
+      "schema": {
+        "type": "string",
+        "pattern": "^-?[0-9]{1,36}(\\.[0-9]{1,2})?$",
+        "x-type": "Decimal",
+        "x-precision": 38,
+        "x-scale": 2
+      }
+    }
+  ]
+}

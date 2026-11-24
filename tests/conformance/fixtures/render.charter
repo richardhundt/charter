@@ -1,0 +1,32 @@
+/// A rendered artefact handed to a checker by reference: the code as raw
+/// bytes, the report as a document, each pinned by its hash
+/// (docs/theory/llm-as-transpiler-design-notes.md section 11.5 item 0).
+protocol Render {
+  roles {
+    requester: User;
+    renderer: Agent;
+  }
+
+  bindings {
+    nodeId: String @key;
+    spec: String;
+    code: Ref<Blob>;
+    report: Ref<Document>;
+  }
+
+  messages {
+    /// Ask for one node to be rendered.
+    requester -> renderer.Request {
+      out nodeId;
+      out spec;
+    }
+
+    /// The rendered code and the renderer's report, by reference.
+    renderer -> requester.Rendered {
+      in nodeId;
+      in spec;
+      out code;
+      out report;
+    }
+  }
+}

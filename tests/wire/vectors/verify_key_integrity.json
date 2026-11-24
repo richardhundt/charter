@@ -1,0 +1,105 @@
+{
+  "spec": "safety:key_integrity (record 0013, LoST III-C): every message binding a non-key parameter out has the same keys (its home), and every message mentioning it (in, out or nil) carries them",
+  "cases": [
+    {
+      "id": "two-homes",
+      "note": "Top binds x under the task and Sub under a round: two homes",
+      "protocol": {
+        "name": "TwoProducers",
+        "fixture": "tests/wire/protocols/two-producers.charter"
+      },
+      "key_integrity": [
+        {
+          "message": "Parameter 'x' is bound out under more than one key: by 'Top' under ['id'] and by 'Sub' under ['id', 'r']",
+          "context": {
+            "parameter": "x",
+            "homes": [
+              {
+                "keys": [
+                  "id"
+                ],
+                "messages": [
+                  "Top"
+                ]
+              },
+              {
+                "keys": [
+                  "id",
+                  "r"
+                ],
+                "messages": [
+                  "Sub"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "reader-without-home",
+      "note": "Report reads a round's verdict carrying only the task's key",
+      "protocol": {
+        "name": "ReaderWithoutHome",
+        "fixture": "tests/wire/protocols/reader-without-home.charter"
+      },
+      "key_integrity": [
+        {
+          "message": "Message 'Report' mentions 'verdict' (in) carrying the keys ['taskId'], not its home ['round', 'taskId'], the keys 'Decide' binds it under",
+          "context": {
+            "parameter": "verdict",
+            "home": [
+              "round",
+              "taskId"
+            ],
+            "home_messages": [
+              "Decide"
+            ],
+            "message": "Report",
+            "adornment": "in",
+            "keys": [
+              "taskId"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "nil-without-home",
+      "note": "Close declares a round's verdict nil carrying only the task's key",
+      "protocol": {
+        "name": "NilWithoutHome",
+        "fixture": "tests/wire/protocols/nil-without-home.charter"
+      },
+      "key_integrity": [
+        {
+          "message": "Message 'Close' mentions 'verdict' (nil) carrying the keys ['taskId'], not its home ['round', 'taskId'], the keys 'Decide' binds it under",
+          "context": {
+            "parameter": "verdict",
+            "home": [
+              "round",
+              "taskId"
+            ],
+            "home_messages": [
+              "Decide"
+            ],
+            "message": "Close",
+            "adornment": "nil",
+            "keys": [
+              "taskId"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "reader-with-home",
+      "note": "the permissive reading: a round's message reads a task-level fact, carrying the task's key",
+      "protocol": {
+        "name": "ReaderWithHome",
+        "fixture": "tests/wire/protocols/reader-with-home.charter"
+      },
+      "key_integrity": []
+    }
+  ]
+}

@@ -6,13 +6,13 @@ from collections.abc import Sequence
 if __name__ == "__main__":
     signal.alarm(20)
 
-from flint.wire import compile_charter
-from flint.wire.history import (
+from spall import compile_charter
+from spall.history import (
     Block, Blocker, History, Instance, Refusal, Refused, blockers, insert, is_enabled,
 )
-from flint.wire.integrity import check_key_integrity
-from flint.wire.models import Protocol
-from flint.wire.search import verdicts
+from spall.integrity import check_key_integrity
+from spall.models import Protocol
+from spall.search import verdicts
 
 
 CONFLICT = """protocol ForkConflict {

@@ -1,0 +1,39 @@
+/// A claim whose Decline branch is stuck by design: Decline binds the
+/// decision but never the public payout, and nothing after it can.  Every
+/// message is reachable; the verifier refuses it as not live.
+protocol Claim {
+  roles {
+    claimant: User;
+    handler: Agent;
+  }
+
+  bindings {
+    claimId: String @key;
+    claim: String;
+    decision: String;
+    payout: String;
+    note: String @private;
+  }
+
+  messages {
+    claimant -> handler.File {
+      out claimId;
+      out claim;
+    }
+
+    handler -> claimant.Accept {
+      in claimId;
+      in claim;
+      out decision;
+      out payout;
+      out note;
+    }
+
+    handler -> claimant.Decline {
+      in claimId;
+      in claim;
+      out decision;
+      out note;
+    }
+  }
+}

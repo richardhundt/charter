@@ -1,6 +1,6 @@
 """Walk distinct concrete line states up to their first double production.
 
-Run from the repo with _venv/bin/python -B experiments/key_shapes/one_line_safety.py.
+Run from the repo with _venv/bin/python -B experiments/one_line_safety.py.
 Each nonkey has one legal representative. Each key gets the indicated palette.
 """
 
@@ -9,12 +9,12 @@ from collections import deque
 from itertools import combinations, product
 from pathlib import Path
 
-from flint.wire import compile_charter
-from flint.wire.history import History, Instance, Refused, insert, is_done, is_enabled
-from flint.wire.integrity import check_key_integrity
-from flint.wire.models import Designation
-from flint.wire.search import verdicts
-from flint.wire.synthetic import synthetic_value
+from spall import compile_charter
+from spall.history import History, Instance, Refused, insert, is_done, is_enabled
+from spall.integrity import check_key_integrity
+from spall.models import Designation
+from spall.search import verdicts
+from spall.synthetic import synthetic_value
 
 from line_copy_checks import EITHER
 from line_pair_checks import MIXED
@@ -109,7 +109,7 @@ def walk(protocol, sizes):
 
 
 def main():
-    root = Path(__file__).resolve().parents[2]
+    root = Path(__file__).resolve().parents[1]
     canonical = compile_charter((root / "tests/bspl/protocols/canonical.charter").read_text())
     programs = [EITHER, THIRD, ONE_WAY, TOKEN, MIXED, SPLIT_SEED, CO_OUTPUT,
                 charter("rounds.json", "TwoParents"),

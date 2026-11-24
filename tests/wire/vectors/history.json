@@ -1,0 +1,2639 @@
+{
+ "spec": "LoST's rules over each role's history (records 0014, 0015, 0016; tasks and joined enactments, record 0022; spec 0.4 draft R-4.7, R-9.10, R-11.2, R-11.3, R-13.4, R-14.3, R-14.4), read by spall.history and flint_wire::history. Every answer is written from the draft's text, not computed. Instances are [message, values]; a nil parameter carries no value; a candidate may leave out its non-key out values and the keys it mints, a minted key left out being new to its sender. enabled_candidates answers compare as sets. A give (record 0041) inserts a row of initial knowledge by Algorithm 1 as an instance is inserted: answered given, duplicate, or refused naming the relation it is inconsistent with.",
+ "protocols": {
+  "NilShared": {
+   "charter": [
+    "protocol NilShared {",
+    "  roles {",
+    "    a: Agent;",
+    "    b: Agent;",
+    "    c: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    id: String @key;",
+    "    p: String;",
+    "    f: String;",
+    "    g: String;",
+    "  }",
+    "",
+    "  messages {",
+    "    a -> b.Open {",
+    "      out id;",
+    "    }",
+    "    b -> c.Decide {",
+    "      in id;",
+    "      out p;",
+    "    }",
+    "    c -> a.Fwd {",
+    "      in id;",
+    "      in p;",
+    "      out f;",
+    "    }",
+    "    a -> b.Skip {",
+    "      in id;",
+    "      nil p;",
+    "      out g;",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "SiblingEnable": {
+   "charter": [
+    "protocol SiblingEnable {",
+    "  roles {",
+    "    a: Agent;",
+    "    b: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    id: String @key;",
+    "    r: String @key;",
+    "    v: String;",
+    "    w: String;",
+    "  }",
+    "",
+    "  messages {",
+    "    a -> b.Open {",
+    "      out id;",
+    "    }",
+    "    b -> a.Seed {",
+    "      in id;",
+    "      out r;",
+    "      out v;",
+    "    }",
+    "    a -> b.Seed2 {",
+    "      in id;",
+    "      out r;",
+    "      in v;",
+    "      out w;",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "NilMinter": {
+   "charter": [
+    "protocol NilMinter {",
+    "  roles {",
+    "    arch: Agent;",
+    "    rev: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    id: String @key;",
+    "    r: String @key;",
+    "    plan: String;",
+    "    ok: String;",
+    "    note: String;",
+    "  }",
+    "",
+    "  messages {",
+    "    arch -> rev.Open {",
+    "      out id;",
+    "    }",
+    "    arch -> rev.Propose {",
+    "      in id;",
+    "      out r;",
+    "      out plan;",
+    "      nil ok;",
+    "    }",
+    "    rev -> arch.Approve {",
+    "      in id;",
+    "      in r;",
+    "      in plan;",
+    "      out ok;",
+    "    }",
+    "    rev -> arch.Critique {",
+    "      in id;",
+    "      in r;",
+    "      in plan;",
+    "      nil ok;",
+    "      out note;",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "KnowledgeSpans": {
+   "charter": [
+    "protocol KnowledgeSpans {",
+    "  roles {",
+    "    a: Agent;",
+    "    b: Agent;",
+    "    c: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    id: String @key;",
+    "    r: String @key;",
+    "    d: String;",
+    "    p: String;",
+    "    t: String;",
+    "    u: String;",
+    "    n: String;",
+    "  }",
+    "",
+    "  messages {",
+    "    a -> b.Open {",
+    "      out id;",
+    "      out d;",
+    "    }",
+    "    a -> b.Start {",
+    "      in id;",
+    "      out r;",
+    "    }",
+    "    b -> c.Ping {",
+    "      in id;",
+    "      in r;",
+    "      out p;",
+    "    }",
+    "    b -> c.Tell {",
+    "      in id;",
+    "      in r;",
+    "      in d;",
+    "      out t;",
+    "    }",
+    "    c -> a.Use {",
+    "      in id;",
+    "      in r;",
+    "      in d;",
+    "      out u;",
+    "    }",
+    "    b -> a.Other {",
+    "      in id;",
+    "      in r;",
+    "      nil t;",
+    "      out u;",
+    "    }",
+    "    c -> a.Note {",
+    "      in id;",
+    "      in d;",
+    "      out n;",
+    "    }",
+    "  }",
+    "}"
+   ],
+   "note": "appendix F's KnowledgeSpans with one message added, the task-level Note, to show that a message without the round key can read d"
+  },
+  "SenderInsert": {
+   "charter": [
+    "protocol SenderInsert {",
+    "  roles {",
+    "    a: Agent;",
+    "    b: Agent;",
+    "    c: Agent;",
+    "    x: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    t: String @key;",
+    "    r: String @key;",
+    "    p: String;",
+    "    q: String;",
+    "    u: String;",
+    "  }",
+    "",
+    "  messages {",
+    "    a -> x.Open {",
+    "      out t;",
+    "    }",
+    "    a -> b.OpenB {",
+    "      in t;",
+    "    }",
+    "    a -> c.OpenC {",
+    "      in t;",
+    "    }",
+    "    x -> a.Use {",
+    "      in t;",
+    "      in p;",
+    "      out u;",
+    "    }",
+    "    b -> c.ProdB {",
+    "      in t;",
+    "      out p;",
+    "    }",
+    "    c -> b.ProdC {",
+    "      in t;",
+    "      out p;",
+    "    }",
+    "    b -> x.RoundB {",
+    "      in t;",
+    "      out r;",
+    "      in p;",
+    "      out q;",
+    "    }",
+    "    c -> x.RoundC {",
+    "      in t;",
+    "      out r;",
+    "      in p;",
+    "      out q;",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "Race": {
+   "charter": [
+    "protocol Race {",
+    "  roles {",
+    "    a: Agent;",
+    "    b: Agent;",
+    "    c: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    id: String @key;",
+    "    p: String;",
+    "  }",
+    "",
+    "  messages {",
+    "    a -> b.Open {",
+    "      out id;",
+    "    }",
+    "    a -> b.X {",
+    "      in id;",
+    "      out p;",
+    "    }",
+    "    b -> c.Tell {",
+    "      in id;",
+    "    }",
+    "    c -> a.Y {",
+    "      in id;",
+    "      out p;",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "ChainedRace": {
+   "charter": [
+    "protocol ChainedRace {",
+    "  roles {",
+    "    a: Agent;",
+    "    b: Agent;",
+    "    c: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    id: String @key;",
+    "    p: String;",
+    "    q: String;",
+    "  }",
+    "",
+    "  messages {",
+    "    a -> b.Open {",
+    "      out id;",
+    "    }",
+    "    a -> b.X {",
+    "      in id;",
+    "      out p;",
+    "      out q;",
+    "    }",
+    "    b -> c.Tell {",
+    "      in id;",
+    "      in q;",
+    "    }",
+    "    c -> a.Y {",
+    "      in id;",
+    "      in q;",
+    "      out p;",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "InFlightRace": {
+   "charter": [
+    "protocol InFlightRace {",
+    "  roles {",
+    "    a: Agent;",
+    "    b: Agent;",
+    "    c: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    id: String @key;",
+    "    p: String;",
+    "    q: String;",
+    "  }",
+    "",
+    "  messages {",
+    "    a -> b.Open {",
+    "      out id;",
+    "    }",
+    "    a -> b.X {",
+    "      in id;",
+    "      out p;",
+    "      out q;",
+    "    }",
+    "    a -> c.F {",
+    "      in id;",
+    "      in q;",
+    "    }",
+    "    c -> b.T {",
+    "      in id;",
+    "      in q;",
+    "    }",
+    "    b -> a.Y {",
+    "      in id;",
+    "      in q;",
+    "      out p;",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "InFlightNil": {
+   "charter": [
+    "protocol InFlightNil {",
+    "  roles {",
+    "    a: Agent;",
+    "    b: Agent;",
+    "    c: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    id: String @key;",
+    "    p: String;",
+    "    q: String;",
+    "    z: String;",
+    "  }",
+    "",
+    "  messages {",
+    "    a -> b.Open {",
+    "      out id;",
+    "    }",
+    "    a -> b.X {",
+    "      in id;",
+    "      out p;",
+    "      out q;",
+    "    }",
+    "    a -> c.F {",
+    "      in id;",
+    "      in q;",
+    "    }",
+    "    c -> b.T {",
+    "      in id;",
+    "      in q;",
+    "    }",
+    "    b -> a.Z {",
+    "      in id;",
+    "      in q;",
+    "      nil p;",
+    "      out z;",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "InsuranceClaims": {
+   "charter": [
+    "protocol InsuranceClaims {",
+    "  roles {",
+    "    vendor: Agent;",
+    "    subscriber: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    policyNO: String @key;",
+    "    reqForClaim: String @key;",
+    "    details: String;",
+    "    claimResponse: String;",
+    "  }",
+    "",
+    "  messages {",
+    "    vendor -> subscriber.createPolicy {",
+    "      out policyNO;",
+    "      out details;",
+    "    }",
+    "    subscriber -> vendor.serviceReq {",
+    "      in policyNO;",
+    "      out reqForClaim;",
+    "    }",
+    "    vendor -> subscriber.claimService {",
+    "      in policyNO;",
+    "      in reqForClaim;",
+    "      out claimResponse;",
+    "    }",
+    "  }",
+    "}"
+   ],
+   "note": "BSPL Listing 9; details is declared, as the listing uses it"
+  },
+  "BuyerOrSellerOffer": {
+   "fixture": "tests/bspl/protocols/canonical.charter",
+   "name": "BuyerOrSellerOffer",
+   "note": "BSPL Listing 10 as spec section 30.5 writes it"
+  },
+  "Fulfilment": {
+   "fixture": "tests/bspl/protocols/canonical.charter",
+   "name": "Fulfilment",
+   "note": "spec section 30.4; orderId is @external, given as initial knowledge"
+  },
+  "PingPongChain": {
+   "fixture": "tests/wire/protocols/ping-pong-chain.charter",
+   "name": "PingPongChain",
+   "note": "0.3's PingPong (spec section 30.1)"
+  },
+  "PingPongRounds": {
+   "charter": [
+    "protocol PingPongRounds {",
+    "  roles {",
+    "    pinger: Agent;",
+    "    ponger: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    sessionId: String @key;",
+    "    n: String @key;",
+    "    reply: String;",
+    "  }",
+    "",
+    "  messages {",
+    "    pinger -> ponger.Start {",
+    "      out sessionId;",
+    "    }",
+    "",
+    "    pinger -> ponger.Ping {",
+    "      in sessionId;",
+    "      out n;",
+    "    }",
+    "",
+    "    ponger -> pinger.Pong {",
+    "      in sessionId;",
+    "      in n;",
+    "      out reply;",
+    "    }",
+    "  }",
+    "}"
+   ],
+   "note": "spec section 30.1"
+  },
+  "Cart": {"fixture": "tests/wire/protocols/cart-nilable.charter", "name": "Cart", "note": "spec section 30.7"},
+  "DoneStuck": {
+   "charter": [
+    "protocol DoneStuck {",
+    "  roles {",
+    "    a: Agent;",
+    "    b: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    id: String @key;",
+    "    r: String @key;",
+    "    s: String @key;",
+    "    w: String;",
+    "    v: String;",
+    "  }",
+    "",
+    "  messages {",
+    "    a -> b.Open {",
+    "      out id;",
+    "    }",
+    "    a -> b.W {",
+    "      in id;",
+    "      out w;",
+    "    }",
+    "    a -> b.A {",
+    "      in id;",
+    "      out r;",
+    "      nil w;",
+    "    }",
+    "    b -> a.Bm {",
+    "      in id;",
+    "      in r;",
+    "      out s;",
+    "      out v;",
+    "      nil w;",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "KeyKnowledge": {"fixture": "tests/wire/protocols/key-knowledge.charter", "name": "KeyKnowledge"},
+  "Commerce": {
+   "charter": [
+    "protocol Commerce {",
+    "  roles {",
+    "    buyer: Agent;",
+    "    seller: Agent;",
+    "    bank: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    ID: String @key;",
+    "    item: String;",
+    "    price: String;",
+    "    paid: String;",
+    "  }",
+    "",
+    "  messages {",
+    "    buyer -> seller.order {",
+    "      out ID;",
+    "      out item;",
+    "      out price;",
+    "    }",
+    "    buyer -> bank.pay {",
+    "      in ID;",
+    "      in price;",
+    "      out paid;",
+    "    }",
+    "    bank -> seller.funds {",
+    "      in ID;",
+    "      in price;",
+    "      in paid;",
+    "    }",
+    "  }",
+    "}"
+   ],
+   "note": "LoST Figure 4: funds, which carries price in, reaches the seller before order, which binds it out"
+  },
+  "Exist": {
+   "charter": [
+    "protocol Exist {",
+    "  roles {",
+    "    a: Agent;",
+    "    b: Agent;",
+    "    c: Agent;",
+    "    d: Agent;",
+    "    x: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    t: String @key;",
+    "    r: String @key;",
+    "    p: String;",
+    "    q: String;",
+    "  }",
+    "",
+    "  messages {",
+    "    a -> b.Open {",
+    "      out t;",
+    "    }",
+    "    a -> c.OpenC {",
+    "      in t;",
+    "    }",
+    "    a -> d.OpenD {",
+    "      in t;",
+    "    }",
+    "    c -> x.ProdC {",
+    "      in t;",
+    "      out p;",
+    "    }",
+    "    d -> x.ProdD {",
+    "      in t;",
+    "      out p;",
+    "    }",
+    "    c -> b.RoundC {",
+    "      in t;",
+    "      out r;",
+    "      in p;",
+    "    }",
+    "    d -> b.RoundD {",
+    "      in t;",
+    "      out r;",
+    "      in p;",
+    "    }",
+    "    b -> x.Fwd {",
+    "      in t;",
+    "      in r;",
+    "      in p;",
+    "      out q;",
+    "    }",
+    "    c -> x.Tell {",
+    "      in t;",
+    "      in p;",
+    "    }",
+    "  }",
+    "}"
+   ],
+   "note": "the draft's reading 17 example (scratch reader3/run_exist.py)"
+  },
+  "SiblingKeys": {
+   "charter": [
+    "protocol SiblingKeys {",
+    "  roles {",
+    "    a: Agent;",
+    "    b: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    ID: String @key;",
+    "    qID: String @key;",
+    "    aID: String @key;",
+    "    terms: String;",
+    "  }",
+    "",
+    "  messages {",
+    "    a -> b.Start {",
+    "      out ID;",
+    "      out terms;",
+    "    }",
+    "    b -> a.Quote {",
+    "      in ID;",
+    "      out qID;",
+    "    }",
+    "    a -> b.Accept {",
+    "      in ID;",
+    "      out aID;",
+    "    }",
+    "  }",
+    "}"
+   ],
+   "note": "two keys under ID of which neither is above the other (the shape of BSPL Listing 14): no message carries the whole key"
+  },
+  "EntryGrid": {"vector": "rounds.json", "note": "two entry keys minted apart, Cell carries both (record 0022)"},
+  "TwoEntries": {"vector": "rounds.json", "note": "no message carries id and other together (record 0022)"},
+  "PairPartial": {"vector": "rounds.json", "note": "Open carries both entry keys, Note carries y alone (record 0022)"},
+  "Sib": {"vector": "rounds.json", "note": "two keys under the @external t, joined by no message (record 0022)"},
+  "Grid": {"vector": "rounds.json", "note": "a row and a column under one id, joined by a cell (record 0022)"},
+  "MissingAbove": {"vector": "rounds.json", "note": "Note carries r without the entry key id: record 0022 does not decide it"},
+  "ExternalKey": {
+   "charter": [
+    "protocol ExternalKey {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { id: String @key @external; e: String @external; w: String @private; }",
+    "  messages { a -> b.Tell { in id; in e; out w; } }",
+    "}"
+   ],
+   "note": "the whole key @external and every required parameter supplied"
+  },
+  "Seed39": {
+   "charter": [
+    "protocol Seed39 {",
+    "  roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { id: String @key @external; o0: String @private; e0: String @external; }",
+    "  messages {",
+    "    c -> b.T0 { in id; nil o0; }",
+    "    a -> c.T1 { in id; nil o0; }",
+    "    b -> a.T2 { in id; in o0; }",
+    "    a -> c.T3 { in id; out o0; in e0; }",
+    "    c -> a.T4 { in id; out o0; in e0; }",
+    "  }",
+    "}"
+   ],
+   "note": "tests/wire/generated.py, seed 39, renamed: the whole key @external"
+  },
+  "Seed60": {
+   "charter": [
+    "protocol Seed60 {",
+    "  roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { id: String @key @external; o0: String @nilable; e0: String @external; }",
+    "  messages {",
+    "    a -> b.T0 { in id; in o0; in e0; }",
+    "    c -> a.T1 { in id; out o0; }",
+    "    a -> c.T2 { in id; nil o0; }",
+    "    c -> a.X3 { in id; out o0; }",
+    "    a -> c.X4 { in id; out o0; }",
+    "  }",
+    "}"
+   ],
+   "note": "tests/wire/generated.py, seed 60, renamed: the whole key @external"
+  },
+  "Shipping": {
+   "charter": [
+    "protocol Shipping {",
+    "  roles {",
+    "    shop: Agent;",
+    "    warehouse: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    orderId: String @key @external;",
+    "    policy: String @external;",
+    "    shipment: String;",
+    "  }",
+    "",
+    "  messages {",
+    "    shop -> warehouse.Ship {",
+    "      in orderId;",
+    "      in policy;",
+    "      out shipment;",
+    "    }",
+    "  }",
+    "}"
+   ]
+  }
+ },
+ "cases": [
+  {
+   "id": "nilshared-skip-enabled",
+   "protocol": "NilShared",
+   "source": "draft appendix F, NilShared; R-14.3-1",
+   "note": "after Open, Decide: a was not told p, so Skip is enabled for a, whatever b and c know",
+   "histories": {
+    "a": [["Open", {"id": "i1"}]],
+    "b": [["Open", {"id": "i1"}], ["Decide", {"id": "i1", "p": "p1"}]],
+    "c": [["Decide", {"id": "i1", "p": "p1"}]]
+   },
+   "question": {"ask": "blockers", "role": "a", "candidate": ["Skip", {"id": "i1"}]},
+   "answer": []
+  },
+  {
+   "id": "nilshared-candidates-a",
+   "protocol": "NilShared",
+   "source": "draft appendix F, NilShared; R-14.3-1, R-14.4-1",
+   "note": "a's enabled messages read a's history only",
+   "histories": {
+    "a": [["Open", {"id": "i1"}]],
+    "b": [["Open", {"id": "i1"}], ["Decide", {"id": "i1", "p": "p1"}]],
+    "c": [["Decide", {"id": "i1", "p": "p1"}]]
+   },
+   "question": {"ask": "enabled_candidates", "role": "a"},
+   "answer": [
+    {"message": "Open", "inputs": {}, "outputs": ["id"], "nils": []},
+    {"message": "Skip", "inputs": {"id": "i1"}, "outputs": ["g"], "nils": ["p"]}
+   ]
+  },
+  {
+   "id": "nilshared-skip-after-fwd",
+   "protocol": "NilShared",
+   "source": "R-14.3-1, R-11.3-1",
+   "note": "once Fwd tells a the value of p, Skip's nil p blocks it",
+   "histories": {
+    "a": [["Open", {"id": "i1"}], ["Fwd", {"id": "i1", "p": "p1", "f": "f1"}]],
+    "b": [["Open", {"id": "i1"}], ["Decide", {"id": "i1", "p": "p1"}]],
+    "c": [["Decide", {"id": "i1", "p": "p1"}], ["Fwd", {"id": "i1", "p": "p1", "f": "f1"}]]
+   },
+   "question": {"ask": "blockers", "role": "a", "candidate": ["Skip", {"id": "i1"}]},
+   "answer": [["p", "UnexpectedNil"]]
+  },
+  {
+   "id": "agrees-nil-in-candidate",
+   "protocol": "NilShared",
+   "source": "R-11.2-1, reading 2",
+   "note": "p is nil in Skip, so Decide's p is left out of the comparison",
+   "histories": {
+    "a": [["Open", {"id": "i1"}]],
+    "b": [["Open", {"id": "i1"}], ["Decide", {"id": "i1", "p": "p1"}]],
+    "c": [["Decide", {"id": "i1", "p": "p1"}]]
+   },
+   "question": {"ask": "agrees", "s": ["Decide", {"id": "i1", "p": "p1"}], "t": ["Skip", {"id": "i1"}]},
+   "answer": true
+  },
+  {
+   "id": "agrees-nil-in-candidate-other-key",
+   "protocol": "NilShared",
+   "source": "R-11.2-1",
+   "note": "they differ on the key",
+   "histories": {
+    "a": [["Open", {"id": "i1"}]],
+    "b": [["Open", {"id": "i1"}], ["Decide", {"id": "i1", "p": "p1"}]],
+    "c": [["Decide", {"id": "i1", "p": "p1"}]]
+   },
+   "question": {"ask": "agrees", "s": ["Decide", {"id": "i2", "p": "p1"}], "t": ["Skip", {"id": "i1"}]},
+   "answer": false
+  },
+  {
+   "id": "agrees-nil-in-stored",
+   "protocol": "NilShared",
+   "source": "R-11.2-1, reading 2",
+   "note": "p is nil in Skip, which carries no value of it; Fwd's f is a non-key out of the candidate",
+   "histories": {
+    "a": [["Open", {"id": "i1"}]],
+    "b": [["Open", {"id": "i1"}], ["Decide", {"id": "i1", "p": "p1"}]],
+    "c": [["Decide", {"id": "i1", "p": "p1"}]]
+   },
+   "question": {"ask": "agrees", "s": ["Skip", {"id": "i1", "g": "g1"}], "t": ["Fwd", {"id": "i1", "p": "p1"}]},
+   "answer": true
+  },
+  {
+   "id": "agrees-nonkey-out-left-out",
+   "protocol": "NilShared",
+   "source": "R-11.2-1, reading 1",
+   "note": "a non-key out of the candidate is left out of the comparison",
+   "histories": {
+    "a": [["Open", {"id": "i1"}]],
+    "b": [["Open", {"id": "i1"}], ["Decide", {"id": "i1", "p": "p1"}]],
+    "c": [["Decide", {"id": "i1", "p": "p1"}]]
+   },
+   "question": {"ask": "agrees", "s": ["Decide", {"id": "i1", "p": "p1"}], "t": ["Decide", {"id": "i1", "p": "p2"}]},
+   "answer": true
+  },
+  {
+   "id": "nilshared-decide-again",
+   "protocol": "NilShared",
+   "source": "R-14.3-1, reading 1",
+   "note": "b knows p, so a second Decide under id is not enabled whatever value it proposes",
+   "histories": {
+    "a": [["Open", {"id": "i1"}]],
+    "b": [["Open", {"id": "i1"}], ["Decide", {"id": "i1", "p": "p1"}]],
+    "c": [["Decide", {"id": "i1", "p": "p1"}]]
+   },
+   "question": {"ask": "blockers", "role": "b", "candidate": ["Decide", {"id": "i1", "p": "p2"}]},
+   "answer": [["p", "UnexpectedOutput"]]
+  },
+  {
+   "id": "insert-duplicate",
+   "protocol": "NilShared",
+   "source": "R-10.7-1; LoST Algorithm 1 line 5",
+   "note": "the same instance again changes nothing",
+   "histories": {
+    "a": [["Open", {"id": "i1"}]],
+    "b": [["Open", {"id": "i1"}], ["Decide", {"id": "i1", "p": "p1"}]],
+    "c": [["Decide", {"id": "i1", "p": "p1"}]]
+   },
+   "question": {"ask": "insert", "role": "b", "instance": ["Decide", {"id": "i1", "p": "p1"}]},
+   "answer": {"duplicate": true}
+  },
+  {
+   "id": "insert-missing-key",
+   "protocol": "NilShared",
+   "source": "R-13.4-2 item 2",
+   "note": "an instance without its key",
+   "histories": {
+    "a": [["Open", {"id": "i1"}]],
+    "b": [["Open", {"id": "i1"}], ["Decide", {"id": "i1", "p": "p1"}]],
+    "c": [["Decide", {"id": "i1", "p": "p1"}]]
+   },
+   "question": {"ask": "insert", "role": "c", "instance": ["Decide", {"p": "p1"}]},
+   "answer": {"refused": "MissingValue", "detail": "id"}
+  },
+  {
+   "id": "insert-missing-out",
+   "protocol": "NilShared",
+   "source": "R-13.4-2 item 2",
+   "note": "an instance without its out value",
+   "histories": {
+    "a": [["Open", {"id": "i1"}]],
+    "b": [["Open", {"id": "i1"}], ["Decide", {"id": "i1", "p": "p1"}]],
+    "c": [["Decide", {"id": "i1", "p": "p1"}]]
+   },
+   "question": {"ask": "insert", "role": "c", "instance": ["Decide", {"id": "i1"}]},
+   "answer": {"refused": "MissingValue", "detail": "p"}
+  },
+  {
+   "id": "insert-unknown-message",
+   "protocol": "NilShared",
+   "source": "R-13.4-2 item 1",
+   "note": "a message the protocol does not have",
+   "histories": {
+    "a": [["Open", {"id": "i1"}]],
+    "b": [["Open", {"id": "i1"}], ["Decide", {"id": "i1", "p": "p1"}]],
+    "c": [["Decide", {"id": "i1", "p": "p1"}]]
+   },
+   "question": {"ask": "insert", "role": "b", "instance": ["Nope", {"id": "i1"}]},
+   "answer": {"refused": "UnknownMessage", "detail": "Nope"}
+  },
+  {
+   "id": "insert-received",
+   "protocol": "NilShared",
+   "source": "R-13.4-2",
+   "note": "a receives Fwd, consistent with what it holds",
+   "histories": {
+    "a": [["Open", {"id": "i1"}]],
+    "b": [["Open", {"id": "i1"}], ["Decide", {"id": "i1", "p": "p1"}]],
+    "c": [["Decide", {"id": "i1", "p": "p1"}]]
+   },
+   "question": {"ask": "insert", "role": "a", "instance": ["Fwd", {"id": "i1", "p": "p1", "f": "f1"}]},
+   "answer": {"inserted": true}
+  },
+  {
+   "id": "known-for-nil-parameter",
+   "protocol": "NilShared",
+   "source": "R-11.3-1",
+   "note": "b knows p for a Skip under i1 (it sent Decide)",
+   "histories": {
+    "a": [["Open", {"id": "i1"}]],
+    "b": [["Open", {"id": "i1"}], ["Decide", {"id": "i1", "p": "p1"}]],
+    "c": [["Decide", {"id": "i1", "p": "p1"}]]
+   },
+   "question": {"ask": "known_for", "role": "b", "candidate": ["Skip", {"id": "i1"}], "parameter": "p"},
+   "answer": true
+  },
+  {
+   "id": "sibling-seed2-new-round",
+   "protocol": "SiblingEnable",
+   "source": "draft appendix F, SiblingEnable; R-11.2-2, R-11.8-1",
+   "note": "Seed2 starting a new round (r left out: new to a) cannot read round r1's v",
+   "histories": {
+    "a": [["Open", {"id": "i1"}], ["Seed", {"id": "i1", "r": "r1", "v": "v1"}]],
+    "b": [["Open", {"id": "i1"}], ["Seed", {"id": "i1", "r": "r1", "v": "v1"}]]
+   },
+   "question": {"ask": "blockers", "role": "a", "candidate": ["Seed2", {"id": "i1", "v": "v1"}]},
+   "answer": [["v", "UnsatisfiedInput"]]
+  },
+  {
+   "id": "sibling-seed2-old-round",
+   "protocol": "SiblingEnable",
+   "source": "R-11.2-2, reading 1",
+   "note": "reusing r1 makes v known and r known too, which Seed2 binds out",
+   "histories": {
+    "a": [["Open", {"id": "i1"}], ["Seed", {"id": "i1", "r": "r1", "v": "v1"}]],
+    "b": [["Open", {"id": "i1"}], ["Seed", {"id": "i1", "r": "r1", "v": "v1"}]]
+   },
+   "question": {"ask": "blockers", "role": "a", "candidate": ["Seed2", {"id": "i1", "r": "r1", "v": "v1"}]},
+   "answer": [["r", "UnexpectedOutput"]]
+  },
+  {
+   "id": "sibling-candidates-a",
+   "protocol": "SiblingEnable",
+   "source": "R-14.3-1",
+   "note": "so Seed2 is never enabled",
+   "histories": {
+    "a": [["Open", {"id": "i1"}], ["Seed", {"id": "i1", "r": "r1", "v": "v1"}]],
+    "b": [["Open", {"id": "i1"}], ["Seed", {"id": "i1", "r": "r1", "v": "v1"}]]
+   },
+   "question": {"ask": "enabled_candidates", "role": "a"},
+   "answer": [{"message": "Open", "inputs": {}, "outputs": ["id"], "nils": []}]
+  },
+  {
+   "id": "nilminter-propose-round2",
+   "protocol": "NilMinter",
+   "source": "draft appendix F, NilMinter; R-11.2-2, R-11.8-1",
+   "note": "round r1's ok does not block Propose for a new round",
+   "histories": {
+    "arch": [
+     ["Open", {"id": "i1"}],
+     ["Propose", {"id": "i1", "r": "r1", "plan": "plan1"}],
+     ["Approve", {"id": "i1", "r": "r1", "plan": "plan1", "ok": "ok1"}]
+    ],
+    "rev": [
+     ["Open", {"id": "i1"}],
+     ["Propose", {"id": "i1", "r": "r1", "plan": "plan1"}],
+     ["Approve", {"id": "i1", "r": "r1", "plan": "plan1", "ok": "ok1"}]
+    ]
+   },
+   "question": {"ask": "blockers", "role": "arch", "candidate": ["Propose", {"id": "i1"}]},
+   "answer": []
+  },
+  {
+   "id": "nilminter-candidates-arch",
+   "protocol": "NilMinter",
+   "source": "R-14.3-1, R-14.4-1",
+   "note": "",
+   "histories": {
+    "arch": [
+     ["Open", {"id": "i1"}],
+     ["Propose", {"id": "i1", "r": "r1", "plan": "plan1"}],
+     ["Approve", {"id": "i1", "r": "r1", "plan": "plan1", "ok": "ok1"}]
+    ],
+    "rev": [
+     ["Open", {"id": "i1"}],
+     ["Propose", {"id": "i1", "r": "r1", "plan": "plan1"}],
+     ["Approve", {"id": "i1", "r": "r1", "plan": "plan1", "ok": "ok1"}]
+    ]
+   },
+   "question": {"ask": "enabled_candidates", "role": "arch"},
+   "answer": [
+    {"message": "Open", "inputs": {}, "outputs": ["id"], "nils": []},
+    {"message": "Propose", "inputs": {"id": "i1"}, "outputs": ["r", "plan"], "nils": ["ok"]}
+   ]
+  },
+  {
+   "id": "nilminter-propose-round1-again",
+   "protocol": "NilMinter",
+   "source": "R-14.3-1, reading 1",
+   "note": "under the round it already proposed in, r, plan and ok are all known",
+   "histories": {
+    "arch": [
+     ["Open", {"id": "i1"}],
+     ["Propose", {"id": "i1", "r": "r1", "plan": "plan1"}],
+     ["Approve", {"id": "i1", "r": "r1", "plan": "plan1", "ok": "ok1"}]
+    ],
+    "rev": [
+     ["Open", {"id": "i1"}],
+     ["Propose", {"id": "i1", "r": "r1", "plan": "plan1"}],
+     ["Approve", {"id": "i1", "r": "r1", "plan": "plan1", "ok": "ok1"}]
+    ]
+   },
+   "question": {"ask": "blockers", "role": "arch", "candidate": ["Propose", {"id": "i1", "r": "r1"}]},
+   "answer": [["r", "UnexpectedOutput"], ["plan", "UnexpectedOutput"], ["ok", "UnexpectedNil"]]
+  },
+  {
+   "id": "knowledgespans-use-round2",
+   "protocol": "KnowledgeSpans",
+   "source": "draft appendix F, KnowledgeSpans; R-11.3-1",
+   "note": "c learned d only through Tell in round r1, so Use is not enabled in round r2",
+   "histories": {
+    "a": [
+     ["Open", {"id": "i1", "d": "d1"}],
+     ["Start", {"id": "i1", "r": "r1"}],
+     ["Start", {"id": "i1", "r": "r2"}]
+    ],
+    "b": [
+     ["Open", {"id": "i1", "d": "d1"}],
+     ["Start", {"id": "i1", "r": "r1"}],
+     ["Tell", {"id": "i1", "r": "r1", "d": "d1", "t": "t1"}],
+     ["Start", {"id": "i1", "r": "r2"}],
+     ["Ping", {"id": "i1", "r": "r2", "p": "p2"}]
+    ],
+    "c": [["Tell", {"id": "i1", "r": "r1", "d": "d1", "t": "t1"}], ["Ping", {"id": "i1", "r": "r2", "p": "p2"}]]
+   },
+   "question": {"ask": "blockers", "role": "c", "candidate": ["Use", {"id": "i1", "r": "r2", "d": "d1"}]},
+   "answer": [["d", "UnsatisfiedInput"]]
+  },
+  {
+   "id": "knowledgespans-known-d-round2",
+   "protocol": "KnowledgeSpans",
+   "source": "R-11.3-1",
+   "note": "",
+   "histories": {
+    "a": [
+     ["Open", {"id": "i1", "d": "d1"}],
+     ["Start", {"id": "i1", "r": "r1"}],
+     ["Start", {"id": "i1", "r": "r2"}]
+    ],
+    "b": [
+     ["Open", {"id": "i1", "d": "d1"}],
+     ["Start", {"id": "i1", "r": "r1"}],
+     ["Tell", {"id": "i1", "r": "r1", "d": "d1", "t": "t1"}],
+     ["Start", {"id": "i1", "r": "r2"}],
+     ["Ping", {"id": "i1", "r": "r2", "p": "p2"}]
+    ],
+    "c": [["Tell", {"id": "i1", "r": "r1", "d": "d1", "t": "t1"}], ["Ping", {"id": "i1", "r": "r2", "p": "p2"}]]
+   },
+   "question": {
+    "ask": "known_for",
+    "role": "c",
+    "candidate": ["Use", {"id": "i1", "r": "r2", "d": "d1"}],
+    "parameter": "d"
+   },
+   "answer": false
+  },
+  {
+   "id": "knowledgespans-known-d-task-level",
+   "protocol": "KnowledgeSpans",
+   "source": "R-11.3-1, R-11.8-1",
+   "note": "a task-level message carries no round key, so Tell agrees with it",
+   "histories": {
+    "a": [
+     ["Open", {"id": "i1", "d": "d1"}],
+     ["Start", {"id": "i1", "r": "r1"}],
+     ["Start", {"id": "i1", "r": "r2"}]
+    ],
+    "b": [
+     ["Open", {"id": "i1", "d": "d1"}],
+     ["Start", {"id": "i1", "r": "r1"}],
+     ["Tell", {"id": "i1", "r": "r1", "d": "d1", "t": "t1"}],
+     ["Start", {"id": "i1", "r": "r2"}],
+     ["Ping", {"id": "i1", "r": "r2", "p": "p2"}]
+    ],
+    "c": [["Tell", {"id": "i1", "r": "r1", "d": "d1", "t": "t1"}], ["Ping", {"id": "i1", "r": "r2", "p": "p2"}]]
+   },
+   "question": {"ask": "known_for", "role": "c", "candidate": ["Note", {"id": "i1", "d": "d1"}], "parameter": "d"},
+   "answer": true
+  },
+  {
+   "id": "knowledgespans-candidates-c",
+   "protocol": "KnowledgeSpans",
+   "source": "R-14.3-1",
+   "note": "Use in round r1 and the task-level Note are enabled; Use in round r2 is not",
+   "histories": {
+    "a": [
+     ["Open", {"id": "i1", "d": "d1"}],
+     ["Start", {"id": "i1", "r": "r1"}],
+     ["Start", {"id": "i1", "r": "r2"}]
+    ],
+    "b": [
+     ["Open", {"id": "i1", "d": "d1"}],
+     ["Start", {"id": "i1", "r": "r1"}],
+     ["Tell", {"id": "i1", "r": "r1", "d": "d1", "t": "t1"}],
+     ["Start", {"id": "i1", "r": "r2"}],
+     ["Ping", {"id": "i1", "r": "r2", "p": "p2"}]
+    ],
+    "c": [["Tell", {"id": "i1", "r": "r1", "d": "d1", "t": "t1"}], ["Ping", {"id": "i1", "r": "r2", "p": "p2"}]]
+   },
+   "question": {"ask": "enabled_candidates", "role": "c"},
+   "answer": [
+    {"message": "Use", "inputs": {"id": "i1", "r": "r1", "d": "d1"}, "outputs": ["u"], "nils": []},
+    {"message": "Note", "inputs": {"id": "i1", "d": "d1"}, "outputs": ["n"], "nils": []}
+   ]
+  },
+  {
+   "id": "senderinsert-candidates-x",
+   "protocol": "SenderInsert",
+   "source": "draft appendix F, SenderInsert; R-14.3-1, R-14.5-1",
+   "note": "with ProdB and ProdC still in flight, x holds pb and pc through two rounds, and Use is enabled with either",
+   "histories": {
+    "a": [["Open", {"t": "t1"}], ["OpenB", {"t": "t1"}], ["OpenC", {"t": "t1"}]],
+    "b": [
+     ["OpenB", {"t": "t1"}],
+     ["ProdB", {"t": "t1", "p": "pb"}],
+     ["RoundB", {"t": "t1", "r": "r1", "p": "pb", "q": "qb"}]
+    ],
+    "c": [
+     ["OpenC", {"t": "t1"}],
+     ["ProdC", {"t": "t1", "p": "pc"}],
+     ["RoundC", {"t": "t1", "r": "r2", "p": "pc", "q": "qc"}]
+    ],
+    "x": [
+     ["Open", {"t": "t1"}],
+     ["RoundB", {"t": "t1", "r": "r1", "p": "pb", "q": "qb"}],
+     ["RoundC", {"t": "t1", "r": "r2", "p": "pc", "q": "qc"}]
+    ]
+   },
+   "question": {"ask": "enabled_candidates", "role": "x"},
+   "answer": [
+    {"message": "Use", "inputs": {"t": "t1", "p": "pb"}, "outputs": ["u"], "nils": []},
+    {"message": "Use", "inputs": {"t": "t1", "p": "pc"}, "outputs": ["u"], "nils": []}
+   ]
+  },
+  {
+   "id": "senderinsert-use-pb",
+   "protocol": "SenderInsert",
+   "source": "R-13.3-1, R-13.4-3",
+   "note": "x's own store refuses Use(p=pb): RoundC agrees with it on t and none of RoundC's instances on p",
+   "histories": {
+    "a": [["Open", {"t": "t1"}], ["OpenB", {"t": "t1"}], ["OpenC", {"t": "t1"}]],
+    "b": [
+     ["OpenB", {"t": "t1"}],
+     ["ProdB", {"t": "t1", "p": "pb"}],
+     ["RoundB", {"t": "t1", "r": "r1", "p": "pb", "q": "qb"}]
+    ],
+    "c": [
+     ["OpenC", {"t": "t1"}],
+     ["ProdC", {"t": "t1", "p": "pc"}],
+     ["RoundC", {"t": "t1", "r": "r2", "p": "pc", "q": "qc"}]
+    ],
+    "x": [
+     ["Open", {"t": "t1"}],
+     ["RoundB", {"t": "t1", "r": "r1", "p": "pb", "q": "qb"}],
+     ["RoundC", {"t": "t1", "r": "r2", "p": "pc", "q": "qc"}]
+    ]
+   },
+   "question": {"ask": "insert", "role": "x", "instance": ["Use", {"t": "t1", "p": "pb", "u": "u1"}]},
+   "answer": {"refused": "Inconsistent", "detail": "RoundC"}
+  },
+  {
+   "id": "senderinsert-use-pc",
+   "protocol": "SenderInsert",
+   "source": "R-13.3-1, R-13.4-3",
+   "note": "and Use(p=pc), against RoundB",
+   "histories": {
+    "a": [["Open", {"t": "t1"}], ["OpenB", {"t": "t1"}], ["OpenC", {"t": "t1"}]],
+    "b": [
+     ["OpenB", {"t": "t1"}],
+     ["ProdB", {"t": "t1", "p": "pb"}],
+     ["RoundB", {"t": "t1", "r": "r1", "p": "pb", "q": "qb"}]
+    ],
+    "c": [
+     ["OpenC", {"t": "t1"}],
+     ["ProdC", {"t": "t1", "p": "pc"}],
+     ["RoundC", {"t": "t1", "r": "r2", "p": "pc", "q": "qc"}]
+    ],
+    "x": [
+     ["Open", {"t": "t1"}],
+     ["RoundB", {"t": "t1", "r": "r1", "p": "pb", "q": "qb"}],
+     ["RoundC", {"t": "t1", "r": "r2", "p": "pc", "q": "qc"}]
+    ]
+   },
+   "question": {"ask": "insert", "role": "x", "instance": ["Use", {"t": "t1", "p": "pc", "u": "u1"}]},
+   "answer": {"refused": "Inconsistent", "detail": "RoundB"}
+  },
+  {
+   "id": "senderinsert-x-receives-roundc",
+   "protocol": "SenderInsert",
+   "source": "R-13.4-3",
+   "note": "the two rounds differ on r, so x inserts RoundC beside RoundB",
+   "histories": {
+    "a": [["Open", {"t": "t1"}], ["OpenB", {"t": "t1"}], ["OpenC", {"t": "t1"}]],
+    "b": [
+     ["OpenB", {"t": "t1"}],
+     ["ProdB", {"t": "t1", "p": "pb"}],
+     ["RoundB", {"t": "t1", "r": "r1", "p": "pb", "q": "qb"}]
+    ],
+    "c": [
+     ["OpenC", {"t": "t1"}],
+     ["ProdC", {"t": "t1", "p": "pc"}],
+     ["RoundC", {"t": "t1", "r": "r2", "p": "pc", "q": "qc"}]
+    ],
+    "x": [["Open", {"t": "t1"}], ["RoundB", {"t": "t1", "r": "r1", "p": "pb", "q": "qb"}]]
+   },
+   "question": {"ask": "insert", "role": "x", "instance": ["RoundC", {"t": "t1", "r": "r2", "p": "pc", "q": "qc"}]},
+   "answer": {"inserted": true}
+  },
+  {
+   "id": "race-candidates-a",
+   "protocol": "Race",
+   "source": "draft appendix F, Race; R-14.3-1",
+   "note": "a may bind p",
+   "histories": {
+    "a": [["Open", {"id": "i1"}]],
+    "b": [["Open", {"id": "i1"}], ["Tell", {"id": "i1"}]],
+    "c": [["Tell", {"id": "i1"}]]
+   },
+   "question": {"ask": "enabled_candidates", "role": "a"},
+   "answer": [
+    {"message": "Open", "inputs": {}, "outputs": ["id"], "nils": []},
+    {"message": "X", "inputs": {"id": "i1"}, "outputs": ["p"], "nils": []}
+   ]
+  },
+  {
+   "id": "race-candidates-c",
+   "protocol": "Race",
+   "source": "draft appendix F, Race; R-14.3-1",
+   "note": "and so may c, each from its own history",
+   "histories": {
+    "a": [["Open", {"id": "i1"}]],
+    "b": [["Open", {"id": "i1"}], ["Tell", {"id": "i1"}]],
+    "c": [["Tell", {"id": "i1"}]]
+   },
+   "question": {"ask": "enabled_candidates", "role": "c"},
+   "answer": [{"message": "Y", "inputs": {"id": "i1"}, "outputs": ["p"], "nils": []}]
+  },
+  {
+   "id": "chainedrace-x-enabled",
+   "protocol": "ChainedRace",
+   "source": "draft appendix F, ChainedRace; R-14.3-1",
+   "note": "a may send X",
+   "histories": {"a": [["Open", {"id": "i1"}]], "b": [["Open", {"id": "i1"}]], "c": []},
+   "question": {"ask": "blockers", "role": "a", "candidate": ["X", {"id": "i1"}]},
+   "answer": []
+  },
+  {
+   "id": "chainedrace-candidates-c",
+   "protocol": "ChainedRace",
+   "source": "draft appendix F, ChainedRace; R-14.3-1, R-17A-6",
+   "note": "after X and Tell, c knows q and not p, so Y is enabled: p bound twice under one id",
+   "histories": {
+    "a": [["Open", {"id": "i1"}], ["X", {"id": "i1", "p": "p1", "q": "q1"}]],
+    "b": [["Open", {"id": "i1"}], ["X", {"id": "i1", "p": "p1", "q": "q1"}], ["Tell", {"id": "i1", "q": "q1"}]],
+    "c": [["Tell", {"id": "i1", "q": "q1"}]]
+   },
+   "question": {"ask": "enabled_candidates", "role": "c"},
+   "answer": [{"message": "Y", "inputs": {"id": "i1", "q": "q1"}, "outputs": ["p"], "nils": []}]
+  },
+  {
+   "id": "chainedrace-x-again",
+   "protocol": "ChainedRace",
+   "source": "R-14.3-1",
+   "note": "a knows what it sent",
+   "histories": {
+    "a": [["Open", {"id": "i1"}], ["X", {"id": "i1", "p": "p1", "q": "q1"}]],
+    "b": [["Open", {"id": "i1"}], ["X", {"id": "i1", "p": "p1", "q": "q1"}], ["Tell", {"id": "i1", "q": "q1"}]],
+    "c": [["Tell", {"id": "i1", "q": "q1"}]]
+   },
+   "question": {"ask": "blockers", "role": "a", "candidate": ["X", {"id": "i1"}]},
+   "answer": [["p", "UnexpectedOutput"], ["q", "UnexpectedOutput"]]
+  },
+  {
+   "id": "inflightrace-candidates-b",
+   "protocol": "InFlightRace",
+   "source": "draft appendix F, InFlightRace; R-13.7-1, R-14.3-1",
+   "note": "while X is in flight to b, b has q through T and no p, so Y is enabled",
+   "histories": {
+    "a": [["Open", {"id": "i1"}], ["X", {"id": "i1", "p": "p1", "q": "q1"}], ["F", {"id": "i1", "q": "q1"}]],
+    "b": [["Open", {"id": "i1"}], ["T", {"id": "i1", "q": "q1"}]],
+    "c": [["F", {"id": "i1", "q": "q1"}], ["T", {"id": "i1", "q": "q1"}]]
+   },
+   "question": {"ask": "enabled_candidates", "role": "b"},
+   "answer": [{"message": "Y", "inputs": {"id": "i1", "q": "q1"}, "outputs": ["p"], "nils": []}]
+  },
+  {
+   "id": "inflightrace-after-x",
+   "protocol": "InFlightRace",
+   "source": "R-14.3-1",
+   "note": "once X has arrived, Y is not enabled",
+   "histories": {
+    "a": [["Open", {"id": "i1"}], ["X", {"id": "i1", "p": "p1", "q": "q1"}], ["F", {"id": "i1", "q": "q1"}]],
+    "b": [["Open", {"id": "i1"}], ["X", {"id": "i1", "p": "p1", "q": "q1"}], ["T", {"id": "i1", "q": "q1"}]],
+    "c": [["F", {"id": "i1", "q": "q1"}], ["T", {"id": "i1", "q": "q1"}]]
+   },
+   "question": {"ask": "blockers", "role": "b", "candidate": ["Y", {"id": "i1", "q": "q1"}]},
+   "answer": [["p", "UnexpectedOutput"]]
+  },
+  {
+   "id": "inflightrace-b-refuses-x",
+   "protocol": "InFlightRace",
+   "source": "R-13.4-3, R-13.4-4",
+   "note": "b sent Y binding p; X arriving later is inconsistent with b's store",
+   "histories": {
+    "a": [["Open", {"id": "i1"}], ["X", {"id": "i1", "p": "p1", "q": "q1"}], ["F", {"id": "i1", "q": "q1"}]],
+    "b": [["Open", {"id": "i1"}], ["T", {"id": "i1", "q": "q1"}], ["Y", {"id": "i1", "q": "q1", "p": "p2"}]],
+    "c": [["F", {"id": "i1", "q": "q1"}], ["T", {"id": "i1", "q": "q1"}]]
+   },
+   "question": {"ask": "insert", "role": "b", "instance": ["X", {"id": "i1", "p": "p1", "q": "q1"}]},
+   "answer": {"refused": "Inconsistent", "detail": "Y"}
+  },
+  {
+   "id": "inflightrace-a-refuses-y",
+   "protocol": "InFlightRace",
+   "source": "R-13.4-3, R-13.4-4",
+   "note": "and a refuses Y, each side keeping its own record",
+   "histories": {
+    "a": [["Open", {"id": "i1"}], ["X", {"id": "i1", "p": "p1", "q": "q1"}], ["F", {"id": "i1", "q": "q1"}]],
+    "b": [["Open", {"id": "i1"}], ["T", {"id": "i1", "q": "q1"}], ["Y", {"id": "i1", "q": "q1", "p": "p2"}]],
+    "c": [["F", {"id": "i1", "q": "q1"}], ["T", {"id": "i1", "q": "q1"}]]
+   },
+   "question": {"ask": "insert", "role": "a", "instance": ["Y", {"id": "i1", "q": "q1", "p": "p2"}]},
+   "answer": {"refused": "Inconsistent", "detail": "X"}
+  },
+  {
+   "id": "inflightnil-candidates-b",
+   "protocol": "InFlightNil",
+   "source": "draft appendix F, InFlightNil; R-13.7-1, R-14.3-1",
+   "note": "while X is in flight to b, Z is enabled",
+   "histories": {
+    "a": [["Open", {"id": "i1"}], ["X", {"id": "i1", "p": "p1", "q": "q1"}], ["F", {"id": "i1", "q": "q1"}]],
+    "b": [["Open", {"id": "i1"}], ["T", {"id": "i1", "q": "q1"}]],
+    "c": [["F", {"id": "i1", "q": "q1"}], ["T", {"id": "i1", "q": "q1"}]]
+   },
+   "question": {"ask": "enabled_candidates", "role": "b"},
+   "answer": [{"message": "Z", "inputs": {"id": "i1", "q": "q1"}, "outputs": ["z"], "nils": ["p"]}]
+  },
+  {
+   "id": "inflightnil-after-x",
+   "protocol": "InFlightNil",
+   "source": "R-14.3-1",
+   "note": "once X has arrived, nil p blocks Z",
+   "histories": {
+    "a": [["Open", {"id": "i1"}], ["X", {"id": "i1", "p": "p1", "q": "q1"}], ["F", {"id": "i1", "q": "q1"}]],
+    "b": [["Open", {"id": "i1"}], ["X", {"id": "i1", "p": "p1", "q": "q1"}], ["T", {"id": "i1", "q": "q1"}]],
+    "c": [["F", {"id": "i1", "q": "q1"}], ["T", {"id": "i1", "q": "q1"}]]
+   },
+   "question": {"ask": "blockers", "role": "b", "candidate": ["Z", {"id": "i1", "q": "q1"}]},
+   "answer": [["p", "UnexpectedNil"]]
+  },
+  {
+   "id": "listing9-second-claim",
+   "protocol": "InsuranceClaims",
+   "source": "draft section 11.3; BSPL Listing 9, section 3.4.4",
+   "note": "policyNO is known through createPolicy; reqForClaim C2 is not, the only instance carrying it has C1",
+   "histories": {
+    "vendor": [
+     ["createPolicy", {"policyNO": "P", "details": "D"}],
+     ["serviceReq", {"policyNO": "P", "reqForClaim": "C1"}]
+    ],
+    "subscriber": [
+     ["createPolicy", {"policyNO": "P", "details": "D"}],
+     ["serviceReq", {"policyNO": "P", "reqForClaim": "C1"}]
+    ]
+   },
+   "question": {
+    "ask": "blockers",
+    "role": "subscriber",
+    "candidate": ["serviceReq", {"policyNO": "P", "reqForClaim": "C2"}]
+   },
+   "answer": []
+  },
+  {
+   "id": "listing9-claim-again",
+   "protocol": "InsuranceClaims",
+   "source": "reading 1 (an out key compared literally)",
+   "note": "a claim value already used is known",
+   "histories": {
+    "vendor": [
+     ["createPolicy", {"policyNO": "P", "details": "D"}],
+     ["serviceReq", {"policyNO": "P", "reqForClaim": "C1"}]
+    ],
+    "subscriber": [
+     ["createPolicy", {"policyNO": "P", "details": "D"}],
+     ["serviceReq", {"policyNO": "P", "reqForClaim": "C1"}]
+    ]
+   },
+   "question": {
+    "ask": "blockers",
+    "role": "subscriber",
+    "candidate": ["serviceReq", {"policyNO": "P", "reqForClaim": "C1"}]
+   },
+   "answer": [["reqForClaim", "UnexpectedOutput"]]
+  },
+  {
+   "id": "listing9-candidates-subscriber",
+   "protocol": "InsuranceClaims",
+   "source": "R-14.3-1, R-14.4-1",
+   "note": "a new claim is enabled",
+   "histories": {
+    "vendor": [
+     ["createPolicy", {"policyNO": "P", "details": "D"}],
+     ["serviceReq", {"policyNO": "P", "reqForClaim": "C1"}]
+    ],
+    "subscriber": [
+     ["createPolicy", {"policyNO": "P", "details": "D"}],
+     ["serviceReq", {"policyNO": "P", "reqForClaim": "C1"}]
+    ]
+   },
+   "question": {"ask": "enabled_candidates", "role": "subscriber"},
+   "answer": [{"message": "serviceReq", "inputs": {"policyNO": "P"}, "outputs": ["reqForClaim"], "nils": []}]
+  },
+  {
+   "id": "listing9-agrees-other-claim",
+   "protocol": "InsuranceClaims",
+   "source": "R-11.2-2, reading 1",
+   "note": "an out key is compared literally",
+   "histories": {
+    "vendor": [
+     ["createPolicy", {"policyNO": "P", "details": "D"}],
+     ["serviceReq", {"policyNO": "P", "reqForClaim": "C1"}]
+    ],
+    "subscriber": [
+     ["createPolicy", {"policyNO": "P", "details": "D"}],
+     ["serviceReq", {"policyNO": "P", "reqForClaim": "C1"}]
+    ]
+   },
+   "question": {
+    "ask": "agrees",
+    "s": ["serviceReq", {"policyNO": "P", "reqForClaim": "C1"}],
+    "t": ["serviceReq", {"policyNO": "P", "reqForClaim": "C2"}]
+   },
+   "answer": false
+  },
+  {
+   "id": "listing9-agrees-same-claim",
+   "protocol": "InsuranceClaims",
+   "source": "R-11.2-2, reading 1",
+   "note": "",
+   "histories": {
+    "vendor": [
+     ["createPolicy", {"policyNO": "P", "details": "D"}],
+     ["serviceReq", {"policyNO": "P", "reqForClaim": "C1"}]
+    ],
+    "subscriber": [
+     ["createPolicy", {"policyNO": "P", "details": "D"}],
+     ["serviceReq", {"policyNO": "P", "reqForClaim": "C1"}]
+    ]
+   },
+   "question": {
+    "ask": "agrees",
+    "s": ["serviceReq", {"policyNO": "P", "reqForClaim": "C1"}],
+    "t": ["serviceReq", {"policyNO": "P", "reqForClaim": "C1"}]
+   },
+   "answer": true
+  },
+  {
+   "id": "listing10-candidates-seller",
+   "protocol": "BuyerOrSellerOffer",
+   "source": "draft sections 11.3 and 30.5; BSPL Listing 10, section 3.5.1",
+   "note": "after rfq with nil price the seller's quote is enabled: item is known, price is not",
+   "histories": {
+    "buyer": [["RfqWithPrice", {"id": "I1", "item": "kettle"}]],
+    "seller": [["RfqWithPrice", {"id": "I1", "item": "kettle"}]]
+   },
+   "initial": {"buyer": {"id": "I1"}, "seller": {"id": "I1"}},
+   "question": {"ask": "enabled_candidates", "role": "seller"},
+   "answer": [{"message": "QuoteGenerated", "inputs": {"id": "I1", "item": "kettle"}, "outputs": ["price"], "nils": []}]
+  },
+  {
+   "id": "listing10-candidates-seller-bid",
+   "protocol": "BuyerOrSellerOffer",
+   "source": "draft section 30.5",
+   "note": "after rfq with a bid the seller knows price: only the accepting quote is enabled",
+   "histories": {
+    "buyer": [["RfqWithBid", {"id": "I1", "item": "kettle", "price": "5.00"}]],
+    "seller": [["RfqWithBid", {"id": "I1", "item": "kettle", "price": "5.00"}]]
+   },
+   "initial": {"buyer": {"id": "I1"}, "seller": {"id": "I1"}},
+   "question": {"ask": "enabled_candidates", "role": "seller"},
+   "answer": [
+    {
+     "message": "QuoteAccepted",
+     "inputs": {"id": "I1", "item": "kettle", "price": "5.00"},
+     "outputs": [],
+     "nils": []
+    }
+   ]
+  },
+  {
+   "id": "listing10-agrees-nil",
+   "protocol": "BuyerOrSellerOffer",
+   "source": "R-11.2-1, reading 2",
+   "note": "rfq's nil price carries no value; QuoteGenerated binds price out",
+   "histories": {
+    "buyer": [["RfqWithPrice", {"id": "I1", "item": "kettle"}]],
+    "seller": [["RfqWithPrice", {"id": "I1", "item": "kettle"}]]
+   },
+   "initial": {"buyer": {"id": "I1"}, "seller": {"id": "I1"}},
+   "question": {
+    "ask": "agrees",
+    "s": ["RfqWithPrice", {"id": "I1", "item": "kettle"}],
+    "t": ["QuoteGenerated", {"id": "I1", "item": "kettle"}]
+   },
+   "answer": true
+  },
+  {
+   "id": "listing10-agrees-nil-in-candidate",
+   "protocol": "BuyerOrSellerOffer",
+   "source": "R-11.2-1, reading 2",
+   "note": "price is nil in the candidate and item a non-key out of it, so only id is compared",
+   "histories": {
+    "buyer": [["RfqWithBid", {"id": "I1", "item": "kettle", "price": "5.00"}]],
+    "seller": [["RfqWithBid", {"id": "I1", "item": "kettle", "price": "5.00"}]]
+   },
+   "initial": {"buyer": {"id": "I1"}, "seller": {"id": "I1"}},
+   "question": {
+    "ask": "agrees",
+    "s": ["RfqWithBid", {"id": "I1", "item": "kettle", "price": "5.00"}],
+    "t": ["RfqWithPrice", {"id": "I1"}]
+   },
+   "answer": true
+  },
+  {
+   "id": "fulfilment-candidates-initial",
+   "protocol": "Fulfilment",
+   "source": "R-13.2-1, R-13.2-2, R-14.3-1",
+   "note": "the @external orderId is known from the start, as initial knowledge",
+   "histories": {"seller": [], "buyer": []},
+   "initial": {"seller": {"orderId": "O1"}, "buyer": {"orderId": "O1"}},
+   "question": {"ask": "enabled_candidates", "role": "seller"},
+   "answer": [
+    {
+     "message": "Ship",
+     "inputs": {"orderId": "O1"},
+     "outputs": ["outcome", "shipmentId"],
+     "nils": ["cancellationReason"]
+    },
+    {
+     "message": "Cancel",
+     "inputs": {"orderId": "O1"},
+     "outputs": ["outcome", "cancellationReason"],
+     "nils": ["shipmentId"]
+    }
+   ]
+  },
+  {
+   "id": "fulfilment-cancel-after-ship",
+   "protocol": "Fulfilment",
+   "source": "draft section 30.4; R-14.3-1",
+   "note": "",
+   "histories": {
+    "seller": [["Ship", {"orderId": "O1", "outcome": "shipped", "shipmentId": "S1"}]],
+    "buyer": [["Ship", {"orderId": "O1", "outcome": "shipped", "shipmentId": "S1"}]]
+   },
+   "initial": {"seller": {"orderId": "O1"}, "buyer": {"orderId": "O1"}},
+   "question": {"ask": "blockers", "role": "seller", "candidate": ["Cancel", {"orderId": "O1"}]},
+   "answer": [["outcome", "UnexpectedOutput"], ["shipmentId", "UnexpectedNil"]]
+  },
+  {
+   "id": "fulfilment-not-done-initial",
+   "protocol": "Fulfilment",
+   "source": "R-9.10-4, R-13.2-1",
+   "note": "the entry enactment exists from the start and is not done before an outcome",
+   "histories": {"seller": [], "buyer": []},
+   "initial": {"seller": {"orderId": "O1"}, "buyer": {"orderId": "O1"}},
+   "question": {"ask": "is_done"},
+   "answer": false
+  },
+  {
+   "id": "fulfilment-done",
+   "protocol": "Fulfilment",
+   "source": "R-9.10-4",
+   "note": "",
+   "histories": {
+    "seller": [["Ship", {"orderId": "O1", "outcome": "shipped", "shipmentId": "S1"}]],
+    "buyer": [["Ship", {"orderId": "O1", "outcome": "shipped", "shipmentId": "S1"}]]
+   },
+   "initial": {"seller": {"orderId": "O1"}, "buyer": {"orderId": "O1"}},
+   "question": {"ask": "is_done"},
+   "answer": true
+  },
+  {
+   "id": "pingpong-candidates-pinger",
+   "protocol": "PingPongChain",
+   "source": "draft section 30.1; R-11.2-2, reading 4",
+   "note": "after the first Pong, Ping is never enabled",
+   "histories": {
+    "pinger": [["Start", {"pingId": "P1"}], ["Pong", {"pingId": "P1", "pongId": "Q1"}]],
+    "ponger": [["Start", {"pingId": "P1"}], ["Pong", {"pingId": "P1", "pongId": "Q1"}]]
+   },
+   "question": {"ask": "enabled_candidates", "role": "pinger"},
+   "answer": [{"message": "Start", "inputs": {}, "outputs": ["pingId"], "nils": []}]
+  },
+  {
+   "id": "pingpong-ping-new",
+   "protocol": "PingPongChain",
+   "source": "draft section 30.1",
+   "note": "a new pingId agrees with no Pong",
+   "histories": {
+    "pinger": [["Start", {"pingId": "P1"}], ["Pong", {"pingId": "P1", "pongId": "Q1"}]],
+    "ponger": [["Start", {"pingId": "P1"}], ["Pong", {"pingId": "P1", "pongId": "Q1"}]]
+   },
+   "question": {"ask": "blockers", "role": "pinger", "candidate": ["Ping", {"pongId": "Q1"}]},
+   "answer": [["pongId", "UnsatisfiedInput"]]
+  },
+  {
+   "id": "pingpong-ping-reuse",
+   "protocol": "PingPongChain",
+   "source": "draft section 30.1",
+   "note": "reusing the old pingId makes it known",
+   "histories": {
+    "pinger": [["Start", {"pingId": "P1"}], ["Pong", {"pingId": "P1", "pongId": "Q1"}]],
+    "ponger": [["Start", {"pingId": "P1"}], ["Pong", {"pingId": "P1", "pongId": "Q1"}]]
+   },
+   "question": {"ask": "blockers", "role": "pinger", "candidate": ["Ping", {"pongId": "Q1", "pingId": "P1"}]},
+   "answer": [["pingId", "UnexpectedOutput"]]
+  },
+  {
+   "id": "pingpongrounds-candidates-pinger",
+   "protocol": "PingPongRounds",
+   "source": "draft section 30.1",
+   "note": "pings are enabled without waiting for pongs",
+   "histories": {
+    "pinger": [["Start", {"sessionId": "S1"}], ["Ping", {"sessionId": "S1", "n": "n1"}]],
+    "ponger": [["Start", {"sessionId": "S1"}], ["Ping", {"sessionId": "S1", "n": "n1"}]]
+   },
+   "question": {"ask": "enabled_candidates", "role": "pinger"},
+   "answer": [
+    {"message": "Start", "inputs": {}, "outputs": ["sessionId"], "nils": []},
+    {"message": "Ping", "inputs": {"sessionId": "S1"}, "outputs": ["n"], "nils": []}
+   ]
+  },
+  {
+   "id": "pingpongrounds-candidates-ponger",
+   "protocol": "PingPongRounds",
+   "source": "draft section 30.1",
+   "note": "",
+   "histories": {
+    "pinger": [["Start", {"sessionId": "S1"}], ["Ping", {"sessionId": "S1", "n": "n1"}]],
+    "ponger": [["Start", {"sessionId": "S1"}], ["Ping", {"sessionId": "S1", "n": "n1"}]]
+   },
+   "question": {"ask": "enabled_candidates", "role": "ponger"},
+   "answer": [{"message": "Pong", "inputs": {"sessionId": "S1", "n": "n1"}, "outputs": ["reply"], "nils": []}]
+  },
+  {
+   "id": "cart-removed-line-complete",
+   "protocol": "Cart",
+   "source": "draft section 30.7; R-9.10-1, R-9.11-1",
+   "note": "a removed line leaves qty unbound and is complete",
+   "histories": {
+    "buyer": [
+     ["create", {"ID": "C1"}],
+     ["quote", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00"}],
+     ["remove", {"ID": "C1", "lineID": "L1", "lineOutcome": "removed"}],
+     ["discard", {"ID": "C1", "finalize": "discarded"}]
+    ],
+    "seller": [
+     ["create", {"ID": "C1"}],
+     ["quote", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00"}],
+     ["remove", {"ID": "C1", "lineID": "L1", "lineOutcome": "removed"}],
+     ["discard", {"ID": "C1", "finalize": "discarded"}]
+    ]
+   },
+   "question": {"ask": "unbound_parameters", "enactment": {"ID": "C1", "lineID": "L1"}},
+   "answer": []
+  },
+  {
+   "id": "cart-removed-line-done",
+   "protocol": "Cart",
+   "source": "draft section 30.7; R-9.10-4",
+   "note": "",
+   "histories": {
+    "buyer": [
+     ["create", {"ID": "C1"}],
+     ["quote", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00"}],
+     ["remove", {"ID": "C1", "lineID": "L1", "lineOutcome": "removed"}],
+     ["discard", {"ID": "C1", "finalize": "discarded"}]
+    ],
+    "seller": [
+     ["create", {"ID": "C1"}],
+     ["quote", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00"}],
+     ["remove", {"ID": "C1", "lineID": "L1", "lineOutcome": "removed"}],
+     ["discard", {"ID": "C1", "finalize": "discarded"}]
+    ]
+   },
+   "question": {"ask": "is_done"},
+   "answer": true
+  },
+  {
+   "id": "cart-line-before-finalize",
+   "protocol": "Cart",
+   "source": "R-9.10-1 (a task-level parameter is required of every round)",
+   "note": "before the cart is settled or discarded its lines are not complete",
+   "histories": {
+    "buyer": [
+     ["create", {"ID": "C1"}],
+     ["quote", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00"}],
+     ["remove", {"ID": "C1", "lineID": "L1", "lineOutcome": "removed"}]
+    ],
+    "seller": [
+     ["create", {"ID": "C1"}],
+     ["quote", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00"}],
+     ["remove", {"ID": "C1", "lineID": "L1", "lineOutcome": "removed"}]
+    ]
+   },
+   "question": {"ask": "unbound_parameters", "enactment": {"ID": "C1", "lineID": "L1"}},
+   "answer": ["finalize"]
+  },
+  {
+   "id": "cart-added-line-complete",
+   "protocol": "Cart",
+   "source": "draft section 30.7",
+   "note": "",
+   "histories": {
+    "buyer": [
+     ["create", {"ID": "C1"}],
+     ["quote", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00"}],
+     ["add", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00", "qty": 3, "lineOutcome": "added"}],
+     ["quote", {"ID": "C1", "lineID": "L2", "item": "pear", "price": "1.00"}],
+     ["total", {"ID": "C1", "sum": "6.00"}],
+     ["settle", {"ID": "C1", "sum": "6.00", "finalize": "settled"}]
+    ],
+    "seller": [
+     ["create", {"ID": "C1"}],
+     ["quote", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00"}],
+     ["add", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00", "qty": 3, "lineOutcome": "added"}],
+     ["quote", {"ID": "C1", "lineID": "L2", "item": "pear", "price": "1.00"}],
+     ["total", {"ID": "C1", "sum": "6.00"}],
+     ["settle", {"ID": "C1", "sum": "6.00", "finalize": "settled"}]
+    ]
+   },
+   "question": {"ask": "unbound_parameters", "enactment": {"ID": "C1", "lineID": "L1"}},
+   "answer": []
+  },
+  {
+   "id": "cart-untouched-line",
+   "protocol": "Cart",
+   "source": "draft sections 17.6, 30.7",
+   "note": "a line neither added nor removed has no lineOutcome",
+   "histories": {
+    "buyer": [
+     ["create", {"ID": "C1"}],
+     ["quote", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00"}],
+     ["add", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00", "qty": 3, "lineOutcome": "added"}],
+     ["quote", {"ID": "C1", "lineID": "L2", "item": "pear", "price": "1.00"}],
+     ["total", {"ID": "C1", "sum": "6.00"}],
+     ["settle", {"ID": "C1", "sum": "6.00", "finalize": "settled"}]
+    ],
+    "seller": [
+     ["create", {"ID": "C1"}],
+     ["quote", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00"}],
+     ["add", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00", "qty": 3, "lineOutcome": "added"}],
+     ["quote", {"ID": "C1", "lineID": "L2", "item": "pear", "price": "1.00"}],
+     ["total", {"ID": "C1", "sum": "6.00"}],
+     ["settle", {"ID": "C1", "sum": "6.00", "finalize": "settled"}]
+    ]
+   },
+   "question": {"ask": "unbound_parameters", "enactment": {"ID": "C1", "lineID": "L2"}},
+   "answer": ["lineOutcome"]
+  },
+  {
+   "id": "cart-untouched-line-not-done",
+   "protocol": "Cart",
+   "source": "draft section 30.7; R-9.10-4",
+   "note": "and keeps the cart not done",
+   "histories": {
+    "buyer": [
+     ["create", {"ID": "C1"}],
+     ["quote", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00"}],
+     ["add", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00", "qty": 3, "lineOutcome": "added"}],
+     ["quote", {"ID": "C1", "lineID": "L2", "item": "pear", "price": "1.00"}],
+     ["total", {"ID": "C1", "sum": "6.00"}],
+     ["settle", {"ID": "C1", "sum": "6.00", "finalize": "settled"}]
+    ],
+    "seller": [
+     ["create", {"ID": "C1"}],
+     ["quote", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00"}],
+     ["add", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00", "qty": 3, "lineOutcome": "added"}],
+     ["quote", {"ID": "C1", "lineID": "L2", "item": "pear", "price": "1.00"}],
+     ["total", {"ID": "C1", "sum": "6.00"}],
+     ["settle", {"ID": "C1", "sum": "6.00", "finalize": "settled"}]
+    ]
+   },
+   "question": {"ask": "is_done"},
+   "answer": false
+  },
+  {
+   "id": "cart-empty-not-done",
+   "protocol": "Cart",
+   "source": "draft section 30.7; R-9.10-4",
+   "note": "an empty cart has no enactment, so it is not done",
+   "histories": {
+    "buyer": [["create", {"ID": "C1"}], ["discard", {"ID": "C1", "finalize": "discarded"}]],
+    "seller": [["create", {"ID": "C1"}], ["discard", {"ID": "C1", "finalize": "discarded"}]]
+   },
+   "question": {"ask": "is_done"},
+   "answer": false
+  },
+  {
+   "id": "cart-nothing-not-done",
+   "protocol": "Cart",
+   "source": "R-9.10-4",
+   "note": "no instance at all",
+   "histories": {"buyer": [], "seller": []},
+   "question": {"ask": "is_done"},
+   "answer": false
+  },
+  {
+   "id": "cart-remove-after-add",
+   "protocol": "Cart",
+   "source": "R-14.3-1",
+   "note": "an added line cannot be removed",
+   "histories": {
+    "buyer": [
+     ["create", {"ID": "C1"}],
+     ["quote", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00"}],
+     ["add", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00", "qty": 3, "lineOutcome": "added"}],
+     ["quote", {"ID": "C1", "lineID": "L2", "item": "pear", "price": "1.00"}],
+     ["total", {"ID": "C1", "sum": "6.00"}],
+     ["settle", {"ID": "C1", "sum": "6.00", "finalize": "settled"}]
+    ],
+    "seller": [
+     ["create", {"ID": "C1"}],
+     ["quote", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00"}],
+     ["add", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00", "qty": 3, "lineOutcome": "added"}],
+     ["quote", {"ID": "C1", "lineID": "L2", "item": "pear", "price": "1.00"}],
+     ["total", {"ID": "C1", "sum": "6.00"}],
+     ["settle", {"ID": "C1", "sum": "6.00", "finalize": "settled"}]
+    ]
+   },
+   "question": {"ask": "blockers", "role": "buyer", "candidate": ["remove", {"ID": "C1", "lineID": "L1"}]},
+   "answer": [["qty", "UnexpectedNil"], ["lineOutcome", "UnexpectedOutput"]]
+  },
+  {
+   "id": "cart-remove-quoted",
+   "protocol": "Cart",
+   "source": "R-14.3-1",
+   "note": "a quoted line can",
+   "histories": {
+    "buyer": [
+     ["create", {"ID": "C1"}],
+     ["quote", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00"}],
+     ["add", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00", "qty": 3, "lineOutcome": "added"}],
+     ["quote", {"ID": "C1", "lineID": "L2", "item": "pear", "price": "1.00"}],
+     ["total", {"ID": "C1", "sum": "6.00"}],
+     ["settle", {"ID": "C1", "sum": "6.00", "finalize": "settled"}]
+    ],
+    "seller": [
+     ["create", {"ID": "C1"}],
+     ["quote", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00"}],
+     ["add", {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00", "qty": 3, "lineOutcome": "added"}],
+     ["quote", {"ID": "C1", "lineID": "L2", "item": "pear", "price": "1.00"}],
+     ["total", {"ID": "C1", "sum": "6.00"}],
+     ["settle", {"ID": "C1", "sum": "6.00", "finalize": "settled"}]
+    ]
+   },
+   "question": {"ask": "blockers", "role": "buyer", "candidate": ["remove", {"ID": "C1", "lineID": "L2"}]},
+   "answer": []
+  },
+  {
+   "id": "donestuck-not-done",
+   "protocol": "DoneStuck",
+   "source": "draft appendix F, DoneStuck; R-9.10-4",
+   "note": "the begun binding (id, r2) is extended to no enactment",
+   "histories": {
+    "a": [
+     ["Open", {"id": "i1"}],
+     ["A", {"id": "i1", "r": "r1"}],
+     ["Bm", {"id": "i1", "r": "r1", "s": "s1", "v": "v1"}],
+     ["A", {"id": "i1", "r": "r2"}],
+     ["W", {"id": "i1", "w": "w1"}]
+    ],
+    "b": [
+     ["Open", {"id": "i1"}],
+     ["A", {"id": "i1", "r": "r1"}],
+     ["Bm", {"id": "i1", "r": "r1", "s": "s1", "v": "v1"}],
+     ["A", {"id": "i1", "r": "r2"}],
+     ["W", {"id": "i1", "w": "w1"}]
+    ]
+   },
+   "question": {"ask": "is_done"},
+   "answer": false
+  },
+  {
+   "id": "donestuck-enactment-complete",
+   "protocol": "DoneStuck",
+   "source": "R-9.10-1",
+   "note": "the one enactment is complete",
+   "histories": {
+    "a": [
+     ["Open", {"id": "i1"}],
+     ["A", {"id": "i1", "r": "r1"}],
+     ["Bm", {"id": "i1", "r": "r1", "s": "s1", "v": "v1"}],
+     ["A", {"id": "i1", "r": "r2"}],
+     ["W", {"id": "i1", "w": "w1"}]
+    ],
+    "b": [
+     ["Open", {"id": "i1"}],
+     ["A", {"id": "i1", "r": "r1"}],
+     ["Bm", {"id": "i1", "r": "r1", "s": "s1", "v": "v1"}],
+     ["A", {"id": "i1", "r": "r2"}],
+     ["W", {"id": "i1", "w": "w1"}]
+    ]
+   },
+   "question": {"ask": "unbound_parameters", "enactment": {"id": "i1", "r": "r1", "s": "s1"}},
+   "answer": []
+  },
+  {
+   "id": "donestuck-done-one-round",
+   "protocol": "DoneStuck",
+   "source": "R-9.10-4",
+   "note": "without the second A it is done",
+   "histories": {
+    "a": [
+     ["Open", {"id": "i1"}],
+     ["A", {"id": "i1", "r": "r1"}],
+     ["Bm", {"id": "i1", "r": "r1", "s": "s1", "v": "v1"}],
+     ["W", {"id": "i1", "w": "w1"}]
+    ],
+    "b": [
+     ["Open", {"id": "i1"}],
+     ["A", {"id": "i1", "r": "r1"}],
+     ["Bm", {"id": "i1", "r": "r1", "s": "s1", "v": "v1"}],
+     ["W", {"id": "i1", "w": "w1"}]
+    ]
+   },
+   "question": {"ask": "is_done"},
+   "answer": true
+  },
+  {
+   "id": "keyknowledge-candidates-c",
+   "protocol": "KeyKnowledge",
+   "source": "draft section 17A (R-17A-6); R-11.8-1",
+   "note": "with TellC in round r1 and TellD in round r2, c may bind g",
+   "histories": {
+    "a": [["Open", {"id": "i1"}], ["Start", {"id": "i1", "r": "r1"}], ["Start", {"id": "i1", "r": "r2"}]],
+    "b": [
+     ["Open", {"id": "i1"}],
+     ["Start", {"id": "i1", "r": "r1"}],
+     ["TellC", {"id": "i1", "r": "r1", "x": "x1"}],
+     ["Start", {"id": "i1", "r": "r2"}],
+     ["TellD", {"id": "i1", "r": "r2", "x": "x2"}]
+    ],
+    "c": [["TellC", {"id": "i1", "r": "r1", "x": "x1"}]],
+    "d": [["TellD", {"id": "i1", "r": "r2", "x": "x2"}]]
+   },
+   "question": {"ask": "enabled_candidates", "role": "c"},
+   "answer": [{"message": "ActC", "inputs": {"id": "i1"}, "outputs": ["g"], "nils": []}]
+  },
+  {
+   "id": "keyknowledge-candidates-d",
+   "protocol": "KeyKnowledge",
+   "source": "draft section 17A (R-17A-6)",
+   "note": "and so may d",
+   "histories": {
+    "a": [["Open", {"id": "i1"}], ["Start", {"id": "i1", "r": "r1"}], ["Start", {"id": "i1", "r": "r2"}]],
+    "b": [
+     ["Open", {"id": "i1"}],
+     ["Start", {"id": "i1", "r": "r1"}],
+     ["TellC", {"id": "i1", "r": "r1", "x": "x1"}],
+     ["Start", {"id": "i1", "r": "r2"}],
+     ["TellD", {"id": "i1", "r": "r2", "x": "x2"}]
+    ],
+    "c": [["TellC", {"id": "i1", "r": "r1", "x": "x1"}]],
+    "d": [["TellD", {"id": "i1", "r": "r2", "x": "x2"}]]
+   },
+   "question": {"ask": "enabled_candidates", "role": "d"},
+   "answer": [{"message": "ActD", "inputs": {"id": "i1"}, "outputs": ["g"], "nils": []}]
+  },
+  {
+   "id": "keyknowledge-one-round",
+   "protocol": "KeyKnowledge",
+   "source": "R-14.3-1",
+   "note": "within one round b tells c or d, not both",
+   "histories": {
+    "a": [["Open", {"id": "i1"}], ["Start", {"id": "i1", "r": "r1"}], ["Start", {"id": "i1", "r": "r2"}]],
+    "b": [
+     ["Open", {"id": "i1"}],
+     ["Start", {"id": "i1", "r": "r1"}],
+     ["TellC", {"id": "i1", "r": "r1", "x": "x1"}],
+     ["Start", {"id": "i1", "r": "r2"}],
+     ["TellD", {"id": "i1", "r": "r2", "x": "x2"}]
+    ],
+    "c": [["TellC", {"id": "i1", "r": "r1", "x": "x1"}]],
+    "d": [["TellD", {"id": "i1", "r": "r2", "x": "x2"}]]
+   },
+   "question": {"ask": "blockers", "role": "b", "candidate": ["TellD", {"id": "i1", "r": "r1"}]},
+   "answer": [["x", "UnexpectedOutput"]]
+  },
+  {
+   "id": "insert-out-after-in",
+   "protocol": "Commerce",
+   "source": "LoST III-D, Figure 4; R-13.4-2",
+   "note": "order binds price out after funds brought it in: the values agree, so it is inserted",
+   "histories": {"buyer": [], "bank": [], "seller": [["funds", {"ID": "O1", "price": "5", "paid": "yes"}]]},
+   "question": {"ask": "insert", "role": "seller", "instance": ["order", {"ID": "O1", "item": "kettle", "price": "5"}]},
+   "answer": {"inserted": true}
+  },
+  {
+   "id": "insert-out-after-in-differs",
+   "protocol": "Commerce",
+   "source": "R-13.4-3",
+   "note": "a different price is inconsistent",
+   "histories": {"buyer": [], "bank": [], "seller": [["funds", {"ID": "O1", "price": "5", "paid": "yes"}]]},
+   "question": {"ask": "insert", "role": "seller", "instance": ["order", {"ID": "O1", "item": "kettle", "price": "6"}]},
+   "answer": {"refused": "Inconsistent", "detail": "funds"}
+  },
+  {
+   "id": "insert-per-relation",
+   "protocol": "Exist",
+   "source": "R-13.4-3, reading 17; LoST Algorithm 1 line 11",
+   "note": "x holds Fwd(r1, pc) and Fwd(r2, pd); a task-level Tell(pc) agrees with one row of Fwd, so it is inserted",
+   "histories": {
+    "x": [
+     ["Fwd", {"t": "T", "r": "r1", "p": "pc", "q": "q1"}],
+     ["Fwd", {"t": "T", "r": "r2", "p": "pd", "q": "q2"}]
+    ]
+   },
+   "question": {"ask": "insert", "role": "x", "instance": ["Tell", {"t": "T", "p": "pc"}]},
+   "answer": {"inserted": true}
+  },
+  {
+   "id": "siblingkeys-quotes-alone-not-done",
+   "protocol": "SiblingKeys",
+   "source": "record 0022; R-9.10-4",
+   "note": "quotes alone: no binding of the whole key can be formed, so the task holds no enactment",
+   "histories": {
+    "a": [
+     ["Start", {"ID": "I1", "terms": "net30"}],
+     ["Quote", {"ID": "I1", "qID": "q1"}],
+     ["Quote", {"ID": "I1", "qID": "q2"}]
+    ],
+    "b": [
+     ["Start", {"ID": "I1", "terms": "net30"}],
+     ["Quote", {"ID": "I1", "qID": "q1"}],
+     ["Quote", {"ID": "I1", "qID": "q2"}]
+    ]
+   },
+   "question": {"ask": "is_done"},
+   "answer": false
+  },
+  {
+   "id": "siblingkeys-quotes-alone-unextended",
+   "protocol": "SiblingKeys",
+   "source": "record 0022; R-9.10-4",
+   "note": "",
+   "histories": {
+    "a": [
+     ["Start", {"ID": "I1", "terms": "net30"}],
+     ["Quote", {"ID": "I1", "qID": "q1"}],
+     ["Quote", {"ID": "I1", "qID": "q2"}]
+    ],
+    "b": [
+     ["Start", {"ID": "I1", "terms": "net30"}],
+     ["Quote", {"ID": "I1", "qID": "q1"}],
+     ["Quote", {"ID": "I1", "qID": "q2"}]
+    ]
+   },
+   "question": {"ask": "unextended"},
+   "answer": [{"ID": "I1"}, {"ID": "I1", "qID": "q1"}, {"ID": "I1", "qID": "q2"}]
+  },
+  {
+   "id": "siblingkeys-done",
+   "protocol": "SiblingKeys",
+   "source": "record 0022; R-4.7-1, R-9.10-4",
+   "note": "one quote and one accept: the whole key (I1, q1, a1) is the join of their key bindings inside the task I1, and it is complete",
+   "histories": {
+    "a": [
+     ["Start", {"ID": "I1", "terms": "net30"}],
+     ["Quote", {"ID": "I1", "qID": "q1"}],
+     ["Accept", {"ID": "I1", "aID": "a1"}]
+    ],
+    "b": [
+     ["Start", {"ID": "I1", "terms": "net30"}],
+     ["Quote", {"ID": "I1", "qID": "q1"}],
+     ["Accept", {"ID": "I1", "aID": "a1"}]
+    ]
+   },
+   "question": {"ask": "is_done"},
+   "answer": true
+  },
+  {
+   "id": "siblingkeys-tasks",
+   "protocol": "SiblingKeys",
+   "source": "record 0022; R-4.7-3",
+   "note": "Start carries the entry key",
+   "histories": {
+    "a": [
+     ["Start", {"ID": "I1", "terms": "net30"}],
+     ["Quote", {"ID": "I1", "qID": "q1"}],
+     ["Quote", {"ID": "I1", "qID": "q2"}],
+     ["Accept", {"ID": "I1", "aID": "a1"}]
+    ],
+    "b": [
+     ["Start", {"ID": "I1", "terms": "net30"}],
+     ["Quote", {"ID": "I1", "qID": "q1"}],
+     ["Quote", {"ID": "I1", "qID": "q2"}],
+     ["Accept", {"ID": "I1", "aID": "a1"}]
+    ]
+   },
+   "question": {"ask": "tasks"},
+   "answer": [{"ID": "I1"}]
+  },
+  {
+   "id": "siblingkeys-two-quotes-enactments",
+   "protocol": "SiblingKeys",
+   "source": "record 0022; R-4.7-1",
+   "note": "two quotes and one accept: every quote with every accept",
+   "histories": {
+    "a": [
+     ["Start", {"ID": "I1", "terms": "net30"}],
+     ["Quote", {"ID": "I1", "qID": "q1"}],
+     ["Quote", {"ID": "I1", "qID": "q2"}],
+     ["Accept", {"ID": "I1", "aID": "a1"}]
+    ],
+    "b": [
+     ["Start", {"ID": "I1", "terms": "net30"}],
+     ["Quote", {"ID": "I1", "qID": "q1"}],
+     ["Quote", {"ID": "I1", "qID": "q2"}],
+     ["Accept", {"ID": "I1", "aID": "a1"}]
+    ]
+   },
+   "question": {"ask": "enactments", "task": {"ID": "I1"}},
+   "answer": [{"ID": "I1", "qID": "q1", "aID": "a1"}, {"ID": "I1", "qID": "q2", "aID": "a1"}]
+  },
+  {
+   "id": "siblingkeys-two-quotes-done",
+   "protocol": "SiblingKeys",
+   "source": "record 0022; R-9.10-4",
+   "note": "both enactments are complete",
+   "histories": {
+    "a": [
+     ["Start", {"ID": "I1", "terms": "net30"}],
+     ["Quote", {"ID": "I1", "qID": "q1"}],
+     ["Quote", {"ID": "I1", "qID": "q2"}],
+     ["Accept", {"ID": "I1", "aID": "a1"}]
+    ],
+    "b": [
+     ["Start", {"ID": "I1", "terms": "net30"}],
+     ["Quote", {"ID": "I1", "qID": "q1"}],
+     ["Quote", {"ID": "I1", "qID": "q2"}],
+     ["Accept", {"ID": "I1", "aID": "a1"}]
+    ]
+   },
+   "question": {"ask": "is_done"},
+   "answer": true
+  },
+  {
+   "id": "entrygrid-tasks",
+   "protocol": "EntryGrid",
+   "source": "record 0022; R-4.7-3",
+   "note": "two openings on each side, the two diagonal cells and a third OpenX: a task exists only where a Cell carries both entry keys, and x3 is in none",
+   "histories": {
+    "a": [
+     ["OpenX", {"x": "x1"}],
+     ["OpenX", {"x": "x2"}],
+     ["OpenY", {"y": "y1"}],
+     ["OpenY", {"y": "y2"}],
+     ["Cell", {"x": "x1", "y": "y1", "v": "v1"}],
+     ["Cell", {"x": "x2", "y": "y2", "v": "v2"}],
+     ["OpenX", {"x": "x3"}]
+    ],
+    "b": [
+     ["OpenX", {"x": "x1"}],
+     ["OpenX", {"x": "x2"}],
+     ["OpenY", {"y": "y1"}],
+     ["OpenY", {"y": "y2"}],
+     ["Cell", {"x": "x1", "y": "y1", "v": "v1"}],
+     ["Cell", {"x": "x2", "y": "y2", "v": "v2"}],
+     ["OpenX", {"x": "x3"}]
+    ]
+   },
+   "question": {"ask": "tasks"},
+   "answer": [{"x": "x1", "y": "y1"}, {"x": "x2", "y": "y2"}]
+  },
+  {
+   "id": "entrygrid-enactments",
+   "protocol": "EntryGrid",
+   "source": "record 0022; R-4.7-1",
+   "note": "the openings off the diagonal form no enactment",
+   "histories": {
+    "a": [
+     ["OpenX", {"x": "x1"}],
+     ["OpenX", {"x": "x2"}],
+     ["OpenY", {"y": "y1"}],
+     ["OpenY", {"y": "y2"}],
+     ["Cell", {"x": "x1", "y": "y1", "v": "v1"}],
+     ["Cell", {"x": "x2", "y": "y2", "v": "v2"}],
+     ["OpenX", {"x": "x3"}]
+    ],
+    "b": [
+     ["OpenX", {"x": "x1"}],
+     ["OpenX", {"x": "x2"}],
+     ["OpenY", {"y": "y1"}],
+     ["OpenY", {"y": "y2"}],
+     ["Cell", {"x": "x1", "y": "y1", "v": "v1"}],
+     ["Cell", {"x": "x2", "y": "y2", "v": "v2"}],
+     ["OpenX", {"x": "x3"}]
+    ]
+   },
+   "question": {"ask": "enactments"},
+   "answer": [{"x": "x1", "y": "y1"}, {"x": "x2", "y": "y2"}]
+  },
+  {
+   "id": "entrygrid-task-done",
+   "protocol": "EntryGrid",
+   "source": "record 0022; R-9.10-4",
+   "note": "",
+   "histories": {
+    "a": [
+     ["OpenX", {"x": "x1"}],
+     ["OpenX", {"x": "x2"}],
+     ["OpenY", {"y": "y1"}],
+     ["OpenY", {"y": "y2"}],
+     ["Cell", {"x": "x1", "y": "y1", "v": "v1"}],
+     ["Cell", {"x": "x2", "y": "y2", "v": "v2"}],
+     ["OpenX", {"x": "x3"}]
+    ],
+    "b": [
+     ["OpenX", {"x": "x1"}],
+     ["OpenX", {"x": "x2"}],
+     ["OpenY", {"y": "y1"}],
+     ["OpenY", {"y": "y2"}],
+     ["Cell", {"x": "x1", "y": "y1", "v": "v1"}],
+     ["Cell", {"x": "x2", "y": "y2", "v": "v2"}],
+     ["OpenX", {"x": "x3"}]
+    ]
+   },
+   "question": {"ask": "is_done", "task": {"x": "x2", "y": "y2"}},
+   "answer": true
+  },
+  {
+   "id": "entrygrid-done",
+   "protocol": "EntryGrid",
+   "source": "record 0022; R-9.10-4",
+   "note": "both tasks are done; an opening in no task stops neither",
+   "histories": {
+    "a": [
+     ["OpenX", {"x": "x1"}],
+     ["OpenX", {"x": "x2"}],
+     ["OpenY", {"y": "y1"}],
+     ["OpenY", {"y": "y2"}],
+     ["Cell", {"x": "x1", "y": "y1", "v": "v1"}],
+     ["Cell", {"x": "x2", "y": "y2", "v": "v2"}],
+     ["OpenX", {"x": "x3"}]
+    ],
+    "b": [
+     ["OpenX", {"x": "x1"}],
+     ["OpenX", {"x": "x2"}],
+     ["OpenY", {"y": "y1"}],
+     ["OpenY", {"y": "y2"}],
+     ["Cell", {"x": "x1", "y": "y1", "v": "v1"}],
+     ["Cell", {"x": "x2", "y": "y2", "v": "v2"}],
+     ["OpenX", {"x": "x3"}]
+    ]
+   },
+   "question": {"ask": "is_done"},
+   "answer": true
+  },
+  {
+   "id": "entrygrid-unextended",
+   "protocol": "EntryGrid",
+   "source": "record 0022; R-9.10-4",
+   "note": "x3 begins nothing in a task",
+   "histories": {
+    "a": [
+     ["OpenX", {"x": "x1"}],
+     ["OpenX", {"x": "x2"}],
+     ["OpenY", {"y": "y1"}],
+     ["OpenY", {"y": "y2"}],
+     ["Cell", {"x": "x1", "y": "y1", "v": "v1"}],
+     ["Cell", {"x": "x2", "y": "y2", "v": "v2"}],
+     ["OpenX", {"x": "x3"}]
+    ],
+    "b": [
+     ["OpenX", {"x": "x1"}],
+     ["OpenX", {"x": "x2"}],
+     ["OpenY", {"y": "y1"}],
+     ["OpenY", {"y": "y2"}],
+     ["Cell", {"x": "x1", "y": "y1", "v": "v1"}],
+     ["Cell", {"x": "x2", "y": "y2", "v": "v2"}],
+     ["OpenX", {"x": "x3"}]
+    ]
+   },
+   "question": {"ask": "unextended"},
+   "answer": []
+  },
+  {
+   "id": "twoentries-no-task",
+   "protocol": "TwoEntries",
+   "source": "record 0022; R-4.7-3",
+   "note": "no message carries id and other together, so no task exists",
+   "histories": {
+    "a": [
+     ["Open", {"id": "i1"}],
+     ["Start", {"id": "i1", "r": "r1"}],
+     ["Aside", {"other": "o1"}]
+    ],
+    "b": [
+     ["Open", {"id": "i1"}],
+     ["Start", {"id": "i1", "r": "r1"}],
+     ["Aside", {"other": "o1"}]
+    ]
+   },
+   "question": {"ask": "tasks"},
+   "answer": []
+  },
+  {
+   "id": "twoentries-not-done",
+   "protocol": "TwoEntries",
+   "source": "record 0022; R-9.10-4",
+   "note": "",
+   "histories": {
+    "a": [
+     ["Open", {"id": "i1"}],
+     ["Start", {"id": "i1", "r": "r1"}],
+     ["Aside", {"other": "o1"}]
+    ],
+    "b": [
+     ["Open", {"id": "i1"}],
+     ["Start", {"id": "i1", "r": "r1"}],
+     ["Aside", {"other": "o1"}]
+    ]
+   },
+   "question": {"ask": "is_done"},
+   "answer": false
+  },
+  {
+   "id": "pairpartial-tasks",
+   "protocol": "PairPartial",
+   "source": "record 0022; R-4.7-3",
+   "note": "each opened pair is a task",
+   "histories": {
+    "a": [
+     ["Open", {"x": "x1", "y": "y1"}],
+     ["Open", {"x": "x2", "y": "y1"}],
+     ["Note", {"y": "y1", "v": "v1"}]
+    ],
+    "b": [
+     ["Open", {"x": "x1", "y": "y1"}],
+     ["Open", {"x": "x2", "y": "y1"}],
+     ["Note", {"y": "y1", "v": "v1"}]
+    ]
+   },
+   "question": {"ask": "tasks"},
+   "answer": [{"x": "x1", "y": "y1"}, {"x": "x2", "y": "y1"}]
+  },
+  {
+   "id": "pairpartial-task-done",
+   "protocol": "PairPartial",
+   "source": "record 0022; R-9.10-4",
+   "note": "the one Note belongs to every task with its y",
+   "histories": {
+    "a": [
+     ["Open", {"x": "x1", "y": "y1"}],
+     ["Open", {"x": "x2", "y": "y1"}],
+     ["Note", {"y": "y1", "v": "v1"}]
+    ],
+    "b": [
+     ["Open", {"x": "x1", "y": "y1"}],
+     ["Open", {"x": "x2", "y": "y1"}],
+     ["Note", {"y": "y1", "v": "v1"}]
+    ]
+   },
+   "question": {"ask": "is_done", "task": {"x": "x1", "y": "y1"}},
+   "answer": true
+  },
+  {
+   "id": "pairpartial-done",
+   "protocol": "PairPartial",
+   "source": "record 0022; R-9.10-4",
+   "note": "",
+   "histories": {
+    "a": [
+     ["Open", {"x": "x1", "y": "y1"}],
+     ["Open", {"x": "x2", "y": "y1"}],
+     ["Note", {"y": "y1", "v": "v1"}]
+    ],
+    "b": [
+     ["Open", {"x": "x1", "y": "y1"}],
+     ["Open", {"x": "x2", "y": "y1"}],
+     ["Note", {"y": "y1", "v": "v1"}]
+    ]
+   },
+   "question": {"ask": "is_done"},
+   "answer": true
+  },
+  {
+   "id": "sib-joined-enactment",
+   "protocol": "Sib",
+   "source": "record 0022; R-4.7-1",
+   "note": "MintR and MintS joined under the supplied t",
+   "histories": {
+    "a": [
+     ["MintR", {"t": "T1", "r": "r1", "p": "p1"}],
+     ["MintS", {"t": "T1", "s": "s1"}],
+     ["Rival", {"t": "T1", "r": "r1", "q": "q1"}]
+    ],
+    "b": [
+     ["MintR", {"t": "T1", "r": "r1", "p": "p1"}],
+     ["MintS", {"t": "T1", "s": "s1"}],
+     ["Rival", {"t": "T1", "r": "r1", "q": "q1"}]
+    ],
+    "c": []
+   },
+   "initial": {"a": {"t": "T1"}, "b": {"t": "T1"}, "c": {"t": "T1"}},
+   "question": {"ask": "enactments"},
+   "answer": [{"t": "T1", "r": "r1", "s": "s1"}]
+  },
+  {
+   "id": "sib-joined-complete",
+   "protocol": "Sib",
+   "source": "record 0022; R-9.10-1",
+   "note": "p at its home (t, r) from MintR, q from Rival: complete with no Bridge",
+   "histories": {
+    "a": [
+     ["MintR", {"t": "T1", "r": "r1", "p": "p1"}],
+     ["MintS", {"t": "T1", "s": "s1"}],
+     ["Rival", {"t": "T1", "r": "r1", "q": "q1"}]
+    ],
+    "b": [
+     ["MintR", {"t": "T1", "r": "r1", "p": "p1"}],
+     ["MintS", {"t": "T1", "s": "s1"}],
+     ["Rival", {"t": "T1", "r": "r1", "q": "q1"}]
+    ],
+    "c": []
+   },
+   "initial": {"a": {"t": "T1"}, "b": {"t": "T1"}, "c": {"t": "T1"}},
+   "question": {"ask": "unbound_parameters", "enactment": {"t": "T1", "r": "r1", "s": "s1"}},
+   "answer": []
+  },
+  {
+   "id": "sib-done",
+   "protocol": "Sib",
+   "source": "record 0022; R-9.10-4",
+   "note": "",
+   "histories": {
+    "a": [
+     ["MintR", {"t": "T1", "r": "r1", "p": "p1"}],
+     ["MintS", {"t": "T1", "s": "s1"}],
+     ["Rival", {"t": "T1", "r": "r1", "q": "q1"}]
+    ],
+    "b": [
+     ["MintR", {"t": "T1", "r": "r1", "p": "p1"}],
+     ["MintS", {"t": "T1", "s": "s1"}],
+     ["Rival", {"t": "T1", "r": "r1", "q": "q1"}]
+    ],
+    "c": []
+   },
+   "initial": {"a": {"t": "T1"}, "b": {"t": "T1"}, "c": {"t": "T1"}},
+   "question": {"ask": "is_done"},
+   "answer": true
+  },
+  {
+   "id": "grid-row-column-enactment",
+   "protocol": "Grid",
+   "source": "record 0022; R-4.7-1",
+   "note": "a row and a column under one id are an enactment",
+   "histories": {
+    "a": [
+     ["Open", {"id": "i1"}],
+     ["Row", {"id": "i1", "r": "r1"}],
+     ["Col", {"id": "i1", "s": "s1"}]
+    ],
+    "b": [
+     ["Open", {"id": "i1"}],
+     ["Row", {"id": "i1", "r": "r1"}],
+     ["Col", {"id": "i1", "s": "s1"}]
+    ]
+   },
+   "question": {"ask": "enactments"},
+   "answer": [{"id": "i1", "r": "r1", "s": "s1"}]
+  },
+  {
+   "id": "grid-row-column-not-complete",
+   "protocol": "Grid",
+   "source": "record 0022; R-9.10-1",
+   "note": "without its cell it is not complete",
+   "histories": {
+    "a": [
+     ["Open", {"id": "i1"}],
+     ["Row", {"id": "i1", "r": "r1"}],
+     ["Col", {"id": "i1", "s": "s1"}]
+    ],
+    "b": [
+     ["Open", {"id": "i1"}],
+     ["Row", {"id": "i1", "r": "r1"}],
+     ["Col", {"id": "i1", "s": "s1"}]
+    ]
+   },
+   "question": {"ask": "unbound_parameters", "enactment": {"id": "i1", "r": "r1", "s": "s1"}},
+   "answer": ["x", "g"]
+  },
+  {
+   "id": "missingabove-done",
+   "protocol": "MissingAbove",
+   "source": "record 0022 (not decided by it); R-9.10-4",
+   "note": "Note carries no entry key and belongs to no task; the answer is the one given before record 0022",
+   "histories": {
+    "a": [
+     ["Open", {"id": "i1"}],
+     ["Start", {"id": "i1", "r": "r1"}],
+     ["Note", {"r": "r1", "v": "v1"}]
+    ],
+    "b": [
+     ["Open", {"id": "i1"}],
+     ["Start", {"id": "i1", "r": "r1"}],
+     ["Note", {"r": "r1", "v": "v1"}]
+    ]
+   },
+   "question": {"ask": "is_done"},
+   "answer": true
+  },
+  {
+   "id": "externalkey-done-empty",
+   "protocol": "ExternalKey",
+   "source": "record 0022; R-4.7-3, R-13.2-1, R-9.10-4",
+   "note": "the task exists from the start and its one enactment is complete with no message",
+   "histories": {
+    "a": [],
+    "b": []
+   },
+   "initial": {"a": {"id": "I1", "e": "E1"}, "b": {"id": "I1", "e": "E1"}},
+   "question": {"ask": "is_done"},
+   "answer": true
+  },
+  {
+   "id": "seed39-done-empty",
+   "protocol": "Seed39",
+   "source": "record 0022; R-13.2-1, R-9.10-4",
+   "note": "o0 is private, e0 supplied",
+   "histories": {
+    "a": [],
+    "b": [],
+    "c": []
+   },
+   "initial": {"a": {"id": "I1", "e0": "E1"}, "b": {"id": "I1", "e0": "E1"}, "c": {"id": "I1", "e0": "E1"}},
+   "question": {"ask": "is_done"},
+   "answer": true
+  },
+  {
+   "id": "seed60-done-empty",
+   "protocol": "Seed60",
+   "source": "record 0022; R-13.2-1, R-9.10-4",
+   "note": "o0 is nilable, e0 supplied",
+   "histories": {
+    "a": [],
+    "b": [],
+    "c": []
+   },
+   "initial": {"a": {"id": "I1", "e0": "E1"}, "b": {"id": "I1", "e0": "E1"}, "c": {"id": "I1", "e0": "E1"}},
+   "question": {"ask": "is_done"},
+   "answer": true
+  },
+  {
+   "id": "twoentries-never-together",
+   "protocol": "TwoEntries",
+   "source": "record 0022",
+   "note": "the entry keys are not @external and no message carries both",
+   "histories": {},
+   "question": {"ask": "never_together"},
+   "answer": ["id", "other"]
+  },
+  {
+   "id": "entrygrid-never-together",
+   "protocol": "EntryGrid",
+   "source": "record 0022",
+   "note": "Cell carries both entry keys",
+   "histories": {},
+   "question": {"ask": "never_together"},
+   "answer": []
+  },
+  {
+   "id": "externalkey-never-together",
+   "protocol": "ExternalKey",
+   "source": "record 0022",
+   "note": "every entry key is @external",
+   "histories": {},
+   "question": {"ask": "never_together"},
+   "answer": []
+  },
+  {
+   "id": "shipping-give-fresh",
+   "protocol": "Shipping",
+   "source": "record 0041; R-13.2-1, R-13.4-3",
+   "note": "a role that holds nothing is given the row",
+   "histories": {"warehouse": []},
+   "question": {"ask": "give", "role": "warehouse", "initial": {"orderId": "O-1", "policy": "P-1"}},
+   "answer": {"given": true}
+  },
+  {
+   "id": "shipping-give-again",
+   "protocol": "Shipping",
+   "source": "record 0041; R-13.2-1, R-13.4-3",
+   "note": "the same row again changes nothing",
+   "histories": {"warehouse": []},
+   "initial": {"warehouse": {"orderId": "O-1", "policy": "P-1"}},
+   "question": {"ask": "give", "role": "warehouse", "initial": {"orderId": "O-1", "policy": "P-1"}},
+   "answer": {"duplicate": true}
+  },
+  {
+   "id": "shipping-give-other-value",
+   "protocol": "Shipping",
+   "source": "record 0041; R-13.2-1, R-13.4-3",
+   "note": "another value of the non-key @external parameter under the same key is inconsistent with the row held",
+   "histories": {"warehouse": []},
+   "initial": {"warehouse": {"orderId": "O-1", "policy": "P-1"}},
+   "question": {"ask": "give", "role": "warehouse", "initial": {"orderId": "O-1", "policy": "P-2"}},
+   "answer": {"refused": "Inconsistent", "detail": "initial knowledge"}
+  },
+  {
+   "id": "shipping-give-after-agreeing-message",
+   "protocol": "Shipping",
+   "source": "record 0041; R-13.2-1, R-13.4-3",
+   "note": "a message that arrived first carries the same values: the row is given",
+   "histories": {"warehouse": [["Ship", {"orderId": "O-1", "policy": "P-1", "shipment": "S-1"}]]},
+   "question": {"ask": "give", "role": "warehouse", "initial": {"orderId": "O-1", "policy": "P-1"}},
+   "answer": {"given": true}
+  },
+  {
+   "id": "shipping-give-after-differing-message",
+   "protocol": "Shipping",
+   "source": "record 0041; R-13.2-1, R-13.4-3",
+   "note": "a message that arrived first carries another value of policy under the same orderId: refused",
+   "histories": {"warehouse": [["Ship", {"orderId": "O-1", "policy": "P-2", "shipment": "S-1"}]]},
+   "question": {"ask": "give", "role": "warehouse", "initial": {"orderId": "O-1", "policy": "P-1"}},
+   "answer": {"refused": "Inconsistent", "detail": "Ship"}
+  },
+  {
+   "id": "shipping-give-after-message-of-another-order",
+   "protocol": "Shipping",
+   "source": "record 0041; R-13.2-1, R-13.4-3",
+   "note": "a message of another orderId shares no key value with the row: the row is given",
+   "histories": {"warehouse": [["Ship", {"orderId": "O-2", "policy": "P-2", "shipment": "S-1"}]]},
+   "question": {"ask": "give", "role": "warehouse", "initial": {"orderId": "O-1", "policy": "P-1"}},
+   "answer": {"given": true}
+  }
+ ]
+}

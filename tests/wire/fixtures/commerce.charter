@@ -1,0 +1,68 @@
+/// Figure 4 of the LoST paper (section III-D), at the seller: the bank's
+/// Funds carries the price the buyer's Order produces, and nothing orders
+/// their deliveries.  Ask is the buyer's question before it orders, with
+/// `nil price`.  Accept and Decline are the buyer's exclusive choice.  The
+/// seller sends nothing: every message here is one it receives, but Pay,
+/// which it never sees.
+protocol Commerce {
+  roles {
+    buyer: User;
+    seller: User;
+    bank: Service;
+  }
+
+  bindings {
+    orderId: String @key;
+    item: String;
+    price: String;
+    paid: String;
+    decision: String;
+    question: String @private;
+    reason: String @private;
+  }
+
+  messages {
+    buyer -> seller.Request {
+      out orderId;
+      out item;
+    }
+
+    buyer -> seller.Ask {
+      in orderId;
+      in item;
+      nil price;
+      out question;
+    }
+
+    buyer -> seller.Order {
+      in orderId;
+      in item;
+      out price;
+    }
+
+    buyer -> bank.Pay {
+      in orderId;
+      in price;
+      out paid;
+    }
+
+    bank -> seller.Funds {
+      in orderId;
+      in price;
+      in paid;
+    }
+
+    buyer -> seller.Accept {
+      in orderId;
+      in price;
+      out decision;
+    }
+
+    buyer -> seller.Decline {
+      in orderId;
+      in price;
+      out decision;
+      out reason;
+    }
+  }
+}

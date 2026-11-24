@@ -1,24 +1,25 @@
 # Experiments
 
-Copies of the scripts that checked the proof reader's answers on 2026-11-24. They import Flint's engine (`flint.wire`) and read Flint's test vectors, so for now they run from the Flint platform checkout, where the originals are:
+The scripts that checked the proof reader's answers on 2026-11-24. They were written against Flint's engine and copied from `experiments/key_shapes/` in the Flint platform checkout. Since the engine was borrowed (see [../docs/borrowed.md](../docs/borrowed.md)) they are re-pointed at the copy here: `flint.wire` became `spall`, and their paths became this repository's. Nothing else in them was changed.
+
+Run from the repository root, one at a time:
 
 ```sh
-cd /Users/richard/Projects/flint-platform
-_venv/bin/python -B experiments/key_shapes/line_serial_checks.py
-_venv/bin/python -B experiments/key_shapes/fork_union_witness.py
-_venv/bin/python -B experiments/key_shapes/fork_order_checks.py
-_venv/bin/python -B experiments/key_shapes/fork_line_certificate.py
-_venv/bin/python -B experiments/key_shapes/one_line_safety.py
-_venv/bin/python -B experiments/key_shapes/line_pair_checks.py
-_venv/bin/python -B experiments/key_shapes/line_seed_checks.py
-_venv/bin/python -B experiments/key_shapes/line_copy_checks.py
-_venv/bin/python -B experiments/key_shapes/binding_state_walk.py
-_venv/bin/python -B experiments/key_shapes/binding_mint_checks.py
-_venv/bin/python -B experiments/key_shapes/binding_fork_checks.py
-_venv/bin/python -B experiments/key_shapes/binding_slot_checks.py
+_venv/bin/python -B experiments/line_serial_checks.py
+_venv/bin/python -B experiments/fork_union_witness.py
+_venv/bin/python -B experiments/fork_order_checks.py
+_venv/bin/python -B experiments/fork_line_certificate.py
+_venv/bin/python -B experiments/one_line_safety.py
+_venv/bin/python -B experiments/line_pair_checks.py
+_venv/bin/python -B experiments/line_seed_checks.py
+_venv/bin/python -B experiments/line_copy_checks.py
+_venv/bin/python -B experiments/binding_state_walk.py
+_venv/bin/python -B experiments/binding_mint_checks.py
+_venv/bin/python -B experiments/binding_fork_checks.py
+_venv/bin/python -B experiments/binding_slot_checks.py
 ```
 
-Each has an internal time limit of at most 50 seconds and a cap on states. Once the engine is borrowed into this repository they are re-pointed at it.
+Each has an internal time limit of at most 50 seconds and a cap on states. All twelve were run here against the copy on 2026-11-24 and gave the results they gave in the Flint checkout.
 
 | Script | Checks |
 |---|---|
@@ -34,5 +35,5 @@ Each has an internal time limit of at most 50 seconds and a cap on states. Once 
 | `binding_mint_checks.py` | a carried key tuple against a minted one: `Project`, `SameBindings`, `TwoParents`, `SeenFirst` |
 | `binding_fork_checks.py` | the strict key rule against the six fork counterexamples; forks under the rule (`KeyRelay`, `LocalNil`) |
 | `binding_slot_checks.py` | what the bindings forget: `SeedEcho`, `JoinEcho`, `EchoBits`, `Bid` against `Ask` |
-| `lookup_witnesses.py` | a Flint script from an earlier question, copied because `binding_state_walk.py` imports `Seeded` from it |
-| `census.py` | a rough count of which Flint charter files pass the two text checks; run from the Flint checkout with `experiments/key_shapes` on the path |
+| `lookup_witnesses.py`, `history_lookups.py` | two Flint scripts from an earlier question, copied because `binding_state_walk.py` imports `Seeded` from the first and the first imports the second |
+| `census.py` | a rough count of which charter files pass the two text checks. It lists files with `git ls-files`, so here it counts the copied charters once they are committed; the numbers in the founding note are from the Flint checkout |

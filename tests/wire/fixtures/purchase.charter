@@ -1,0 +1,54 @@
+/// Purchase: a buyer
+/// asks, the seller offers, the buyer accepts or rejects.  Accept and
+/// Reject are exclusive: both bind the public `outcome`, and each nils the
+/// private parameter the other produces.  The protocol is complete on
+/// either, once `outcome` is bound.
+protocol Purchase {
+  roles {
+    buyer: User;
+    seller: Service;
+  }
+
+  bindings {
+    purchaseId: String @key;
+    item: String;
+    quantity: Integer;
+    price: Decimal;
+    outcome: String;
+    accepted: Boolean @private;
+    rejected: String @private;
+  }
+
+  messages {
+    /// Ask for a quantity of an item.
+    buyer -> seller.Request {
+      out purchaseId;
+      out item;
+      out quantity;
+    }
+
+    /// Name a price for it.
+    seller -> buyer.Offer {
+      in purchaseId;
+      out price;
+    }
+
+    /// Take the offer.
+    buyer -> seller.Accept {
+      in purchaseId;
+      in price;
+      out outcome;
+      out accepted;
+      nil rejected;
+    }
+
+    /// Decline it, with a reason.
+    buyer -> seller.Reject {
+      in purchaseId;
+      in price;
+      out outcome;
+      out rejected;
+      nil accepted;
+    }
+  }
+}

@@ -1,6 +1,6 @@
 """Check the two readings of own-send retention, and concurrent V producers.
 
-Run with _venv/bin/python -B experiments/key_shapes/line_copy_checks.py.
+Run with _venv/bin/python -B experiments/line_copy_checks.py.
 """
 
 import signal
@@ -8,11 +8,11 @@ import signal
 if __name__ == "__main__":
     signal.alarm(20)
 
-from flint.wire import compile_charter
-from flint.wire.history import Block, Blocker, History, Instance, blockers, insert
-from flint.wire.integrity import check_key_integrity
-from flint.wire.models import Protocol
-from flint.wire.search import verdicts
+from spall import compile_charter
+from spall.history import Block, Blocker, History, Instance, blockers, insert
+from spall.integrity import check_key_integrity
+from spall.models import Protocol
+from spall.search import verdicts
 
 
 FORGET = """protocol Forget {

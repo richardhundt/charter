@@ -1,0 +1,64 @@
+// Spec v0.3 section 30.3: flat composition.  Collection produces items;
+// Review expects an item from outside and decides on it; the composite
+// aliases the collector with the review requester and the item bindings.
+
+roleType Reviewer extends User {
+  interactive: true;
+}
+
+protocol Collection {
+  roles {
+    collector: Agent;
+    source: Service;
+  }
+
+  bindings {
+    itemId: UUID @key;
+    item: String;
+  }
+
+  messages {
+    source -> collector.Submit {
+      out itemId;
+      out item;
+    }
+  }
+}
+
+protocol Review {
+  roles {
+    requester: Agent;
+    reviewer: Reviewer;
+  }
+
+  bindings {
+    itemId: UUID @key @external;
+    item: String @external;
+    approved: Boolean;
+  }
+
+  messages {
+    requester -> reviewer.Request {
+      in itemId;
+      in item;
+    }
+
+    reviewer -> requester.Decision {
+      in itemId;
+      out approved;
+    }
+  }
+}
+
+protocol ReviewedCollection {
+  include Collection as collect;
+  include Review as review;
+
+  aliases {
+    collector: collect.collector | review.requester;
+    reviewer: review.reviewer;
+
+    itemId: collect.itemId | review.itemId;
+    item: collect.item | review.item;
+  }
+}

@@ -1,0 +1,7805 @@
+{
+ "spec": "The safety of a chain of keys by constraints (record 0024, issue 114 step 2), read by tests/wire/test_chain_safety.py and crates/flint-wire/tests/chain_safety.rs. 'chains' gives, for every protocol of 'protocols', the keys below the first that spall.rounds.rounds names as a chain, in their order, empty when the keys do not form one. Each case, and each chain drawn from the seeds of chains.json ('generated'), gives the whole result of spall.constraints.safety.series at 'max_states' candidate supports a point: the chain, the count D of each level, the bound min(n, 1 + D) of each, every point of the series as [capacities, candidate supports tried, finished], and the conflict with its replayed and reduced run, each child named in the order the run first sends at its parent. The counts and the runs were computed by the Python plane and must come out the same on both. For two kinds of round under one task (record 0025, issue 135 step 2), 'kinds' gives, for every protocol, the two keys spall.rounds.rounds names as kinds, empty when there are none, and 'kind_counts' the count d of each, the count rounds gives its key; a case of two kinds names 'kinds' in place of 'chain', and its bounds are min(n, 1 + d), both kinds raised together. 'fixed' gives spall.constraints.safety.safety at fixed capacities of two kinds: the candidate supports tried, whether it finished, and the conflict. 'siblings' gives the series of each protocol of two kinds drawn from the seeds of chains.json's 'siblings'. Written by `python -m tests.wire.checks safety`, never by hand.",
+ "max_states": 50000,
+ "protocols": {
+  "KeyKnowledge": {
+   "vector": "rounds.json"
+  },
+  "Development": {
+   "vector": "rounds.json"
+  },
+  "Planning": {
+   "vector": "rounds.json"
+  },
+  "BoundedDevelopment": {
+   "vector": "rounds.json"
+  },
+  "Negotiation": {
+   "vector": "rounds.json"
+  },
+  "Burst": {
+   "vector": "rounds.json"
+  },
+  "Cart": {
+   "vector": "rounds.json"
+  },
+  "ReaderWithHome": {
+   "vector": "rounds.json"
+  },
+  "PingPongChain": {
+   "vector": "rounds.json"
+  },
+  "Purchase": {
+   "vector": "rounds.json"
+  },
+  "Pair": {
+   "vector": "rounds.json"
+  },
+  "TwoProducers": {
+   "vector": "rounds.json"
+  },
+  "StopOther": {
+   "vector": "rounds.json"
+  },
+  "ThreeRounds": {
+   "vector": "rounds.json"
+  },
+  "Relay": {
+   "vector": "rounds.json"
+  },
+  "NilOrder": {
+   "vector": "rounds.json"
+  },
+  "Finite": {
+   "vector": "rounds.json"
+  },
+  "Sib": {
+   "vector": "rounds.json"
+  },
+  "SibTwo": {
+   "vector": "rounds.json"
+  },
+  "Grid": {
+   "vector": "rounds.json"
+  },
+  "ThreeLevels": {
+   "vector": "rounds.json"
+  },
+  "ExternalValue": {
+   "vector": "rounds.json"
+  },
+  "SenderOfStarts": {
+   "vector": "rounds.json"
+  },
+  "SenderOfBinding": {
+   "vector": "rounds.json"
+  },
+  "TwoParents": {
+   "vector": "rounds.json"
+  },
+  "UnderItself": {
+   "vector": "rounds.json"
+  },
+  "MissingAbove": {
+   "vector": "rounds.json"
+  },
+  "TwoEntries": {
+   "vector": "rounds.json"
+  },
+  "BooleanRound": {
+   "vector": "rounds.json"
+  },
+  "OneKeyEverywhere": {
+   "vector": "rounds.json"
+  },
+  "PairEverywhere": {
+   "vector": "rounds.json"
+  },
+  "PairPartial": {
+   "vector": "rounds.json"
+  },
+  "EntryGrid": {
+   "vector": "rounds.json"
+  },
+  "Outside": {
+   "vector": "rounds.json"
+  },
+  "OutsideGate": {
+   "vector": "rounds.json"
+  },
+  "OutsideSplit": {
+   "vector": "rounds.json"
+  },
+  "OutsideSplitFinite": {
+   "vector": "rounds.json"
+  },
+  "SharedAbove": {
+   "vector": "rounds.json"
+  },
+  "MintedAbove": {
+   "vector": "rounds.json"
+  },
+  "DoneStuck": {
+   "vector": "history.json"
+  },
+  "NewPrefix": {
+   "vector": "chains.json"
+  },
+  "HiddenBad": {
+   "vector": "chains.json"
+  },
+  "FiniteUnderTwo": {
+   "vector": "chains.json"
+  },
+  "NeedThree": {
+   "charter": [
+    "protocol NeedThree {",
+    "  roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { t: String @key @external; r: String @key; q: String @key;",
+    "    p1: String; p2: String; p3: String; z: String; g: String; }",
+    "  messages {",
+    "    a -> b.Round { in t; out r; out p1; out p2; out p3; }",
+    "    a -> b.Step { in t; in r; out q; }",
+    "    b -> c.B1 { in t; in r; in q; in p1; out z; }",
+    "    b -> c.B2 { in t; in r; in q; in p2; out z; }",
+    "    b -> c.B3 { in t; in r; in q; in p3; out z; }",
+    "    c -> a.Act { in t; in r; in p1; in p2; in p3; out g; }",
+    "    a -> b.Rival { in t; in r; out g; }",
+    "  }",
+    "}"
+   ]
+  },
+  "MintTwice": {
+   "charter": [
+    "protocol MintTwice {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { t: String @key; r: String @key; q: String @key; }",
+    "  messages {",
+    "    a -> b.Open { out t; }",
+    "    a -> b.Round { in t; out r; }",
+    "    a -> b.StepA { in t; in r; out q; }",
+    "    b -> a.StepB { in t; in r; out q; }",
+    "  }",
+    "}"
+   ]
+  },
+  "MintTwiceOne": {
+   "charter": [
+    "protocol MintTwiceOne {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { t: String @key; r: String @key; q: \"v1\" @key; }",
+    "  messages {",
+    "    a -> b.Open { out t; }",
+    "    a -> b.Round { in t; out r; }",
+    "    a -> b.StepA { in t; in r; out q; }",
+    "    b -> a.StepB { in t; in r; out q; }",
+    "  }",
+    "}"
+   ]
+  },
+  "OutOfOrder": {
+   "charter": [
+    "protocol OutOfOrder {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { q: String @key; r: String @key; t: String @key; x: String; }",
+    "  messages {",
+    "    a -> b.Open { out t; }",
+    "    a -> b.Round { in t; out r; }",
+    "    a -> b.Step { in t; in r; out q; }",
+    "    b -> a.Done { in t; in r; in q; out x; }",
+    "  }",
+    "}"
+   ]
+  },
+  "GivenDeepValue": {
+   "charter": [
+    "protocol GivenDeepValue {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { q: String @key; r: String @key; t: String @key @external; e: String @external; x: String; }",
+    "  messages {",
+    "    a -> b.Round { in t; out r; }",
+    "    a -> b.Step { in t; in r; out q; }",
+    "    b -> a.Done { in t; in r; in q; in e; out x; }",
+    "  }",
+    "}"
+   ]
+  },
+  "TwoKinds": {
+   "charter": [
+    "protocol TwoKinds {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { t: String @key; r: String @key; s: String @key; }",
+    "  messages {",
+    "    a -> b.Open { out t; }",
+    "    a -> b.Row { in t; out r; }",
+    "    b -> a.Column { in t; out s; }",
+    "  }",
+    "}"
+   ]
+  },
+  "NullRelay": {
+   "charter": [
+    "protocol NullRelay {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { t: String @key; r: String @key; s: String @key; lock: String; p: Boolean?; q: String; }",
+    "  messages {",
+    "    a -> b.Open { out t; out lock; }",
+    "    a -> b.P0 { in t; nil lock; out p; }",
+    "    a -> b.P1 { in t; nil lock; out p; }",
+    "    a -> b.P2 { in t; out p; }",
+    "    a -> b.Round { in t; out r; }",
+    "    a -> b.Leaf { in t; in r; out s; }",
+    "    a -> b.X { in t; in r; in s; out q; }",
+    "    b -> a.Y { in t; in r; in s; in p; out q; }",
+    "  }",
+    "}"
+   ]
+  },
+  "NeverMinted": {
+   "charter": [
+    "protocol NeverMinted {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { t: String @key; r: String @key; q: String @key; }",
+    "  messages {",
+    "    a -> b.Round { in t; out r; }",
+    "    a -> b.Step { in t; in r; out q; }",
+    "  }",
+    "}"
+   ]
+  },
+  "SiblingKeys": {
+   "vector": "history.json"
+  },
+  "Listing14": {
+   "vector": "chains.json"
+  },
+  "SiblingGate": {
+   "vector": "chains.json"
+  },
+  "RelayRows": {
+   "vector": "chains.json"
+  },
+  "RelayStop": {
+   "charter": [
+    "protocol RelayStop {",
+    "  roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings {",
+    "    t: String @key @external; r: String @key; s: String @key;",
+    "    p1: String; p2: String; z: String; u: String @nilable; u2: String @nilable;",
+    "    k: String @nilable; v: String;",
+    "  }",
+    "  messages {",
+    "    a -> c.Supply { in t; out p1; out p2; }",
+    "    c -> a.MintR { in t; in p1; in p2; out r; }",
+    "    c -> b.Tell { in t; in r; }",
+    "    b -> c.R1 { in t; in r; in p1; out z; }",
+    "    b -> c.R2 { in t; in r; in p2; out z; }",
+    "    a -> b.MintS { in t; out s; }",
+    "    a -> b.C1 { in t; in s; in p1; out u; }",
+    "    a -> b.C2 { in t; in s; in p2; out u2; }",
+    "    b -> a.Stop { in t; in s; in p1; in p2; nil u; nil u2; out k; }",
+    "    a -> b.Fin { in t; in s; nil k; out v; }",
+    "  }",
+    "}"
+   ]
+  },
+  "AliasTeacher": {
+   "charter": [
+    "protocol AliasTeacher {",
+    "  roles { a: Agent; c: Agent; d: Agent; }",
+    "  bindings { t: String @key; r: \"one\" @key; s: \"one\" @key; p: String; }",
+    "  messages {",
+    "    a -> d.Open { out t; out p; }",
+    "    a -> d.RowA { in t; out r; }",
+    "    a -> c.Column { in t; in p; out s; }",
+    "    c -> d.RowB { in t; out r; }",
+    "  }",
+    "}"
+   ]
+  },
+  "AliasBlocker": {
+   "charter": [
+    "protocol AliasBlocker {",
+    "  roles { a: Agent; c: Agent; d: Agent; }",
+    "  bindings { t: String @key; r: \"one\" @key; s: \"one\" @key; p: String; }",
+    "  messages {",
+    "    a -> d.Open { out t; out p; }",
+    "    a -> d.RowA { in t; out r; }",
+    "    a -> c.Column { in t; in p; out s; }",
+    "    c -> d.RowB { in t; nil p; out r; }",
+    "  }",
+    "}"
+   ]
+  }
+ },
+ "chains": {
+  "KeyKnowledge": [
+   "r"
+  ],
+  "Development": [
+   "round"
+  ],
+  "Planning": [
+   "round"
+  ],
+  "BoundedDevelopment": [
+   "round"
+  ],
+  "Negotiation": [
+   "round"
+  ],
+  "Burst": [
+   "lineId"
+  ],
+  "Cart": [
+   "lineID"
+  ],
+  "ReaderWithHome": [
+   "round"
+  ],
+  "PingPongChain": [],
+  "Purchase": [],
+  "Pair": [],
+  "TwoProducers": [],
+  "StopOther": [
+   "r"
+  ],
+  "ThreeRounds": [
+   "r"
+  ],
+  "Relay": [
+   "r"
+  ],
+  "NilOrder": [
+   "r"
+  ],
+  "Finite": [
+   "r"
+  ],
+  "Sib": [],
+  "SibTwo": [],
+  "Grid": [],
+  "ThreeLevels": [
+   "r",
+   "q"
+  ],
+  "ExternalValue": [
+   "r"
+  ],
+  "SenderOfStarts": [
+   "r"
+  ],
+  "SenderOfBinding": [
+   "r"
+  ],
+  "TwoParents": [],
+  "UnderItself": [],
+  "MissingAbove": [],
+  "TwoEntries": [],
+  "BooleanRound": [
+   "r"
+  ],
+  "OneKeyEverywhere": [],
+  "PairEverywhere": [],
+  "PairPartial": [],
+  "EntryGrid": [],
+  "Outside": [
+   "lineId"
+  ],
+  "OutsideGate": [
+   "r"
+  ],
+  "OutsideSplit": [
+   "r"
+  ],
+  "OutsideSplitFinite": [
+   "r"
+  ],
+  "SharedAbove": [
+   "r"
+  ],
+  "MintedAbove": [],
+  "DoneStuck": [
+   "r",
+   "s"
+  ],
+  "NewPrefix": [
+   "r",
+   "q"
+  ],
+  "HiddenBad": [
+   "r",
+   "q"
+  ],
+  "FiniteUnderTwo": [
+   "r",
+   "s"
+  ],
+  "NeedThree": [
+   "r",
+   "q"
+  ],
+  "MintTwice": [
+   "r",
+   "q"
+  ],
+  "MintTwiceOne": [
+   "r",
+   "q"
+  ],
+  "OutOfOrder": [
+   "r",
+   "q"
+  ],
+  "GivenDeepValue": [
+   "r",
+   "q"
+  ],
+  "TwoKinds": [],
+  "NullRelay": [
+   "r",
+   "s"
+  ],
+  "NeverMinted": [],
+  "SiblingKeys": [],
+  "Listing14": [],
+  "SiblingGate": [],
+  "RelayRows": [],
+  "RelayStop": [],
+  "AliasTeacher": [],
+  "AliasBlocker": []
+ },
+ "kinds": {
+  "KeyKnowledge": [],
+  "Development": [],
+  "Planning": [],
+  "BoundedDevelopment": [],
+  "Negotiation": [],
+  "Burst": [],
+  "Cart": [],
+  "ReaderWithHome": [],
+  "PingPongChain": [],
+  "Purchase": [],
+  "Pair": [],
+  "TwoProducers": [],
+  "StopOther": [],
+  "ThreeRounds": [],
+  "Relay": [],
+  "NilOrder": [],
+  "Finite": [],
+  "Sib": [],
+  "SibTwo": [],
+  "Grid": [],
+  "ThreeLevels": [],
+  "ExternalValue": [],
+  "SenderOfStarts": [],
+  "SenderOfBinding": [],
+  "TwoParents": [],
+  "UnderItself": [],
+  "MissingAbove": [],
+  "TwoEntries": [],
+  "BooleanRound": [],
+  "OneKeyEverywhere": [],
+  "PairEverywhere": [],
+  "PairPartial": [],
+  "EntryGrid": [],
+  "Outside": [],
+  "OutsideGate": [],
+  "OutsideSplit": [],
+  "OutsideSplitFinite": [],
+  "SharedAbove": [],
+  "MintedAbove": [],
+  "DoneStuck": [],
+  "NewPrefix": [],
+  "HiddenBad": [],
+  "FiniteUnderTwo": [],
+  "NeedThree": [],
+  "MintTwice": [],
+  "MintTwiceOne": [],
+  "OutOfOrder": [],
+  "GivenDeepValue": [],
+  "TwoKinds": [
+   "r",
+   "s"
+  ],
+  "NullRelay": [],
+  "NeverMinted": [],
+  "SiblingKeys": [
+   "qID",
+   "aID"
+  ],
+  "Listing14": [
+   "qID",
+   "aID"
+  ],
+  "SiblingGate": [
+   "r",
+   "s"
+  ],
+  "RelayRows": [
+   "r",
+   "s"
+  ],
+  "RelayStop": [
+   "r",
+   "s"
+  ],
+  "AliasTeacher": [
+   "r",
+   "s"
+  ],
+  "AliasBlocker": [
+   "r",
+   "s"
+  ]
+ },
+ "kind_counts": {
+  "KeyKnowledge": [],
+  "Development": [],
+  "Planning": [],
+  "BoundedDevelopment": [],
+  "Negotiation": [],
+  "Burst": [],
+  "Cart": [],
+  "ReaderWithHome": [],
+  "PingPongChain": [],
+  "Purchase": [],
+  "Pair": [],
+  "TwoProducers": [],
+  "StopOther": [],
+  "ThreeRounds": [],
+  "Relay": [],
+  "NilOrder": [],
+  "Finite": [],
+  "Sib": [],
+  "SibTwo": [],
+  "Grid": [],
+  "ThreeLevels": [],
+  "ExternalValue": [],
+  "SenderOfStarts": [],
+  "SenderOfBinding": [],
+  "TwoParents": [],
+  "UnderItself": [],
+  "MissingAbove": [],
+  "TwoEntries": [],
+  "BooleanRound": [],
+  "OneKeyEverywhere": [],
+  "PairEverywhere": [],
+  "PairPartial": [],
+  "EntryGrid": [],
+  "Outside": [],
+  "OutsideGate": [],
+  "OutsideSplit": [],
+  "OutsideSplitFinite": [],
+  "SharedAbove": [],
+  "MintedAbove": [],
+  "DoneStuck": [],
+  "NewPrefix": [],
+  "HiddenBad": [],
+  "FiniteUnderTwo": [],
+  "NeedThree": [],
+  "MintTwice": [],
+  "MintTwiceOne": [],
+  "OutOfOrder": [],
+  "GivenDeepValue": [],
+  "TwoKinds": [
+   2,
+   2
+  ],
+  "NullRelay": [],
+  "NeverMinted": [],
+  "SiblingKeys": [
+   2,
+   2
+  ],
+  "Listing14": [
+   0,
+   0
+  ],
+  "SiblingGate": [
+   2,
+   2
+  ],
+  "RelayRows": [
+   6,
+   4
+  ],
+  "RelayStop": [
+   6,
+   4
+  ],
+  "AliasTeacher": [
+   3,
+   4
+  ],
+  "AliasBlocker": [
+   3,
+   4
+  ]
+ },
+ "cases": [
+  {
+   "name": "ThreeLevels",
+   "protocol": "ThreeLevels",
+   "max_states": 50000,
+   "why": "unsafe: record 0024's confirmation, a conflict on g from one round with two steps",
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     3,
+     6
+    ],
+    "bounds": [
+     4,
+     7
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      106,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      11,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "g",
+     "home": {
+      "id": "id_0",
+      "r": "r_0"
+     },
+     "first": [
+      "ActC",
+      {
+       "id": "id_0",
+       "r": "r_0",
+       "g": "g_0"
+      }
+     ],
+     "second": [
+      "ActD",
+      {
+       "id": "id_0",
+       "r": "r_0",
+       "g": "g_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Round",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Step",
+       {
+        "id": "id_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ],
+      [
+       "receive",
+       "Step",
+       {
+        "id": "id_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ],
+      [
+       "send",
+       "TellC",
+       {
+        "id": "id_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ],
+      [
+       "receive",
+       "TellC",
+       {
+        "id": "id_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ],
+      [
+       "send",
+       "Step",
+       {
+        "id": "id_0",
+        "r": "r_0",
+        "q": "q_1"
+       }
+      ],
+      [
+       "receive",
+       "Step",
+       {
+        "id": "id_0",
+        "r": "r_0",
+        "q": "q_1"
+       }
+      ],
+      [
+       "send",
+       "TellD",
+       {
+        "id": "id_0",
+        "r": "r_0",
+        "q": "q_1"
+       }
+      ],
+      [
+       "receive",
+       "TellD",
+       {
+        "id": "id_0",
+        "r": "r_0",
+        "q": "q_1"
+       }
+      ],
+      [
+       "send",
+       "ActC",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "ActD",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   }
+  },
+  {
+   "name": "ThreeLevels at a small budget",
+   "protocol": "ThreeLevels",
+   "max_states": 100,
+   "why": "the budget stops the first point: not finished",
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     3,
+     6
+    ],
+    "bounds": [
+     4,
+     7
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      100,
+      false
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "name": "DoneStuck",
+   "protocol": "DoneStuck",
+   "max_states": 50000,
+   "why": "safe within its bounds: one sender for every parameter",
+   "expect": {
+    "chain": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     1,
+     0
+    ],
+    "bounds": [
+     2,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "name": "NewPrefix",
+   "protocol": "NewPrefix",
+   "max_states": 50000,
+   "why": "safe within its bounds (part 2, section 2.5)",
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     1,
+     2
+    ],
+    "bounds": [
+     2,
+     3
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "name": "HiddenBad",
+   "protocol": "HiddenBad",
+   "max_states": 50000,
+   "why": "safe within its bounds (part 2, section 2.5)",
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     1,
+     2
+    ],
+    "bounds": [
+     2,
+     3
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "name": "FiniteUnderTwo",
+   "protocol": "FiniteUnderTwo",
+   "max_states": 50000,
+   "why": "safe: a finite key of two values under two parents",
+   "expect": {
+    "chain": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     1,
+     2
+    ],
+    "bounds": [
+     2,
+     2
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "name": "NeedThree",
+   "protocol": "NeedThree",
+   "max_states": 50000,
+   "why": "unsafe: the second reader's chain, no conflict at one round with two steps, a conflict on g at three",
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     0,
+     5
+    ],
+    "bounds": [
+     1,
+     6
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      166,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      3179,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      1679,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "g",
+     "home": {
+      "t": "t_0",
+      "r": "r_0"
+     },
+     "first": [
+      "Act",
+      {
+       "t": "t_0",
+       "r": "r_0",
+       "p1": "p1_0",
+       "p2": "p2_0",
+       "p3": "p3_0",
+       "g": "g_0"
+      }
+     ],
+     "second": [
+      "Rival",
+      {
+       "t": "t_0",
+       "r": "r_0",
+       "g": "g_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Round",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Round",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Step",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ],
+      [
+       "receive",
+       "Step",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ],
+      [
+       "send",
+       "B1",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ],
+      [
+       "receive",
+       "B1",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ],
+      [
+       "send",
+       "Step",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_1"
+       }
+      ],
+      [
+       "receive",
+       "Step",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_1"
+       }
+      ],
+      [
+       "send",
+       "B2",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_1"
+       }
+      ],
+      [
+       "receive",
+       "B2",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_1"
+       }
+      ],
+      [
+       "send",
+       "Step",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_2"
+       }
+      ],
+      [
+       "receive",
+       "Step",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_2"
+       }
+      ],
+      [
+       "send",
+       "B3",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_2"
+       }
+      ],
+      [
+       "receive",
+       "B3",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_2"
+       }
+      ],
+      [
+       "send",
+       "Act",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Rival",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   }
+  },
+  {
+   "name": "MintTwice",
+   "protocol": "MintTwice",
+   "max_states": 50000,
+   "why": "unsafe: two roles mint q under one round (R-17A-8)",
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     1,
+     2
+    ],
+    "bounds": [
+     2,
+     3
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      5,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "q",
+     "home": {
+      "t": "t_0",
+      "r": "r_0"
+     },
+     "first": [
+      "StepA",
+      {
+       "t": "t_0",
+       "r": "r_0",
+       "q": "q_0"
+      }
+     ],
+     "second": [
+      "StepB",
+      {
+       "t": "t_0",
+       "r": "r_0",
+       "q": "q_0"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Round",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Round",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "StepA",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ],
+      [
+       "send",
+       "StepB",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ]
+     ],
+     "sender": "b"
+    }
+   }
+  },
+  {
+   "name": "MintTwiceOne",
+   "protocol": "MintTwiceOne",
+   "max_states": 50000,
+   "why": "unsafe: two roles mint q under one round, q of one value, none left after the first (part 2, A3)",
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     1,
+     2
+    ],
+    "bounds": [
+     2,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      5,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "q",
+     "home": {
+      "t": "t_0",
+      "r": "r_0"
+     },
+     "first": [
+      "StepA",
+      {
+       "t": "t_0",
+       "r": "r_0",
+       "q": "v1"
+      }
+     ],
+     "second": [
+      "StepB",
+      {
+       "t": "t_0",
+       "r": "r_0",
+       "q": "v1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Round",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Round",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "StepA",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "v1"
+       }
+      ],
+      [
+       "send",
+       "StepB",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "v1"
+       }
+      ]
+     ],
+     "sender": "b"
+    }
+   }
+  },
+  {
+   "name": "OutOfOrder",
+   "protocol": "OutOfOrder",
+   "max_states": 50000,
+   "why": "safe: the chain t, r, q, its keys bound in another order",
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     1,
+     2
+    ],
+    "bounds": [
+     2,
+     3
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "name": "GivenDeepValue",
+   "protocol": "GivenDeepValue",
+   "max_states": 50000,
+   "why": "safe: OutOfOrder with its task key @external and an @external value read at its deepest level",
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     0,
+     1
+    ],
+    "bounds": [
+     1,
+     2
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "name": "KeyKnowledge",
+   "protocol": "KeyKnowledge",
+   "max_states": 50000,
+   "why": "depth one: today's series, unsafe at two rounds",
+   "expect": {
+    "chain": [
+     "r"
+    ],
+    "counts": [
+     3
+    ],
+    "bounds": [
+     4
+    ],
+    "limits": [
+     [
+      [
+       1
+      ],
+      38,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      10,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "g",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "ActC",
+      {
+       "id": "id_0",
+       "g": "g_0"
+      }
+     ],
+     "second": [
+      "ActD",
+      {
+       "id": "id_0",
+       "g": "g_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "TellC",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "TellC",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "TellD",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "receive",
+       "TellD",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "ActC",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "ActD",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   }
+  },
+  {
+   "name": "Development",
+   "protocol": "Development",
+   "max_states": 50000,
+   "why": "depth one: today's series, safe at four rounds",
+   "expect": {
+    "chain": [
+     "round"
+    ],
+    "counts": [
+     3
+    ],
+    "bounds": [
+     4
+    ],
+    "limits": [
+     [
+      [
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       4
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "name": "StopOther",
+   "protocol": "StopOther",
+   "max_states": 50000,
+   "why": "depth one: today's series, safe at five rounds",
+   "expect": {
+    "chain": [
+     "r"
+    ],
+    "counts": [
+     4
+    ],
+    "bounds": [
+     5
+    ],
+    "limits": [
+     [
+      [
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       4
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       5
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "name": "NullRelay",
+   "protocol": "NullRelay",
+   "max_states": 50000,
+   "why": "unsafe on q: Y relays p, whose value from its third producer P2 is null, while X is in flight (issue 114)",
+   "expect": {
+    "chain": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     3
+    ],
+    "bounds": [
+     3,
+     4
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      8,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "q",
+     "home": {
+      "t": "t_0",
+      "r": "r_0",
+      "s": "s_0"
+     },
+     "first": [
+      "X",
+      {
+       "t": "t_0",
+       "r": "r_0",
+       "s": "s_0",
+       "q": "q_0"
+      }
+     ],
+     "second": [
+      "Y",
+      {
+       "t": "t_0",
+       "r": "r_0",
+       "s": "s_0",
+       "p": null,
+       "q": "q_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "P2",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "P2",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Round",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Leaf",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "s": "s_0"
+       }
+      ],
+      [
+       "receive",
+       "Leaf",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "s": "s_0"
+       }
+      ],
+      [
+       "send",
+       "X",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "s": "s_0"
+       }
+      ],
+      [
+       "send",
+       "Y",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "s": "s_0"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   }
+  },
+  {
+   "name": "SiblingKeys",
+   "protocol": "SiblingKeys",
+   "max_states": 50000,
+   "why": "two kinds: safe at its bounds (3, 3)",
+   "expect": {
+    "kinds": [
+     "qID",
+     "aID"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "bounds": [
+     3,
+     3
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "name": "Listing14",
+   "protocol": "Listing14",
+   "max_states": 50000,
+   "why": "two kinds: safe at its bounds (1, 1), its id supplied",
+   "expect": {
+    "kinds": [
+     "qID",
+     "aID"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "bounds": [
+     1,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "name": "SiblingGate",
+   "protocol": "SiblingGate",
+   "max_states": 50000,
+   "why": "two kinds: safe at its bounds (3, 3)",
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "bounds": [
+     3,
+     3
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "name": "TwoKinds",
+   "protocol": "TwoKinds",
+   "max_states": 50000,
+   "why": "two kinds: safe at its bounds (3, 3)",
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "bounds": [
+     3,
+     3
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "name": "RelayRows",
+   "protocol": "RelayRows",
+   "max_states": 50000,
+   "why": "two kinds: none at (1, 1), a conflict on q at (2, 2), both kinds raised together (section 4.1)",
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     6,
+     4
+    ],
+    "bounds": [
+     7,
+     5
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      14,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "q",
+     "home": {
+      "t": "t_0",
+      "s": "s_0"
+     },
+     "first": [
+      "Rival",
+      {
+       "t": "t_0",
+       "s": "s_0",
+       "q": "q_0"
+      }
+     ],
+     "second": [
+      "Act",
+      {
+       "t": "t_0",
+       "s": "s_0",
+       "p1": "p1_0",
+       "p2": "p2_0",
+       "q": "q_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Supply",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Supply",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "MintR",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Tell",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Tell",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "MintR",
+       {
+        "t": "t_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "Tell",
+       {
+        "t": "t_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "receive",
+       "Tell",
+       {
+        "t": "t_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "MintS",
+       {
+        "t": "t_0",
+        "s": "s_0"
+       }
+      ],
+      [
+       "receive",
+       "MintS",
+       {
+        "t": "t_0",
+        "s": "s_0"
+       }
+      ],
+      [
+       "send",
+       "Rival",
+       {
+        "t": "t_0",
+        "s": "s_0"
+       }
+      ],
+      [
+       "send",
+       "MintS",
+       {
+        "t": "t_0",
+        "s": "s_1"
+       }
+      ],
+      [
+       "send",
+       "C1",
+       {
+        "t": "t_0",
+        "s": "s_1"
+       }
+      ],
+      [
+       "receive",
+       "C1",
+       {
+        "t": "t_0",
+        "s": "s_1"
+       }
+      ],
+      [
+       "send",
+       "C2",
+       {
+        "t": "t_0",
+        "s": "s_1"
+       }
+      ],
+      [
+       "receive",
+       "C2",
+       {
+        "t": "t_0",
+        "s": "s_1"
+       }
+      ],
+      [
+       "send",
+       "R1",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "R2",
+       {
+        "t": "t_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "Act",
+       {
+        "t": "t_0",
+        "s": "s_0"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   }
+  },
+  {
+   "name": "AliasTeacher",
+   "protocol": "AliasTeacher",
+   "max_states": 50000,
+   "why": "two kinds: the column receipt teaches the rival row minter t, a conflict on r (section 2.4)",
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     3,
+     4
+    ],
+    "bounds": [
+     1,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      3,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "r",
+     "home": {
+      "t": "t_0"
+     },
+     "first": [
+      "RowA",
+      {
+       "t": "t_0",
+       "r": "one"
+      }
+     ],
+     "second": [
+      "RowB",
+      {
+       "t": "t_0",
+       "r": "one"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "RowA",
+       {
+        "t": "t_0",
+        "r": "one"
+       }
+      ],
+      [
+       "send",
+       "Column",
+       {
+        "t": "t_0",
+        "s": "one"
+       }
+      ],
+      [
+       "receive",
+       "Column",
+       {
+        "t": "t_0",
+        "s": "one"
+       }
+      ],
+      [
+       "send",
+       "RowB",
+       {
+        "t": "t_0",
+        "r": "one"
+       }
+      ]
+     ],
+     "sender": "c"
+    }
+   }
+  },
+  {
+   "name": "AliasBlocker",
+   "protocol": "AliasBlocker",
+   "max_states": 50000,
+   "why": "two kinds: the same receipt carries p, which the rival has nil, so the pair is dismissed (section 2.4)",
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     3,
+     4
+    ],
+    "bounds": [
+     1,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  }
+ ],
+ "generated": [
+  {
+   "seed": 9,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     0,
+     1
+    ],
+    "bounds": [
+     1,
+     2
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      1,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "r",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "M10",
+      {
+       "id": "id_0",
+       "r": "v1",
+       "e0": "e0_0"
+      }
+     ],
+     "second": [
+      "M11",
+      {
+       "id": "id_0",
+       "r": "v1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "M11",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ]
+     ],
+     "sender": "c"
+    }
+   }
+  },
+  {
+   "seed": 11,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     4,
+     4
+    ],
+    "bounds": [
+     5,
+     5
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      2,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "o0",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "Open",
+      {
+       "id": "id_0",
+       "o0": "o0_0"
+      }
+     ],
+     "second": [
+      "T6",
+      {
+       "id": "id_0",
+       "o0": "o0_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "T6",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   }
+  },
+  {
+   "seed": 27,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "bounds": [
+     2,
+     3
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 30,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     3,
+     2
+    ],
+    "bounds": [
+     4,
+     3
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       4,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 31,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     2,
+     1
+    ],
+    "bounds": [
+     2,
+     2
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 34,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     2,
+     3
+    ],
+    "bounds": [
+     2,
+     4
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      1,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "o0",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "X8",
+      {
+       "id": "id_0",
+       "o0": "o0_0"
+      }
+     ],
+     "second": [
+      "X9",
+      {
+       "id": "id_0",
+       "o0": "o0_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "X8",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "X9",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   }
+  },
+  {
+   "seed": 38,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     1,
+     1
+    ],
+    "bounds": [
+     2,
+     2
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 40,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     2,
+     1
+    ],
+    "bounds": [
+     2,
+     2
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      6,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "i0",
+     "home": {
+      "id": "id_0",
+      "r": "v1"
+     },
+     "first": [
+      "M10",
+      {
+       "id": "id_0",
+       "r": "v1",
+       "i0": "i0_0"
+      }
+     ],
+     "second": [
+      "T3",
+      {
+       "id": "id_0",
+       "r": "v1",
+       "o0": "o0_0",
+       "i0": "i0_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "T5",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "receive",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "M20",
+       {
+        "id": "id_0",
+        "r": "v1",
+        "q": "v1"
+       }
+      ],
+      [
+       "receive",
+       "M20",
+       {
+        "id": "id_0",
+        "r": "v1",
+        "q": "v1"
+       }
+      ],
+      [
+       "send",
+       "T3",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   }
+  },
+  {
+   "seed": 44,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     2,
+     3
+    ],
+    "bounds": [
+     3,
+     2
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      28,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "o0",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "T4",
+      {
+       "id": "id_0",
+       "o0": "o0_0"
+      }
+     ],
+     "second": [
+      "X6",
+      {
+       "id": "id_0",
+       "o0": "o0_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "receive",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "T3",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "receive",
+       "T3",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "T4",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "X6",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   }
+  },
+  {
+   "seed": 49,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     3,
+     4
+    ],
+    "bounds": [
+     2,
+     5
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      3,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "r",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "M10",
+      {
+       "id": "id_0",
+       "r": "v1",
+       "i0": "i0_0"
+      }
+     ],
+     "second": [
+      "M11",
+      {
+       "id": "id_0",
+       "r": "v1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "M11",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ]
+     ],
+     "sender": "c"
+    }
+   }
+  },
+  {
+   "seed": 54,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "bounds": [
+     1,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      3,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "i0",
+     "home": {
+      "id": "id_0",
+      "r": "r_0"
+     },
+     "first": [
+      "M10",
+      {
+       "id": "id_0",
+       "r": "r_0",
+       "i0": "i0_0",
+       "i1": "i1_0"
+      }
+     ],
+     "second": [
+      "T5",
+      {
+       "id": "id_0",
+       "r": "r_0",
+       "i0": "i0_2"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "T3",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "T3",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "T5",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   }
+  },
+  {
+   "seed": 55,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     0,
+     2
+    ],
+    "bounds": [
+     1,
+     2
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      1,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "o0",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "T3",
+      {
+       "id": "id_0",
+       "o0": "o0_0"
+      }
+     ],
+     "second": [
+      "T4",
+      {
+       "id": "id_0",
+       "o0": "o0_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "T3",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "T4",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   }
+  },
+  {
+   "seed": 56,
+   "expect": {
+    "chain": [
+     "r",
+     "q",
+     "u"
+    ],
+    "counts": [
+     2,
+     7,
+     8
+    ],
+    "bounds": [
+     3,
+     8,
+     2
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1,
+       1
+      ],
+      4,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "i0",
+     "home": {
+      "id": "id_0",
+      "r": "v1"
+     },
+     "first": [
+      "M10",
+      {
+       "id": "id_0",
+       "r": "v1",
+       "i0": "i0_0"
+      }
+     ],
+     "second": [
+      "T5",
+      {
+       "id": "id_0",
+       "r": "v1",
+       "i0": "i0_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "T7",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "T7",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "M20",
+       {
+        "id": "id_0",
+        "r": "v1",
+        "q": "q_0"
+       }
+      ],
+      [
+       "receive",
+       "M20",
+       {
+        "id": "id_0",
+        "r": "v1",
+        "q": "q_0"
+       }
+      ],
+      [
+       "send",
+       "T5",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   }
+  },
+  {
+   "seed": 57,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     3,
+     5
+    ],
+    "bounds": [
+     3,
+     6
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       4
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       5
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       6
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       6
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       6
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 63,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     2,
+     0
+    ],
+    "bounds": [
+     2,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 64,
+   "expect": {
+    "chain": [
+     "r",
+     "q",
+     "u"
+    ],
+    "counts": [
+     3,
+     4,
+     4
+    ],
+    "bounds": [
+     4,
+     5,
+     3
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       1,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       3,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       4,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       5,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       5,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       5,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       4,
+       5,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 70,
+   "expect": {
+    "chain": [
+     "r",
+     "q",
+     "u"
+    ],
+    "counts": [
+     3,
+     5,
+     3
+    ],
+    "bounds": [
+     2,
+     2,
+     4
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1,
+       1
+      ],
+      2,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "o1",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "Open",
+      {
+       "id": "id_0",
+       "o1": "o1_0"
+      }
+     ],
+     "second": [
+      "T5",
+      {
+       "id": "id_0",
+       "o1": "o1_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "T4",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "T4",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "T5",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   }
+  },
+  {
+   "seed": 71,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     1,
+     3
+    ],
+    "bounds": [
+     2,
+     4
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      4,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "i0",
+     "home": {
+      "id": "id_0",
+      "r": "v1"
+     },
+     "first": [
+      "M10",
+      {
+       "id": "id_0",
+       "r": "v1",
+       "i0": "i0_0"
+      }
+     ],
+     "second": [
+      "T6",
+      {
+       "id": "id_0",
+       "r": "v1",
+       "i0": "i0_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "X7",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "X7",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "T3",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "receive",
+       "T3",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "T6",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   }
+  },
+  {
+   "seed": 75,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     2,
+     4
+    ],
+    "bounds": [
+     3,
+     5
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      3,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "i0",
+     "home": {
+      "id": "id_0",
+      "r": "r_0"
+     },
+     "first": [
+      "M10",
+      {
+       "id": "id_0",
+       "r": "r_0",
+       "o1": "o1_0",
+       "i0": "i0_0"
+      }
+     ],
+     "second": [
+      "T3",
+      {
+       "id": "id_0",
+       "r": "r_0",
+       "o1": "o1_0",
+       "i0": "i0_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "M20",
+       {
+        "id": "id_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ],
+      [
+       "receive",
+       "M20",
+       {
+        "id": "id_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ],
+      [
+       "send",
+       "T3",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   }
+  },
+  {
+   "seed": 77,
+   "expect": {
+    "chain": [
+     "r",
+     "q",
+     "u"
+    ],
+    "counts": [
+     0,
+     5,
+     3
+    ],
+    "bounds": [
+     1,
+     3,
+     4
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1,
+       1
+      ],
+      1,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "r",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "M10",
+      {
+       "id": "id_0",
+       "r": "r_0",
+       "i0": "i0_0"
+      }
+     ],
+     "second": [
+      "M11",
+      {
+       "id": "id_0",
+       "r": "r_0"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "M11",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ]
+     ],
+     "sender": "c"
+    }
+   }
+  },
+  {
+   "seed": 79,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "bounds": [
+     3,
+     3
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      6,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "i0",
+     "home": {
+      "id": "id_0",
+      "r": "v1"
+     },
+     "first": [
+      "M10",
+      {
+       "id": "id_0",
+       "r": "v1",
+       "i0": "i0_0"
+      }
+     ],
+     "second": [
+      "T5",
+      {
+       "id": "id_0",
+       "r": "v1",
+       "i0": "i0_2"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "receive",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "M20",
+       {
+        "id": "id_0",
+        "r": "v1",
+        "q": "v1"
+       }
+      ],
+      [
+       "receive",
+       "M20",
+       {
+        "id": "id_0",
+        "r": "v1",
+        "q": "v1"
+       }
+      ],
+      [
+       "send",
+       "T5",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   }
+  },
+  {
+   "seed": 80,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     3,
+     3
+    ],
+    "bounds": [
+     4,
+     4
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      3,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "r",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "M10",
+      {
+       "id": "id_0",
+       "r": "r_0",
+       "o0": "o0_0"
+      }
+     ],
+     "second": [
+      "M11",
+      {
+       "id": "id_0",
+       "r": "r_0"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "M11",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ]
+     ],
+     "sender": "a"
+    }
+   }
+  },
+  {
+   "seed": 81,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     2,
+     5
+    ],
+    "bounds": [
+     3,
+     6
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      3,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "i0",
+     "home": {
+      "id": "id_0",
+      "r": "r_0"
+     },
+     "first": [
+      "M10",
+      {
+       "id": "id_0",
+       "r": "r_0",
+       "i0": "i0_0"
+      }
+     ],
+     "second": [
+      "T5",
+      {
+       "id": "id_0",
+       "r": "r_0",
+       "i0": "i0_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "T6",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "T6",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "T5",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   }
+  },
+  {
+   "seed": 83,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     2,
+     5
+    ],
+    "bounds": [
+     2,
+     2
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      3,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "o0",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "Open",
+      {
+       "id": "id_0",
+       "o0": "o0_0"
+      }
+     ],
+     "second": [
+      "X9",
+      {
+       "id": "id_0",
+       "o0": "o0_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "receive",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "X9",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   }
+  },
+  {
+   "seed": 85,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     3,
+     4
+    ],
+    "bounds": [
+     2,
+     3
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 89,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     2,
+     8
+    ],
+    "bounds": [
+     3,
+     9
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       4
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       5
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       6
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       7
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       8
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       9
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       9
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       9
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 90,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     4,
+     4
+    ],
+    "bounds": [
+     5,
+     3
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      6,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "q",
+     "home": {
+      "id": "id_0",
+      "r": "r_0"
+     },
+     "first": [
+      "M20",
+      {
+       "id": "id_0",
+       "r": "r_0",
+       "q": "v1",
+       "j0": "j0_0"
+      }
+     ],
+     "second": [
+      "M21",
+      {
+       "id": "id_0",
+       "r": "r_0",
+       "q": "v1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "M11",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "M11",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "T7",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "T7",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "M20",
+       {
+        "id": "id_0",
+        "r": "r_0",
+        "q": "v1"
+       }
+      ],
+      [
+       "send",
+       "M21",
+       {
+        "id": "id_0",
+        "r": "r_0",
+        "q": "v1"
+       }
+      ]
+     ],
+     "sender": "c"
+    }
+   }
+  },
+  {
+   "seed": 91,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     2,
+     4
+    ],
+    "bounds": [
+     3,
+     5
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       4
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       5
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       5
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       5
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 94,
+   "expect": {
+    "chain": [
+     "r",
+     "q",
+     "u"
+    ],
+    "counts": [
+     3,
+     4,
+     3
+    ],
+    "bounds": [
+     2,
+     5,
+     4
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       1,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       1,
+       4
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2,
+       4
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       3,
+       4
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       4,
+       4
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       5,
+       4
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       5,
+       4
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 95,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     6,
+     8
+    ],
+    "bounds": [
+     7,
+     9
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       4
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       5
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       6
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       7
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       8
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       9
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       9
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       9
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       4,
+       9
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       5,
+       9
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       6,
+       9
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       7,
+       9
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 98,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "bounds": [
+     1,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 100,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     3,
+     2
+    ],
+    "bounds": [
+     3,
+     3
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 102,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     1,
+     2
+    ],
+    "bounds": [
+     2,
+     3
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 121,
+   "expect": {
+    "chain": [
+     "r",
+     "q",
+     "u"
+    ],
+    "counts": [
+     2,
+     5,
+     9
+    ],
+    "bounds": [
+     3,
+     2,
+     10
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       1,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       1,
+       4
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       1,
+       5
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       1,
+       6
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       1,
+       7
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       1,
+       8
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       1,
+       9
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       1,
+       10
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2,
+       10
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       2,
+       10
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       2,
+       10
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 172,
+   "expect": {
+    "chain": [
+     "r",
+     "q",
+     "u"
+    ],
+    "counts": [
+     2,
+     5,
+     4
+    ],
+    "bounds": [
+     3,
+     3,
+     5
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       1,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       1,
+       4
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       1,
+       5
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2,
+       5
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       3,
+       5
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       3,
+       5
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       3,
+       5
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 180,
+   "expect": {
+    "chain": [
+     "r",
+     "q",
+     "u"
+    ],
+    "counts": [
+     0,
+     2,
+     6
+    ],
+    "bounds": [
+     1,
+     2,
+     2
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2,
+       2
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 183,
+   "expect": {
+    "chain": [
+     "r",
+     "q",
+     "u"
+    ],
+    "counts": [
+     1,
+     3,
+     1
+    ],
+    "bounds": [
+     2,
+     4,
+     2
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       3,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       4,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       4,
+       2
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 197,
+   "expect": {
+    "chain": [
+     "r",
+     "q",
+     "u"
+    ],
+    "counts": [
+     0,
+     3,
+     4
+    ],
+    "bounds": [
+     1,
+     4,
+     3
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       1,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       3,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       4,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 217,
+   "expect": {
+    "chain": [
+     "r",
+     "q",
+     "u"
+    ],
+    "counts": [
+     0,
+     1,
+     2
+    ],
+    "bounds": [
+     1,
+     2,
+     3
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       1,
+       3
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 242,
+   "expect": {
+    "chain": [
+     "r",
+     "q",
+     "u"
+    ],
+    "counts": [
+     1,
+     3,
+     3
+    ],
+    "bounds": [
+     2,
+     4,
+     4
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1,
+       1
+      ],
+      4,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "q",
+     "home": {
+      "id": "id_0",
+      "r": "r_0"
+     },
+     "first": [
+      "M20",
+      {
+       "id": "id_0",
+       "r": "r_0",
+       "q": "q_0"
+      }
+     ],
+     "second": [
+      "M21",
+      {
+       "id": "id_0",
+       "r": "r_0",
+       "q": "q_0"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "M20",
+       {
+        "id": "id_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ],
+      [
+       "send",
+       "M21",
+       {
+        "id": "id_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ]
+     ],
+     "sender": "b"
+    }
+   }
+  }
+ ],
+ "fixed": [
+  {
+   "protocol": "RelayRows",
+   "kinds": [
+    [
+     "r",
+     1
+    ],
+    [
+     "s",
+     1
+    ]
+   ],
+   "max_states": 50000,
+   "why": "none with one row and one column, no support tried",
+   "expect": {
+    "tried": 0,
+    "finished": true,
+    "conflict": null
+   }
+  },
+  {
+   "protocol": "RelayRows",
+   "kinds": [
+    [
+     "r",
+     2
+    ],
+    [
+     "s",
+     1
+    ]
+   ],
+   "max_states": 50000,
+   "why": "none with one column, no support tried",
+   "expect": {
+    "tried": 0,
+    "finished": true,
+    "conflict": null
+   }
+  },
+  {
+   "protocol": "RelayRows",
+   "kinds": [
+    [
+     "r",
+     1
+    ],
+    [
+     "s",
+     2
+    ]
+   ],
+   "max_states": 200000,
+   "why": "none with one row, after every support of the pair",
+   "expect": {
+    "tried": 126411,
+    "finished": true,
+    "conflict": null
+   }
+  },
+  {
+   "protocol": "RelayRows",
+   "kinds": [
+    [
+     "r",
+     2
+    ],
+    [
+     "s",
+     2
+    ]
+   ],
+   "max_states": 50000,
+   "why": "a conflict on q in 14 supports (section 4.1)",
+   "expect": {
+    "tried": 14,
+    "finished": true,
+    "conflict": {
+     "parameter": "q",
+     "home": {
+      "t": "t_0",
+      "s": "s_0"
+     },
+     "first": [
+      "Rival",
+      {
+       "t": "t_0",
+       "s": "s_0",
+       "q": "q_0"
+      }
+     ],
+     "second": [
+      "Act",
+      {
+       "t": "t_0",
+       "s": "s_0",
+       "p1": "p1_0",
+       "p2": "p2_0",
+       "q": "q_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Supply",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Supply",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "MintR",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Tell",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Tell",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "MintR",
+       {
+        "t": "t_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "Tell",
+       {
+        "t": "t_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "receive",
+       "Tell",
+       {
+        "t": "t_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "MintS",
+       {
+        "t": "t_0",
+        "s": "s_0"
+       }
+      ],
+      [
+       "receive",
+       "MintS",
+       {
+        "t": "t_0",
+        "s": "s_0"
+       }
+      ],
+      [
+       "send",
+       "Rival",
+       {
+        "t": "t_0",
+        "s": "s_0"
+       }
+      ],
+      [
+       "send",
+       "MintS",
+       {
+        "t": "t_0",
+        "s": "s_1"
+       }
+      ],
+      [
+       "send",
+       "C1",
+       {
+        "t": "t_0",
+        "s": "s_1"
+       }
+      ],
+      [
+       "receive",
+       "C1",
+       {
+        "t": "t_0",
+        "s": "s_1"
+       }
+      ],
+      [
+       "send",
+       "C2",
+       {
+        "t": "t_0",
+        "s": "s_1"
+       }
+      ],
+      [
+       "receive",
+       "C2",
+       {
+        "t": "t_0",
+        "s": "s_1"
+       }
+      ],
+      [
+       "send",
+       "R1",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "R2",
+       {
+        "t": "t_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "Act",
+       {
+        "t": "t_0",
+        "s": "s_0"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   }
+  }
+ ],
+ "siblings": [
+  {
+   "seed": 1,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "bounds": [
+     1,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 2,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     3,
+     2
+    ],
+    "bounds": [
+     3,
+     3
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 3,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "bounds": [
+     3,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 5,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "bounds": [
+     2,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 6,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "bounds": [
+     3,
+     3
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 7,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "bounds": [
+     1,
+     3
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 9,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     3,
+     2
+    ],
+    "bounds": [
+     1,
+     3
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      5,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "done",
+     "home": {
+      "t": "t_0",
+      "s": "v1"
+     },
+     "first": [
+      "First",
+      {
+       "t": "t_0",
+       "s": "v1",
+       "done": "done_0"
+      }
+     ],
+     "second": [
+      "Rival",
+      {
+       "t": "t_0",
+       "s": "v1",
+       "done": "done_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Column",
+       {
+        "t": "t_0",
+        "s": "v1"
+       }
+      ],
+      [
+       "receive",
+       "Column",
+       {
+        "t": "t_0",
+        "s": "v1"
+       }
+      ],
+      [
+       "send",
+       "First",
+       {
+        "t": "t_0",
+        "s": "v1"
+       }
+      ],
+      [
+       "send",
+       "Rival",
+       {
+        "t": "t_0",
+        "s": "v1"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   }
+  },
+  {
+   "seed": 10,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "bounds": [
+     1,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      1,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "s",
+     "home": {
+      "t": "t_0"
+     },
+     "first": [
+      "Column",
+      {
+       "t": "t_0",
+       "s": "v1"
+      }
+     ],
+     "second": [
+      "OtherMint",
+      {
+       "t": "t_0",
+       "s": "v1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Column",
+       {
+        "t": "t_0",
+        "s": "v1"
+       }
+      ],
+      [
+       "send",
+       "OtherMint",
+       {
+        "t": "t_0",
+        "s": "v1"
+       }
+      ]
+     ],
+     "sender": "c"
+    }
+   }
+  },
+  {
+   "seed": 11,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     6,
+     2
+    ],
+    "bounds": [
+     7,
+     2
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       4,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       5,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       6,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       7,
+       2
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 12,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     0
+    ],
+    "bounds": [
+     3,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 13,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     4,
+     4
+    ],
+    "bounds": [
+     2,
+     2
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 14,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     3,
+     2
+    ],
+    "bounds": [
+     3,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 15,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     4,
+     4
+    ],
+    "bounds": [
+     2,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 16,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "bounds": [
+     1,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 17,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     3,
+     2
+    ],
+    "bounds": [
+     3,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 18,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "bounds": [
+     3,
+     3
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 19,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "bounds": [
+     1,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 20,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "bounds": [
+     2,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 21,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "bounds": [
+     1,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      1,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "s",
+     "home": {
+      "t": "t_0"
+     },
+     "first": [
+      "Column",
+      {
+       "t": "t_0",
+       "s": "s_0"
+      }
+     ],
+     "second": [
+      "OtherMint",
+      {
+       "t": "t_0",
+       "s": "s_0"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Column",
+       {
+        "t": "t_0",
+        "s": "s_0"
+       }
+      ],
+      [
+       "send",
+       "OtherMint",
+       {
+        "t": "t_0",
+        "s": "s_0"
+       }
+      ]
+     ],
+     "sender": "a"
+    }
+   }
+  },
+  {
+   "seed": 22,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "bounds": [
+     1,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 23,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "bounds": [
+     1,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      1,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "r",
+     "home": {
+      "t": "t_0"
+     },
+     "first": [
+      "Row",
+      {
+       "t": "t_0",
+       "r": "v1"
+      }
+     ],
+     "second": [
+      "OtherMint",
+      {
+       "t": "t_0",
+       "r": "v1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Row",
+       {
+        "t": "t_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "OtherMint",
+       {
+        "t": "t_0",
+        "r": "v1"
+       }
+      ]
+     ],
+     "sender": "a"
+    }
+   }
+  },
+  {
+   "seed": 24,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "bounds": [
+     1,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      1,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "r",
+     "home": {
+      "t": "t_0"
+     },
+     "first": [
+      "Row",
+      {
+       "t": "t_0",
+       "r": "v1"
+      }
+     ],
+     "second": [
+      "OtherMint",
+      {
+       "t": "t_0",
+       "r": "v1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Row",
+       {
+        "t": "t_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "OtherMint",
+       {
+        "t": "t_0",
+        "r": "v1"
+       }
+      ]
+     ],
+     "sender": "c"
+    }
+   }
+  },
+  {
+   "seed": 25,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     0
+    ],
+    "bounds": [
+     3,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 26,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "bounds": [
+     1,
+     2
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 27,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "bounds": [
+     1,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 28,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     0
+    ],
+    "bounds": [
+     3,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      2,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "r",
+     "home": {
+      "t": "t_0"
+     },
+     "first": [
+      "Row",
+      {
+       "t": "t_0",
+       "r": "r_0",
+       "request": "request_0"
+      }
+     ],
+     "second": [
+      "OtherMint",
+      {
+       "t": "t_0",
+       "r": "r_0"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Supply",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Row",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "OtherMint",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ]
+     ],
+     "sender": "a"
+    }
+   }
+  },
+  {
+   "seed": 29,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "bounds": [
+     3,
+     3
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 30,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "bounds": [
+     1,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 31,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "bounds": [
+     1,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      3,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "done",
+     "home": {
+      "t": "t_0",
+      "r": "v1"
+     },
+     "first": [
+      "First",
+      {
+       "t": "t_0",
+       "r": "v1",
+       "done": "done_0"
+      }
+     ],
+     "second": [
+      "Rival",
+      {
+       "t": "t_0",
+       "r": "v1",
+       "done": "done_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Row",
+       {
+        "t": "t_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "receive",
+       "Row",
+       {
+        "t": "t_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "First",
+       {
+        "t": "t_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "Rival",
+       {
+        "t": "t_0",
+        "r": "v1"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   }
+  },
+  {
+   "seed": 32,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     5,
+     2
+    ],
+    "bounds": [
+     2,
+     3
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 33,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "bounds": [
+     1,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 34,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "bounds": [
+     1,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 36,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "bounds": [
+     2,
+     2
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 37,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "bounds": [
+     1,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      1,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "r",
+     "home": {
+      "t": "t_0"
+     },
+     "first": [
+      "Row",
+      {
+       "t": "t_0",
+       "r": "v1"
+      }
+     ],
+     "second": [
+      "OtherMint",
+      {
+       "t": "t_0",
+       "r": "v1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Row",
+       {
+        "t": "t_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "OtherMint",
+       {
+        "t": "t_0",
+        "r": "v1"
+       }
+      ]
+     ],
+     "sender": "c"
+    }
+   }
+  },
+  {
+   "seed": 38,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "bounds": [
+     3,
+     3
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 39,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "bounds": [
+     1,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 40,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "bounds": [
+     1,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 43,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "bounds": [
+     1,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      1,
+      true
+     ]
+    ],
+    "conflict": {
+     "parameter": "r",
+     "home": {
+      "t": "t_0"
+     },
+     "first": [
+      "Row",
+      {
+       "t": "t_0",
+       "r": "v1"
+      }
+     ],
+     "second": [
+      "OtherMint",
+      {
+       "t": "t_0",
+       "r": "v1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Row",
+       {
+        "t": "t_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "OtherMint",
+       {
+        "t": "t_0",
+        "r": "v1"
+       }
+      ]
+     ],
+     "sender": "c"
+    }
+   }
+  },
+  {
+   "seed": 44,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "bounds": [
+     1,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  },
+  {
+   "seed": 46,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     4,
+     5
+    ],
+    "bounds": [
+     2,
+     1
+    ],
+    "limits": [
+     [
+      [
+       1,
+       1
+      ],
+      0,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      0,
+      true
+     ]
+    ],
+    "conflict": null
+   }
+  }
+ ]
+}

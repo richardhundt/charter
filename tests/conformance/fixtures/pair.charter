@@ -1,0 +1,23 @@
+/// A case opened under two keys at once, a region and a case number: the
+/// protocol's entry keys are both, so its enactment id names both, and a
+/// frame lacking either is refused (issue 52).
+protocol Pair {
+  roles {
+    client: User;
+    clerk: User;
+  }
+
+  bindings {
+    regionId: String @key;
+    caseId: String @key;
+    note: String;
+  }
+
+  messages {
+    client -> clerk.Open {
+      out regionId;
+      out caseId;
+      out note;
+    }
+  }
+}

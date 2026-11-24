@@ -1,0 +1,45 @@
+/// One blocker of each kind for the engine's tests (issue 97). After Start,
+/// c knows no `id`, so Ask is blocked by its `in` key. After Start, Tell and
+/// Note, Ask is blocked by `in x` (c never learns it), Note by `out x`
+/// (bound) and Skip by `nil x` (a knows it).
+protocol Blockers {
+  roles {
+    a: Agent;
+    b: Agent;
+    c: Agent;
+  }
+
+  bindings {
+    id: String @key;
+    x: String;
+    y: String;
+    z: String;
+  }
+
+  messages {
+    a -> b.Start {
+      out id;
+    }
+
+    a -> b.Note {
+      in id;
+      out x;
+    }
+
+    a -> c.Tell {
+      in id;
+      out z;
+    }
+
+    c -> a.Ask {
+      in id;
+      in x;
+      out y;
+    }
+
+    a -> b.Skip {
+      in id;
+      nil x;
+    }
+  }
+}

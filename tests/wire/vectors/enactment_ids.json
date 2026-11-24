@@ -1,0 +1,553 @@
+{
+  "spec": "verilon spec v0.3 appendix C.9 (the enactment id), record 0033: <Protocol>:<k>=<v>[:<k>=<v>...] over the entry keys, ordered by key name by code point, '%', ':' and '=' in keys and values escaped as %25, %3A, %3D and nothing else; a key value is given normalised and written by its key's declared type: a type whose every value is a string (String, Text, Date, DateTime, Duration, URI, UUID, Bytes, Decimal, an enumeration) as its text, every other type as its canonical JSON (C.4). 'types' gives each entry key's declared type as a charter spells it, over the 'declarations'; a case whose value is not written as itself gives its text under 'texts', which is what the id parses back to; two cases share an id exactly when their texts are one; a frame lacking an entry key is refused (MissingKey); 'protocols' gives, for a protocol's charter, its entry keys (R-4.7-3: its @external keys and the keys minted by a message that takes no key, record 0041) and the id of each frame under them, so each binding of an @external key is its own enactment",
+  "declarations": "kind Order;\ntype Code = String;\ntype Decision = \"approve\" | \"reject\";",
+  "cases": [
+    {
+      "name": "one key, plain",
+      "protocol": "Refund",
+      "types": {
+        "returnId": "String"
+      },
+      "keys": {
+        "returnId": "R-9101"
+      },
+      "enactment_id": "Refund:returnId=R-9101"
+    },
+    {
+      "name": "two keys ordered by name: id before id2",
+      "protocol": "P",
+      "types": {
+        "id2": "String",
+        "id": "String"
+      },
+      "keys": {
+        "id2": "b",
+        "id": "a"
+      },
+      "enactment_id": "P:id=a:id2=b"
+    },
+    {
+      "name": "two keys ordered by code point: A before b",
+      "protocol": "P",
+      "types": {
+        "b": "String",
+        "A": "String"
+      },
+      "keys": {
+        "b": "y",
+        "A": "x"
+      },
+      "enactment_id": "P:A=x:b=y"
+    },
+    {
+      "name": "a value containing ':'",
+      "protocol": "Refund",
+      "types": {
+        "returnId": "String"
+      },
+      "keys": {
+        "returnId": "R-1:x"
+      },
+      "enactment_id": "Refund:returnId=R-1%3Ax"
+    },
+    {
+      "name": "a value containing '='",
+      "protocol": "Refund",
+      "types": {
+        "returnId": "String"
+      },
+      "keys": {
+        "returnId": "R-1=x"
+      },
+      "enactment_id": "Refund:returnId=R-1%3Dx"
+    },
+    {
+      "name": "a value containing '%', and one already spelling an escape",
+      "protocol": "Refund",
+      "types": {
+        "returnId": "String"
+      },
+      "keys": {
+        "returnId": "100%3A"
+      },
+      "enactment_id": "Refund:returnId=100%253A"
+    },
+    {
+      "name": "a key containing ':'",
+      "protocol": "P",
+      "types": {
+        "ns:id": "String"
+      },
+      "keys": {
+        "ns:id": "v"
+      },
+      "enactment_id": "P:ns%3Aid=v"
+    },
+    {
+      "name": "colliding frame one: the separator in the first value",
+      "protocol": "P",
+      "types": {
+        "A": "String",
+        "B": "String"
+      },
+      "keys": {
+        "A": "1:B=2",
+        "B": "3"
+      },
+      "enactment_id": "P:A=1%3AB%3D2:B=3"
+    },
+    {
+      "name": "colliding frame two: the separator in the second value",
+      "protocol": "P",
+      "types": {
+        "A": "String",
+        "B": "String"
+      },
+      "keys": {
+        "A": "1",
+        "B": "2:B=3"
+      },
+      "enactment_id": "P:A=1:B=2%3AB%3D3"
+    },
+    {
+      "name": "conformance: a value spelling the separators",
+      "protocol": "Refund",
+      "types": {
+        "returnId": "String"
+      },
+      "keys": {
+        "returnId": "R-1:x=2"
+      },
+      "enactment_id": "Refund:returnId=R-1%3Ax%3D2"
+    },
+    {
+      "name": "conformance: a value spelling their escapes",
+      "protocol": "Refund",
+      "types": {
+        "returnId": "String"
+      },
+      "keys": {
+        "returnId": "R-1%3Ax%3D2"
+      },
+      "enactment_id": "Refund:returnId=R-1%253Ax%253D2"
+    },
+    {
+      "name": "a unicode value, left as it is",
+      "protocol": "Refund",
+      "types": {
+        "returnId": "String"
+      },
+      "keys": {
+        "returnId": "Größe-44 ✓ 返品"
+      },
+      "enactment_id": "Refund:returnId=Größe-44 ✓ 返品"
+    },
+    {
+      "name": "a Float key, integral: written without a point",
+      "protocol": "Slot",
+      "types": {
+        "score": "Float"
+      },
+      "keys": {
+        "score": 2.0
+      },
+      "texts": {
+        "score": "2"
+      },
+      "enactment_id": "Slot:score=2"
+    },
+    {
+      "name": "a Float key, fractional",
+      "protocol": "Slot",
+      "types": {
+        "score": "Float"
+      },
+      "keys": {
+        "score": 2.5
+      },
+      "texts": {
+        "score": "2.5"
+      },
+      "enactment_id": "Slot:score=2.5"
+    },
+    {
+      "name": "a Float key at 1e21: exponent notation",
+      "protocol": "Slot",
+      "types": {
+        "score": "Float"
+      },
+      "keys": {
+        "score": 1e+21
+      },
+      "texts": {
+        "score": "1e+21"
+      },
+      "enactment_id": "Slot:score=1e+21"
+    },
+    {
+      "name": "a Float key below 1e-7: exponent notation",
+      "protocol": "Slot",
+      "types": {
+        "score": "Float"
+      },
+      "keys": {
+        "score": 5e-08
+      },
+      "texts": {
+        "score": "5e-8"
+      },
+      "enactment_id": "Slot:score=5e-8"
+    },
+    {
+      "name": "a Float key just below 1e21: positional",
+      "protocol": "Slot",
+      "types": {
+        "score": "Float"
+      },
+      "keys": {
+        "score": 1e+20
+      },
+      "texts": {
+        "score": "100000000000000000000"
+      },
+      "enactment_id": "Slot:score=100000000000000000000"
+    },
+    {
+      "name": "a Boolean key, true",
+      "protocol": "Flag",
+      "types": {
+        "on": "Boolean"
+      },
+      "keys": {
+        "on": true
+      },
+      "texts": {
+        "on": "true"
+      },
+      "enactment_id": "Flag:on=true"
+    },
+    {
+      "name": "a Boolean key, false",
+      "protocol": "Flag",
+      "types": {
+        "on": "Boolean"
+      },
+      "keys": {
+        "on": false
+      },
+      "texts": {
+        "on": "false"
+      },
+      "enactment_id": "Flag:on=false"
+    },
+    {
+      "name": "an Integer key",
+      "protocol": "Seat",
+      "types": {
+        "row": "Integer"
+      },
+      "keys": {
+        "row": 42
+      },
+      "texts": {
+        "row": "42"
+      },
+      "enactment_id": "Seat:row=42"
+    },
+    {
+      "name": "a negative Integer key",
+      "protocol": "Seat",
+      "types": {
+        "row": "Integer"
+      },
+      "keys": {
+        "row": -7
+      },
+      "texts": {
+        "row": "-7"
+      },
+      "enactment_id": "Seat:row=-7"
+    },
+    {
+      "name": "a record key",
+      "protocol": "Slot",
+      "types": {
+        "where": "{ room: String; seat: Integer; }"
+      },
+      "keys": {
+        "where": {
+          "room": "A",
+          "seat": 4
+        }
+      },
+      "texts": {
+        "where": "{\"room\":\"A\",\"seat\":4}"
+      },
+      "enactment_id": "Slot:where={\"room\"%3A\"A\",\"seat\"%3A4}"
+    },
+    {
+      "name": "a record key, its fields given in the other order: the same id",
+      "protocol": "Slot",
+      "types": {
+        "where": "{ room: String; seat: Integer; }"
+      },
+      "keys": {
+        "where": {
+          "seat": 4,
+          "room": "A"
+        }
+      },
+      "texts": {
+        "where": "{\"room\":\"A\",\"seat\":4}"
+      },
+      "enactment_id": "Slot:where={\"room\"%3A\"A\",\"seat\"%3A4}"
+    },
+    {
+      "name": "a record key with a Decimal and a Float field: the decimal as its string, the float as its number",
+      "protocol": "Price",
+      "types": {
+        "price": "{ amount: Decimal; rate: Float; }"
+      },
+      "keys": {
+        "price": {
+          "amount": "9.99",
+          "rate": 2.0
+        }
+      },
+      "texts": {
+        "price": "{\"amount\":\"9.99\",\"rate\":2}"
+      },
+      "enactment_id": "Price:price={\"amount\"%3A\"9.99\",\"rate\"%3A2}"
+    },
+    {
+      "name": "a list key",
+      "protocol": "Tagged",
+      "types": {
+        "tags": "String[]"
+      },
+      "keys": {
+        "tags": [
+          "a",
+          "b:c"
+        ]
+      },
+      "texts": {
+        "tags": "[\"a\",\"b:c\"]"
+      },
+      "enactment_id": "Tagged:tags=[\"a\",\"b%3Ac\"]"
+    },
+    {
+      "name": "a Ref key without a hash",
+      "protocol": "Ship",
+      "types": {
+        "order": "Ref<Order>"
+      },
+      "keys": {
+        "order": {
+          "uri": "https://shop.example/orders/7"
+        }
+      },
+      "texts": {
+        "order": "{\"uri\":\"https://shop.example/orders/7\"}"
+      },
+      "enactment_id": "Ship:order={\"uri\"%3A\"https%3A//shop.example/orders/7\"}"
+    },
+    {
+      "name": "the same Ref key with a hash: another id",
+      "protocol": "Ship",
+      "types": {
+        "order": "Ref<Order>"
+      },
+      "keys": {
+        "order": {
+          "uri": "https://shop.example/orders/7",
+          "hash": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        }
+      },
+      "texts": {
+        "order": "{\"hash\":\"sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"uri\":\"https://shop.example/orders/7\"}"
+      },
+      "enactment_id": "Ship:order={\"hash\"%3A\"sha256%3A0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"uri\"%3A\"https%3A//shop.example/orders/7\"}"
+    },
+    {
+      "name": "a JSON key holding the string 2: in quotes",
+      "protocol": "Bag",
+      "types": {
+        "item": "JSON"
+      },
+      "keys": {
+        "item": "2"
+      },
+      "texts": {
+        "item": "\"2\""
+      },
+      "enactment_id": "Bag:item=\"2\""
+    },
+    {
+      "name": "a JSON key holding the number 2",
+      "protocol": "Bag",
+      "types": {
+        "item": "JSON"
+      },
+      "keys": {
+        "item": 2
+      },
+      "texts": {
+        "item": "2"
+      },
+      "enactment_id": "Bag:item=2"
+    },
+    {
+      "name": "a JSON key holding a string with ':'",
+      "protocol": "Bag",
+      "types": {
+        "item": "JSON"
+      },
+      "keys": {
+        "item": "a:b"
+      },
+      "texts": {
+        "item": "\"a:b\""
+      },
+      "enactment_id": "Bag:item=\"a%3Ab\""
+    },
+    {
+      "name": "an alias of String: bare",
+      "protocol": "Coded",
+      "types": {
+        "code": "Code"
+      },
+      "keys": {
+        "code": "C-7"
+      },
+      "enactment_id": "Coded:code=C-7"
+    },
+    {
+      "name": "an enumeration: bare",
+      "protocol": "Verdict",
+      "types": {
+        "decision": "Decision"
+      },
+      "keys": {
+        "decision": "approve"
+      },
+      "enactment_id": "Verdict:decision=approve"
+    }
+  ],
+  "refusals": [
+    {
+      "name": "an entry key absent: the frame names only a non-entry key",
+      "protocol": "Refund",
+      "types": {
+        "returnId": "String"
+      },
+      "keys": {
+        "orderId": "O-1"
+      },
+      "missing": [
+        "returnId"
+      ],
+      "error": "enactment id of 'Refund' needs returnId; given: orderId"
+    },
+    {
+      "name": "two entry keys, one absent",
+      "protocol": "P",
+      "types": {
+        "A": "String",
+        "B": "String"
+      },
+      "keys": {
+        "A": "1"
+      },
+      "missing": [
+        "B"
+      ],
+      "error": "enactment id of 'P' needs B; given: A"
+    },
+    {
+      "name": "no key given",
+      "protocol": "P",
+      "types": {
+        "A": "String",
+        "B": "String"
+      },
+      "keys": {},
+      "missing": [
+        "A",
+        "B"
+      ],
+      "error": "enactment id of 'P' needs A, B; given: none"
+    }
+  ],
+  "protocols": [
+    {
+      "name": "an @external key and an @external value: each order its own enactment",
+      "charter": "protocol Fulfilment {\n  roles { shop: Agent; warehouse: Agent; }\n  bindings { orderId: String @key @external; policy: String @external; shipment: String; }\n  messages { shop -> warehouse.Ship { in orderId; in policy; out shipment; } }\n}",
+      "protocol": "Fulfilment",
+      "entry_keys": [
+        "orderId"
+      ],
+      "frames": [
+        {
+          "keys": {
+            "orderId": "O-1"
+          },
+          "enactment_id": "Fulfilment:orderId=O-1"
+        },
+        {
+          "keys": {
+            "orderId": "O-2"
+          },
+          "enactment_id": "Fulfilment:orderId=O-2"
+        }
+      ]
+    },
+    {
+      "name": "an @external key with rounds minted under it: the round is not in the id",
+      "charter": "protocol Planning {\n  roles { lead: Agent; dev: Agent; }\n  bindings { taskId: String @key @external; round: Integer @key; plan: String; }\n  messages { lead -> dev.Propose { in taskId; out round; out plan; } }\n}",
+      "protocol": "Planning",
+      "entry_keys": [
+        "taskId"
+      ],
+      "frames": [
+        {
+          "keys": {
+            "taskId": "T-1",
+            "round": 1
+          },
+          "enactment_id": "Planning:taskId=T-1"
+        },
+        {
+          "keys": {
+            "taskId": "T-1",
+            "round": 2
+          },
+          "enactment_id": "Planning:taskId=T-1"
+        },
+        {
+          "keys": {
+            "taskId": "T-2",
+            "round": 1
+          },
+          "enactment_id": "Planning:taskId=T-2"
+        }
+      ]
+    },
+    {
+      "name": "no @external key: a key minted by a message that takes none, as before",
+      "charter": "protocol Refund {\n  roles { buyer: User; seller: Agent; }\n  bindings { returnId: String @key; item: String; ok: Boolean; }\n  messages {\n    buyer -> seller.Ask { out returnId; out item; }\n    seller -> buyer.Answer { in returnId; in item; out ok; }\n  }\n}",
+      "protocol": "Refund",
+      "entry_keys": [
+        "returnId"
+      ],
+      "frames": [
+        {
+          "keys": {
+            "returnId": "R-9101"
+          },
+          "enactment_id": "Refund:returnId=R-9101"
+        }
+      ]
+    }
+  ]
+}

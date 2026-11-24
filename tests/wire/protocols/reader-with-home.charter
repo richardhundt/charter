@@ -1,0 +1,30 @@
+/// The permissive reading (record 0013): `Decide`, keyed by a round, reads
+/// `brief`, whose home is the task.  It carries the task's key, so the rule
+/// admits it: a round's message is given its task's context.
+protocol ReaderWithHome {
+  roles {
+    lead: Agent;
+    reviewer: Agent;
+  }
+
+  bindings {
+    taskId: String @key;
+    round: String @key;
+    brief: String;
+    verdict: String;
+  }
+
+  messages {
+    lead -> reviewer.Open {
+      out taskId;
+      out brief;
+    }
+
+    reviewer -> lead.Decide {
+      in taskId;
+      in brief;
+      out round;
+      out verdict;
+    }
+  }
+}

@@ -1,0 +1,639 @@
+{
+  "about": "The values of the six string scalars (record 0029, amended by records 0031 and 0034): each type's schema, values it accepts with their normalised forms, and values it refuses. Read by tests/wire/test_scalar_values.py and crates/flint-wire/tests/scalar_values.rs.",
+  "types": {
+    "Date": {
+      "schema": {
+        "type": "string",
+        "pattern": "^((000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})-((0[1-9]|1[0-2])-(0[1-9]|1[0-9]|2[0-8])|(0[13-9]|1[0-2])-(29|30)|(0[13578]|1[02])-31)|([0-9]{2}(0[48]|[2468][048]|[13579][26])|(0[48]|[2468][048]|[13579][26])00)-02-29)$",
+        "x-type": "Date"
+      },
+      "accepted": [
+        {
+          "value": "2024-02-29",
+          "normalised": "2024-02-29",
+          "reason": "a leap year's 29 February"
+        },
+        {
+          "value": "2000-02-29",
+          "normalised": "2000-02-29",
+          "reason": "a century divisible by 400 is a leap year"
+        },
+        {
+          "value": "1900-02-28",
+          "normalised": "1900-02-28",
+          "reason": "the last day of February in 1900"
+        },
+        {
+          "value": "2026-11-20",
+          "normalised": "2026-11-20",
+          "reason": "a date"
+        },
+        {
+          "value": "2026-04-30",
+          "normalised": "2026-04-30",
+          "reason": "the last day of April"
+        },
+        {
+          "value": "2026-01-31",
+          "normalised": "2026-01-31",
+          "reason": "the last day of January"
+        },
+        {
+          "value": "0001-01-01",
+          "normalised": "0001-01-01",
+          "reason": "the first date"
+        },
+        {
+          "value": "9999-12-31",
+          "normalised": "9999-12-31",
+          "reason": "the last date"
+        }
+      ],
+      "refused": [
+        {
+          "value": "2025-02-29",
+          "reason": "2025 is not a leap year"
+        },
+        {
+          "value": "1900-02-29",
+          "reason": "a century not divisible by 400 is not a leap year"
+        },
+        {
+          "value": "2100-02-29",
+          "reason": "a century not divisible by 400 is not a leap year"
+        },
+        {
+          "value": "2026-02-30",
+          "reason": "February has no 30th"
+        },
+        {
+          "value": "2026-04-31",
+          "reason": "April has no 31st"
+        },
+        {
+          "value": "2026-13-01",
+          "reason": "no thirteenth month"
+        },
+        {
+          "value": "2026-00-10",
+          "reason": "no month 0"
+        },
+        {
+          "value": "2026-11-00",
+          "reason": "no day 0"
+        },
+        {
+          "value": "0000-01-01",
+          "reason": "the years begin at 0001"
+        },
+        {
+          "value": "2026-2-3",
+          "reason": "two digits of month and of day"
+        },
+        {
+          "value": "20261120",
+          "reason": "the hyphens are written"
+        },
+        {
+          "value": "next week",
+          "reason": "not a date"
+        },
+        {
+          "value": "",
+          "reason": "the empty string"
+        },
+        {
+          "value": "2026-11-20T00:00:00Z",
+          "reason": "a DateTime is not a Date"
+        },
+        {
+          "value": "2026-11-20\n",
+          "reason": "a pattern's $ matches only at the end (ECMA-262)"
+        },
+        {
+          "value": "２０２６-11-20",
+          "reason": "digits are ASCII"
+        }
+      ]
+    },
+    "DateTime": {
+      "schema": {
+        "type": "string",
+        "pattern": "^(((000[2-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-8][0-9]{3}|9[0-8][0-9]{2}|99[0-8][0-9]|999[0-8])-((0[1-9]|1[0-2])-(0[1-9]|1[0-9]|2[0-8])|(0[13-9]|1[0-2])-(29|30)|(0[13578]|1[02])-31)|([0-9]{2}(0[48]|[2468][048]|[13579][26])|(0[48]|[2468][048]|[13579][26])00)-02-29)T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{1,6}0*)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])|(0001|9999)-((0[1-9]|1[0-2])-(0[1-9]|1[0-9]|2[0-8])|(0[13-9]|1[0-2])-(29|30)|(0[13578]|1[02])-31)T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{1,6}0*)?(Z|[+-]00:00))$",
+        "x-type": "DateTime"
+      },
+      "accepted": [
+        {
+          "value": "2026-11-04T10:30:00+01:00",
+          "normalised": "2026-11-04T09:30:00.000000Z",
+          "reason": "a numeric offset, converted to UTC"
+        },
+        {
+          "value": "2026-11-04T09:30:00.2500000Z",
+          "normalised": "2026-11-04T09:30:00.250000Z",
+          "reason": "a zero past the sixth fractional digit"
+        },
+        {
+          "value": "2026-11-04T09:30:00Z",
+          "normalised": "2026-11-04T09:30:00.000000Z",
+          "reason": "no fractional digits"
+        },
+        {
+          "value": "2026-11-04T09:30:00.25Z",
+          "normalised": "2026-11-04T09:30:00.250000Z",
+          "reason": "two fractional digits"
+        },
+        {
+          "value": "2026-11-04T09:30:00.123456Z",
+          "normalised": "2026-11-04T09:30:00.123456Z",
+          "reason": "six fractional digits"
+        },
+        {
+          "value": "2026-11-04T04:00:00-05:30",
+          "normalised": "2026-11-04T09:30:00.000000Z",
+          "reason": "a negative offset with minutes"
+        },
+        {
+          "value": "2026-11-04T09:30:00-00:00",
+          "normalised": "2026-11-04T09:30:00.000000Z",
+          "reason": "the unknown local offset"
+        },
+        {
+          "value": "2024-02-29T23:30:00-01:00",
+          "normalised": "2024-03-01T00:30:00.000000Z",
+          "reason": "an offset that moves the date"
+        },
+        {
+          "value": "2026-12-31T23:59:59.999999000Z",
+          "normalised": "2026-12-31T23:59:59.999999Z",
+          "reason": "nine fractional digits, the last three zero"
+        },
+        {
+          "value": "2026-12-31T23:59:59.999999000000000000Z",
+          "normalised": "2026-12-31T23:59:59.999999Z",
+          "reason": "eighteen fractional digits, the last twelve zero: a reader keeps every digit it needs"
+        },
+        {
+          "value": "0001-01-01T00:00:00Z",
+          "normalised": "0001-01-01T00:00:00.000000Z",
+          "reason": "the first instant, four digits of year"
+        },
+        {
+          "value": "9999-12-31T23:59:59.999999Z",
+          "normalised": "9999-12-31T23:59:59.999999Z",
+          "reason": "the last instant"
+        },
+        {
+          "value": "0002-01-01T00:00:00+23:59",
+          "normalised": "0001-12-31T00:01:00.000000Z",
+          "reason": "the largest offset in the year 0002, its instant in the year 0001 (record 0031)"
+        },
+        {
+          "value": "9998-12-31T23:59:59-23:59",
+          "normalised": "9999-01-01T23:58:59.000000Z",
+          "reason": "the largest negative offset in the year 9998, its instant in the year 9999 (record 0031)"
+        },
+        {
+          "value": "0001-01-01T00:00:00-00:00",
+          "normalised": "0001-01-01T00:00:00.000000Z",
+          "reason": "the year 0001 with a zero offset (record 0031)"
+        },
+        {
+          "value": "9999-12-31T23:59:59+00:00",
+          "normalised": "9999-12-31T23:59:59.000000Z",
+          "reason": "the year 9999 with a zero offset (record 0031)"
+        }
+      ],
+      "refused": [
+        {
+          "value": "0001-01-01T00:30:00+01:00",
+          "reason": "the year 0001 with an offset other than zero: its instant would be before the year 0001 (record 0031)"
+        },
+        {
+          "value": "0001-06-01T12:00:00+02:00",
+          "reason": "the year 0001 with an offset other than zero, though its instant is in the year 0001 (record 0031)"
+        },
+        {
+          "value": "9999-12-31T23:30:00-01:00",
+          "reason": "the year 9999 with an offset other than zero: its instant would be after the year 9999 (record 0031)"
+        },
+        {
+          "value": "0000-12-31T23:00:00Z",
+          "reason": "the year 0000"
+        },
+        {
+          "value": "2026-11-04T09:30:00.2500001Z",
+          "reason": "a digit other than zero past the sixth"
+        },
+        {
+          "value": "2026-11-04T09:30:00",
+          "reason": "no offset: it names no instant"
+        },
+        {
+          "value": "2026-11-04T09:30:60Z",
+          "reason": "a leap second"
+        },
+        {
+          "value": "2026-11-04 09:30:00Z",
+          "reason": "a separator other than T"
+        },
+        {
+          "value": "2026-11-04t09:30:00Z",
+          "reason": "a separator other than T"
+        },
+        {
+          "value": "2026-11-04T09:30:00z",
+          "reason": "Z is upper case"
+        },
+        {
+          "value": "2026-11-04T24:00:00Z",
+          "reason": "no hour 24"
+        },
+        {
+          "value": "2026-11-04T09:30Z",
+          "reason": "seconds are written"
+        },
+        {
+          "value": "2026-02-30T09:30:00Z",
+          "reason": "the date is a real date"
+        },
+        {
+          "value": "2026-11-04T09:30:00+0100",
+          "reason": "an offset has its colon"
+        },
+        {
+          "value": "2026-11-04T09:30:00+24:00",
+          "reason": "no offset of 24 hours"
+        },
+        {
+          "value": "2026-11-04T09:30:00.Z",
+          "reason": "a point is followed by digits"
+        },
+        {
+          "value": "2026-11-04",
+          "reason": "a Date is not a DateTime"
+        },
+        {
+          "value": "",
+          "reason": "the empty string"
+        }
+      ]
+    },
+    "Duration": {
+      "schema": {
+        "type": "string",
+        "pattern": "^P(([0-9]+D|[0-9]+M([0-9]+D)?|[0-9]+Y([0-9]+M([0-9]+D)?)?)(T([0-9]+H([0-9]+M([0-9]+S)?)?|[0-9]+M([0-9]+S)?|[0-9]+S))?|T([0-9]+H([0-9]+M([0-9]+S)?)?|[0-9]+M([0-9]+S)?|[0-9]+S)|[0-9]+W)$",
+        "x-type": "Duration"
+      },
+      "accepted": [
+        {
+          "value": "P1D",
+          "normalised": "P1D",
+          "reason": "a day"
+        },
+        {
+          "value": "P3D",
+          "normalised": "P3D",
+          "reason": "days"
+        },
+        {
+          "value": "PT1H30M",
+          "normalised": "PT1H30M",
+          "reason": "hours and minutes"
+        },
+        {
+          "value": "P2W",
+          "normalised": "P2W",
+          "reason": "weeks"
+        },
+        {
+          "value": "P1Y2M3DT4H5M6S",
+          "normalised": "P1Y2M3DT4H5M6S",
+          "reason": "every unit"
+        },
+        {
+          "value": "PT0S",
+          "normalised": "PT0S",
+          "reason": "zero seconds"
+        },
+        {
+          "value": "P1M",
+          "normalised": "P1M",
+          "reason": "a month"
+        },
+        {
+          "value": "PT36H",
+          "normalised": "PT36H",
+          "reason": "36 hours, not a day and a half: P1D and PT24H are two values"
+        },
+        {
+          "value": "PT24H",
+          "normalised": "PT24H",
+          "reason": "24 hours"
+        },
+        {
+          "value": "P1DT12H",
+          "normalised": "P1DT12H",
+          "reason": "a day and twelve hours"
+        }
+      ],
+      "refused": [
+        {
+          "value": "1 day",
+          "reason": "not a duration"
+        },
+        {
+          "value": "P",
+          "reason": "no unit"
+        },
+        {
+          "value": "PT",
+          "reason": "a time part has a unit"
+        },
+        {
+          "value": "P1H",
+          "reason": "hours follow T"
+        },
+        {
+          "value": "PT1D",
+          "reason": "days precede T"
+        },
+        {
+          "value": "P1W2D",
+          "reason": "weeks stand alone"
+        },
+        {
+          "value": "P1.5D",
+          "reason": "no fractions"
+        },
+        {
+          "value": "p1d",
+          "reason": "the designators are upper case"
+        },
+        {
+          "value": "-P1D",
+          "reason": "no sign"
+        },
+        {
+          "value": "PT1H30S",
+          "reason": "RFC 3339 appendix A: seconds follow minutes"
+        },
+        {
+          "value": "P1Y1D",
+          "reason": "RFC 3339 appendix A: days follow months"
+        },
+        {
+          "value": "",
+          "reason": "the empty string"
+        }
+      ]
+    },
+    "URI": {
+      "schema": {
+        "type": "string",
+        "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:(//(([A-Za-z0-9._~!$&'()*+,;=:-]|%[0-9A-Fa-f]{2})*@)?(\\[((([0-9A-Fa-f]{1,4}:){6}([0-9A-Fa-f]{1,4}:[0-9A-Fa-f]{1,4}|(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9]))|::([0-9A-Fa-f]{1,4}:){5}([0-9A-Fa-f]{1,4}:[0-9A-Fa-f]{1,4}|(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9]))|([0-9A-Fa-f]{1,4})?::([0-9A-Fa-f]{1,4}:){4}([0-9A-Fa-f]{1,4}:[0-9A-Fa-f]{1,4}|(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9]))|(([0-9A-Fa-f]{1,4}:)?[0-9A-Fa-f]{1,4})?::([0-9A-Fa-f]{1,4}:){3}([0-9A-Fa-f]{1,4}:[0-9A-Fa-f]{1,4}|(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9]))|(([0-9A-Fa-f]{1,4}:){0,2}[0-9A-Fa-f]{1,4})?::([0-9A-Fa-f]{1,4}:){2}([0-9A-Fa-f]{1,4}:[0-9A-Fa-f]{1,4}|(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9]))|(([0-9A-Fa-f]{1,4}:){0,3}[0-9A-Fa-f]{1,4})?::[0-9A-Fa-f]{1,4}:([0-9A-Fa-f]{1,4}:[0-9A-Fa-f]{1,4}|(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9]))|(([0-9A-Fa-f]{1,4}:){0,4}[0-9A-Fa-f]{1,4})?::([0-9A-Fa-f]{1,4}:[0-9A-Fa-f]{1,4}|(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9]))|(([0-9A-Fa-f]{1,4}:){0,5}[0-9A-Fa-f]{1,4})?::[0-9A-Fa-f]{1,4}|(([0-9A-Fa-f]{1,4}:){0,6}[0-9A-Fa-f]{1,4})?::)|[Vv][0-9A-Fa-f]+\\.[A-Za-z0-9._~!$&'()*+,;=:-]+)\\]|([A-Za-z0-9._~!$&'()*+,;=-]|%[0-9A-Fa-f]{2})*)(:[0-9]*)?(/([A-Za-z0-9._~!$&'()*+,;=:@-]|%[0-9A-Fa-f]{2})*)*|/(([A-Za-z0-9._~!$&'()*+,;=:@-]|%[0-9A-Fa-f]{2})+(/([A-Za-z0-9._~!$&'()*+,;=:@-]|%[0-9A-Fa-f]{2})*)*)?|([A-Za-z0-9._~!$&'()*+,;=:@-]|%[0-9A-Fa-f]{2})+(/([A-Za-z0-9._~!$&'()*+,;=:@-]|%[0-9A-Fa-f]{2})*)*)?(\\?([A-Za-z0-9._~!$&'()*+,;=:@/?-]|%[0-9A-Fa-f]{2})*)?(#([A-Za-z0-9._~!$&'()*+,;=:@/?-]|%[0-9A-Fa-f]{2})*)?$",
+        "x-type": "URI"
+      },
+      "accepted": [
+        {
+          "value": "https://example.org/a",
+          "normalised": "https://example.org/a",
+          "reason": "an https URI"
+        },
+        {
+          "value": "http://example.org",
+          "normalised": "http://example.org",
+          "reason": "an authority and an empty path"
+        },
+        {
+          "value": "urn:isbn:0451450523",
+          "normalised": "urn:isbn:0451450523",
+          "reason": "a rootless path"
+        },
+        {
+          "value": "mailto:a@example.org",
+          "normalised": "mailto:a@example.org",
+          "reason": "an @ in a path"
+        },
+        {
+          "value": "tag:acme,2026:blob/01M6",
+          "normalised": "tag:acme,2026:blob/01M6",
+          "reason": "a tag URI"
+        },
+        {
+          "value": "https://user:pw@example.org:8080/p/a%20b?q=1&r=2#frag",
+          "normalised": "https://user:pw@example.org:8080/p/a%20b?q=1&r=2#frag",
+          "reason": "userinfo, port, percent-encoding, query and fragment"
+        },
+        {
+          "value": "file:///etc/hosts",
+          "normalised": "file:///etc/hosts",
+          "reason": "an empty authority"
+        },
+        {
+          "value": "https://[2001:db8::1]/x",
+          "normalised": "https://[2001:db8::1]/x",
+          "reason": "an IPv6 literal"
+        },
+        {
+          "value": "https://[::ffff:192.0.2.1]:80/",
+          "normalised": "https://[::ffff:192.0.2.1]:80/",
+          "reason": "an IPv6 literal ending in IPv4"
+        },
+        {
+          "value": "https://192.0.2.1/",
+          "normalised": "https://192.0.2.1/",
+          "reason": "an IPv4 host"
+        },
+        {
+          "value": "HTTPS://EXAMPLE.ORG/",
+          "normalised": "HTTPS://EXAMPLE.ORG/",
+          "reason": "kept as written: nothing is normalised"
+        },
+        {
+          "value": "news:comp.lang",
+          "normalised": "news:comp.lang",
+          "reason": "a rootless path with a point"
+        },
+        {
+          "value": "https://example.org/a?b/c?d#e/f?g",
+          "normalised": "https://example.org/a?b/c?d#e/f?g",
+          "reason": "/ and ? in query and fragment"
+        }
+      ],
+      "refused": [
+        {
+          "value": "not a uri",
+          "reason": "a space, and no scheme"
+        },
+        {
+          "value": "//example.org/a",
+          "reason": "a relative reference has no scheme"
+        },
+        {
+          "value": "/relative/path",
+          "reason": "no scheme"
+        },
+        {
+          "value": "example.org",
+          "reason": "no scheme"
+        },
+        {
+          "value": "1http://x",
+          "reason": "a scheme begins with a letter"
+        },
+        {
+          "value": "https://example.org/a b",
+          "reason": "a space"
+        },
+        {
+          "value": "https://example.org/%zz",
+          "reason": "a percent sign is followed by two hex digits"
+        },
+        {
+          "value": "https://example.org/ä",
+          "reason": "ASCII only"
+        },
+        {
+          "value": "https://[::1/x",
+          "reason": "an unclosed IP literal"
+        },
+        {
+          "value": "https://[1:2:3:4:5:6:7:8:9]/",
+          "reason": "nine groups are no IPv6 address"
+        },
+        {
+          "value": "https://example.org/a#b#c",
+          "reason": "a fragment has no #"
+        },
+        {
+          "value": "https://ex<ample.org",
+          "reason": "< is not in a URI"
+        },
+        {
+          "value": "",
+          "reason": "the empty string"
+        }
+      ]
+    },
+    "UUID": {
+      "schema": {
+        "type": "string",
+        "pattern": "^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$",
+        "x-type": "UUID"
+      },
+      "accepted": [
+        {
+          "value": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+          "normalised": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+          "reason": "lower case"
+        },
+        {
+          "value": "0193B8A2-7C1E-7D3A-9F00-1C2D3E4F5A6B",
+          "normalised": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+          "reason": "upper case, bound lower case"
+        },
+        {
+          "value": "0193b8A2-7C1e-7d3a-9f00-1c2d3e4f5a6b",
+          "normalised": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+          "reason": "mixed case"
+        },
+        {
+          "value": "00000000-0000-0000-0000-000000000000",
+          "normalised": "00000000-0000-0000-0000-000000000000",
+          "reason": "the nil UUID"
+        }
+      ],
+      "refused": [
+        {
+          "value": "0193b8a27c1e7d3a9f001c2d3e4f5a6b",
+          "reason": "the hyphens are written"
+        },
+        {
+          "value": "{0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b}",
+          "reason": "no braces"
+        },
+        {
+          "value": "urn:uuid:0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+          "reason": "no URN prefix"
+        },
+        {
+          "value": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6",
+          "reason": "eleven digits in the last group"
+        },
+        {
+          "value": "g193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+          "reason": "hexadecimal digits only"
+        },
+        {
+          "value": "",
+          "reason": "the empty string"
+        }
+      ]
+    },
+    "Bytes": {
+      "schema": {
+        "type": "string",
+        "pattern": "^([A-Za-z0-9_-]{4})*([A-Za-z0-9_-]{2}[AEIMQUYcgkosw048]|[A-Za-z0-9_-][AQgw])?$",
+        "x-type": "Bytes"
+      },
+      "accepted": [
+        {
+          "value": "",
+          "normalised": "",
+          "reason": "no bytes"
+        },
+        {
+          "value": "aGVsbG8",
+          "normalised": "aGVsbG8",
+          "reason": "hello: five bytes"
+        },
+        {
+          "value": "aGVsbA",
+          "normalised": "aGVsbA",
+          "reason": "hell: four bytes"
+        },
+        {
+          "value": "aGVs",
+          "normalised": "aGVs",
+          "reason": "hel: three bytes"
+        },
+        {
+          "value": "-_8",
+          "normalised": "-_8",
+          "reason": "the URL-safe alphabet"
+        }
+      ],
+      "refused": [
+        {
+          "value": "aGVsbG8=",
+          "reason": "no padding"
+        },
+        {
+          "value": "aGVsbG8+",
+          "reason": "+ is base64, not base64url"
+        },
+        {
+          "value": "aGVsbA/",
+          "reason": "/ is base64, not base64url"
+        },
+        {
+          "value": "aGVsb",
+          "reason": "five characters encode no whole bytes"
+        },
+        {
+          "value": "aGVsbB",
+          "reason": "the bits left over are zero: one spelling of hell"
+        },
+        {
+          "value": "aGVsbG9",
+          "reason": "the bits left over are zero: one spelling of hello"
+        },
+        {
+          "value": "aGVs bG8",
+          "reason": "a space"
+        }
+      ]
+    }
+  }
+}

@@ -1,19 +1,19 @@
 """Directed, physically replayed controls for the local history lookup proof.
 
-Run with _venv/bin/python -B experiments/key_shapes/lookup_witnesses.py.
+Run with _venv/bin/python -B experiments/lookup_witnesses.py.
 Only the two small verdict queries explore a graph (cap 2,000 states).
 """
 
 import signal
 from collections import Counter
 
-from flint.wire import compile_charter
-from flint.wire.history import (
+from spall import compile_charter
+from spall.history import (
     Block, Blocker, History, Instance, enabled_candidates, insert, is_enabled,
 )
-from flint.wire.integrity import check_key_integrity
-from flint.wire.models import Designation, Protocol
-from flint.wire.search import Verdict, verdicts
+from spall.integrity import check_key_integrity
+from spall.models import Designation, Protocol
+from spall.search import Verdict, verdicts
 from history_lookups import answers, key_first
 
 

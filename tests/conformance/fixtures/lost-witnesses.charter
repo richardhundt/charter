@@ -1,0 +1,36 @@
+/// Blocked by the engine, enabled under LoST, in one deployment and in two:
+/// a second round after the first is approved.
+protocol RoundNil {
+  roles { a: Agent; b: Agent; }
+  bindings { id: String @key; r: String @key; ok: String; }
+  messages {
+    a -> b.Open    { out id; }
+    a -> b.Propose { in id; out r; nil ok; }
+    b -> a.Approve { in id; in r; out ok; }
+  }
+}
+
+/// Enabled by the engine, not under LoST: a message that starts a round
+/// reads a value of another round.
+protocol SiblingRead {
+  roles { a: Agent; b: Agent; }
+  bindings { id: String @key; r: String @key; v: String; w: String @nilable; }
+  messages {
+    a -> b.Open { out id; }
+    a -> b.Seed { in id; out r; out v; }
+    a -> b.Next { in id; in v; out r; out w; }
+  }
+}
+
+/// Depends on placement under the engine: `nil` is read against what
+/// another role of the deployment knows.
+protocol NilPlaced {
+  roles { a: Agent; b: Agent; c: Agent; }
+  bindings { id: String @key; p: String; f: String; g: String @nilable; }
+  messages {
+    a -> b.Open   { out id; }
+    b -> c.Decide { in id; out p; }
+    c -> a.Fwd    { in id; in p; out f; }
+    a -> b.Skip   { in id; nil p; out g; }
+  }
+}

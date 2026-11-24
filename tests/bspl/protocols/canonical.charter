@@ -1,0 +1,202 @@
+// Spec v0.3 section 30 canonical examples, plus Review (section 8) and
+// Approval (section 17.2), with PingPong as rounds (draft 0.4 section 30.1;
+// record 0014).  Fragments whose key is established outside the example mark
+// it @external.
+
+type SessionId = UUID;
+
+protocol PingPong {
+  roles {
+    pinger: Agent;
+    ponger: Agent;
+  }
+
+  bindings {
+    sessionId: SessionId @key;
+    n: String @key;
+    reply: String;
+  }
+
+  messages {
+    pinger -> ponger.Start {
+      out sessionId;
+    }
+
+    pinger -> ponger.Ping {
+      in sessionId;
+      out n;
+    }
+
+    ponger -> pinger.Pong {
+      in sessionId;
+      in n;
+      out reply;
+    }
+  }
+}
+
+protocol Purchase {
+  roles {
+    buyer: Agent;
+    seller: Agent;
+    bank: Service;
+  }
+
+  bindings {
+    orderId: UUID @key;
+    amount: Decimal;
+    cardToken: String;
+    approved: Boolean;
+  }
+
+  messages {
+    buyer -> seller.Order {
+      out orderId;
+      out amount;
+    }
+
+    buyer -> bank.Authorize {
+      in orderId;
+      in amount;
+      out cardToken;
+    }
+
+    bank -> buyer.Authorization {
+      in orderId;
+      out approved;
+    }
+
+    buyer -> seller.PaymentStatus {
+      in orderId;
+      in approved;
+    }
+  }
+}
+
+protocol Review {
+  roles {
+    requester: Agent;
+    reviewer: User;
+  }
+
+  bindings {
+    reviewId: UUID @key;
+    subject: String;
+    approved: Boolean;
+  }
+
+  messages {
+    requester -> reviewer.Request {
+      out reviewId;
+      out subject;
+    }
+
+    reviewer -> requester.Decision {
+      in reviewId;
+      out approved;
+    }
+  }
+}
+
+protocol Approval {
+  roles {
+    requester: Agent;
+    reviewer: User;
+  }
+
+  bindings {
+    requestId: UUID @key;
+    decision: String;
+    approved: Boolean @private;
+    rejectionReason: String @private;
+  }
+
+  messages {
+    requester -> reviewer.Request {
+      out requestId;
+    }
+
+    reviewer -> requester.Approve {
+      in requestId;
+      out decision;
+      out approved;
+      nil rejectionReason;
+    }
+
+    reviewer -> requester.Reject {
+      in requestId;
+      out decision;
+      nil approved;
+      out rejectionReason;
+    }
+  }
+}
+
+protocol Fulfilment {
+  roles {
+    seller: Agent;
+    buyer: Agent;
+  }
+
+  bindings {
+    orderId: UUID @key @external;
+    outcome: String;
+    shipmentId: UUID @private;
+    cancellationReason: String @private;
+  }
+
+  messages {
+    seller -> buyer.Ship {
+      in orderId;
+      out outcome;
+      out shipmentId;
+      nil cancellationReason;
+    }
+
+    seller -> buyer.Cancel {
+      in orderId;
+      out outcome;
+      nil shipmentId;
+      out cancellationReason;
+    }
+  }
+}
+
+protocol BuyerOrSellerOffer {
+  roles {
+    buyer: Agent;
+    seller: Agent;
+  }
+
+  bindings {
+    id: UUID @key @external;
+    item: String;
+    price: Decimal;
+  }
+
+  messages {
+    buyer -> seller.RfqWithPrice {
+      in id;
+      out item;
+      nil price;
+    }
+
+    buyer -> seller.RfqWithBid {
+      in id;
+      out item;
+      out price;
+    }
+
+    seller -> buyer.QuoteGenerated {
+      in id;
+      in item;
+      out price;
+    }
+
+    seller -> buyer.QuoteAccepted {
+      in id;
+      in item;
+      in price;
+    }
+  }
+}

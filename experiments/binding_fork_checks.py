@@ -1,6 +1,6 @@
 """Strict key scopes and immediate replay of rooted fork lines.
 
-Run with _venv/bin/python -B experiments/key_shapes/binding_fork_checks.py.
+Run with _venv/bin/python -B experiments/binding_fork_checks.py.
 """
 
 import signal
@@ -8,10 +8,10 @@ import signal
 if __name__ == "__main__":
     signal.alarm(25)
 
-from flint.wire import compile_charter
-from flint.wire.history import Block, Blocker, Instance, _home, blockers, is_enabled
-from flint.wire.models import Designation, Protocol
-from flint.wire.search import verdicts
+from spall import compile_charter
+from spall.history import Block, Blocker, Instance, _home, blockers, is_enabled
+from spall.models import Designation, Protocol
+from spall.search import verdicts
 
 from fork_line_certificate import CAP, uncertified, walk
 from fork_order_checks import ACK, CYCLE, LEARNED, SIBLING, STOP, fork_prefix, view

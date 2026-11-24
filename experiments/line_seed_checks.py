@@ -1,6 +1,6 @@
 """Directed one-line checks for visibility, grounding, and mixed mint scopes.
 
-Run with _venv/bin/python -B experiments/key_shapes/line_seed_checks.py.
+Run with _venv/bin/python -B experiments/line_seed_checks.py.
 """
 
 import json
@@ -10,12 +10,12 @@ import signal
 if __name__ == "__main__":
     signal.alarm(15)
 
-from flint.wire import compile_charter
-from flint.wire.history import Block, History, Instance, Refused, blockers, insert
-from flint.wire.integrity import check_key_integrity
+from spall import compile_charter
+from spall.history import Block, History, Instance, Refused, blockers, insert
+from spall.integrity import check_key_integrity
 
 
-VECTORS = Path(__file__).resolve().parents[2] / "tests/wire/vectors"
+VECTORS = Path(__file__).resolve().parents[1] / "tests/wire/vectors"
 STEP_CAP = 16
 SPLIT_SEED = """protocol SplitSeed {
   roles { a: Agent; b: Agent; }

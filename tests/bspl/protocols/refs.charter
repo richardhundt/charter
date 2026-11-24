@@ -1,0 +1,33 @@
+/// The kind an assignee is.  Declared, not defined: what a
+/// Reviewer is belongs to each party's data model, not to the protocol.
+kind Reviewer;
+
+/// A manuscript goes to a reviewer by reference (spec 6.10): the document is
+/// a kind the spec declares, the reviewer one the charter declares.
+protocol Submission {
+  roles {
+    author: User;
+    editor: Agent;
+  }
+
+  bindings {
+    submissionId: UUID @key;
+    manuscript: Ref<Document>;
+    assignee: Ref<Reviewer>;
+    report: Ref<Document>?;
+  }
+
+  messages {
+    author -> editor.Submit {
+      out submissionId;
+      out manuscript;
+      out assignee;
+    }
+
+    editor -> author.Report {
+      in submissionId;
+      in manuscript;
+      out report;
+    }
+  }
+}

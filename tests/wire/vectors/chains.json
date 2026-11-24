@@ -1,0 +1,6808 @@
+{
+ "spec": "The machine with nested rounds of record 0024 (issue 114 step 1) at fixed capacities, read by tests/wire/test_chains.py and crates/flint-wire/tests/chains.rs. Each case names a chain of keys and its levels: each round key, the first under the task, with how many children every parent has of it. 'expect' gives the numbers of the graph of the machine at those capacities, as tests/wire/checks.py's machine_graph walks it: the states reached, those at which some enabled candidate is a conflict, those done, and those from which a done state can be reached. The Python plane also walks the rules as code (rules_graph) and requires the same sets of states. 'cases' are named chains: ThreeLevels, DoneStuck, the proofs' NewPrefix and HiddenBad, FiniteUnderTwo (a finite key under two parents), and three tasks with rounds, a chain of depth one. 'generated' are chains drawn by tests/wire/generated.py's chained from its own seeds: the smallest of 1 to 700 whose protocol compiles, passes record 0013, is a chain the rounds module reads without a breach, whose deepest level a run reaches with one child at every level, and of whose capacities in CHAIN_CAPACITIES at least two stay within 2,500 states; the first 28 of three keys and the first 12 of four, each at the first three such capacities. Cases of two kinds of round under one task (record 0025, issue 135 step 1) name 'kinds' in place of 'levels': the two round keys in the protocol's order of keys, each with how many children the task has of it. The named ones are SiblingKeys, Listing14 (BSPL's Listing 14 with its id supplied), SiblingGate, TwoKinds and RelayRows. 'siblings' are protocols of two kinds drawn by tests/wire/generated.py's siblings from its own seeds: the smallest 40 of 1 to 200 at which at least two of SIBLING_CAPACITIES fit the types of the keys and every one that fits stays within 'limit' states, each at every capacity that fits. 'limit' is the states each walk may hold. Written by `python -m tests.wire.checks`, never by hand.",
+ "limit": 5000,
+ "protocols": {
+  "ThreeLevels": {
+   "vector": "rounds.json"
+  },
+  "DoneStuck": {
+   "vector": "history.json"
+  },
+  "NewPrefix": {
+   "charter": [
+    "protocol NewPrefix {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { t: String @key; r: String @key; q: String @key; }",
+    "  messages {",
+    "    a -> b.Open { out t; }",
+    "    a -> b.Round { in t; out r; }",
+    "    a -> b.Leaf { in t; in r; out q; }",
+    "  }",
+    "}"
+   ]
+  },
+  "HiddenBad": {
+   "charter": [
+    "protocol HiddenBad {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { t: String @key; r: String @key; q: String @key; d: String; }",
+    "  messages {",
+    "    a -> b.Open { out t; }",
+    "    a -> b.Round { in t; out r; }",
+    "    a -> b.Good { in t; in r; out q; out d; }",
+    "    a -> b.Bad { in t; in r; out q; }",
+    "  }",
+    "}"
+   ]
+  },
+  "FiniteUnderTwo": {
+   "charter": [
+    "protocol FiniteUnderTwo {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { t: String @key; r: String @key; s: Boolean @key; bit: String; }",
+    "  messages {",
+    "    a -> b.Open { out t; }",
+    "    a -> b.Round { in t; out r; }",
+    "    a -> b.Start { in t; in r; out s; }",
+    "    b -> a.Step { in t; in r; in s; out bit; }",
+    "  }",
+    "}"
+   ]
+  },
+  "Development": {
+   "vector": "rounds.json"
+  },
+  "StopOther": {
+   "vector": "rounds.json"
+  },
+  "CompletionAlone": {
+   "vector": "liveness.json"
+  },
+  "SiblingKeys": {
+   "vector": "history.json"
+  },
+  "Listing14": {
+   "charter": [
+    "protocol Listing14 {",
+    "  roles { seller: Agent; buyer: Agent; }",
+    "  bindings {",
+    "    id: String @external @key; qID: String @key; aID: String @key;",
+    "    qItem: String; qPrice: String; aItem: String; aPrice: String;",
+    "  }",
+    "  messages {",
+    "    seller -> buyer.Quote { in id; out qID; out qItem; out qPrice; }",
+    "    buyer -> seller.Accept { in id; out aID; out aItem; out aPrice; }",
+    "  }",
+    "}"
+   ]
+  },
+  "SiblingGate": {
+   "charter": [
+    "protocol SiblingGate {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { t: String @key; r: String @key; s: String @key; lock: String @nilable; }",
+    "  messages {",
+    "    a -> b.Open { out t; }",
+    "    a -> b.Quote { in t; out r; }",
+    "    a -> b.Accept { in t; out s; nil lock; }",
+    "    a -> b.Close { in t; out lock; }",
+    "  }",
+    "}"
+   ]
+  },
+  "TwoKinds": {
+   "vector": "chain_safety.json"
+  },
+  "RelayRows": {
+   "charter": [
+    "protocol RelayRows {",
+    "  roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings {",
+    "    t: String @key @external; r: String @key; s: String @key;",
+    "    p1: String; p2: String; z: String; u: String; u2: String; q: String;",
+    "  }",
+    "  messages {",
+    "    a -> c.Supply { in t; out p1; out p2; }",
+    "    c -> a.MintR { in t; in p1; in p2; out r; }",
+    "    c -> b.Tell { in t; in r; }",
+    "    b -> c.R1 { in t; in r; in p1; out z; }",
+    "    b -> c.R2 { in t; in r; in p2; out z; }",
+    "    a -> b.MintS { in t; out s; }",
+    "    a -> b.C1 { in t; in s; in p1; out u; }",
+    "    a -> b.C2 { in t; in s; in p2; out u2; }",
+    "    a -> c.Rival { in t; in s; out q; }",
+    "    b -> a.Act { in t; in s; in p1; in p2; nil u; nil u2; out q; }",
+    "  }",
+    "}"
+   ]
+  }
+ },
+ "cases": [
+  {
+   "protocol": "ThreeLevels",
+   "levels": [
+    [
+     "r",
+     1
+    ],
+    [
+     "q",
+     1
+    ]
+   ],
+   "expect": {
+    "states": 47,
+    "conflicts": 0,
+    "done": 16,
+    "good": 47
+   }
+  },
+  {
+   "protocol": "ThreeLevels",
+   "levels": [
+    [
+     "r",
+     1
+    ],
+    [
+     "q",
+     2
+    ]
+   ],
+   "expect": {
+    "states": 367,
+    "conflicts": 32,
+    "done": 128,
+    "good": 367
+   }
+  },
+  {
+   "protocol": "ThreeLevels",
+   "levels": [
+    [
+     "r",
+     2
+    ],
+    [
+     "q",
+     1
+    ]
+   ],
+   "expect": {
+    "states": 1015,
+    "conflicts": 0,
+    "done": 144,
+    "good": 1015
+   }
+  },
+  {
+   "protocol": "ThreeLevels",
+   "levels": [
+    [
+     "r",
+     1
+    ],
+    [
+     "q",
+     3
+    ]
+   ],
+   "expect": {
+    "states": 2687,
+    "conflicts": 512,
+    "done": 720,
+    "good": 2687
+   }
+  },
+  {
+   "protocol": "DoneStuck",
+   "levels": [
+    [
+     "r",
+     1
+    ],
+    [
+     "s",
+     1
+    ]
+   ],
+   "expect": {
+    "states": 31,
+    "conflicts": 0,
+    "done": 8,
+    "good": 23
+   }
+  },
+  {
+   "protocol": "DoneStuck",
+   "levels": [
+    [
+     "r",
+     1
+    ],
+    [
+     "s",
+     2
+    ]
+   ],
+   "expect": {
+    "states": 55,
+    "conflicts": 0,
+    "done": 24,
+    "good": 47
+   }
+  },
+  {
+   "protocol": "DoneStuck",
+   "levels": [
+    [
+     "r",
+     2
+    ],
+    [
+     "s",
+     1
+    ]
+   ],
+   "expect": {
+    "states": 127,
+    "conflicts": 0,
+    "done": 24,
+    "good": 95
+   }
+  },
+  {
+   "protocol": "DoneStuck",
+   "levels": [
+    [
+     "r",
+     2
+    ],
+    [
+     "s",
+     2
+    ]
+   ],
+   "expect": {
+    "states": 439,
+    "conflicts": 0,
+    "done": 168,
+    "good": 375
+   }
+  },
+  {
+   "protocol": "DoneStuck",
+   "levels": [
+    [
+     "r",
+     3
+    ],
+    [
+     "s",
+     2
+    ]
+   ],
+   "expect": {
+    "states": 3511,
+    "conflicts": 0,
+    "done": 1032,
+    "good": 2855
+   }
+  },
+  {
+   "protocol": "NewPrefix",
+   "levels": [
+    [
+     "r",
+     1
+    ],
+    [
+     "q",
+     1
+    ]
+   ],
+   "expect": {
+    "states": 15,
+    "conflicts": 0,
+    "done": 8,
+    "good": 15
+   }
+  },
+  {
+   "protocol": "NewPrefix",
+   "levels": [
+    [
+     "r",
+     1
+    ],
+    [
+     "q",
+     2
+    ]
+   ],
+   "expect": {
+    "states": 31,
+    "conflicts": 0,
+    "done": 24,
+    "good": 31
+   }
+  },
+  {
+   "protocol": "NewPrefix",
+   "levels": [
+    [
+     "r",
+     2
+    ],
+    [
+     "q",
+     1
+    ]
+   ],
+   "expect": {
+    "states": 87,
+    "conflicts": 0,
+    "done": 40,
+    "good": 87
+   }
+  },
+  {
+   "protocol": "NewPrefix",
+   "levels": [
+    [
+     "r",
+     2
+    ],
+    [
+     "q",
+     2
+    ]
+   ],
+   "expect": {
+    "states": 423,
+    "conflicts": 0,
+    "done": 312,
+    "good": 423
+   }
+  },
+  {
+   "protocol": "NewPrefix",
+   "levels": [
+    [
+     "r",
+     2
+    ],
+    [
+     "q",
+     3
+    ]
+   ],
+   "expect": {
+    "states": 1863,
+    "conflicts": 0,
+    "done": 1624,
+    "good": 1863
+   }
+  },
+  {
+   "protocol": "HiddenBad",
+   "levels": [
+    [
+     "r",
+     1
+    ],
+    [
+     "q",
+     1
+    ]
+   ],
+   "expect": {
+    "states": 23,
+    "conflicts": 0,
+    "done": 8,
+    "good": 15
+   }
+  },
+  {
+   "protocol": "HiddenBad",
+   "levels": [
+    [
+     "r",
+     1
+    ],
+    [
+     "q",
+     2
+    ]
+   ],
+   "expect": {
+    "states": 87,
+    "conflicts": 0,
+    "done": 24,
+    "good": 31
+   }
+  },
+  {
+   "protocol": "HiddenBad",
+   "levels": [
+    [
+     "r",
+     2
+    ],
+    [
+     "q",
+     1
+    ]
+   ],
+   "expect": {
+    "states": 223,
+    "conflicts": 0,
+    "done": 40,
+    "good": 87
+   }
+  },
+  {
+   "protocol": "HiddenBad",
+   "levels": [
+    [
+     "r",
+     2
+    ],
+    [
+     "q",
+     2
+    ]
+   ],
+   "expect": {
+    "states": 3615,
+    "conflicts": 0,
+    "done": 312,
+    "good": 423
+   }
+  },
+  {
+   "protocol": "FiniteUnderTwo",
+   "levels": [
+    [
+     "r",
+     1
+    ],
+    [
+     "s",
+     1
+    ]
+   ],
+   "expect": {
+    "states": 23,
+    "conflicts": 0,
+    "done": 8,
+    "good": 23
+   }
+  },
+  {
+   "protocol": "FiniteUnderTwo",
+   "levels": [
+    [
+     "r",
+     1
+    ],
+    [
+     "s",
+     2
+    ]
+   ],
+   "expect": {
+    "states": 87,
+    "conflicts": 0,
+    "done": 24,
+    "good": 87
+   }
+  },
+  {
+   "protocol": "FiniteUnderTwo",
+   "levels": [
+    [
+     "r",
+     2
+    ],
+    [
+     "s",
+     1
+    ]
+   ],
+   "expect": {
+    "states": 223,
+    "conflicts": 0,
+    "done": 40,
+    "good": 223
+   }
+  },
+  {
+   "protocol": "FiniteUnderTwo",
+   "levels": [
+    [
+     "r",
+     2
+    ],
+    [
+     "s",
+     2
+    ]
+   ],
+   "expect": {
+    "states": 3615,
+    "conflicts": 0,
+    "done": 312,
+    "good": 3615
+   }
+  },
+  {
+   "protocol": "Development",
+   "levels": [
+    [
+     "round",
+     1
+    ]
+   ],
+   "expect": {
+    "states": 85,
+    "conflicts": 0,
+    "done": 12,
+    "good": 85
+   }
+  },
+  {
+   "protocol": "Development",
+   "levels": [
+    [
+     "round",
+     2
+    ]
+   ],
+   "expect": {
+    "states": 2435,
+    "conflicts": 0,
+    "done": 84,
+    "good": 2435
+   }
+  },
+  {
+   "protocol": "StopOther",
+   "levels": [
+    [
+     "r",
+     1
+    ]
+   ],
+   "expect": {
+    "states": 31,
+    "conflicts": 0,
+    "done": 12,
+    "good": 31
+   }
+  },
+  {
+   "protocol": "StopOther",
+   "levels": [
+    [
+     "r",
+     2
+    ]
+   ],
+   "expect": {
+    "states": 615,
+    "conflicts": 0,
+    "done": 192,
+    "good": 601
+   }
+  },
+  {
+   "protocol": "CompletionAlone",
+   "levels": [
+    [
+     "r",
+     1
+    ]
+   ],
+   "expect": {
+    "states": 67,
+    "conflicts": 0,
+    "done": 56,
+    "good": 63
+   }
+  },
+  {
+   "protocol": "CompletionAlone",
+   "levels": [
+    [
+     "r",
+     2
+    ]
+   ],
+   "expect": {
+    "states": 2563,
+    "conflicts": 0,
+    "done": 2072,
+    "good": 2491
+   }
+  },
+  {
+   "protocol": "SiblingKeys",
+   "kinds": [
+    [
+     "qID",
+     1
+    ],
+    [
+     "aID",
+     1
+    ]
+   ],
+   "expect": {
+    "states": 15,
+    "conflicts": 0,
+    "done": 6,
+    "good": 15
+   }
+  },
+  {
+   "protocol": "SiblingKeys",
+   "kinds": [
+    [
+     "qID",
+     2
+    ],
+    [
+     "aID",
+     1
+    ]
+   ],
+   "expect": {
+    "states": 31,
+    "conflicts": 0,
+    "done": 18,
+    "good": 31
+   }
+  },
+  {
+   "protocol": "SiblingKeys",
+   "kinds": [
+    [
+     "qID",
+     1
+    ],
+    [
+     "aID",
+     2
+    ]
+   ],
+   "expect": {
+    "states": 37,
+    "conflicts": 0,
+    "done": 20,
+    "good": 37
+   }
+  },
+  {
+   "protocol": "SiblingKeys",
+   "kinds": [
+    [
+     "qID",
+     2
+    ],
+    [
+     "aID",
+     2
+    ]
+   ],
+   "expect": {
+    "states": 81,
+    "conflicts": 0,
+    "done": 60,
+    "good": 81
+   }
+  },
+  {
+   "protocol": "SiblingKeys",
+   "kinds": [
+    [
+     "qID",
+     3
+    ],
+    [
+     "aID",
+     3
+    ]
+   ],
+   "expect": {
+    "states": 395,
+    "conflicts": 0,
+    "done": 350,
+    "good": 395
+   }
+  },
+  {
+   "protocol": "Listing14",
+   "kinds": [
+    [
+     "qID",
+     1
+    ],
+    [
+     "aID",
+     1
+    ]
+   ],
+   "expect": {
+    "states": 9,
+    "conflicts": 0,
+    "done": 4,
+    "good": 9
+   }
+  },
+  {
+   "protocol": "Listing14",
+   "kinds": [
+    [
+     "qID",
+     2
+    ],
+    [
+     "aID",
+     2
+    ]
+   ],
+   "expect": {
+    "states": 49,
+    "conflicts": 0,
+    "done": 36,
+    "good": 49
+   }
+  },
+  {
+   "protocol": "SiblingGate",
+   "kinds": [
+    [
+     "r",
+     1
+    ],
+    [
+     "s",
+     1
+    ]
+   ],
+   "expect": {
+    "states": 55,
+    "conflicts": 0,
+    "done": 24,
+    "good": 43
+   }
+  },
+  {
+   "protocol": "SiblingGate",
+   "kinds": [
+    [
+     "r",
+     2
+    ],
+    [
+     "s",
+     1
+    ]
+   ],
+   "expect": {
+    "states": 127,
+    "conflicts": 0,
+    "done": 72,
+    "good": 99
+   }
+  },
+  {
+   "protocol": "SiblingGate",
+   "kinds": [
+    [
+     "r",
+     1
+    ],
+    [
+     "s",
+     2
+    ]
+   ],
+   "expect": {
+    "states": 127,
+    "conflicts": 0,
+    "done": 72,
+    "good": 115
+   }
+  },
+  {
+   "protocol": "SiblingGate",
+   "kinds": [
+    [
+     "r",
+     2
+    ],
+    [
+     "s",
+     2
+    ]
+   ],
+   "expect": {
+    "states": 295,
+    "conflicts": 0,
+    "done": 216,
+    "good": 267
+   }
+  },
+  {
+   "protocol": "TwoKinds",
+   "kinds": [
+    [
+     "r",
+     1
+    ],
+    [
+     "s",
+     1
+    ]
+   ],
+   "expect": {
+    "states": 15,
+    "conflicts": 0,
+    "done": 6,
+    "good": 15
+   }
+  },
+  {
+   "protocol": "TwoKinds",
+   "kinds": [
+    [
+     "r",
+     2
+    ],
+    [
+     "s",
+     2
+    ]
+   ],
+   "expect": {
+    "states": 81,
+    "conflicts": 0,
+    "done": 60,
+    "good": 81
+   }
+  },
+  {
+   "protocol": "RelayRows",
+   "kinds": [
+    [
+     "r",
+     1
+    ],
+    [
+     "s",
+     1
+    ]
+   ],
+   "expect": {
+    "states": 591,
+    "conflicts": 0,
+    "done": 64,
+    "good": 591
+   }
+  }
+ ],
+ "generated": [
+  {
+   "seed": 9,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key @external; r: \"v1\" | \"v2\" @key; q: String @key; j0: String; e0: String @external; }",
+     "  messages {",
+     "    b -> c.M10 { in id; out r; in e0; }",
+     "    c -> a.M11 { in id; out r; }",
+     "    b -> a.M20 { in id; in r; out q; out j0; in e0; }",
+     "    b -> a.M21 { in id; in r; out q; out j0; }",
+     "    b -> a.T4 { in id; in r; in e0; }",
+     "    c -> a.T5 { in id; in r; in q; in j0; }",
+     "    b -> a.T6 { in id; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 387,
+      "conflicts": 195,
+      "done": 360,
+      "good": 381
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       3
+      ]
+     ],
+     "expect": {
+      "states": 1539,
+      "conflicts": 771,
+      "done": 1512,
+      "good": 1533
+     }
+    }
+   ]
+  },
+  {
+   "seed": 11,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; q: String @key; o0: String; i0: String @nilable; j0: String; j1: String @nilable; }",
+     "  messages {",
+     "    c -> a.Open { out id; out o0; }",
+     "    c -> a.M10 { in id; out r; }",
+     "    a -> b.M20 { in id; in r; out q; out j0; out j1; }",
+     "    b -> c.M21 { in id; in r; out q; in o0; in i0; nil j0; out j1; }",
+     "    c -> b.T4 { in id; in r; out i0; }",
+     "    c -> a.T5 { in id; in r; in o0; out i0; }",
+     "    a -> b.T6 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 1015,
+      "conflicts": 252,
+      "done": 312,
+      "good": 1015
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 95,
+      "conflicts": 28,
+      "done": 72,
+      "good": 95
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       3
+      ]
+     ],
+     "expect": {
+      "states": 191,
+      "conflicts": 60,
+      "done": 168,
+      "good": 191
+     }
+    }
+   ]
+  },
+  {
+   "seed": 27,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key @external; r: \"v1\" | \"v2\" @key; q: \"v1\" | \"v2\" | \"v3\" @key; o0: String @nilable; j0: String; j1: String; }",
+     "  messages {",
+     "    a -> d.M10 { in id; out r; }",
+     "    d -> b.M20 { in id; in r; out q; in o0; nil j0; out j1; }",
+     "    b -> d.T2 { in id; in r; in q; in o0; }",
+     "    a -> d.T3 { in id; in r; in q; in o0; in j0; out j1; }",
+     "    a -> b.T4 { in id; in r; in q; in o0; out j0; out j1; }",
+     "    d -> a.T5 { in id; in r; }",
+     "    d -> b.T6 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 567,
+      "conflicts": 0,
+      "done": 0,
+      "good": 0
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 135,
+      "conflicts": 0,
+      "done": 0,
+      "good": 0
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       3
+      ]
+     ],
+     "expect": {
+      "states": 519,
+      "conflicts": 0,
+      "done": 0,
+      "good": 0
+     }
+    }
+   ]
+  },
+  {
+   "seed": 30,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key; r: String @key; q: String @key; o0: String; j0: String; j1: String; }",
+     "  messages {",
+     "    b -> a.Open { out id; out o0; }",
+     "    d -> c.M10 { in id; out r; }",
+     "    a -> c.M11 { in id; out r; in o0; }",
+     "    c -> b.M20 { in id; in r; out q; nil j0; nil j1; }",
+     "    d -> b.T4 { in id; }",
+     "    c -> b.T5 { in id; in r; in q; in o0; out j0; out j1; }",
+     "    a -> c.T6 { in id; in r; in q; in j0; nil j1; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 75,
+      "conflicts": 0,
+      "done": 20,
+      "good": 75
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 47,
+      "conflicts": 0,
+      "done": 20,
+      "good": 47
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 1983,
+      "conflicts": 0,
+      "done": 420,
+      "good": 1983
+     }
+    }
+   ]
+  },
+  {
+   "seed": 31,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" @key; q: \"v1\" | \"v2\" @key; o0: String @private; j0: String @nilable; }",
+     "  messages {",
+     "    c -> b.Open { out id; out o0; }",
+     "    a -> b.M10 { in id; out r; }",
+     "    b -> c.M20 { in id; in r; out q; }",
+     "    a -> b.T3 { in id; in r; in o0; }",
+     "    b -> a.T4 { in id; }",
+     "    c -> a.T5 { in id; }",
+     "    a -> b.X6 { in id; in r; in q; out j0; }",
+     "    b -> c.X7 { in id; in r; in q; out j0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 585,
+      "conflicts": 0,
+      "done": 336,
+      "good": 585
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 363,
+      "conflicts": 0,
+      "done": 336,
+      "good": 363
+     }
+    }
+   ]
+  },
+  {
+   "seed": 34,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key @external; r: \"v1\" | \"v2\" @key; q: String @key; o0: String; j0: String; j1: String; }",
+     "  messages {",
+     "    c -> d.M10 { in id; out r; in o0; }",
+     "    b -> d.M11 { in id; out r; in o0; }",
+     "    c -> d.M20 { in id; in r; out q; }",
+     "    b -> d.M21 { in id; in r; out q; out j0; out j1; }",
+     "    b -> c.T4 { in id; in r; in q; in o0; in j0; }",
+     "    d -> a.T5 { in id; }",
+     "    a -> d.T6 { in id; in r; in q; out j1; }",
+     "    a -> d.T7 { in id; in r; }",
+     "    d -> b.X8 { in id; out o0; }",
+     "    b -> a.X9 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 1905,
+      "conflicts": 345,
+      "done": 1404,
+      "good": 1905
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 789,
+      "conflicts": 267,
+      "done": 756,
+      "good": 789
+     }
+    }
+   ]
+  },
+  {
+   "seed": 38,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" | \"v3\" @key; q: String @key; o0: String; j0: String @nilable; }",
+     "  messages {",
+     "    c -> d.Open { out id; }",
+     "    d -> a.M10 { in id; out r; }",
+     "    d -> c.M20 { in id; in r; out q; nil o0; out j0; }",
+     "    b -> c.T3 { in id; out o0; }",
+     "    d -> a.T4 { in id; }",
+     "    b -> c.T5 { in id; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 131,
+      "conflicts": 0,
+      "done": 0,
+      "good": 0
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 47,
+      "conflicts": 0,
+      "done": 0,
+      "good": 0
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 635,
+      "conflicts": 0,
+      "done": 0,
+      "good": 0
+     }
+    }
+   ]
+  },
+  {
+   "seed": 40,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" @key; q: \"v1\" | \"v2\" | \"v3\" @key; o0: String; i0: String @nilable; i1: String; }",
+     "  messages {",
+     "    c -> b.Open { out id; }",
+     "    b -> a.M10 { in id; out r; nil o0; out i0; }",
+     "    a -> c.M20 { in id; in r; out q; }",
+     "    c -> a.T3 { in id; in r; in o0; out i0; }",
+     "    a -> b.T4 { in id; in r; in i0; out i1; }",
+     "    c -> a.T5 { in id; out o0; }",
+     "    a -> b.T6 { in id; in r; out i0; nil i1; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 337,
+      "conflicts": 108,
+      "done": 40,
+      "good": 337
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 73,
+      "conflicts": 24,
+      "done": 24,
+      "good": 73
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 1525,
+      "conflicts": 792,
+      "done": 312,
+      "good": 1525
+     }
+    }
+   ]
+  },
+  {
+   "seed": 44,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" | \"v3\" @key; q: \"v1\" | \"v2\" @key; o0: String @nilable; }",
+     "  messages {",
+     "    c -> b.Open { out id; }",
+     "    b -> c.M10 { in id; out r; }",
+     "    b -> a.M20 { in id; in r; out q; in o0; }",
+     "    c -> a.T3 { in id; in r; }",
+     "    a -> c.T4 { in id; out o0; }",
+     "    a -> c.T5 { in id; in r; }",
+     "    c -> a.X6 { in id; out o0; }",
+     "    a -> b.X7 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 619,
+      "conflicts": 486,
+      "done": 210,
+      "good": 471
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 55,
+      "conflicts": 30,
+      "done": 18,
+      "good": 33
+     }
+    }
+   ]
+  },
+  {
+   "seed": 49,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" @key; q: String @key; o0: String @private; i0: String; j0: String @nilable; }",
+     "  messages {",
+     "    b -> c.Open { out id; out o0; }",
+     "    b -> c.M10 { in id; out r; out i0; }",
+     "    c -> a.M11 { in id; out r; }",
+     "    a -> c.M20 { in id; in r; out q; out j0; }",
+     "    c -> b.T4 { in id; in r; in q; out j0; }",
+     "    a -> b.T5 { in id; in o0; }",
+     "    b -> a.T6 { in id; }",
+     "    c -> a.T7 { in id; in r; }",
+     "    b -> c.T8 { in id; in r; in q; nil i0; out j0; }",
+     "    b -> c.T9 { in id; in r; in q; in o0; in j0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 1099,
+      "conflicts": 876,
+      "done": 36,
+      "good": 259
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 157,
+      "conflicts": 93,
+      "done": 36,
+      "good": 67
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       3
+      ]
+     ],
+     "expect": {
+      "states": 301,
+      "conflicts": 189,
+      "done": 84,
+      "good": 115
+     }
+    }
+   ]
+  },
+  {
+   "seed": 54,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key @external; r: String @key; q: String @key; o0: String; i0: String; i1: String; j0: String @nilable; }",
+     "  messages {",
+     "    b -> c.M10 { in id; out r; out i0; out i1; }",
+     "    a -> b.M20 { in id; in r; out q; nil i0; nil i1; out j0; }",
+     "    c -> a.T2 { in id; in r; nil o0; out i0; in i1; }",
+     "    c -> a.T3 { in id; in r; nil o0; }",
+     "    c -> a.T4 { in id; in r; nil o0; nil i0; in i1; }",
+     "    a -> c.T5 { in id; in r; out i0; }",
+     "    b -> c.T6 { in id; in r; nil o0; out i0; out i1; }",
+     "    c -> b.T7 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 129,
+      "conflicts": 90,
+      "done": 12,
+      "good": 83
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 33,
+      "conflicts": 21,
+      "done": 12,
+      "good": 27
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 333,
+      "conflicts": 294,
+      "done": 84,
+      "good": 255
+     }
+    }
+   ]
+  },
+  {
+   "seed": 55,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key @external; r: String @key; q: \"v1\" | \"v2\" @key; o0: String; i0: String; }",
+     "  messages {",
+     "    b -> c.M10 { in id; out r; out i0; }",
+     "    b -> a.M20 { in id; in r; out q; in i0; }",
+     "    c -> a.T2 { in id; in r; in q; nil i0; }",
+     "    b -> a.T3 { in id; out o0; }",
+     "    c -> b.T4 { in id; out o0; }",
+     "    a -> c.T5 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 301,
+      "conflicts": 258,
+      "done": 120,
+      "good": 301
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 105,
+      "conflicts": 90,
+      "done": 72,
+      "good": 105
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 1477,
+      "conflicts": 1266,
+      "done": 936,
+      "good": 1477
+     }
+    }
+   ]
+  },
+  {
+   "seed": 56,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" | \"v3\" @key; q: String @key; u: \"v1\" | \"v2\" @key; o0: String @nilable; i0: String; j0: String; }",
+     "  messages {",
+     "    d -> c.Open { out id; out o0; }",
+     "    b -> a.M10 { in id; out r; out i0; }",
+     "    b -> d.M20 { in id; in r; out q; out j0; }",
+     "    d -> c.M30 { in id; in r; in q; out u; in i0; }",
+     "    a -> d.M31 { in id; in r; in q; out u; in j0; }",
+     "    d -> b.T5 { in id; in r; out i0; }",
+     "    b -> a.T6 { in id; in r; in q; in j0; }",
+     "    c -> b.T7 { in id; }",
+     "    c -> d.T8 { in id; in r; in i0; }",
+     "    c -> d.T9 { in id; in r; in q; in u; nil o0; in i0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ],
+      [
+       "u",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 511,
+      "conflicts": 396,
+      "done": 72,
+      "good": 511
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ],
+      [
+       "u",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 227,
+      "conflicts": 180,
+      "done": 40,
+      "good": 227
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       1
+      ],
+      [
+       "u",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 43,
+      "conflicts": 26,
+      "done": 24,
+      "good": 43
+     }
+    }
+   ]
+  },
+  {
+   "seed": 57,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" | \"v3\" @key; q: String @key; o0: String; i0: String @nilable; i1: String; j0: String; j1: String; }",
+     "  messages {",
+     "    a -> c.Open { out id; out o0; }",
+     "    c -> a.M10 { in id; out r; out i0; out i1; }",
+     "    c -> b.M20 { in id; in r; out q; in i0; out j0; out j1; }",
+     "    a -> c.M21 { in id; in r; out q; nil i0; nil j0; out j1; }",
+     "    a -> c.T4 { in id; in r; in i0; out i1; }",
+     "    c -> a.T5 { in id; in r; in o0; out i0; out i1; }",
+     "    c -> b.T6 { in id; out o0; }",
+     "    a -> b.T7 { in id; nil o0; }",
+     "    b -> c.T8 { in id; in r; in q; in o0; nil i0; in j0; }",
+     "    c -> a.T9 { in id; out o0; }",
+     "    c -> a.X10 { in id; out o0; }",
+     "    a -> b.X11 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 45,
+      "conflicts": 0,
+      "done": 20,
+      "good": 45
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 17,
+      "conflicts": 0,
+      "done": 12,
+      "good": 17
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 213,
+      "conflicts": 0,
+      "done": 156,
+      "good": 213
+     }
+    }
+   ]
+  },
+  {
+   "seed": 63,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" @key; q: String @key; j0: String @private; }",
+     "  messages {",
+     "    c -> b.Open { out id; }",
+     "    c -> a.M10 { in id; out r; }",
+     "    a -> c.M20 { in id; in r; out q; out j0; }",
+     "    a -> b.T3 { in id; }",
+     "    c -> b.T4 { in id; in r; }",
+     "    c -> b.T5 { in id; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 399,
+      "conflicts": 0,
+      "done": 324,
+      "good": 399
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       3
+      ]
+     ],
+     "expect": {
+      "states": 831,
+      "conflicts": 0,
+      "done": 756,
+      "good": 831
+     }
+    }
+   ]
+  },
+  {
+   "seed": 64,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; q: String @key; u: \"v1\" | \"v2\" | \"v3\" @key; o0: String @nilable; i0: String @private; l0: String; l1: String; }",
+     "  messages {",
+     "    a -> b.Open { out id; out o0; }",
+     "    c -> b.M10 { in id; out r; nil o0; out i0; }",
+     "    a -> c.M11 { in id; out r; out i0; }",
+     "    c -> b.M20 { in id; in r; out q; }",
+     "    b -> a.M30 { in id; in r; in q; out u; in o0; nil i0; out l0; out l1; }",
+     "    a -> b.T5 { in id; }",
+     "    b -> a.T6 { in id; in r; nil i0; }",
+     "    c -> a.T7 { in id; in r; in i0; }",
+     "    b -> c.T8 { in id; in r; in q; in u; out l0; }",
+     "    b -> a.T9 { in id; in r; in o0; in i0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ],
+      [
+       "u",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 661,
+      "conflicts": 0,
+      "done": 162,
+      "good": 661
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       1
+      ],
+      [
+       "u",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 265,
+      "conflicts": 0,
+      "done": 162,
+      "good": 265
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ],
+      [
+       "u",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 2065,
+      "conflicts": 0,
+      "done": 1134,
+      "good": 2065
+     }
+    }
+   ]
+  },
+  {
+   "seed": 70,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" @key; q: \"v1\" | \"v2\" @key; u: String @key; o1: String; i1: String; j0: String; l0: String @private; l1: String @private; }",
+     "  messages {",
+     "    b -> c.Open { out id; out o1; }",
+     "    a -> c.M10 { in id; out r; out i1; }",
+     "    a -> b.M20 { in id; in r; out q; out j0; }",
+     "    b -> a.M30 { in id; in r; in q; out u; in o1; in j0; out l0; out l1; }",
+     "    b -> a.T4 { in id; }",
+     "    a -> b.T5 { in id; out o1; }",
+     "    a -> b.T6 { in id; in r; in q; nil o1; in i1; out j0; }",
+     "    a -> b.T7 { in id; in r; in q; in u; in o1; in j0; nil l0; out l1; }",
+     "    b -> a.T8 { in id; in r; in q; in o1; in i1; out j0; }",
+     "    a -> c.T9 { in id; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ],
+      [
+       "u",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 671,
+      "conflicts": 438,
+      "done": 120,
+      "good": 671
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ],
+      [
+       "u",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 263,
+      "conflicts": 162,
+      "done": 72,
+      "good": 263
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       1
+      ],
+      [
+       "u",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 119,
+      "conflicts": 66,
+      "done": 72,
+      "good": 119
+     }
+    }
+   ]
+  },
+  {
+   "seed": 71,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" @key; q: String @key; o0: String; i0: String; }",
+     "  messages {",
+     "    c -> a.Open { out id; }",
+     "    b -> a.M10 { in id; out r; out i0; }",
+     "    a -> c.M20 { in id; in r; out q; in i0; }",
+     "    b -> c.T3 { in id; in r; }",
+     "    c -> a.T4 { in id; nil o0; }",
+     "    a -> b.T5 { in id; in r; in q; }",
+     "    c -> a.T6 { in id; in r; out i0; }",
+     "    a -> b.X7 { in id; out o0; }",
+     "    b -> c.X8 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 2415,
+      "conflicts": 880,
+      "done": 1368,
+      "good": 2415
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 543,
+      "conflicts": 56,
+      "done": 504,
+      "good": 543
+     }
+    }
+   ]
+  },
+  {
+   "seed": 75,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; q: String @key; o1: String @private; i0: String @nilable; }",
+     "  messages {",
+     "    b -> c.Open { out id; out o1; }",
+     "    c -> b.M10 { in id; out r; in o1; out i0; }",
+     "    c -> a.M20 { in id; in r; out q; in o1; }",
+     "    a -> c.T3 { in id; in r; in o1; out i0; }",
+     "    b -> a.T4 { in id; in r; in q; }",
+     "    a -> c.T5 { in id; in r; in q; in o1; in i0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 45,
+      "conflicts": 22,
+      "done": 20,
+      "good": 45
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 17,
+      "conflicts": 8,
+      "done": 12,
+      "good": 17
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 213,
+      "conflicts": 168,
+      "done": 156,
+      "good": 213
+     }
+    }
+   ]
+  },
+  {
+   "seed": 77,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key @external; r: String @key; q: \"v1\" | \"v2\" | \"v3\" @key; u: String @key; i0: String; l0: String; }",
+     "  messages {",
+     "    b -> a.M10 { in id; out r; out i0; }",
+     "    c -> b.M11 { in id; out r; out i0; }",
+     "    a -> b.M20 { in id; in r; out q; }",
+     "    c -> a.M21 { in id; in r; out q; }",
+     "    a -> c.M30 { in id; in r; in q; out u; in i0; out l0; }",
+     "    c -> a.T5 { in id; in r; in q; }",
+     "    c -> a.T6 { in id; in r; in q; in i0; }",
+     "    b -> a.T7 { in id; in r; out i0; }",
+     "    a -> b.X8 { in id; in r; out i0; }",
+     "    c -> b.X9 { in id; in r; out i0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ],
+      [
+       "u",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 2371,
+      "conflicts": 1089,
+      "done": 732,
+      "good": 2371
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       1
+      ],
+      [
+       "u",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 191,
+      "conflicts": 71,
+      "done": 148,
+      "good": 191
+     }
+    }
+   ]
+  },
+  {
+   "seed": 79,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" | \"v3\" @key; q: \"v1\" | \"v2\" | \"v3\" @key; i0: String; }",
+     "  messages {",
+     "    b -> a.Open { out id; }",
+     "    b -> a.M10 { in id; out r; out i0; }",
+     "    a -> c.M20 { in id; in r; out q; }",
+     "    a -> c.T3 { in id; }",
+     "    a -> b.T4 { in id; in r; out i0; }",
+     "    c -> b.T5 { in id; in r; out i0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 121,
+      "conflicts": 48,
+      "done": 36,
+      "good": 121
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 51,
+      "conflicts": 24,
+      "done": 36,
+      "good": 51
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 433,
+      "conflicts": 312,
+      "done": 252,
+      "good": 433
+     }
+    }
+   ]
+  },
+  {
+   "seed": 80,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; q: String @key; o0: String; i0: String; j0: String; }",
+     "  messages {",
+     "    c -> a.Open { out id; out o0; }",
+     "    c -> a.M10 { in id; out r; in o0; nil i0; }",
+     "    a -> c.M11 { in id; out r; out i0; }",
+     "    b -> a.M20 { in id; in r; out q; out j0; }",
+     "    b -> c.T4 { in id; in r; in q; out j0; }",
+     "    b -> c.T5 { in id; in r; in q; }",
+     "    c -> b.T6 { in id; in r; in q; out j0; }",
+     "    c -> a.T7 { in id; in o0; }",
+     "    c -> b.T8 { in id; in r; in i0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 595,
+      "conflicts": 288,
+      "done": 168,
+      "good": 447
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 203,
+      "conflicts": 96,
+      "done": 168,
+      "good": 191
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       3
+      ]
+     ],
+     "expect": {
+      "states": 1067,
+      "conflicts": 704,
+      "done": 1032,
+      "good": 1055
+     }
+    }
+   ]
+  },
+  {
+   "seed": 81,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key; r: String @key; q: String @key; i0: String; j0: String; }",
+     "  messages {",
+     "    a -> c.Open { out id; }",
+     "    c -> a.M10 { in id; out r; out i0; }",
+     "    a -> b.M20 { in id; in r; out q; out j0; }",
+     "    b -> d.M21 { in id; in r; out q; out j0; }",
+     "    d -> a.T4 { in id; in r; in q; out j0; }",
+     "    d -> b.T5 { in id; in r; out i0; }",
+     "    c -> d.T6 { in id; in r; }",
+     "    a -> b.T7 { in id; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 475,
+      "conflicts": 252,
+      "done": 126,
+      "good": 475
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 79,
+      "conflicts": 24,
+      "done": 54,
+      "good": 79
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 1807,
+      "conflicts": 984,
+      "done": 1026,
+      "good": 1807
+     }
+    }
+   ]
+  },
+  {
+   "seed": 83,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" @key; q: \"v1\" | \"v2\" @key; o0: String; i0: String @private; j0: String @nilable; }",
+     "  messages {",
+     "    b -> a.Open { out id; out o0; }",
+     "    a -> c.M10 { in id; out r; out i0; }",
+     "    b -> c.M20 { in id; in r; out q; out j0; }",
+     "    b -> c.M21 { in id; in r; out q; out j0; }",
+     "    b -> a.T4 { in id; }",
+     "    c -> b.T5 { in id; in r; in q; in i0; out j0; }",
+     "    a -> c.T6 { in id; in r; nil i0; }",
+     "    c -> a.T7 { in id; in r; in q; in o0; }",
+     "    a -> b.T8 { in id; in r; in i0; }",
+     "    c -> a.X9 { in id; out o0; }",
+     "    b -> a.X10 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 847,
+      "conflicts": 720,
+      "done": 288,
+      "good": 847
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 191,
+      "conflicts": 148,
+      "done": 160,
+      "good": 191
+     }
+    }
+   ]
+  },
+  {
+   "seed": 85,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" @key; q: \"v1\" | \"v2\" | \"v3\" @key; o0: String; i0: String; i1: String; }",
+     "  messages {",
+     "    c -> a.Open { out id; out o0; }",
+     "    b -> a.M10 { in id; out r; out i0; out i1; }",
+     "    a -> b.M20 { in id; in r; out q; in i0; }",
+     "    c -> b.T3 { in id; in o0; }",
+     "    a -> b.T4 { in id; in r; }",
+     "    c -> a.T5 { in id; in r; in o0; out i0; in i1; }",
+     "    b -> a.T6 { in id; }",
+     "    b -> c.T7 { in id; in r; in q; in i0; }",
+     "    b -> c.T8 { in id; in r; in o0; out i0; out i1; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 1643,
+      "conflicts": 0,
+      "done": 936,
+      "good": 1643
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 395,
+      "conflicts": 0,
+      "done": 360,
+      "good": 395
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       3
+      ]
+     ],
+     "expect": {
+      "states": 1547,
+      "conflicts": 0,
+      "done": 1512,
+      "good": 1547
+     }
+    }
+   ]
+  },
+  {
+   "seed": 89,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" | \"v3\" @key; q: String @key; o0: String @nilable; i0: String; i1: String @private; j0: String; }",
+     "  messages {",
+     "    b -> a.Open { out id; out o0; }",
+     "    a -> c.M10 { in id; out r; out i0; out i1; }",
+     "    b -> c.M20 { in id; in r; out q; in i0; out j0; }",
+     "    a -> b.M21 { in id; in r; out q; in o0; in i0; nil j0; }",
+     "    c -> b.T4 { in id; in r; in q; in o0; nil j0; }",
+     "    b -> c.T5 { in id; in r; in q; }",
+     "    b -> a.T6 { in id; in r; in q; out j0; }",
+     "    c -> b.T7 { in id; in r; in q; nil o0; in i1; in j0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 509,
+      "conflicts": 0,
+      "done": 156,
+      "good": 509
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 225,
+      "conflicts": 0,
+      "done": 84,
+      "good": 225
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       3
+      ]
+     ],
+     "expect": {
+      "states": 2225,
+      "conflicts": 0,
+      "done": 516,
+      "good": 2225
+     }
+    }
+   ]
+  },
+  {
+   "seed": 90,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; q: \"v1\" | \"v2\" | \"v3\" @key; o0: String @nilable; o1: String @private; i0: String; j0: String @private; }",
+     "  messages {",
+     "    c -> b.Open { out id; out o0; }",
+     "    c -> a.M10 { in id; out r; in o0; in o1; out i0; }",
+     "    b -> a.M11 { in id; out r; in o0; out i0; }",
+     "    a -> b.M20 { in id; in r; out q; out j0; }",
+     "    c -> a.M21 { in id; in r; out q; out j0; }",
+     "    c -> b.T5 { in id; in r; }",
+     "    c -> b.T6 { in id; in r; in i0; }",
+     "    b -> c.T7 { in id; in r; in i0; }",
+     "    c -> b.T8 { in id; out o0; out o1; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 217,
+      "conflicts": 108,
+      "done": 192,
+      "good": 217
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       3
+      ]
+     ],
+     "expect": {
+      "states": 503,
+      "conflicts": 297,
+      "done": 478,
+      "good": 503
+     }
+    }
+   ]
+  },
+  {
+   "seed": 91,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; q: String @key; i0: String; i1: String; j0: String; j1: String; }",
+     "  messages {",
+     "    a -> c.Open { out id; }",
+     "    c -> b.M10 { in id; out r; out i0; }",
+     "    b -> c.M11 { in id; out r; }",
+     "    b -> a.M20 { in id; in r; out q; out j0; out j1; }",
+     "    c -> a.T4 { in id; in r; in i0; out i1; }",
+     "    b -> c.T5 { in id; in r; in q; in i0; out j1; }",
+     "    b -> c.T6 { in id; in r; in q; out j0; nil j1; }",
+     "    c -> a.X7 { in id; in r; in q; out j0; }",
+     "    b -> a.X8 { in id; in r; in q; out j0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 159,
+      "conflicts": 0,
+      "done": 20,
+      "good": 159
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 27,
+      "conflicts": 0,
+      "done": 12,
+      "good": 27
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 603,
+      "conflicts": 0,
+      "done": 156,
+      "good": 603
+     }
+    }
+   ]
+  },
+  {
+   "seed": 94,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" @key; q: String @key; u: String @key; i1: String; j0: String; }",
+     "  messages {",
+     "    b -> d.Open { out id; }",
+     "    b -> c.M10 { in id; out r; out i1; }",
+     "    c -> a.M20 { in id; in r; out q; out j0; }",
+     "    a -> c.M30 { in id; in r; in q; out u; }",
+     "    b -> a.T4 { in id; in r; out i1; }",
+     "    b -> c.T5 { in id; }",
+     "    b -> d.T6 { in id; }",
+     "    c -> a.T7 { in id; in r; in i1; }",
+     "    b -> a.T8 { in id; in r; in q; in u; in j0; }",
+     "    b -> d.X9 { in id; in r; in q; out j0; }",
+     "    d -> a.X10 { in id; in r; in q; out j0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ],
+      [
+       "u",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 1171,
+      "conflicts": 0,
+      "done": 324,
+      "good": 1171
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       1
+      ],
+      [
+       "u",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 523,
+      "conflicts": 0,
+      "done": 324,
+      "good": 523
+     }
+    }
+   ]
+  },
+  {
+   "seed": 95,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key; r: String @key; q: String @key; o0: String; i0: String; i1: String; }",
+     "  messages {",
+     "    b -> a.Open { out id; out o0; }",
+     "    b -> d.M10 { in id; out r; out i0; }",
+     "    b -> a.M20 { in id; in r; out q; in o0; }",
+     "    c -> d.T3 { in id; in r; in q; in o0; }",
+     "    d -> b.T4 { in id; in o0; }",
+     "    c -> b.T5 { in id; in r; in o0; nil i0; out i1; }",
+     "    b -> a.T6 { in id; in r; in q; in o0; }",
+     "    b -> d.T7 { in id; in r; nil i0; in i1; }",
+     "    d -> c.T8 { in id; in r; in q; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 423,
+      "conflicts": 0,
+      "done": 0,
+      "good": 0
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 175,
+      "conflicts": 0,
+      "done": 0,
+      "good": 0
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       3
+      ]
+     ],
+     "expect": {
+      "states": 1039,
+      "conflicts": 0,
+      "done": 0,
+      "good": 0
+     }
+    }
+   ]
+  },
+  {
+   "seed": 98,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key @external; r: String @key; q: String @key; j1: String; }",
+     "  messages {",
+     "    a -> b.M10 { in id; out r; }",
+     "    b -> a.M20 { in id; in r; out q; }",
+     "    c -> a.T2 { in id; in r; }",
+     "    c -> a.T3 { in id; in r; }",
+     "    a -> b.T4 { in id; in r; in q; out j1; }",
+     "    c -> a.T5 { in id; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 43,
+      "conflicts": 0,
+      "done": 6,
+      "good": 43
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 23,
+      "conflicts": 0,
+      "done": 6,
+      "good": 23
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 507,
+      "conflicts": 0,
+      "done": 42,
+      "good": 507
+     }
+    }
+   ]
+  },
+  {
+   "seed": 100,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" | \"v3\" @key; q: String @key; o0: String; o1: String @nilable; }",
+     "  messages {",
+     "    c -> a.Open { out id; out o0; out o1; }",
+     "    a -> b.M10 { in id; out r; in o0; }",
+     "    b -> a.M20 { in id; in r; out q; }",
+     "    b -> a.T3 { in id; in r; in q; in o1; }",
+     "    c -> b.T4 { in id; out o1; }",
+     "    a -> b.T5 { in id; out o1; }",
+     "    b -> c.T6 { in id; nil o0; }",
+     "    a -> b.T7 { in id; in r; in q; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 45,
+      "conflicts": 0,
+      "done": 20,
+      "good": 45
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 25,
+      "conflicts": 0,
+      "done": 20,
+      "good": 25
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 509,
+      "conflicts": 0,
+      "done": 420,
+      "good": 509
+     }
+    }
+   ]
+  },
+  {
+   "seed": 102,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; q: String @key; o0: String; j0: String; }",
+     "  messages {",
+     "    c -> a.Open { out id; }",
+     "    a -> b.M10 { in id; out r; }",
+     "    a -> b.M20 { in id; in r; out q; out j0; }",
+     "    b -> a.T3 { in id; in r; in q; in j0; }",
+     "    b -> a.T4 { in id; out o0; }",
+     "    b -> a.T5 { in id; in r; in q; out j0; }",
+     "    c -> b.T6 { in id; in r; in q; }",
+     "    b -> a.T7 { in id; in r; in q; nil o0; in j0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 1509,
+      "conflicts": 0,
+      "done": 836,
+      "good": 1509
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 663,
+      "conflicts": 0,
+      "done": 436,
+      "good": 663
+     }
+    }
+   ]
+  },
+  {
+   "seed": 121,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; q: \"v1\" | \"v2\" @key; u: String @key; o0: String; i0: String; j0: String; j1: String; }",
+     "  messages {",
+     "    a -> b.Open { out id; out o0; }",
+     "    b -> c.M10 { in id; out r; out i0; }",
+     "    b -> a.M20 { in id; in r; out q; out j0; out j1; }",
+     "    b -> c.M30 { in id; in r; in q; out u; in j1; }",
+     "    a -> c.M31 { in id; in r; in q; out u; in i0; in j0; }",
+     "    a -> b.T5 { in id; in r; in q; in u; in o0; in j1; }",
+     "    a -> b.T6 { in id; in r; in i0; }",
+     "    b -> c.T7 { in id; in r; in q; in u; }",
+     "    b -> c.T8 { in id; in r; in q; out j0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ],
+      [
+       "u",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 933,
+      "conflicts": 0,
+      "done": 600,
+      "good": 933
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ],
+      [
+       "u",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 425,
+      "conflicts": 0,
+      "done": 312,
+      "good": 425
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       1
+      ],
+      [
+       "u",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 177,
+      "conflicts": 0,
+      "done": 168,
+      "good": 177
+     }
+    }
+   ]
+  },
+  {
+   "seed": 172,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key @external; r: String @key; q: \"v1\" | \"v2\" | \"v3\" @key; u: String @key; o0: String; o1: String @private; i0: String; l0: String; }",
+     "  messages {",
+     "    b -> c.M10 { in id; out r; in o1; }",
+     "    c -> b.M20 { in id; in r; out q; }",
+     "    b -> c.M30 { in id; in r; in q; out u; in o0; in i0; out l0; }",
+     "    b -> c.T3 { in id; out o0; out o1; }",
+     "    c -> b.T4 { in id; in r; in q; in u; in o1; in i0; }",
+     "    b -> c.T5 { in id; in r; out i0; }",
+     "    b -> a.T6 { in id; out o0; }",
+     "    b -> c.T7 { in id; in r; in q; in o0; in o1; in i0; }",
+     "    a -> b.T8 { in id; in r; in q; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ],
+      [
+       "u",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 1545,
+      "conflicts": 0,
+      "done": 852,
+      "good": 1543
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       1
+      ],
+      [
+       "u",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 377,
+      "conflicts": 0,
+      "done": 332,
+      "good": 375
+     }
+    }
+   ]
+  },
+  {
+   "seed": 180,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key @external; r: \"v1\" | \"v2\" | \"v3\" @key; q: \"v1\" | \"v2\" @key; u: \"v1\" | \"v2\" @key; i0: String; j0: String; }",
+     "  messages {",
+     "    c -> a.M10 { in id; out r; out i0; }",
+     "    a -> b.M20 { in id; in r; out q; out j0; }",
+     "    b -> c.M21 { in id; in r; out q; out j0; }",
+     "    b -> a.M30 { in id; in r; in q; out u; nil i0; in j0; }",
+     "    c -> b.M31 { in id; in r; in q; out u; nil i0; }",
+     "    a -> c.T5 { in id; in r; in q; in u; nil j0; }",
+     "    b -> c.T6 { in id; in r; in q; in u; }",
+     "    a -> c.T7 { in id; in r; in q; nil j0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ],
+      [
+       "u",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 111,
+      "conflicts": 0,
+      "done": 42,
+      "good": 111
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ],
+      [
+       "u",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 75,
+      "conflicts": 0,
+      "done": 42,
+      "good": 75
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       1
+      ],
+      [
+       "u",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 47,
+      "conflicts": 0,
+      "done": 42,
+      "good": 47
+     }
+    }
+   ]
+  },
+  {
+   "seed": 183,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; q: String @key; u: String @key; }",
+     "  messages {",
+     "    b -> a.Open { out id; }",
+     "    c -> a.M10 { in id; out r; }",
+     "    c -> a.M20 { in id; in r; out q; }",
+     "    b -> c.M30 { in id; in r; in q; out u; }",
+     "    a -> b.T4 { in id; in r; in q; }",
+     "    b -> c.T5 { in id; in r; in q; }",
+     "    b -> c.T6 { in id; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ],
+      [
+       "u",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 1411,
+      "conflicts": 0,
+      "done": 312,
+      "good": 1411
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ],
+      [
+       "u",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 635,
+      "conflicts": 0,
+      "done": 168,
+      "good": 635
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       1
+      ],
+      [
+       "u",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 107,
+      "conflicts": 0,
+      "done": 72,
+      "good": 107
+     }
+    }
+   ]
+  },
+  {
+   "seed": 197,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key @external; r: String @key; q: String @key; u: \"v1\" | \"v2\" | \"v3\" @key; j0: String; l0: String; l1: String; }",
+     "  messages {",
+     "    d -> b.M10 { in id; out r; }",
+     "    d -> c.M20 { in id; in r; out q; out j0; }",
+     "    c -> b.M30 { in id; in r; in q; out u; nil l0; nil l1; }",
+     "    c -> b.T3 { in id; in r; in q; out j0; }",
+     "    c -> b.T4 { in id; in r; in q; nil j0; }",
+     "    c -> a.T5 { in id; in r; in q; in u; out l0; out l1; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ],
+      [
+       "u",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 343,
+      "conflicts": 0,
+      "done": 72,
+      "good": 343
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ],
+      [
+       "u",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 147,
+      "conflicts": 0,
+      "done": 40,
+      "good": 147
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       1
+      ],
+      [
+       "u",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 91,
+      "conflicts": 0,
+      "done": 40,
+      "good": 91
+     }
+    }
+   ]
+  },
+  {
+   "seed": 217,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key @external; r: \"v1\" | \"v2\" | \"v3\" @key; q: \"v1\" | \"v2\" | \"v3\" @key; u: String @key; i0: String; }",
+     "  messages {",
+     "    a -> c.M10 { in id; out r; }",
+     "    c -> b.M20 { in id; in r; out q; }",
+     "    b -> a.M30 { in id; in r; in q; out u; }",
+     "    b -> c.T3 { in id; in r; out i0; }",
+     "    b -> c.T4 { in id; in r; in q; in u; }",
+     "    c -> b.T5 { in id; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       2
+      ],
+      [
+       "q",
+       1
+      ],
+      [
+       "u",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 1803,
+      "conflicts": 0,
+      "done": 468,
+      "good": 1803
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ],
+      [
+       "u",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 645,
+      "conflicts": 0,
+      "done": 252,
+      "good": 645
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       1
+      ],
+      [
+       "u",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 399,
+      "conflicts": 0,
+      "done": 252,
+      "good": 399
+     }
+    }
+   ]
+  },
+  {
+   "seed": 242,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; q: String @key; u: String @key; j0: String; l0: String; }",
+     "  messages {",
+     "    a -> c.Open { out id; }",
+     "    c -> b.M10 { in id; out r; }",
+     "    b -> a.M11 { in id; out r; }",
+     "    c -> a.M20 { in id; in r; out q; }",
+     "    b -> a.M21 { in id; in r; out q; out j0; }",
+     "    a -> b.M30 { in id; in r; in q; out u; in j0; out l0; }",
+     "    c -> a.T6 { in id; in r; in q; in u; out l0; }",
+     "    c -> a.T7 { in id; in r; }",
+     "    c -> a.T8 { in id; in r; in q; }",
+     "    b -> a.T9 { in id; in r; in q; in u; in j0; }",
+     "    c -> b.T10 { in id; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       2
+      ],
+      [
+       "u",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 1281,
+      "conflicts": 1008,
+      "done": 240,
+      "good": 525
+     }
+    },
+    {
+     "levels": [
+      [
+       "r",
+       1
+      ],
+      [
+       "q",
+       1
+      ],
+      [
+       "u",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 393,
+      "conflicts": 336,
+      "done": 240,
+      "good": 285
+     }
+    }
+   ]
+  }
+ ],
+ "siblings": [
+  {
+   "seed": 1,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { t: String @key @external; r: String @key; s: String @key; answer: String; }",
+     "  messages {",
+     "    c -> b.Row { in t; out r; }",
+     "    c -> a.Column { in t; out s; }",
+     "    a -> c.Answer { in t; in s; out answer; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 15,
+      "conflicts": 0,
+      "done": 4,
+      "good": 15
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 35,
+      "conflicts": 0,
+      "done": 12,
+      "good": 35
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 63,
+      "conflicts": 0,
+      "done": 12,
+      "good": 63
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 147,
+      "conflicts": 0,
+      "done": 36,
+      "good": 147
+     }
+    }
+   ]
+  },
+  {
+   "seed": 2,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { t: String @key; r: \"v1\" | \"v2\" | \"v3\" @key; s: \"v1\" | \"v2\" | \"v3\" @key; }",
+     "  messages {",
+     "    a -> c.Open { out t; }",
+     "    a -> c.Row { in t; out r; }",
+     "    a -> c.Column { in t; out s; }",
+     "    c -> b.NotifyB { in t; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 31,
+      "conflicts": 0,
+      "done": 16,
+      "good": 31
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 127,
+      "conflicts": 0,
+      "done": 80,
+      "good": 127
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 71,
+      "conflicts": 0,
+      "done": 48,
+      "good": 71
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 295,
+      "conflicts": 0,
+      "done": 240,
+      "good": 295
+     }
+    }
+   ]
+  },
+  {
+   "seed": 3,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { t: String @key; r: String @key; s: \"v1\" @key; }",
+     "  messages {",
+     "    c -> a.Open { out t; }",
+     "    a -> b.Row { in t; out r; }",
+     "    a -> b.Column { in t; out s; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 11,
+      "conflicts": 0,
+      "done": 4,
+      "good": 11
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 23,
+      "conflicts": 0,
+      "done": 12,
+      "good": 23
+     }
+    }
+   ]
+  },
+  {
+   "seed": 5,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { t: String @key; r: \"v1\" | \"v2\" @key; s: \"v1\" @key; }",
+     "  messages {",
+     "    c -> d.Open { out t; }",
+     "    c -> b.Row { in t; out r; }",
+     "    d -> a.Column { in t; out s; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 13,
+      "conflicts": 0,
+      "done": 4,
+      "good": 13
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 29,
+      "conflicts": 0,
+      "done": 12,
+      "good": 29
+     }
+    }
+   ]
+  },
+  {
+   "seed": 6,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { t: String @key @external; r: String @key; s: \"v1\" | \"v2\" | \"v3\" @key; request: String; }",
+     "  messages {",
+     "    b -> c.Supply { in t; out request; }",
+     "    b -> c.Row { in t; in request; out r; }",
+     "    c -> a.Column { in t; out s; }",
+     "    c -> a.Forward { in t; in s; in request; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 37,
+      "conflicts": 0,
+      "done": 20,
+      "good": 37
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 89,
+      "conflicts": 0,
+      "done": 64,
+      "good": 89
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 193,
+      "conflicts": 0,
+      "done": 132,
+      "good": 193
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 501,
+      "conflicts": 0,
+      "done": 432,
+      "good": 501
+     }
+    }
+   ]
+  },
+  {
+   "seed": 7,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { t: String @key; r: \"v1\" @key; s: \"v1\" | \"v2\" | \"v3\" @key; }",
+     "  messages {",
+     "    b -> d.Open { out t; }",
+     "    b -> a.Row { in t; out r; }",
+     "    b -> c.Column { in t; out s; }",
+     "    a -> b.OtherMint { in t; out r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 19,
+      "conflicts": 0,
+      "done": 8,
+      "good": 19
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 43,
+      "conflicts": 0,
+      "done": 24,
+      "good": 43
+     }
+    }
+   ]
+  },
+  {
+   "seed": 9,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { t: String @key; r: \"v1\" @key; s: \"v1\" | \"v2\" | \"v3\" @key; done: String; }",
+     "  messages {",
+     "    c -> b.Open { out t; }",
+     "    c -> d.Row { in t; out r; }",
+     "    b -> d.Column { in t; out s; }",
+     "    b -> d.First { in t; in s; out done; }",
+     "    d -> b.Rival { in t; in s; out done; }",
+     "    d -> a.NotifyA { in t; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 51,
+      "conflicts": 10,
+      "done": 24,
+      "good": 51
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 371,
+      "conflicts": 150,
+      "done": 168,
+      "good": 371
+     }
+    }
+   ]
+  },
+  {
+   "seed": 10,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { t: String @key @external; r: String @key; s: \"v1\" | \"v2\" | \"v3\" @key; }",
+     "  messages {",
+     "    b -> c.Row { in t; out r; }",
+     "    b -> c.Column { in t; out s; }",
+     "    c -> b.OtherMint { in t; out s; }",
+     "    c -> a.NotifyA { in t; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 25,
+      "conflicts": 10,
+      "done": 16,
+      "good": 25
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 105,
+      "conflicts": 42,
+      "done": 80,
+      "good": 105
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 85,
+      "conflicts": 50,
+      "done": 64,
+      "good": 85
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 357,
+      "conflicts": 210,
+      "done": 320,
+      "good": 357
+     }
+    }
+   ]
+  },
+  {
+   "seed": 11,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { t: String @key; r: String @key; s: \"v1\" | \"v2\" @key; request: String; }",
+     "  messages {",
+     "    d -> b.Open { out t; out request; }",
+     "    b -> a.Row { in t; in request; out r; }",
+     "    d -> c.Column { in t; out s; }",
+     "    b -> c.Forward { in t; in r; in request; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 25,
+      "conflicts": 0,
+      "done": 12,
+      "good": 25
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 133,
+      "conflicts": 0,
+      "done": 84,
+      "good": 133
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 57,
+      "conflicts": 0,
+      "done": 36,
+      "good": 57
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 309,
+      "conflicts": 0,
+      "done": 252,
+      "good": 309
+     }
+    }
+   ]
+  },
+  {
+   "seed": 12,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { t: String @key @external; r: \"v1\" | \"v2\" | \"v3\" @key; s: String @key; request: String; answer: String; }",
+     "  messages {",
+     "    c -> d.Supply { in t; out request; }",
+     "    d -> c.Row { in t; in request; out r; }",
+     "    c -> a.Column { in t; out s; }",
+     "    c -> d.Answer { in t; in r; in request; out answer; }",
+     "    c -> b.NotifyB { in t; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 39,
+      "conflicts": 0,
+      "done": 12,
+      "good": 39
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 339,
+      "conflicts": 0,
+      "done": 84,
+      "good": 339
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 91,
+      "conflicts": 0,
+      "done": 36,
+      "good": 91
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 791,
+      "conflicts": 0,
+      "done": 252,
+      "good": 791
+     }
+    }
+   ]
+  },
+  {
+   "seed": 13,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { t: String @key; r: \"v1\" | \"v2\" @key; s: \"v1\" | \"v2\" @key; request: String; closed: String @nilable; answer: String; }",
+     "  messages {",
+     "    c -> d.Open { out t; out request; }",
+     "    c -> a.Row { in t; in request; out r; }",
+     "    d -> b.Column { in t; in request; out s; }",
+     "    a -> c.Close { in t; in r; out closed; }",
+     "    a -> c.Answer { in t; in r; nil closed; out answer; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 45,
+      "conflicts": 0,
+      "done": 12,
+      "good": 37
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 445,
+      "conflicts": 0,
+      "done": 84,
+      "good": 293
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 89,
+      "conflicts": 0,
+      "done": 36,
+      "good": 73
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 889,
+      "conflicts": 0,
+      "done": 252,
+      "good": 585
+     }
+    }
+   ]
+  },
+  {
+   "seed": 14,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { t: String @key; r: \"v1\" | \"v2\" | \"v3\" @key; s: \"v1\" @key; closed: String @nilable; answer: String; }",
+     "  messages {",
+     "    c -> a.Open { out t; }",
+     "    a -> c.Row { in t; out r; }",
+     "    a -> c.Column { in t; out s; }",
+     "    c -> a.Close { in t; in r; out closed; }",
+     "    c -> a.Answer { in t; in r; nil closed; out answer; }",
+     "    c -> b.NotifyB { in t; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 89,
+      "conflicts": 0,
+      "done": 36,
+      "good": 71
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 2441,
+      "conflicts": 0,
+      "done": 684,
+      "good": 1523
+     }
+    }
+   ]
+  },
+  {
+   "seed": 15,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { t: String @key; r: \"v1\" | \"v2\" @key; s: \"v1\" @key; request: String; closed: String @nilable; answer: String; }",
+     "  messages {",
+     "    a -> c.Open { out t; out request; }",
+     "    a -> b.Row { in t; in request; out r; }",
+     "    c -> a.Column { in t; in request; out s; }",
+     "    a -> c.Close { in t; in s; out closed; }",
+     "    a -> c.Answer { in t; in s; nil closed; out answer; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 37,
+      "conflicts": 0,
+      "done": 12,
+      "good": 31
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 85,
+      "conflicts": 0,
+      "done": 36,
+      "good": 71
+     }
+    }
+   ]
+  },
+  {
+   "seed": 16,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { t: String @key @external; r: \"v1\" @key; s: String @key; closed: String @nilable; answer: String; }",
+     "  messages {",
+     "    b -> d.Row { in t; out r; }",
+     "    d -> a.Column { in t; out s; }",
+     "    a -> d.Close { in t; in s; out closed; }",
+     "    a -> d.Answer { in t; in s; nil closed; out answer; }",
+     "    d -> c.NotifyC { in t; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 55,
+      "conflicts": 0,
+      "done": 24,
+      "good": 45
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 555,
+      "conflicts": 0,
+      "done": 168,
+      "good": 365
+     }
+    }
+   ]
+  },
+  {
+   "seed": 17,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { t: String @key; r: \"v1\" | \"v2\" | \"v3\" @key; s: \"v1\" @key; }",
+     "  messages {",
+     "    c -> b.Open { out t; }",
+     "    c -> d.Row { in t; out r; }",
+     "    b -> c.Column { in t; out s; }",
+     "    d -> a.NotifyA { in t; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 21,
+      "conflicts": 0,
+      "done": 8,
+      "good": 21
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 85,
+      "conflicts": 0,
+      "done": 40,
+      "good": 85
+     }
+    }
+   ]
+  },
+  {
+   "seed": 18,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { t: String @key @external; r: String @key; s: String @key; request: String; closed: String @nilable; answer: String; }",
+     "  messages {",
+     "    a -> b.Supply { in t; out request; }",
+     "    b -> c.Row { in t; in request; out r; }",
+     "    b -> a.Column { in t; in request; out s; }",
+     "    c -> b.Close { in t; in r; out closed; }",
+     "    c -> b.Answer { in t; in r; nil closed; out answer; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 35,
+      "conflicts": 0,
+      "done": 12,
+      "good": 29
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 335,
+      "conflicts": 0,
+      "done": 84,
+      "good": 221
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 79,
+      "conflicts": 0,
+      "done": 36,
+      "good": 65
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 779,
+      "conflicts": 0,
+      "done": 252,
+      "good": 513
+     }
+    }
+   ]
+  },
+  {
+   "seed": 19,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { t: String @key @external; r: \"v1\" | \"v2\" | \"v3\" @key; s: \"v1\" | \"v2\" @key; closed: String @nilable; answer: String; }",
+     "  messages {",
+     "    c -> b.Row { in t; out r; }",
+     "    a -> c.Column { in t; out s; }",
+     "    b -> c.Close { in t; in r; out closed; }",
+     "    b -> c.Answer { in t; in r; nil closed; out answer; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 33,
+      "conflicts": 0,
+      "done": 12,
+      "good": 27
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 333,
+      "conflicts": 0,
+      "done": 84,
+      "good": 219
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 77,
+      "conflicts": 0,
+      "done": 36,
+      "good": 63
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 777,
+      "conflicts": 0,
+      "done": 252,
+      "good": 511
+     }
+    }
+   ]
+  },
+  {
+   "seed": 20,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { t: String @key; r: \"v1\" | \"v2\" @key; s: \"v1\" @key; answer: String; }",
+     "  messages {",
+     "    b -> a.Open { out t; }",
+     "    b -> a.Row { in t; out r; }",
+     "    b -> c.Column { in t; out s; }",
+     "    c -> b.Answer { in t; in s; out answer; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 31,
+      "conflicts": 0,
+      "done": 8,
+      "good": 31
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 71,
+      "conflicts": 0,
+      "done": 24,
+      "good": 71
+     }
+    }
+   ]
+  },
+  {
+   "seed": 21,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { t: String @key @external; r: \"v1\" | \"v2\" @key; s: String @key; }",
+     "  messages {",
+     "    b -> a.Row { in t; out r; }",
+     "    b -> a.Column { in t; out s; }",
+     "    a -> b.OtherMint { in t; out s; }",
+     "    a -> c.NotifyC { in t; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 25,
+      "conflicts": 10,
+      "done": 16,
+      "good": 25
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 105,
+      "conflicts": 42,
+      "done": 80,
+      "good": 105
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 85,
+      "conflicts": 50,
+      "done": 64,
+      "good": 85
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 357,
+      "conflicts": 210,
+      "done": 320,
+      "good": 357
+     }
+    }
+   ]
+  },
+  {
+   "seed": 22,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { t: String @key @external; r: \"v1\" @key; s: \"v1\" | \"v2\" | \"v3\" @key; }",
+     "  messages {",
+     "    a -> c.Row { in t; out r; }",
+     "    a -> b.Column { in t; out s; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 9,
+      "conflicts": 0,
+      "done": 4,
+      "good": 9
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 21,
+      "conflicts": 0,
+      "done": 12,
+      "good": 21
+     }
+    }
+   ]
+  },
+  {
+   "seed": 23,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { t: String @key @external; r: \"v1\" | \"v2\" | \"v3\" @key; s: \"v1\" | \"v2\" @key; }",
+     "  messages {",
+     "    d -> a.Row { in t; out r; }",
+     "    d -> a.Column { in t; out s; }",
+     "    a -> d.OtherMint { in t; out r; }",
+     "    a -> b.NotifyB { in t; in r; }",
+     "    a -> c.NotifyC { in t; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 87,
+      "conflicts": 30,
+      "done": 56,
+      "good": 87
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 2115,
+      "conflicts": 1086,
+      "done": 1408,
+      "good": 2115
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 203,
+      "conflicts": 70,
+      "done": 168,
+      "good": 203
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 4935,
+      "conflicts": 2534,
+      "done": 4224,
+      "good": 4935
+     }
+    }
+   ]
+  },
+  {
+   "seed": 24,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { t: String @key @external; r: \"v1\" @key; s: \"v1\" | \"v2\" @key; }",
+     "  messages {",
+     "    a -> c.Row { in t; out r; }",
+     "    b -> c.Column { in t; out s; }",
+     "    c -> a.OtherMint { in t; out r; }",
+     "    c -> d.NotifyD { in t; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 33,
+      "conflicts": 12,
+      "done": 20,
+      "good": 33
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 77,
+      "conflicts": 28,
+      "done": 60,
+      "good": 77
+     }
+    }
+   ]
+  },
+  {
+   "seed": 25,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { t: String @key @external; r: \"v1\" | \"v2\" | \"v3\" @key; s: \"v1\" @key; request: String; }",
+     "  messages {",
+     "    a -> d.Supply { in t; out request; }",
+     "    d -> c.Row { in t; in request; out r; }",
+     "    a -> b.Column { in t; out s; }",
+     "    d -> c.Forward { in t; in r; in request; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 27,
+      "conflicts": 0,
+      "done": 12,
+      "good": 27
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 135,
+      "conflicts": 0,
+      "done": 84,
+      "good": 135
+     }
+    }
+   ]
+  },
+  {
+   "seed": 26,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { t: String @key; r: \"v1\" @key; s: \"v1\" | \"v2\" @key; }",
+     "  messages {",
+     "    c -> a.Open { out t; }",
+     "    a -> b.Row { in t; out r; }",
+     "    c -> b.Column { in t; out s; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 13,
+      "conflicts": 0,
+      "done": 4,
+      "good": 13
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 29,
+      "conflicts": 0,
+      "done": 12,
+      "good": 29
+     }
+    }
+   ]
+  },
+  {
+   "seed": 27,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { t: String @key @external; r: \"v1\" | \"v2\" | \"v3\" @key; s: \"v1\" | \"v2\" | \"v3\" @key; }",
+     "  messages {",
+     "    b -> a.Row { in t; out r; }",
+     "    c -> a.Column { in t; out s; }",
+     "    a -> d.NotifyD { in t; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 15,
+      "conflicts": 0,
+      "done": 8,
+      "good": 15
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 63,
+      "conflicts": 0,
+      "done": 40,
+      "good": 63
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 35,
+      "conflicts": 0,
+      "done": 24,
+      "good": 35
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 147,
+      "conflicts": 0,
+      "done": 120,
+      "good": 147
+     }
+    }
+   ]
+  },
+  {
+   "seed": 28,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { t: String @key @external; r: String @key; s: String @key; request: String; }",
+     "  messages {",
+     "    c -> a.Supply { in t; out request; }",
+     "    c -> a.Row { in t; in request; out r; }",
+     "    a -> b.Column { in t; out s; }",
+     "    a -> c.OtherMint { in t; out r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 39,
+      "conflicts": 12,
+      "done": 16,
+      "good": 39
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 123,
+      "conflicts": 60,
+      "done": 64,
+      "good": 123
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 91,
+      "conflicts": 28,
+      "done": 48,
+      "good": 91
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 287,
+      "conflicts": 140,
+      "done": 192,
+      "good": 287
+     }
+    }
+   ]
+  },
+  {
+   "seed": 29,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { t: String @key; r: \"v1\" | \"v2\" | \"v3\" @key; s: String @key; answer: String; }",
+     "  messages {",
+     "    b -> c.Open { out t; }",
+     "    b -> c.Row { in t; out r; }",
+     "    b -> a.Column { in t; out s; }",
+     "    c -> b.Answer { in t; in r; out answer; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 31,
+      "conflicts": 0,
+      "done": 8,
+      "good": 31
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 127,
+      "conflicts": 0,
+      "done": 24,
+      "good": 127
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 71,
+      "conflicts": 0,
+      "done": 24,
+      "good": 71
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 295,
+      "conflicts": 0,
+      "done": 72,
+      "good": 295
+     }
+    }
+   ]
+  },
+  {
+   "seed": 30,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { t: String @key @external; r: String @key; s: \"v1\" | \"v2\" @key; }",
+     "  messages {",
+     "    c -> d.Row { in t; out r; }",
+     "    a -> b.Column { in t; out s; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 9,
+      "conflicts": 0,
+      "done": 4,
+      "good": 9
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 21,
+      "conflicts": 0,
+      "done": 12,
+      "good": 21
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 21,
+      "conflicts": 0,
+      "done": 12,
+      "good": 21
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 49,
+      "conflicts": 0,
+      "done": 36,
+      "good": 49
+     }
+    }
+   ]
+  },
+  {
+   "seed": 31,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { t: String @key @external; r: \"v1\" @key; s: \"v1\" | \"v2\" @key; done: String; }",
+     "  messages {",
+     "    b -> a.Row { in t; out r; }",
+     "    b -> a.Column { in t; out s; }",
+     "    b -> a.First { in t; in r; out done; }",
+     "    a -> b.Rival { in t; in r; out done; }",
+     "    a -> c.NotifyC { in t; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 63,
+      "conflicts": 18,
+      "done": 32,
+      "good": 63
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 147,
+      "conflicts": 42,
+      "done": 96,
+      "good": 147
+     }
+    }
+   ]
+  },
+  {
+   "seed": 32,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { t: String @key; r: \"v1\" | \"v2\" @key; s: String @key; request: String; closed: String @nilable; answer: String; }",
+     "  messages {",
+     "    a -> c.Open { out t; out request; }",
+     "    a -> c.Row { in t; in request; out r; }",
+     "    a -> c.Column { in t; out s; }",
+     "    c -> a.Close { in t; in s; out closed; }",
+     "    c -> a.Answer { in t; in s; nil closed; out answer; }",
+     "    c -> b.NotifyB { in t; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 111,
+      "conflicts": 0,
+      "done": 48,
+      "good": 91
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 463,
+      "conflicts": 0,
+      "done": 240,
+      "good": 379
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 1111,
+      "conflicts": 0,
+      "done": 336,
+      "good": 731
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 4663,
+      "conflicts": 0,
+      "done": 1680,
+      "good": 3067
+     }
+    }
+   ]
+  },
+  {
+   "seed": 33,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { t: String @key @external; r: \"v1\" | \"v2\" @key; s: \"v1\" | \"v2\" | \"v3\" @key; }",
+     "  messages {",
+     "    a -> c.Row { in t; out r; }",
+     "    a -> b.Column { in t; out s; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 9,
+      "conflicts": 0,
+      "done": 4,
+      "good": 9
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 21,
+      "conflicts": 0,
+      "done": 12,
+      "good": 21
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 21,
+      "conflicts": 0,
+      "done": 12,
+      "good": 21
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 49,
+      "conflicts": 0,
+      "done": 36,
+      "good": 49
+     }
+    }
+   ]
+  },
+  {
+   "seed": 34,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { t: String @key @external; r: \"v1\" @key; s: String @key; closed: String @nilable; answer: String; }",
+     "  messages {",
+     "    d -> c.Row { in t; out r; }",
+     "    a -> d.Column { in t; out s; }",
+     "    c -> d.Close { in t; in r; out closed; }",
+     "    c -> d.Answer { in t; in r; nil closed; out answer; }",
+     "    c -> b.NotifyB { in t; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 87,
+      "conflicts": 0,
+      "done": 36,
+      "good": 69
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 203,
+      "conflicts": 0,
+      "done": 108,
+      "good": 161
+     }
+    }
+   ]
+  },
+  {
+   "seed": 36,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { t: String @key @external; r: \"v1\" | \"v2\" @key; s: \"v1\" | \"v2\" @key; request: String; answer: String; }",
+     "  messages {",
+     "    a -> d.Supply { in t; out request; }",
+     "    d -> c.Row { in t; in request; out r; }",
+     "    d -> b.Column { in t; out s; }",
+     "    b -> d.Answer { in t; in s; in request; out answer; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 15,
+      "conflicts": 0,
+      "done": 0,
+      "good": 0
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 27,
+      "conflicts": 0,
+      "done": 0,
+      "good": 0
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 35,
+      "conflicts": 0,
+      "done": 0,
+      "good": 0
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 63,
+      "conflicts": 0,
+      "done": 0,
+      "good": 0
+     }
+    }
+   ]
+  },
+  {
+   "seed": 37,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { t: String @key @external; r: \"v1\" @key; s: String @key; }",
+     "  messages {",
+     "    a -> c.Row { in t; out r; }",
+     "    a -> c.Column { in t; out s; }",
+     "    c -> a.OtherMint { in t; out r; }",
+     "    c -> b.NotifyB { in t; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 33,
+      "conflicts": 12,
+      "done": 20,
+      "good": 33
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 77,
+      "conflicts": 28,
+      "done": 60,
+      "good": 77
+     }
+    }
+   ]
+  },
+  {
+   "seed": 38,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { t: String @key @external; r: String @key; s: \"v1\" | \"v2\" | \"v3\" @key; request: String; answer: String; }",
+     "  messages {",
+     "    d -> c.Supply { in t; out request; }",
+     "    d -> b.Row { in t; in request; out r; }",
+     "    c -> b.Column { in t; out s; }",
+     "    b -> c.Answer { in t; in s; in request; out answer; }",
+     "    b -> a.NotifyA { in t; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 45,
+      "conflicts": 0,
+      "done": 12,
+      "good": 45
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 201,
+      "conflicts": 0,
+      "done": 72,
+      "good": 201
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 161,
+      "conflicts": 0,
+      "done": 36,
+      "good": 161
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 805,
+      "conflicts": 0,
+      "done": 216,
+      "good": 805
+     }
+    }
+   ]
+  },
+  {
+   "seed": 39,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { t: String @key @external; r: String @key; s: \"v1\" @key; closed: String @nilable; answer: String; }",
+     "  messages {",
+     "    c -> a.Row { in t; out r; }",
+     "    c -> a.Column { in t; out s; }",
+     "    a -> c.Close { in t; in r; out closed; }",
+     "    a -> c.Answer { in t; in r; nil closed; out answer; }",
+     "    a -> b.NotifyB { in t; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 87,
+      "conflicts": 0,
+      "done": 36,
+      "good": 69
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 2439,
+      "conflicts": 0,
+      "done": 684,
+      "good": 1521
+     }
+    }
+   ]
+  },
+  {
+   "seed": 40,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { t: String @key @external; r: \"v1\" | \"v2\" | \"v3\" @key; s: \"v1\" | \"v2\" | \"v3\" @key; }",
+     "  messages {",
+     "    d -> c.Row { in t; out r; }",
+     "    a -> d.Column { in t; out s; }",
+     "    c -> b.NotifyB { in t; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 15,
+      "conflicts": 0,
+      "done": 8,
+      "good": 15
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 63,
+      "conflicts": 0,
+      "done": 40,
+      "good": 63
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 35,
+      "conflicts": 0,
+      "done": 24,
+      "good": 35
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 147,
+      "conflicts": 0,
+      "done": 120,
+      "good": 147
+     }
+    }
+   ]
+  },
+  {
+   "seed": 43,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { t: String @key @external; r: \"v1\" @key; s: String @key; }",
+     "  messages {",
+     "    b -> c.Row { in t; out r; }",
+     "    a -> c.Column { in t; out s; }",
+     "    c -> b.OtherMint { in t; out r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 15,
+      "conflicts": 6,
+      "done": 8,
+      "good": 15
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       2
+      ]
+     ],
+     "expect": {
+      "states": 35,
+      "conflicts": 14,
+      "done": 24,
+      "good": 35
+     }
+    }
+   ]
+  },
+  {
+   "seed": 44,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { t: String @key @external; r: \"v1\" | \"v2\" @key; s: \"v1\" @key; }",
+     "  messages {",
+     "    a -> d.Row { in t; out r; }",
+     "    a -> d.Column { in t; out s; }",
+     "    d -> b.NotifyB { in t; in r; }",
+     "    d -> c.NotifyC { in t; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 33,
+      "conflicts": 0,
+      "done": 20,
+      "good": 33
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 333,
+      "conflicts": 0,
+      "done": 220,
+      "good": 333
+     }
+    }
+   ]
+  },
+  {
+   "seed": 46,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { t: String @key; r: \"v1\" | \"v2\" @key; s: \"v1\" @key; request: String; }",
+     "  messages {",
+     "    b -> a.Open { out t; out request; }",
+     "    a -> b.Row { in t; in request; out r; }",
+     "    b -> a.Column { in t; out s; }",
+     "    b -> c.Forward { in t; in s; in request; }",
+     "  }",
+     "}"
+    ]
+   },
+   "cases": [
+    {
+     "kinds": [
+      [
+       "r",
+       1
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 29,
+      "conflicts": 0,
+      "done": 12,
+      "good": 29
+     }
+    },
+    {
+     "kinds": [
+      [
+       "r",
+       2
+      ],
+      [
+       "s",
+       1
+      ]
+     ],
+     "expect": {
+      "states": 57,
+      "conflicts": 0,
+      "done": 36,
+      "good": 57
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,73 @@
+/// The Shopping Cart from Singh's BSPL talk ("BSPL, the Blindingly Simple
+/// Protocol Language", April 2011, slide 33).  A cart has many lines, each
+/// keyed by the composite (ID, lineID); the cart's own outcome, finalize,
+/// is bound by settle or discard, an out-out conflict.  sum is private, as
+/// on the slide.  quote binds item: the slide adorns it in, and nothing
+/// would produce it.  remove binds nothing, so a removed line leaves its
+/// qty unbound, and the cart is complete under the existential reading
+/// (each public parameter bound somewhere in the enactment, spec 11.7).
+protocol Cart {
+  roles {
+    buyer: User;
+    seller: Service;
+  }
+
+  bindings {
+    ID: String @key;
+    lineID: String @key;
+    item: String;
+    qty: Integer;
+    price: Decimal;
+    finalize: String;
+    sum: Decimal @private;
+  }
+
+  messages {
+    /// Open a cart.
+    buyer -> seller.create {
+      out ID;
+    }
+
+    /// Quote a line: an item at a price.
+    seller -> buyer.quote {
+      in ID;
+      out lineID;
+      out item;
+      out price;
+    }
+
+    /// Put a quantity of a quoted line in the cart.
+    buyer -> seller.add {
+      in ID;
+      in lineID;
+      in item;
+      out qty;
+      in price;
+    }
+
+    /// Take a line out of the cart.  It binds nothing.
+    buyer -> seller.remove {
+      in ID;
+      in lineID;
+    }
+
+    /// Total the cart.
+    seller -> buyer.total {
+      in ID;
+      out sum;
+    }
+
+    /// Pay the total.
+    buyer -> seller.settle {
+      in ID;
+      in sum;
+      out finalize;
+    }
+
+    /// Abandon the cart.
+    buyer -> seller.discard {
+      in ID;
+      out finalize;
+    }
+  }
+}

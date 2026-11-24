@@ -4,14 +4,14 @@ import signal
 from collections import deque
 from unittest.mock import patch
 
-from flint.wire import compile_charter
-from flint.wire.constraints import safety as safety_module
-from flint.wire.constraints.machine import Machine
-from flint.wire.history import History, Instance, insert, is_enabled
-from flint.wire.integrity import check_key_integrity
-from flint.wire.models import Designation, Protocol
-from flint.wire.runs import Move
-from flint.wire.search import _Search
+from spall import compile_charter
+from spall.constraints import safety as safety_module
+from spall.constraints.machine import Machine
+from spall.history import History, Instance, insert, is_enabled
+from spall.integrity import check_key_integrity
+from spall.models import Designation, Protocol
+from spall.runs import Move
+from spall.search import _Search
 
 CAP = 300
 

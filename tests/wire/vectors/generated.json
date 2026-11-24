@@ -1,0 +1,2353 @@
+{
+ "spec": "Covered protocols drawn by tests/wire/generated.py, one per seed, and the verdicts spall.search.verdicts gives each at the budget (record 0021, issue 109 step 5). Written by `python tests/wire/generated.py`, never by hand. The seeds are the smallest of 1 to 3,000 whose protocol compiles, is covered, and stays within the budget, that give every way and outcome at least four times where the generator gives that many.",
+ "budget": 20000,
+ "cases": [
+  {
+   "seed": 1,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; }",
+     "  messages {",
+     "    a -> c.Open0 { out id; }",
+     "    a -> c.Start0 { in id; out r; }",
+     "    c -> a.R2 { in id; in r; }",
+     "    c -> a.R3 { in id; in r; }",
+     "    b -> a.R4 { in id; in r; }",
+     "    c -> a.T5 { in id; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "histories"
+   }
+  },
+  {
+   "seed": 2,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; }",
+     "  bindings { id: String @key @external; r: String @key; o1: String; i0: String; e0: String @external; }",
+     "  messages {",
+     "    b -> a.Start0 { in id; out r; out i0; }",
+     "    b -> a.R1 { in id; in r; in i0; in e0; }",
+     "    a -> b.R2 { in id; in r; in o1; }",
+     "    b -> a.T3 { in id; out o1; }",
+     "    b -> a.R4 { in id; in r; out i0; }",
+     "    b -> a.R5 { in id; in r; in i0; in e0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 3,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; o0: String @private; }",
+     "  messages {",
+     "    a -> b.Open0 { out id; }",
+     "    b -> c.T1 { in id; nil o0; }",
+     "    c -> b.T2 { in id; nil o0; }",
+     "    c -> a.T3 { in id; out o0; }",
+     "    b -> c.T4 { in id; nil o0; }",
+     "    c -> b.T5 { in id; }",
+     "    b -> c.X6 { in id; out o0; }",
+     "    a -> c.X7 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "unsafe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "by": "one enactment"
+   }
+  },
+  {
+   "seed": 5,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key @external; r: \"v1\" | \"v2\" | \"v3\" @key; i0: String; i1: String @private; }",
+     "  messages {",
+     "    d -> c.Start0 { in id; out r; out i0; out i1; }",
+     "    b -> c.T1 { in id; }",
+     "    d -> a.R2 { in id; in r; in i0; nil i1; }",
+     "    d -> a.T3 { in id; }",
+     "    a -> b.R4 { in id; in r; in i1; }",
+     "    b -> c.T5 { in id; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 6,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key; r: String @key; }",
+     "  messages {",
+     "    c -> b.Open0 { out id; }",
+     "    c -> b.Start0 { in id; out r; }",
+     "    b -> d.R2 { in id; in r; }",
+     "    a -> b.R3 { in id; in r; }",
+     "    c -> d.R4 { in id; in r; }",
+     "    a -> c.T5 { in id; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 7,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; }",
+     "  messages {",
+     "    a -> c.Open0 { out id; }",
+     "    c -> b.Start0 { in id; out r; }",
+     "    c -> a.Start1 { in id; out r; }",
+     "    c -> a.R3 { in id; in r; }",
+     "    a -> b.R4 { in id; in r; }",
+     "    b -> a.R5 { in id; in r; }",
+     "    c -> a.T6 { in id; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 8,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; o1: String; }",
+     "  messages {",
+     "    b -> c.Open0 { out id; out o1; }",
+     "    a -> b.Start0 { in id; out r; }",
+     "    b -> a.Start1 { in id; out r; in o1; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 9,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; o0: String; }",
+     "  messages {",
+     "    c -> b.Open0 { out id; out o0; }",
+     "    a -> b.Start0 { in id; out r; in o0; }",
+     "    c -> b.Start1 { in id; out r; }",
+     "    a -> c.R3 { in id; in r; }",
+     "    a -> b.R4 { in id; in r; in o0; }",
+     "    a -> b.T5 { in id; nil o0; }",
+     "    c -> a.R6 { in id; in r; in o0; }",
+     "    a -> b.X7 { in id; out o0; }",
+     "    b -> a.X8 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "unsafe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "by": "histories"
+   }
+  },
+  {
+   "seed": 10,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key @external; r: String @key; i0: String @nilable; i1: String; e0: String @external; }",
+     "  messages {",
+     "    c -> a.Start0 { in id; out r; out i0; out i1; }",
+     "    c -> b.Start1 { in id; out r; out i0; out i1; }",
+     "    b -> c.R2 { in id; in r; in i0; in i1; }",
+     "    c -> d.T3 { in id; in e0; }",
+     "    d -> b.R4 { in id; in r; out i0; out i1; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 11,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" @key; o0: String; o1: String; i0: String @nilable; }",
+     "  messages {",
+     "    a -> b.Open0 { out id; out o1; }",
+     "    c -> a.Start0 { in id; out r; out i0; }",
+     "    a -> b.R2 { in id; in r; out i0; }",
+     "    c -> a.R3 { in id; in r; nil i0; }",
+     "    b -> c.R4 { in id; in r; in i0; }",
+     "    b -> c.R5 { in id; in r; in o1; out i0; }",
+     "    a -> c.X6 { in id; out o0; in o1; }",
+     "    b -> a.X7 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "unsafe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "by": "histories"
+   }
+  },
+  {
+   "seed": 12,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key @external; r: String @key; i0: String; i1: String; }",
+     "  messages {",
+     "    a -> b.Start0 { in id; out r; out i0; out i1; }",
+     "    a -> b.Start1 { in id; out r; out i0; }",
+     "    b -> c.R2 { in id; in r; }",
+     "    c -> a.T3 { in id; }",
+     "    b -> a.R4 { in id; in r; out i0; }",
+     "    c -> a.R5 { in id; in r; out i0; out i1; }",
+     "    a -> c.R6 { in id; in r; out i0; nil i1; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "unsafe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 13,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key @external; r: String @key; o0: String; o1: String @nilable; o2: String @private; i0: String; }",
+     "  messages {",
+     "    b -> a.Start0 { in id; out r; in o2; out i0; }",
+     "    a -> b.R1 { in id; in r; nil i0; }",
+     "    a -> c.T2 { in id; in o0; out o2; }",
+     "    b -> c.R3 { in id; in r; nil o2; out i0; }",
+     "    c -> b.R4 { in id; in r; in o2; nil i0; }",
+     "    b -> a.T5 { in id; in o0; out o1; out o2; }",
+     "    b -> c.T6 { in id; in o0; out o1; in o2; }",
+     "    a -> b.R7 { in id; in r; in o0; nil o1; out i0; }",
+     "    b -> a.X8 { in id; out o0; in o1; }",
+     "    a -> c.X9 { in id; out o0; in o2; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 14,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" | \"v3\" @key; i0: String; }",
+     "  messages {",
+     "    b -> a.Open0 { out id; }",
+     "    b -> a.Start0 { in id; out r; out i0; }",
+     "    a -> b.Start1 { in id; out r; }",
+     "    a -> b.R3 { in id; in r; in i0; }",
+     "    b -> a.R4 { in id; in r; }",
+     "    a -> b.T5 { in id; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "unsafe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "by": "histories"
+   }
+  },
+  {
+   "seed": 15,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key @external; r: String @key; o0: String; }",
+     "  messages {",
+     "    a -> b.Start0 { in id; out r; nil o0; }",
+     "    c -> b.T1 { in id; in o0; }",
+     "    a -> b.R2 { in id; in r; }",
+     "    a -> c.R3 { in id; in r; }",
+     "    a -> c.R4 { in id; in r; }",
+     "    b -> c.R5 { in id; in r; nil o0; }",
+     "    c -> b.R6 { in id; in r; }",
+     "    a -> c.R7 { in id; in r; }",
+     "    c -> a.X8 { in id; out o0; }",
+     "    a -> c.X9 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "unsafe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 16,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; o0: String; o1: String @nilable; }",
+     "  messages {",
+     "    b -> c.Open0 { out id; }",
+     "    a -> b.Open1 { out id; out o1; }",
+     "    c -> a.Start0 { in id; out r; }",
+     "    a -> c.T3 { in id; out o0; in o1; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "unsafe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 17,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key; r: String @key; i0: String @private; }",
+     "  messages {",
+     "    d -> b.Open0 { out id; }",
+     "    d -> a.Start0 { in id; out r; out i0; }",
+     "    b -> d.R2 { in id; in r; nil i0; }",
+     "    a -> c.R3 { in id; in r; }",
+     "    d -> c.R4 { in id; in r; out i0; }",
+     "    c -> a.R5 { in id; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 18,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key @external; r: String @key; o0: String @nilable; i0: String; i1: String @nilable; e0: String @external; }",
+     "  messages {",
+     "    c -> a.Start0 { in id; out r; out i1; in e0; }",
+     "    c -> b.Start1 { in id; out r; out i0; }",
+     "    b -> a.R2 { in id; in r; in o0; out i0; out i1; }",
+     "    b -> c.R3 { in id; in r; out i1; in e0; }",
+     "    a -> c.R4 { in id; in r; in i0; nil i1; }",
+     "    a -> b.T5 { in id; nil o0; }",
+     "    b -> c.R6 { in id; in r; in i0; in i1; }",
+     "    c -> b.T7 { in id; in o0; in e0; }",
+     "    c -> b.X8 { in id; out o0; }",
+     "    a -> b.X9 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "unsafe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "by": "histories"
+   }
+  },
+  {
+   "seed": 19,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" | \"v3\" @key; i0: String @private; }",
+     "  messages {",
+     "    b -> a.Open0 { out id; }",
+     "    a -> b.Start0 { in id; out r; out i0; }",
+     "    a -> b.Start1 { in id; out r; out i0; }",
+     "    b -> a.R3 { in id; in r; }",
+     "    b -> a.R4 { in id; in r; in i0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 20,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key @external; r: String @key; o0: String; i0: String @private; }",
+     "  messages {",
+     "    c -> b.Start0 { in id; out r; out i0; }",
+     "    c -> b.T1 { in id; in o0; }",
+     "    c -> b.R2 { in id; in r; in o0; in i0; }",
+     "    a -> b.T3 { in id; in o0; }",
+     "    b -> c.R4 { in id; in r; in o0; in i0; }",
+     "    c -> a.X5 { in id; out o0; }",
+     "    a -> b.X6 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "unsafe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "by": "histories"
+   }
+  },
+  {
+   "seed": 21,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; o0: String; }",
+     "  messages {",
+     "    c -> b.Open0 { out id; out o0; }",
+     "    a -> b.Open1 { out id; out o0; }",
+     "    b -> a.Start0 { in id; out r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "unsafe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 22,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key @external; r: \"v1\" | \"v2\" @key; e0: String @external; }",
+     "  messages {",
+     "    b -> a.Start0 { in id; out r; }",
+     "    b -> a.R1 { in id; in r; in e0; }",
+     "    b -> a.T2 { in id; }",
+     "    c -> a.R3 { in id; in r; in e0; }",
+     "    b -> c.R4 { in id; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 23,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; o0: String; o1: String @private; }",
+     "  messages {",
+     "    a -> b.Open0 { out id; }",
+     "    c -> b.T1 { in id; out o0; out o1; }",
+     "    b -> a.T2 { in id; in o0; in o1; }",
+     "    a -> b.T3 { in id; out o1; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "by": "one enactment"
+   }
+  },
+  {
+   "seed": 24,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; o0: String; }",
+     "  messages {",
+     "    a -> c.Open0 { out id; }",
+     "    a -> c.T1 { in id; out o0; }",
+     "    c -> a.T2 { in id; in o0; }",
+     "    a -> c.T3 { in id; nil o0; }",
+     "    b -> c.T4 { in id; out o0; }",
+     "    a -> c.T5 { in id; }",
+     "    a -> c.T6 { in id; }",
+     "    a -> c.T7 { in id; nil o0; }",
+     "    a -> c.X8 { in id; out o0; }",
+     "    b -> a.X9 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one enactment"
+   }
+  },
+  {
+   "seed": 27,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; }",
+     "  messages {",
+     "    b -> a.Open0 { out id; }",
+     "    a -> b.Start0 { in id; out r; }",
+     "    b -> c.Start1 { in id; out r; }",
+     "    c -> b.R3 { in id; in r; }",
+     "    c -> b.T4 { in id; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "unsafe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "by": "histories"
+   }
+  },
+  {
+   "seed": 28,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; }",
+     "  bindings { id: String @key; r: String @key; o0: String @nilable; }",
+     "  messages {",
+     "    a -> b.Open0 { out id; out o0; }",
+     "    b -> a.Start0 { in id; out r; }",
+     "    b -> a.Start1 { in id; out r; }",
+     "    b -> a.T3 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 29,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key @external; r: \"v1\" | \"v2\" | \"v3\" @key; o0: String; e1: String @external; }",
+     "  messages {",
+     "    a -> c.Start0 { in id; out r; in e1; }",
+     "    d -> b.R1 { in id; in r; in e1; }",
+     "    b -> a.R2 { in id; in r; nil o0; }",
+     "    d -> b.X3 { in id; out o0; }",
+     "    b -> d.X4 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "unsafe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 31,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; }",
+     "  bindings { id: String @key; r: String @key; o0: String; o1: String; o2: String @private; }",
+     "  messages {",
+     "    a -> b.Open0 { out id; out o0; nil o2; }",
+     "    a -> b.Open1 { out id; out o0; }",
+     "    a -> b.Start0 { in id; out r; nil o0; in o2; }",
+     "    a -> b.R3 { in id; in r; }",
+     "    b -> a.T4 { in id; in o2; }",
+     "    b -> a.T5 { in id; out o0; out o1; out o2; }",
+     "    a -> b.T6 { in id; out o0; out o1; out o2; }",
+     "    b -> a.R7 { in id; in r; nil o2; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "by": "histories"
+   }
+  },
+  {
+   "seed": 33,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key @external; r: String @key; o1: String; e0: String @external; e1: String @external; }",
+     "  messages {",
+     "    a -> c.Start0 { in id; out r; }",
+     "    d -> b.R1 { in id; in r; in e0; }",
+     "    c -> a.R2 { in id; in r; nil o1; }",
+     "    c -> a.T3 { in id; out o1; }",
+     "    a -> c.R4 { in id; in r; in e0; in e1; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 34,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key; o0: String; }",
+     "  messages {",
+     "    c -> b.Open0 { out id; out o0; }",
+     "    b -> a.T1 { in id; in o0; }",
+     "    a -> b.T2 { in id; }",
+     "    a -> c.X3 { in id; out o0; }",
+     "    b -> d.X4 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one enactment"
+   }
+  },
+  {
+   "seed": 35,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key; o0: String; }",
+     "  messages {",
+     "    c -> d.Open0 { out id; out o0; }",
+     "    a -> c.Open1 { out id; in o0; }",
+     "    a -> b.T2 { in id; nil o0; }",
+     "    c -> d.T3 { in id; in o0; }",
+     "    d -> a.T4 { in id; in o0; }",
+     "    c -> a.T5 { in id; in o0; }",
+     "    b -> d.T6 { in id; in o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one enactment"
+   }
+  },
+  {
+   "seed": 37,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key @external; r: \"v1\" | \"v2\" | \"v3\" @key; i0: String @private; e0: String @external; }",
+     "  messages {",
+     "    c -> b.Start0 { in id; out r; }",
+     "    b -> a.T1 { in id; in e0; }",
+     "    c -> b.R2 { in id; in r; out i0; }",
+     "    c -> d.R3 { in id; in r; }",
+     "    b -> d.R4 { in id; in r; in i0; }",
+     "    c -> a.R5 { in id; in r; in i0; in e0; }",
+     "    b -> a.R6 { in id; in r; in e0; }",
+     "    c -> d.T7 { in id; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 39,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key @external; o0: String @private; e0: String @external; }",
+     "  messages {",
+     "    c -> b.T0 { in id; nil o0; }",
+     "    a -> c.T1 { in id; nil o0; }",
+     "    b -> a.T2 { in id; in o0; }",
+     "    a -> c.T3 { in id; out o0; in e0; }",
+     "    c -> a.T4 { in id; out o0; in e0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "unsafe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "by": "one enactment"
+   }
+  },
+  {
+   "seed": 40,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; o0: String @nilable; i0: String; }",
+     "  messages {",
+     "    c -> a.Open0 { out id; out o0; }",
+     "    c -> b.Start0 { in id; out r; out i0; }",
+     "    c -> b.Start1 { in id; out r; in o0; }",
+     "    c -> b.X3 { in id; out o0; }",
+     "    a -> b.X4 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "not live",
+    "rests": "by the bound",
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 41,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" @key; }",
+     "  messages {",
+     "    a -> c.Open0 { out id; }",
+     "    c -> a.Start0 { in id; out r; }",
+     "    a -> c.R2 { in id; in r; }",
+     "    a -> b.T3 { in id; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 42,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; }",
+     "  bindings { id: String @key @external; r: String @key; e0: String @external; e1: String @external; }",
+     "  messages {",
+     "    a -> b.Start0 { in id; out r; }",
+     "    b -> a.Start1 { in id; out r; in e0; }",
+     "    a -> b.T2 { in id; in e1; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "unsafe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 43,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; }",
+     "  bindings { id: String @key @external; r: \"v1\" | \"v2\" @key; o0: String; e0: String @external; }",
+     "  messages {",
+     "    b -> a.Start0 { in id; out r; nil o0; in e0; }",
+     "    a -> b.T1 { in id; in o0; }",
+     "    b -> a.R2 { in id; in r; }",
+     "    a -> b.T3 { in id; out o0; in e0; }",
+     "    a -> b.T4 { in id; }",
+     "    a -> b.T5 { in id; nil o0; }",
+     "    b -> a.R6 { in id; in r; in e0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 44,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; o0: String @nilable; i0: String; i1: String @private; }",
+     "  messages {",
+     "    b -> c.Open0 { out id; }",
+     "    c -> b.Start0 { in id; out r; nil o0; out i0; out i1; }",
+     "    a -> b.R2 { in id; in r; in i0; out i1; }",
+     "    c -> b.T3 { in id; out o0; }",
+     "    b -> c.R4 { in id; in r; in o0; in i0; in i1; }",
+     "    a -> b.R5 { in id; in r; out i0; in i1; }",
+     "    c -> b.T6 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 45,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; }",
+     "  messages {",
+     "    c -> a.Open0 { out id; }",
+     "    b -> a.Start0 { in id; out r; }",
+     "    c -> b.Start1 { in id; out r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 46,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; }",
+     "  bindings { id: String @key; r: String @key; o0: String; }",
+     "  messages {",
+     "    a -> b.Open0 { out id; nil o0; }",
+     "    a -> b.Start0 { in id; out r; }",
+     "    b -> a.T2 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "histories"
+   }
+  },
+  {
+   "seed": 47,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key @external; r: \"v1\" | \"v2\" | \"v3\" @key; o0: String; i0: String; e0: String @external; e1: String @external; }",
+     "  messages {",
+     "    a -> b.Start0 { in id; out r; nil o0; }",
+     "    b -> c.Start1 { in id; out r; in o0; }",
+     "    a -> c.R2 { in id; in r; nil o0; out i0; in e1; }",
+     "    c -> a.T3 { in id; in o0; }",
+     "    b -> a.R4 { in id; in r; in e1; }",
+     "    c -> a.R5 { in id; in r; nil i0; in e0; }",
+     "    a -> c.T6 { in id; out o0; }",
+     "    b -> c.R7 { in id; in r; in i0; in e0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 48,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" | \"v3\" @key; o0: String; }",
+     "  messages {",
+     "    b -> a.Open0 { out id; }",
+     "    d -> a.Start0 { in id; out r; in o0; }",
+     "    b -> a.T2 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 49,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; }",
+     "  bindings { id: String @key; r: String @key; o1: String; }",
+     "  messages {",
+     "    a -> b.Open0 { out id; out o1; }",
+     "    a -> b.Start0 { in id; out r; nil o1; }",
+     "    b -> a.Start1 { in id; out r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 50,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; o0: String @nilable; o1: String; o2: String @private; i0: String @nilable; i1: String; }",
+     "  messages {",
+     "    a -> b.Open0 { out id; out o1; }",
+     "    a -> c.Start0 { in id; out r; out i0; out i1; }",
+     "    c -> a.T2 { in id; out o0; out o2; }",
+     "    c -> a.R3 { in id; in r; in o0; in i1; }",
+     "    c -> b.R4 { in id; in r; out i0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "histories"
+   }
+  },
+  {
+   "seed": 51,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; o0: String; i0: String; }",
+     "  messages {",
+     "    c -> b.Open0 { out id; out o0; }",
+     "    a -> b.Start0 { in id; out r; in o0; out i0; }",
+     "    a -> c.R2 { in id; in r; nil o0; }",
+     "    c -> a.R3 { in id; in r; in o0; }",
+     "    a -> b.R4 { in id; in r; }",
+     "    c -> a.T5 { in id; }",
+     "    a -> c.R6 { in id; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 52,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key @external; r: \"v1\" | \"v2\" @key; o0: String @nilable; i0: String; i1: String; }",
+     "  messages {",
+     "    b -> a.Start0 { in id; out r; in o0; out i0; in i1; }",
+     "    a -> b.T1 { in id; in o0; }",
+     "    b -> c.R2 { in id; in r; nil o0; }",
+     "    b -> a.R3 { in id; in r; out i1; }",
+     "    c -> b.X4 { in id; out o0; }",
+     "    a -> b.X5 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "unsafe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 53,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" | \"v3\" @key; o0: String; o2: String; i0: String; i1: String; }",
+     "  messages {",
+     "    c -> d.Open0 { out id; out o0; out o2; }",
+     "    c -> d.Start0 { in id; out r; in o2; out i0; out i1; }",
+     "    d -> a.R2 { in id; in r; in o0; out i0; }",
+     "    b -> a.T3 { in id; nil o0; in o2; }",
+     "    c -> b.T4 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 54,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" @key; o0: String; i0: String; }",
+     "  messages {",
+     "    a -> c.Open0 { out id; }",
+     "    c -> b.Start0 { in id; out r; out i0; }",
+     "    b -> c.R2 { in id; in r; nil i0; }",
+     "    a -> b.R3 { in id; in r; in o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 55,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; }",
+     "  bindings { id: String @key; o0: String; o1: String @nilable; o2: String; }",
+     "  messages {",
+     "    b -> a.Open0 { out id; out o0; out o1; }",
+     "    a -> b.T1 { in id; in o0; in o1; nil o2; }",
+     "    a -> b.T2 { in id; out o0; in o1; nil o2; }",
+     "    a -> b.T3 { in id; out o0; out o1; }",
+     "    b -> a.T4 { in id; out o0; nil o1; in o2; }",
+     "    a -> b.T5 { in id; out o0; in o1; in o2; }",
+     "    b -> a.T6 { in id; out o0; nil o1; out o2; }",
+     "    a -> b.T7 { in id; in o0; nil o1; in o2; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "by": "one enactment"
+   }
+  },
+  {
+   "seed": 56,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key @external; r: String @key; o0: String; i0: String @nilable; i1: String; }",
+     "  messages {",
+     "    b -> a.Start0 { in id; out r; out i0; in i1; }",
+     "    b -> c.R1 { in id; in r; in o0; out i0; out i1; }",
+     "    d -> a.R2 { in id; in r; out i0; in i1; }",
+     "    d -> c.X3 { in id; out o0; }",
+     "    c -> d.X4 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "unsafe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 57,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; }",
+     "  bindings { id: String @key; r: String @key; o0: String; i0: String; }",
+     "  messages {",
+     "    a -> b.Open0 { out id; out o0; }",
+     "    b -> a.Start0 { in id; out r; }",
+     "    a -> b.R2 { in id; in r; in o0; out i0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 58,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key @external; r: String @key; e0: String @external; }",
+     "  messages {",
+     "    d -> b.Start0 { in id; out r; in e0; }",
+     "    d -> a.R1 { in id; in r; }",
+     "    d -> c.T2 { in id; in e0; }",
+     "    b -> c.T3 { in id; }",
+     "    c -> a.R4 { in id; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 59,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key @external; r: \"v1\" | \"v2\" @key; i0: String; }",
+     "  messages {",
+     "    b -> c.Start0 { in id; out r; nil i0; }",
+     "    b -> a.R1 { in id; in r; out i0; }",
+     "    c -> a.T2 { in id; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 60,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key @external; o0: String @nilable; e0: String @external; }",
+     "  messages {",
+     "    a -> b.T0 { in id; in o0; in e0; }",
+     "    c -> a.T1 { in id; out o0; }",
+     "    a -> c.T2 { in id; nil o0; }",
+     "    c -> a.X3 { in id; out o0; }",
+     "    a -> c.X4 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "unsafe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "by": "one enactment"
+   }
+  },
+  {
+   "seed": 61,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key @external; r: String @key; o0: String; i0: String; }",
+     "  messages {",
+     "    b -> a.Start0 { in id; out r; }",
+     "    c -> a.T1 { in id; out o0; }",
+     "    a -> b.R2 { in id; in r; in o0; in i0; }",
+     "    b -> c.R3 { in id; in r; }",
+     "    c -> a.R4 { in id; in r; out i0; }",
+     "    a -> c.X5 { in id; out o0; }",
+     "    c -> b.X6 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "unsafe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 62,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key @external; r: String @key; i0: String @nilable; }",
+     "  messages {",
+     "    a -> b.Start0 { in id; out r; }",
+     "    b -> d.Start1 { in id; out r; }",
+     "    d -> b.R2 { in id; in r; in i0; }",
+     "    d -> a.R3 { in id; in r; nil i0; }",
+     "    b -> a.T4 { in id; }",
+     "    d -> b.R5 { in id; in r; }",
+     "    d -> c.R6 { in id; in r; out i0; }",
+     "    a -> b.R7 { in id; in r; nil i0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "unsafe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 63,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; o0: String @private; o1: String @nilable; }",
+     "  messages {",
+     "    b -> a.Open0 { out id; out o0; }",
+     "    b -> a.Start0 { in id; out r; }",
+     "    c -> a.T2 { in id; nil o0; out o1; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 64,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key @external; r: \"v1\" | \"v2\" | \"v3\" @key; o2: String; }",
+     "  messages {",
+     "    c -> a.Start0 { in id; out r; in o2; }",
+     "    a -> b.R1 { in id; in r; in o2; }",
+     "    c -> a.R2 { in id; in r; in o2; }",
+     "    a -> c.T3 { in id; out o2; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 65,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key @external; r: String @key; o0: String; o1: String; i0: String; e0: String @external; e1: String @external; }",
+     "  messages {",
+     "    a -> c.Start0 { in id; out r; in o1; out i0; }",
+     "    a -> b.R1 { in id; in r; nil o0; nil i0; in e1; }",
+     "    b -> c.T2 { in id; in o0; in o1; in e1; }",
+     "    b -> c.T3 { in id; nil o0; in o1; }",
+     "    a -> b.R4 { in id; in r; nil o1; out i0; }",
+     "    a -> b.T5 { in id; out o0; out o1; }",
+     "    a -> c.R6 { in id; in r; in o0; in e0; in e1; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 66,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" @key; i0: String; }",
+     "  messages {",
+     "    a -> b.Open0 { out id; }",
+     "    a -> b.Start0 { in id; out r; }",
+     "    a -> b.R2 { in id; in r; out i0; }",
+     "    b -> a.T3 { in id; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "histories"
+   }
+  },
+  {
+   "seed": 68,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" | \"v3\" @key; i0: String; }",
+     "  messages {",
+     "    c -> b.Open0 { out id; }",
+     "    a -> b.Start0 { in id; out r; }",
+     "    b -> a.T2 { in id; }",
+     "    a -> b.T3 { in id; }",
+     "    b -> c.R4 { in id; in r; nil i0; }",
+     "    a -> b.R5 { in id; in r; out i0; }",
+     "    a -> b.R6 { in id; in r; out i0; }",
+     "    c -> b.T7 { in id; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 69,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; }",
+     "  bindings { id: String @key @external; o1: String; e0: String @external; }",
+     "  messages {",
+     "    b -> a.T0 { in id; out o1; }",
+     "    b -> a.T1 { in id; in e0; }",
+     "    b -> a.T2 { in id; in e0; }",
+     "    a -> b.T3 { in id; }",
+     "    b -> a.T4 { in id; in o1; in e0; }",
+     "    a -> b.T5 { in id; in o1; }",
+     "    a -> b.T6 { in id; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one enactment"
+   }
+  },
+  {
+   "seed": 70,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; }",
+     "  bindings { id: String @key @external; r: String @key; o0: String; }",
+     "  messages {",
+     "    b -> a.Start0 { in id; out r; in o0; }",
+     "    a -> b.R1 { in id; in r; nil o0; }",
+     "    b -> a.T2 { in id; out o0; }",
+     "    b -> a.T3 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 71,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; o0: String; i0: String; }",
+     "  messages {",
+     "    c -> b.Open0 { out id; }",
+     "    a -> c.Open1 { out id; }",
+     "    b -> a.Start0 { in id; out r; out i0; }",
+     "    b -> a.R3 { in id; in r; in i0; }",
+     "    a -> c.T4 { in id; in o0; }",
+     "    b -> a.T5 { in id; in o0; }",
+     "    b -> c.R6 { in id; in r; }",
+     "    b -> a.X7 { in id; out o0; }",
+     "    a -> c.X8 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "unsafe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "by": "histories"
+   }
+  },
+  {
+   "seed": 72,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; }",
+     "  bindings { id: String @key; r: String @key; o0: String; i0: String; }",
+     "  messages {",
+     "    a -> b.Open0 { out id; out o0; }",
+     "    b -> a.Start0 { in id; out r; }",
+     "    b -> a.R2 { in id; in r; in i0; }",
+     "    b -> a.R3 { in id; in r; nil o0; out i0; }",
+     "    b -> a.T4 { in id; }",
+     "    a -> b.R5 { in id; in r; nil o0; }",
+     "    a -> b.R6 { in id; in r; out i0; }",
+     "    b -> a.T7 { in id; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 74,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key; }",
+     "  messages {",
+     "    d -> b.Open0 { out id; }",
+     "    c -> b.T1 { in id; }",
+     "    c -> d.T2 { in id; }",
+     "    a -> b.T3 { in id; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one enactment"
+   }
+  },
+  {
+   "seed": 75,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" | \"v3\" @key; o0: String; o1: String; i0: String @nilable; i1: String; }",
+     "  messages {",
+     "    c -> b.Open0 { out id; out o0; in o1; }",
+     "    c -> a.Start0 { in id; out r; in o0; out i1; }",
+     "    b -> a.T2 { in id; in o0; in o1; }",
+     "    b -> c.R3 { in id; in r; in o0; out i0; in i1; }",
+     "    c -> a.R4 { in id; in r; in i0; in i1; }",
+     "    c -> b.T5 { in id; in o0; nil o1; }",
+     "    b -> c.R6 { in id; in r; nil o1; out i0; out i1; }",
+     "    a -> c.T7 { in id; out o0; out o1; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 76,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; i0: String; i1: String; }",
+     "  messages {",
+     "    b -> a.Open0 { out id; }",
+     "    b -> a.Open1 { out id; }",
+     "    b -> c.Start0 { in id; out r; out i1; }",
+     "    b -> a.Start1 { in id; out r; out i0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "not live",
+    "rests": "by the bound",
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 77,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; o0: String @nilable; i0: String; }",
+     "  messages {",
+     "    a -> c.Open0 { out id; out o0; }",
+     "    a -> c.Start0 { in id; out r; nil o0; out i0; }",
+     "    a -> b.T2 { in id; in o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 80,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: \"v1\" | \"v2\" @key; o0: String @private; i0: String; }",
+     "  messages {",
+     "    c -> a.Open0 { out id; out o0; }",
+     "    b -> a.Start0 { in id; out r; out i0; }",
+     "    a -> c.Start1 { in id; out r; nil o0; out i0; }",
+     "    a -> b.R3 { in id; in r; in o0; out i0; }",
+     "    c -> a.T4 { in id; out o0; }",
+     "    b -> a.T5 { in id; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "by": "histories"
+   }
+  },
+  {
+   "seed": 82,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; i0: String; }",
+     "  messages {",
+     "    a -> c.Open0 { out id; }",
+     "    c -> b.Start0 { in id; out r; }",
+     "    a -> b.T2 { in id; }",
+     "    b -> c.R3 { in id; in r; out i0; }",
+     "    b -> a.T4 { in id; }",
+     "    a -> c.T5 { in id; }",
+     "    c -> a.R6 { in id; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "by": "histories"
+   }
+  },
+  {
+   "seed": 89,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; }",
+     "  bindings { id: String @key; r: String @key; i0: String; }",
+     "  messages {",
+     "    b -> a.Open0 { out id; }",
+     "    a -> b.Start0 { in id; out r; nil i0; }",
+     "    a -> b.Start1 { in id; out r; out i0; }",
+     "    b -> a.T3 { in id; }",
+     "    b -> a.T4 { in id; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "not live",
+    "rests": "by the bound",
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 98,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; o0: String @nilable; o1: String; }",
+     "  messages {",
+     "    b -> a.Open0 { out id; out o0; }",
+     "    c -> b.Open1 { out id; in o0; }",
+     "    a -> c.T2 { in id; out o1; }",
+     "    c -> b.T3 { in id; in o0; }",
+     "    a -> c.T4 { in id; in o0; out o1; }",
+     "    a -> c.T5 { in id; nil o0; }",
+     "    a -> b.T6 { in id; nil o0; out o1; }",
+     "    c -> b.X7 { in id; out o0; in o1; }",
+     "    a -> c.X8 { in id; out o0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "unsafe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "by": "one enactment"
+   }
+  },
+  {
+   "seed": 99,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; o0: String; }",
+     "  messages {",
+     "    c -> b.Open0 { out id; out o0; }",
+     "    c -> a.Open1 { out id; }",
+     "    b -> a.Start0 { in id; out r; in o0; }",
+     "    c -> b.T3 { in id; nil o0; }",
+     "    c -> a.R4 { in id; in r; nil o0; }",
+     "    a -> c.T5 { in id; }",
+     "    c -> a.R6 { in id; in r; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "by": "histories"
+   }
+  },
+  {
+   "seed": 100,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; o0: String; o2: String @private; i0: String; i1: String @private; }",
+     "  messages {",
+     "    b -> a.Open0 { out id; out o0; out o2; }",
+     "    b -> c.Start0 { in id; out r; in o2; }",
+     "    b -> a.Start1 { in id; out r; in o2; out i1; }",
+     "    a -> b.T3 { in id; in o0; }",
+     "    b -> a.R4 { in id; in r; in o2; nil i0; }",
+     "    c -> b.R5 { in id; in r; nil o0; nil o2; out i0; }",
+     "    b -> c.T6 { in id; nil o2; }",
+     "    c -> b.R7 { in id; in r; in o0; out i0; in i1; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "not live",
+    "rests": "by the bound",
+    "reason": null,
+    "by": "one round"
+   }
+  },
+  {
+   "seed": 112,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; o0: String @nilable; o1: String @nilable; o2: String; i0: String; i1: String; }",
+     "  messages {",
+     "    b -> c.Open0 { out id; out o0; }",
+     "    c -> b.Start0 { in id; out r; nil o1; in o2; out i0; out i1; }",
+     "    a -> b.T2 { in id; in o0; nil o1; out o2; }",
+     "    b -> c.R3 { in id; in r; in o1; nil o2; out i0; nil i1; }",
+     "    c -> b.T4 { in id; nil o0; out o1; out o2; }",
+     "    c -> a.R5 { in id; in r; nil o0; in o2; in i0; out i1; }",
+     "    a -> c.R6 { in id; in r; in o1; in o2; nil i0; in i1; }",
+     "    b -> c.T7 { in id; out o0; out o1; nil o2; }",
+     "    c -> b.X8 { in id; out o0; nil o1; in o2; }",
+     "    a -> c.X9 { in id; out o0; nil o1; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "by": "histories"
+   }
+  },
+  {
+   "seed": 207,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key; r: String @key; o0: String @nilable; o1: String; o2: String; }",
+     "  messages {",
+     "    a -> c.Open0 { out id; nil o1; out o2; }",
+     "    b -> d.Open1 { out id; out o0; out o1; in o2; }",
+     "    a -> c.Start0 { in id; out r; }",
+     "    b -> c.T3 { in id; out o0; out o1; nil o2; }",
+     "    c -> d.T4 { in id; out o1; nil o2; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "not live",
+    "rests": "by the bound",
+    "reason": null,
+    "by": "histories"
+   }
+  },
+  {
+   "seed": 250,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; o0: String; o1: String; o2: String; }",
+     "  messages {",
+     "    b -> c.Open0 { out id; }",
+     "    c -> a.T1 { in id; nil o0; in o1; nil o2; }",
+     "    b -> c.T2 { in id; in o0; out o1; }",
+     "    b -> c.T3 { in id; nil o0; in o1; nil o2; }",
+     "    b -> c.T4 { in id; nil o0; in o1; out o2; }",
+     "    b -> c.T5 { in id; in o1; in o2; }",
+     "    c -> b.X6 { in id; out o0; }",
+     "    a -> b.X7 { in id; out o0; nil o2; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "by": "one enactment"
+   }
+  },
+  {
+   "seed": 268,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+     "  bindings { id: String @key; o0: String; o1: String; }",
+     "  messages {",
+     "    a -> d.Open0 { out id; out o1; }",
+     "    b -> a.T1 { in id; out o0; out o1; }",
+     "    c -> d.T2 { in id; }",
+     "    b -> a.T3 { in id; in o0; out o1; }",
+     "    c -> d.T4 { in id; in o1; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "by": "one enactment"
+   }
+  },
+  {
+   "seed": 518,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; i0: String; i1: String; }",
+     "  messages {",
+     "    b -> a.Open0 { out id; }",
+     "    b -> a.Start0 { in id; out r; }",
+     "    b -> a.Start1 { in id; out r; out i1; }",
+     "    c -> a.T3 { in id; }",
+     "    a -> c.R4 { in id; in r; out i0; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "not live",
+    "rests": "by the bound",
+    "reason": null,
+    "by": "histories"
+   }
+  },
+  {
+   "seed": 830,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; }",
+     "  bindings { id: String @key; r: String @key; o0: String @private; o1: String; }",
+     "  messages {",
+     "    b -> a.Open0 { out id; out o0; }",
+     "    b -> a.Start0 { in id; out r; }",
+     "    b -> a.R2 { in id; in r; }",
+     "    a -> b.T3 { in id; nil o0; nil o1; }",
+     "    a -> b.T4 { in id; nil o0; out o1; }",
+     "    a -> b.R5 { in id; in r; in o0; }",
+     "    b -> a.R6 { in id; in r; in o1; }",
+     "    b -> a.R7 { in id; in r; in o1; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "not live",
+    "rests": "by the bound",
+    "reason": null,
+    "by": "histories"
+   }
+  },
+  {
+   "seed": 1297,
+   "protocol": {
+    "charter": [
+     "protocol G {",
+     "  roles { a: Agent; b: Agent; c: Agent; }",
+     "  bindings { id: String @key; r: String @key; o0: String; o1: String; o2: String; i0: String; }",
+     "  messages {",
+     "    c -> b.Open0 { out id; out o1; }",
+     "    a -> b.Start0 { in id; out r; in o0; out i0; }",
+     "    b -> c.T2 { in id; nil o2; }",
+     "    a -> b.T3 { in id; out o0; in o1; out o2; }",
+     "    a -> b.R4 { in id; in r; nil o2; out i0; }",
+     "    b -> a.T5 { in id; out o0; out o1; }",
+     "    a -> b.X6 { in id; out o0; }",
+     "    c -> a.X7 { in id; out o0; nil o2; }",
+     "  }",
+     "}"
+    ]
+   },
+   "safety": {
+    "verdict": "safe",
+    "by": "constraints"
+   },
+   "liveness": {
+    "verdict": "not live",
+    "rests": "by the bound",
+    "reason": null,
+    "by": "histories"
+   }
+  }
+ ]
+}

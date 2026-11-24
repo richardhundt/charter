@@ -1,0 +1,57 @@
+{
+  "spec": "BSPL well-formedness: a private parameter must be out in at least one message; the charter compiler refuses it at the declaration, the verifier reports completeness:private_production",
+  "cases": [
+    {
+      "id": "charter-unproduced",
+      "note": "no message mentions the private note: refused at its declaration",
+      "charter": "protocol Quote {\n  roles {\n    buyer: User;\n    seller: Agent;\n  }\n\n  bindings {\n    quoteId: String @key;\n    item: String;\n    outcome: String;\n    note: String @private;\n  }\n\n  messages {\n    buyer -> seller.Ask {\n      out quoteId;\n      out item;\n    }\n\n    seller -> buyer.Answer {\n      in quoteId;\n      in item;\n      out outcome;\n\n    }\n  }\n}\n",
+      "refused": {
+        "code": "InvalidAnnotation",
+        "message": "binding 'note' is private and no message binds it",
+        "line": 11,
+        "column": 5
+      },
+      "private_production": null
+    },
+    {
+      "id": "charter-nil-only",
+      "note": "nil binds nothing, so a private note only ever nilled is not produced",
+      "charter": "protocol Quote {\n  roles {\n    buyer: User;\n    seller: Agent;\n  }\n\n  bindings {\n    quoteId: String @key;\n    item: String;\n    outcome: String;\n    note: String @private;\n  }\n\n  messages {\n    buyer -> seller.Ask {\n      out quoteId;\n      out item;\n    }\n\n    seller -> buyer.Answer {\n      in quoteId;\n      in item;\n      out outcome;\n      nil note;\n    }\n  }\n}\n",
+      "refused": {
+        "code": "InvalidAnnotation",
+        "message": "binding 'note' is private and no message binds it",
+        "line": 11,
+        "column": 5
+      },
+      "private_production": null
+    },
+    {
+      "id": "charter-produced",
+      "note": "Answer binds the private note out: well-formed",
+      "charter": "protocol Quote {\n  roles {\n    buyer: User;\n    seller: Agent;\n  }\n\n  bindings {\n    quoteId: String @key;\n    item: String;\n    outcome: String;\n    note: String @private;\n  }\n\n  messages {\n    buyer -> seller.Ask {\n      out quoteId;\n      out item;\n    }\n\n    seller -> buyer.Answer {\n      in quoteId;\n      in item;\n      out outcome;\n      out note;\n    }\n  }\n}\n",
+      "refused": null,
+      "private_production": []
+    },
+    {
+      "id": "document-unproduced",
+      "note": "a protocol document (YAML) declaring a private note nothing binds: the verifier reports it",
+      "document": "name: Quote\nroles:\n  buyer: { type: user }\n  seller: { type: agent }\nparameters:\n  quoteId: { is: out, key: true, type: string }\n  item:    { is: out, type: string }\n  outcome: { is: out, type: string }\n  note:    { is: out, type: string, private: true }\nmessages:\n  Ask:\n    sender: buyer\n    receiver: seller\n    parameters: { quoteId: out, item: out }\n  Answer:\n    sender: seller\n    receiver: buyer\n    parameters: { quoteId: in, item: in, outcome: out }\n",
+      "refused": null,
+      "private_production": [
+        {
+          "message": "Parameter 'note' is private and no message binds it",
+          "context": {
+            "parameter": "note"
+          }
+        }
+      ]
+    },
+    {
+      "id": "document-produced",
+      "note": "the same document with Answer binding note out: nothing to report",
+      "document": "name: Quote\nroles:\n  buyer: { type: user }\n  seller: { type: agent }\nparameters:\n  quoteId: { is: out, key: true, type: string }\n  item:    { is: out, type: string }\n  outcome: { is: out, type: string }\n  note:    { is: out, type: string, private: true }\nmessages:\n  Ask:\n    sender: buyer\n    receiver: seller\n    parameters: { quoteId: out, item: out }\n  Answer:\n    sender: seller\n    receiver: buyer\n    parameters: { quoteId: in, item: in, outcome: out, note: out }\n",
+      "refused": null,
+      "private_production": []
+    }
+  ]
+}

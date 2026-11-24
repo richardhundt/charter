@@ -1,6 +1,6 @@
 """Compare the binding summary with S on small fixed-key palettes and one full seed.
 
-Run with `_venv/bin/python -B experiments/key_shapes/binding_state_walk.py`.
+Run with `_venv/bin/python -B experiments/binding_state_walk.py`.
 For enumeration there is one payload value per name. Probes also offer incorrect
 nonkey inputs and alternate outputs. Only novel, enabled, double-free sends advance.
 """
@@ -10,13 +10,13 @@ from collections import Counter, deque
 from dataclasses import dataclass, field
 from itertools import product
 
-from flint.wire import compile_charter
-from flint.wire.history import (
+from spall import compile_charter
+from spall.history import (
     History, Instance, _home, blockers, enactments, entry_keys, insert, is_complete,
     is_done, is_enabled, tasks, unextended,
 )
-from flint.wire.integrity import check_key_integrity
-from flint.wire.models import Designation
+from spall.integrity import check_key_integrity
+from spall.models import Designation
 
 from line_copy_checks import EITHER
 from line_seed_checks import CO_OUTPUT, charter

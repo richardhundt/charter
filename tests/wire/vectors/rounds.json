@@ -1,0 +1,2095 @@
+{
+ "spec": "Issue 103, step 3: the number of rounds under LoST from the protocol's text (docs/theory/how_many_siblings_are_enough.md, 'The number' and 'Key shapes'). Each case gives a protocol and the whole result of spall.rounds.rounds and flint_wire::rounds::rounds: the entry keys, each minted key's parent, every breach as [breach, subject, groups], the basis, and per key minted under another its candidate pairs as [value, role, way or null when kept], the count D and the numbers.",
+ "protocols": {
+  "KeyKnowledge": {
+   "fixture": "tests/wire/protocols/key-knowledge.charter",
+   "name": "KeyKnowledge"
+  },
+  "Development": {
+   "charter": [
+    "protocol Development {",
+    "  roles {",
+    "    Architect: Agent;",
+    "    PM: User;",
+    "    Programmer: Agent;",
+    "    Reviewer: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    approved: Boolean;",
+    "    assignee: String @role(Programmer);",
+    "    assignment: Text;",
+    "    closed: Boolean;",
+    "    critique: Text @private;",
+    "    plan: Text;",
+    "    requirements: Text;",
+    "    result: Text;",
+    "    review_notes: Text;",
+    "    review_passed: Boolean;",
+    "    round: Integer @key;",
+    "    taskId: UUID @key;",
+    "    task_graph: Text;",
+    "  }",
+    "",
+    "  messages {",
+    "    /// The implementation is correct. Approve the delivery.",
+    "    Reviewer -> PM.AcceptDelivery {",
+    "      in result;",
+    "      out review_notes;",
+    "      out review_passed;",
+    "      in round;",
+    "      in taskId;",
+    "    }",
+    "",
+    "    /// The plan is sound. Approve it so implementation can begin.",
+    "    Reviewer -> Architect.ApprovePlan {",
+    "      out approved;",
+    "      in round;",
+    "      in taskId;",
+    "    }",
+    "",
+    "    /// Assign a specific task from the approved plan. Describe exactly what to implement, which files to touch, and how to verify.",
+    "    Architect -> Programmer.Assign {",
+    "      in approved;",
+    "      out assignee;",
+    "      out assignment;",
+    "      in round;",
+    "      in taskId;",
+    "    }",
+    "",
+    "    /// Close the task: no further plan is proposed once the Architect has this. Close it when a delivery is accepted, or to stop.",
+    "    Reviewer -> Architect.Close {",
+    "      out closed;",
+    "      in taskId;",
+    "    }",
+    "",
+    "    /// Reject the plan with specific, actionable feedback. Name the tasks, missing dependencies, or scope issues. The Architect will revise.",
+    "    Reviewer -> Architect.CritiquePlan {",
+    "      nil approved;",
+    "      out critique;",
+    "      in round;",
+    "      in taskId;",
+    "    }",
+    "",
+    "    /// Report the implementation result. Summarize what changed, which files were modified, and how the acceptance criteria are met.",
+    "    Programmer -> Reviewer.Deliver {",
+    "      in assignment;",
+    "      out result;",
+    "      in round;",
+    "      in taskId;",
+    "    }",
+    "",
+    "    /// Describe what you need built. Include acceptance criteria, constraints, and which parts of the codebase are affected.",
+    "    PM -> Architect.DescribeNeed {",
+    "      out requirements;",
+    "      out taskId;",
+    "    }",
+    "",
+    "    /// Break the requirements into a task graph. Set `plan` to a markdown summary of the approach. Set `task_graph` to a structured list of tasks with dependencies. Increment `round` for each revision.",
+    "    Architect -> Reviewer.ProposePlan {",
+    "      nil closed;",
+    "      out plan;",
+    "      in requirements;",
+    "      out round;",
+    "      in taskId;",
+    "      out task_graph;",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "Planning": {
+   "charter": [
+    "protocol Planning {",
+    "  roles {",
+    "    Requester: Agent;",
+    "    Architect: Agent;",
+    "    Reviewer: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    taskId: UUID @key @external;",
+    "    round: Integer @key;",
+    "    requirements: Text;",
+    "    plan: Text;",
+    "    task_graph: Text;",
+    "    critique: Text;",
+    "    approved: Boolean;",
+    "  }",
+    "",
+    "  messages {",
+    "    /// Describe what you need built. Include acceptance criteria, constraints, and expected outcomes.",
+    "    Requester -> Architect.DescribeNeed {",
+    "      in taskId;",
+    "      out requirements;",
+    "    }",
+    "",
+    "    /// Submit the task graph for review. Set `plan` to a markdown summary of the approach. Set `task_graph` to a comma-separated list of task IDs created via work_create. Set `round` to 1 for the initial proposal, or increment by 1 for each revision after critique.",
+    "    Architect -> Reviewer.ProposePlan {",
+    "      in taskId;",
+    "      in requirements;",
+    "      nil approved;",
+    "      out round;",
+    "      out plan;",
+    "      out task_graph;",
+    "    }",
+    "",
+    "    /// Approve the plan. Set approved=true.",
+    "    Reviewer -> Architect.ApprovePlan {",
+    "      in taskId;",
+    "      out approved;",
+    "    }",
+    "",
+    "    /// Reject the plan with specific feedback. Name the tasks, missing dependencies, or scope issues in `critique`. The Architect will revise and call ProposePlan again.",
+    "    Reviewer -> Architect.CritiquePlan {",
+    "      in taskId;",
+    "      in round;",
+    "      nil approved;",
+    "      out critique;",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "BoundedDevelopment": {
+   "charter": [
+    "protocol BoundedDevelopment {",
+    "  roles {",
+    "    PM: Agent;",
+    "    Owner: Agent;",
+    "    Requester: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    taskId: UUID @key @external;",
+    "    round: Integer @key;",
+    "    specification: Text;",
+    "    subsystem: String;",
+    "    request: Text;",
+    "    contract: Text;",
+    "    impl_ref: String;",
+    "    issue: Text;",
+    "    revision: Text;",
+    "    accepted: Boolean;",
+    "  }",
+    "",
+    "  messages {",
+    "    /// Assign this development task. Write a clear full specification in the `specification` field and name the subsystem. The Requester will relay the specification to the Owner when requesting implementation. Call this once — it is your only action.",
+    "    PM -> Requester.AssignOwnership {",
+    "      in taskId;",
+    "      out specification;",
+    "      out subsystem;",
+    "    }",
+    "",
+    "    /// Request an implementation from the Owner (coder). Describe exactly what you need built in `request`. The specification from the PM is included for context. Call this as soon as you are ready to begin — the Owner cannot start work until you send this message.",
+    "    Requester -> Owner.RequestChange {",
+    "      in taskId;",
+    "      in specification;",
+    "      out request;",
+    "    }",
+    "",
+    "    /// Deliver your implementation to the Requester (tester). Set `round` to an integer (start at 1, increment on each revision). Write what you built in `contract` and the file path or reference in `impl_ref`. Call this as soon as the file is written and compiles cleanly (exit 0) — do NOT rewrite the file again or do further verification before calling this. One compile check is sufficient.",
+    "    Owner -> Requester.DeliverContract {",
+    "      in taskId;",
+    "      in request;",
+    "      out round;",
+    "      out contract;",
+    "      out impl_ref;",
+    "    }",
+    "",
+    "    /// You MUST call either AcceptContract or RejectContract after reviewing the delivery — do not finish your turn without calling one of them. Call AcceptContract when the implementation meets all requirements. Set `accepted` to true. This completes the enactment.",
+    "    Requester -> PM.AcceptContract {",
+    "      in taskId;",
+    "      in round;",
+    "      in contract;",
+    "      out accepted;",
+    "    }",
+    "",
+    "    /// You MUST call either AcceptContract or RejectContract after reviewing the delivery — do not finish your turn without calling one of them. Call RejectContract when the implementation does NOT meet requirements. Describe the specific problem in `issue` so the Owner can fix it.",
+    "    Requester -> Owner.RejectContract {",
+    "      in taskId;",
+    "      in round;",
+    "      nil accepted;",
+    "      out issue;",
+    "    }",
+    "",
+    "    /// Deliver a revised implementation after a rejection. Fix the issue described in the RejectContract message, save the updated file, then call this with a summary of what you changed in `revision`. The Requester will then re-evaluate and accept or reject again.",
+    "    Owner -> Requester.ReviseContract {",
+    "      in taskId;",
+    "      in round;",
+    "      in issue;",
+    "      out revision;",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "Negotiation": {
+   "charter": [
+    "protocol Negotiation {",
+    "  roles {",
+    "    B: User;",
+    "    S: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    ID: UUID @key;",
+    "    item: String;",
+    "    round: Integer @key;",
+    "    price: Decimal;",
+    "    accepted: Boolean;",
+    "    counter: Decimal;",
+    "    deal: Boolean;",
+    "  }",
+    "",
+    "  messages {",
+    "    B -> S.Propose {",
+    "      out ID;",
+    "      out item;",
+    "    }",
+    "",
+    "    S -> B.Offer {",
+    "      in ID;",
+    "      out round;",
+    "      out price;",
+    "    }",
+    "",
+    "    B -> S.Accept {",
+    "      in ID;",
+    "      in round;",
+    "      in price;",
+    "      out accepted;",
+    "      nil counter;",
+    "    }",
+    "",
+    "    B -> S.Counter {",
+    "      in ID;",
+    "      in round;",
+    "      in price;",
+    "      nil accepted;",
+    "      out counter;",
+    "    }",
+    "",
+    "    B -> S.Close {",
+    "      in ID;",
+    "      out deal;",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "Burst": {
+   "fixture": "tests/conformance/fixtures/burst.charter",
+   "name": "Burst"
+  },
+  "Cart": {
+   "fixture": "tests/wire/fixtures/cart.charter",
+   "name": "Cart"
+  },
+  "ReaderWithHome": {
+   "fixture": "tests/wire/protocols/reader-with-home.charter",
+   "name": "ReaderWithHome"
+  },
+  "PingPongChain": {
+   "fixture": "tests/wire/protocols/ping-pong-chain.charter",
+   "name": "PingPongChain"
+  },
+  "Purchase": {
+   "fixture": "tests/wire/fixtures/purchase.charter",
+   "name": "Purchase"
+  },
+  "Pair": {
+   "fixture": "tests/conformance/fixtures/pair.charter",
+   "name": "Pair"
+  },
+  "TwoProducers": {
+   "fixture": "tests/wire/protocols/two-producers.charter",
+   "name": "TwoProducers"
+  },
+  "StopOther": {
+   "charter": [
+    "protocol StopOther {",
+    "  roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { id: String @key; r: String @key; o1: String; o2: String; x: String; done: String; closed: String @private; }",
+    "  messages {",
+    "    a -> b.Open   { out id; out o1; out o2; }",
+    "    a -> b.Start  { in id; out r; }",
+    "    b -> c.Tell1  { in id; in r; in o1; out x; }",
+    "    b -> c.Tell2  { in id; in r; in o2; out x; }",
+    "    c -> a.Close  { in id; in o1; in o2; out closed; }",
+    "    a -> b.Finish { in id; in r; nil closed; out done; }",
+    "  }",
+    "}"
+   ]
+  },
+  "ThreeRounds": {
+   "charter": [
+    "protocol ThreeRounds { roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+    "      bindings { id: String @key; r: String @key; o1: String; o2: String; x: String; g: String; }",
+    "      messages { a -> b.Open { out id; out o1; out o2; } a -> b.Start { in id; out r; }",
+    "        b -> c.TellC { in id; in r; out x; } b -> d.TellD1 { in id; in r; in o1; out x; } b -> d.TellD2 { in id; in r; in o2; out x; }",
+    "        c -> a.ActC { in id; out g; } d -> a.ActD { in id; in o1; in o2; out g; } } }"
+   ]
+  },
+  "Relay": {
+   "charter": [
+    "protocol Relay { roles { a: Agent; b: Agent; c: Agent; d: Agent; e: Agent; }",
+    "      bindings { id: String @key; r: String @key; o1: String; o2: String; x: String; f: String; g: String; }",
+    "      messages { a -> b.Open { out id; out o1; out o2; } a -> b.Start { in id; out r; }",
+    "        b -> c.TellC { in id; in r; out x; } b -> d.TellD { in id; in r; in o1; out x; } b -> e.TellE { in id; in r; in o2; out x; }",
+    "        d -> e.Fwd { in id; in o1; out f; }",
+    "        c -> a.ActC { in id; out g; } e -> a.ActE { in id; in f; in o2; out g; } } }"
+   ]
+  },
+  "NilOrder": {
+   "charter": [
+    "protocol NilOrder { roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+    "      bindings { id: String @key; r: String @key; o1: String; o2: String; x: String; q: String; g: String; }",
+    "      messages { a -> b.Open { out id; out o1; out o2; } a -> b.Start { in id; out r; }",
+    "        b -> c.TellC { in id; in r; out x; } b -> d.TellD1 { in id; in r; in o1; nil q; out x; } b -> d.TellD2 { in id; in r; in o2; nil q; out x; }",
+    "        c -> b.Q { in id; out q; }",
+    "        c -> a.ActC { in id; in q; out g; } d -> a.ActD { in id; in o1; in o2; out g; } } }"
+   ]
+  },
+  "Finite": {
+   "charter": [
+    "protocol Finite { roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { t: String @key; r: \"v1\" | \"v2\" | \"v3\" | \"v4\" @key; decision: String; result: String; }",
+    "  messages { a -> b.Open { out t; }  a -> b.Start { in t; out r; }",
+    "    a -> b.Fail { in t; in r; out decision; }  a -> c.Success { in t; in r; out decision; }",
+    "    c -> a.Result { in t; out result; } } }"
+   ]
+  },
+  "Sib": {
+   "charter": [
+    "protocol Sib { roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { t: String @key @external; r: String @key; s: String @key; p: String; q: String; }",
+    "  messages {",
+    "    a -> b.MintR  { in t; out r; out p; }       a -> b.MintS  { in t; out s; }",
+    "    b -> c.Bridge { in t; in r; in s; in p; }   c -> a.Act    { in t; in r; in p; out q; }",
+    "    a -> b.Rival  { in t; in r; out q; } } }"
+   ]
+  },
+  "SibTwo": {
+   "charter": [
+    "protocol SibTwo { roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { t: String @key @external; r: String @key; s: String @key; p: String; p2: String; z: String; q: String; }",
+    "  messages {",
+    "    a -> b.MintR   { in t; out r; out p; out p2; }       a -> b.MintS   { in t; out s; }",
+    "    b -> c.Bridge1 { in t; in r; in s; in p; out z; }    b -> c.Bridge2 { in t; in r; in s; in p2; out z; }",
+    "    c -> a.Act     { in t; in r; in p; in p2; out q; }   a -> b.Rival   { in t; in r; out q; } } }"
+   ]
+  },
+  "Grid": {
+   "charter": [
+    "protocol Grid { roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+    "      bindings { id: String @key; r: String @key; s: String @key; x: String; g: String; }",
+    "      messages { a -> b.Open { out id; } a -> b.Row { in id; out r; } a -> b.Col { in id; out s; }",
+    "        b -> c.CellC { in id; in r; in s; out x; } b -> d.CellD { in id; in r; in s; out x; }",
+    "        c -> a.ActC { in id; in r; out g; } d -> a.ActD { in id; in r; out g; } } }"
+   ]
+  },
+  "ThreeLevels": {
+   "charter": [
+    "protocol ThreeLevels { roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+    "      bindings { id: String @key; r: String @key; q: String @key; x: String; g: String; }",
+    "      messages { a -> b.Open { out id; } a -> b.Round { in id; out r; } a -> b.Step { in id; in r; out q; }",
+    "        b -> c.TellC { in id; in r; in q; out x; } b -> d.TellD { in id; in r; in q; out x; }",
+    "        c -> a.ActC { in id; in r; out g; } d -> a.ActD { in id; in r; out g; } } }"
+   ]
+  },
+  "ExternalValue": {
+   "charter": [
+    "protocol ExternalValue {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { t: String @key @external; r: String @key; v: String @external; w: String; }",
+    "  messages {",
+    "    a -> b.Start { in t; in v; out r; }",
+    "    b -> a.Reply { in t; in r; in v; out w; }",
+    "    a -> b.Note { in t; in v; }",
+    "  }",
+    "}"
+   ]
+  },
+  "SenderOfStarts": {
+   "charter": [
+    "protocol SenderOfStarts {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { id: String @key; r: String @key; brief: String; w: String; }",
+    "  messages {",
+    "    b -> a.Open { out id; out brief; }",
+    "    a -> b.Start { in id; in brief; out r; }",
+    "    b -> a.Reply { in id; in r; in brief; out w; }",
+    "  }",
+    "}"
+   ]
+  },
+  "SenderOfBinding": {
+   "charter": [
+    "protocol SenderOfBinding {",
+    "  roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { id: String @key; r: String @key; brief: String; w: String; }",
+    "  messages {",
+    "    a -> c.Open { out id; out brief; }",
+    "    c -> b.Pass { in id; in brief; }",
+    "    b -> c.Start { in id; in brief; out r; }",
+    "    c -> a.Reply { in id; in r; in brief; out w; }",
+    "  }",
+    "}"
+   ]
+  },
+  "TwoParents": {
+   "charter": [
+    "protocol TwoParents {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { id: String @key; s: String @key; r: String @key; }",
+    "  messages {",
+    "    a -> b.Open { out id; }",
+    "    a -> b.Side { in id; out s; }",
+    "    a -> b.FromId { in id; out r; }",
+    "    b -> a.FromS { in id; in s; out r; }",
+    "  }",
+    "}"
+   ]
+  },
+  "UnderItself": {
+   "charter": [
+    "protocol UnderItself {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { x: String @key; y: String @key; }",
+    "  messages {",
+    "    a -> b.MintX { in y; out x; }",
+    "    b -> a.MintY { in x; out y; }",
+    "    a -> b.Note { in x; }",
+    "  }",
+    "}"
+   ]
+  },
+  "MissingAbove": {
+   "charter": [
+    "protocol MissingAbove {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { id: String @key; r: String @key; v: String; }",
+    "  messages {",
+    "    a -> b.Open { out id; }",
+    "    a -> b.Start { in id; out r; }",
+    "    b -> a.Note { in r; out v; }",
+    "  }",
+    "}"
+   ]
+  },
+  "TwoEntries": {
+   "charter": [
+    "protocol TwoEntries {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { id: String @key; other: String @key; r: String @key; }",
+    "  messages {",
+    "    a -> b.Open { out id; }",
+    "    a -> b.Start { in id; out r; }",
+    "    b -> a.Aside { out other; }",
+    "  }",
+    "}"
+   ]
+  },
+  "BooleanRound": {
+   "charter": [
+    "protocol BooleanRound {",
+    "  roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { t: String @key; r: Boolean @key; w: String; }",
+    "  messages {",
+    "    a -> b.Open { out t; }",
+    "    b -> c.Start { in t; out r; }",
+    "    c -> a.Reply { in t; in r; out w; }",
+    "  }",
+    "}"
+   ]
+  },
+  "OneKeyEverywhere": {
+   "charter": [
+    "protocol OneKeyEverywhere {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { id: String @key; v: String; w: String; }",
+    "  messages {",
+    "    a -> b.Open { out id; out v; }",
+    "    b -> a.Reply { in id; in v; out w; }",
+    "  }",
+    "}"
+   ]
+  },
+  "PairEverywhere": {
+   "charter": [
+    "protocol PairEverywhere {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { x: String @key; y: String @key; v: String; w: String; }",
+    "  messages {",
+    "    a -> b.Open { out x; out y; out v; }",
+    "    b -> a.Reply { in x; in y; in v; out w; }",
+    "  }",
+    "}"
+   ]
+  },
+  "PairPartial": {
+   "charter": [
+    "protocol PairPartial {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { x: String @key; y: String @key; v: String; }",
+    "  messages {",
+    "    a -> b.Open { out x; out y; }",
+    "    b -> a.Note { in y; out v; }",
+    "  }",
+    "}"
+   ]
+  },
+  "EntryGrid": {
+   "charter": [
+    "protocol EntryGrid {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { x: String @key; y: String @key; v: String; }",
+    "  messages {",
+    "    a -> b.OpenX { out x; }",
+    "    a -> b.OpenY { out y; }",
+    "    b -> a.Cell { in x; in y; out v; }",
+    "  }",
+    "}"
+   ]
+  },
+  "Outside": {
+   "vector": "search.json"
+  },
+  "OutsideGate": {
+   "charter": [
+    "protocol OutsideGate {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { t: String @key @external; r: String @key; v: String; g: String @nilable; }",
+    "  messages {",
+    "    a -> b.Line { in t; out r; }",
+    "    b -> a.Lock { in t; in r; out g; }",
+    "    b -> a.Finish { in t; in r; nil g; out v; }",
+    "  }",
+    "}"
+   ]
+  },
+  "OutsideSplit": {
+   "charter": [
+    "protocol OutsideSplit {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { t: String @key @external; r: String @key; }",
+    "  messages { a -> b.X { in t; out r; } b -> a.Y { in t; out r; } }",
+    "}"
+   ]
+  },
+  "OutsideSplitFinite": {
+   "charter": [
+    "protocol OutsideSplitFinite {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { t: String @key @external; r: \"only\" @key; }",
+    "  messages { a -> b.X { in t; out r; } b -> a.Y { in t; out r; } }",
+    "}"
+   ]
+  },
+  "SharedAbove": {
+   "charter": [
+    "protocol SharedAbove {",
+    "  roles { a: Agent; b: Agent; c: Agent; d: Agent; }",
+    "  bindings { t: String @key @external; r: String @key; p: String; choice: String; win: String; }",
+    "  messages {",
+    "    a -> b.Supply { in t; out p; }",
+    "    a -> b.Line { in t; out r; }",
+    "    b -> c.C { in t; in r; in p; out choice; }",
+    "    b -> d.D { in t; in r; in p; out choice; }",
+    "    c -> a.Left { in t; in p; out win; }",
+    "    d -> a.Right { in t; in p; out win; }",
+    "  }",
+    "}"
+   ]
+  },
+  "MintedAbove": {
+   "charter": [
+    "protocol MintedAbove {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { id: String @key; r: String @key; v: String; }",
+    "  messages {",
+    "    a -> b.Open { out id; out r; }",
+    "    b -> a.Next { in id; out r; out v; }",
+    "  }",
+    "}"
+   ]
+  }
+ },
+ "cases": [
+  {
+   "name": "KeyKnowledge",
+   "protocol": "KeyKnowledge",
+   "why": "The study's table: N 4 under LoST; the key reaches b, c and d through rounds.",
+   "expect": {
+    "entry": [
+     "id"
+    ],
+    "parent": {
+     "r": [
+      "id"
+     ]
+    },
+    "breaches": [],
+    "basis": "proved",
+    "keys": [
+     {
+      "key": "r",
+      "pairs": [
+       [
+        "id",
+        "b",
+        null
+       ],
+       [
+        "id",
+        "c",
+        null
+       ],
+       [
+        "id",
+        "d",
+        null
+       ]
+      ],
+      "count": 3,
+      "safety": 4,
+      "liveness_search": 7,
+      "liveness_report": 4
+     }
+    ]
+   }
+  },
+  {
+   "name": "Development",
+   "protocol": "Development",
+   "why": "The study's table: N 4 under LoST (requirements to the Reviewer, taskId to the Programmer and the Reviewer).",
+   "expect": {
+    "entry": [
+     "taskId"
+    ],
+    "parent": {
+     "round": [
+      "taskId"
+     ]
+    },
+    "breaches": [],
+    "basis": "proved",
+    "keys": [
+     {
+      "key": "round",
+      "pairs": [
+       [
+        "requirements",
+        "Reviewer",
+        null
+       ],
+       [
+        "taskId",
+        "Architect",
+        "sends every start"
+       ],
+       [
+        "taskId",
+        "PM",
+        "sends every binding"
+       ],
+       [
+        "taskId",
+        "Programmer",
+        null
+       ],
+       [
+        "taskId",
+        "Reviewer",
+        null
+       ]
+      ],
+      "count": 3,
+      "safety": 4,
+      "liveness_search": 7,
+      "liveness_report": 4
+     }
+    ]
+   }
+  },
+  {
+   "name": "Planning",
+   "protocol": "Planning",
+   "why": "The study's table: N 2; taskId is @external, requirements reaches the Reviewer through a round.",
+   "expect": {
+    "entry": [
+     "taskId"
+    ],
+    "parent": {
+     "round": [
+      "taskId"
+     ]
+    },
+    "breaches": [],
+    "basis": "proved",
+    "keys": [
+     {
+      "key": "round",
+      "pairs": [
+       [
+        "requirements",
+        "Reviewer",
+        null
+       ],
+       [
+        "taskId",
+        "Architect",
+        "external"
+       ],
+       [
+        "taskId",
+        "Reviewer",
+        "external"
+       ]
+      ],
+      "count": 1,
+      "safety": 2,
+      "liveness_search": 3,
+      "liveness_report": 2
+     }
+    ]
+   }
+  },
+  {
+   "name": "BoundedDevelopment",
+   "protocol": "BoundedDevelopment",
+   "why": "The study's table: N 1, every pair left out.",
+   "expect": {
+    "entry": [
+     "taskId"
+    ],
+    "parent": {
+     "round": [
+      "taskId"
+     ]
+    },
+    "breaches": [],
+    "basis": "proved",
+    "keys": [
+     {
+      "key": "round",
+      "pairs": [
+       [
+        "request",
+        "Requester",
+        "sends every binding"
+       ],
+       [
+        "taskId",
+        "Owner",
+        "external"
+       ],
+       [
+        "taskId",
+        "PM",
+        "external"
+       ],
+       [
+        "taskId",
+        "Requester",
+        "external"
+       ]
+      ],
+      "count": 0,
+      "safety": 1,
+      "liveness_search": 1,
+      "liveness_report": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "Negotiation",
+   "protocol": "Negotiation",
+   "why": "The study's table: N 1.",
+   "expect": {
+    "entry": [
+     "ID"
+    ],
+    "parent": {
+     "round": [
+      "ID"
+     ]
+    },
+    "breaches": [],
+    "basis": "proved",
+    "keys": [
+     {
+      "key": "round",
+      "pairs": [
+       [
+        "ID",
+        "B",
+        "sends every binding"
+       ],
+       [
+        "ID",
+        "S",
+        "sends every start"
+       ]
+      ],
+      "count": 0,
+      "safety": 1,
+      "liveness_search": 1,
+      "liveness_report": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "Burst",
+   "protocol": "Burst",
+   "why": "The study's table: N 1.",
+   "expect": {
+    "entry": [
+     "caseId"
+    ],
+    "parent": {
+     "lineId": [
+      "caseId"
+     ]
+    },
+    "breaches": [],
+    "basis": "proved",
+    "keys": [
+     {
+      "key": "lineId",
+      "pairs": [
+       [
+        "caseId",
+        "client",
+        "sends every binding"
+       ]
+      ],
+      "count": 0,
+      "safety": 1,
+      "liveness_search": 1,
+      "liveness_report": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "Cart",
+   "protocol": "Cart",
+   "why": "The study's table: N 1.",
+   "expect": {
+    "entry": [
+     "ID"
+    ],
+    "parent": {
+     "lineID": [
+      "ID"
+     ]
+    },
+    "breaches": [],
+    "basis": "proved",
+    "keys": [
+     {
+      "key": "lineID",
+      "pairs": [
+       [
+        "ID",
+        "buyer",
+        "sends every binding"
+       ],
+       [
+        "ID",
+        "seller",
+        "sends every start"
+       ]
+      ],
+      "count": 0,
+      "safety": 1,
+      "liveness_search": 1,
+      "liveness_report": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "ReaderWithHome",
+   "protocol": "ReaderWithHome",
+   "why": "The study's table: N 1.",
+   "expect": {
+    "entry": [
+     "taskId"
+    ],
+    "parent": {
+     "round": [
+      "taskId"
+     ]
+    },
+    "breaches": [],
+    "basis": "proved",
+    "keys": [
+     {
+      "key": "round",
+      "pairs": [
+       [
+        "brief",
+        "lead",
+        "sends every binding"
+       ],
+       [
+        "taskId",
+        "lead",
+        "sends every binding"
+       ]
+      ],
+      "count": 0,
+      "safety": 1,
+      "liveness_search": 1,
+      "liveness_report": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "PingPongChain",
+   "protocol": "PingPongChain",
+   "why": "The study, 'Key shapes': keys minted under each other; pingId has two parents; no number.",
+   "expect": {
+    "entry": [],
+    "parent": {
+     "pongId": [
+      "pingId"
+     ]
+    },
+    "breaches": [
+     [
+      "key minted under more than one set of keys",
+      "pingId",
+      [
+       [],
+       [
+        "pongId"
+       ]
+      ]
+     ]
+    ],
+    "basis": "none",
+    "keys": []
+   }
+  },
+  {
+   "name": "Purchase",
+   "protocol": "Purchase",
+   "why": "One key, carried by every message: not needed.",
+   "expect": {
+    "entry": [
+     "purchaseId"
+    ],
+    "parent": {},
+    "breaches": [],
+    "basis": "not needed",
+    "keys": []
+   }
+  },
+  {
+   "name": "Pair",
+   "protocol": "Pair",
+   "why": "Two keys minted together by Open, its only message: not needed, and no breach is listed.",
+   "expect": {
+    "entry": [
+     "caseId",
+     "regionId"
+    ],
+    "parent": {},
+    "breaches": [],
+    "basis": "not needed",
+    "keys": []
+   }
+  },
+  {
+   "name": "TwoProducers",
+   "protocol": "TwoProducers",
+   "why": "A parameter bound out under two keys (record 0013): no number.",
+   "expect": {
+    "entry": [
+     "id"
+    ],
+    "parent": {
+     "r": [
+      "id"
+     ]
+    },
+    "breaches": [
+     [
+      "parameter bound out under more than one key",
+      "x",
+      [
+       [
+        "id"
+       ],
+       [
+        "id",
+        "r"
+       ]
+      ]
+     ]
+    ],
+    "basis": "none",
+    "keys": []
+   }
+  },
+  {
+   "name": "StopOther",
+   "protocol": "StopOther",
+   "why": "The study, 'Safety and liveness separately': 5 under LoST.",
+   "expect": {
+    "entry": [
+     "id"
+    ],
+    "parent": {
+     "r": [
+      "id"
+     ]
+    },
+    "breaches": [],
+    "basis": "proved",
+    "keys": [
+     {
+      "key": "r",
+      "pairs": [
+       [
+        "id",
+        "b",
+        null
+       ],
+       [
+        "id",
+        "c",
+        null
+       ],
+       [
+        "o1",
+        "c",
+        null
+       ],
+       [
+        "o2",
+        "c",
+        null
+       ]
+      ],
+      "count": 4,
+      "safety": 5,
+      "liveness_search": 9,
+      "liveness_report": 5
+     }
+    ]
+   }
+  },
+  {
+   "name": "ThreeRounds",
+   "protocol": "ThreeRounds",
+   "why": "The study, 'Trying to break it': 6 under LoST; first conflict at three rounds.",
+   "expect": {
+    "entry": [
+     "id"
+    ],
+    "parent": {
+     "r": [
+      "id"
+     ]
+    },
+    "breaches": [],
+    "basis": "proved",
+    "keys": [
+     {
+      "key": "r",
+      "pairs": [
+       [
+        "id",
+        "b",
+        null
+       ],
+       [
+        "id",
+        "c",
+        null
+       ],
+       [
+        "id",
+        "d",
+        null
+       ],
+       [
+        "o1",
+        "d",
+        null
+       ],
+       [
+        "o2",
+        "d",
+        null
+       ]
+      ],
+      "count": 5,
+      "safety": 6,
+      "liveness_search": 11,
+      "liveness_report": 6
+     }
+    ]
+   }
+  },
+  {
+   "name": "Relay",
+   "protocol": "Relay",
+   "why": "The study, 'Trying to break it': 7 under LoST; first conflict at three rounds.",
+   "expect": {
+    "entry": [
+     "id"
+    ],
+    "parent": {
+     "r": [
+      "id"
+     ]
+    },
+    "breaches": [],
+    "basis": "proved",
+    "keys": [
+     {
+      "key": "r",
+      "pairs": [
+       [
+        "id",
+        "b",
+        null
+       ],
+       [
+        "id",
+        "c",
+        null
+       ],
+       [
+        "id",
+        "d",
+        null
+       ],
+       [
+        "id",
+        "e",
+        null
+       ],
+       [
+        "o1",
+        "d",
+        null
+       ],
+       [
+        "o2",
+        "e",
+        null
+       ]
+      ],
+      "count": 6,
+      "safety": 7,
+      "liveness_search": 13,
+      "liveness_report": 7
+     }
+    ]
+   }
+  },
+  {
+   "name": "NilOrder",
+   "protocol": "NilOrder",
+   "why": "The study, 'Trying to break it' and 'Not sure': 6 under LoST by the study's script.",
+   "expect": {
+    "entry": [
+     "id"
+    ],
+    "parent": {
+     "r": [
+      "id"
+     ]
+    },
+    "breaches": [],
+    "basis": "proved",
+    "keys": [
+     {
+      "key": "r",
+      "pairs": [
+       [
+        "id",
+        "b",
+        null
+       ],
+       [
+        "id",
+        "c",
+        null
+       ],
+       [
+        "id",
+        "d",
+        null
+       ],
+       [
+        "o1",
+        "d",
+        null
+       ],
+       [
+        "o2",
+        "d",
+        null
+       ]
+      ],
+      "count": 5,
+      "safety": 6,
+      "liveness_search": 11,
+      "liveness_report": 6
+     }
+    ]
+   }
+  },
+  {
+   "name": "Finite",
+   "protocol": "Finite",
+   "why": "The study, 'The number': four round values, so the reported states reach four rounds; the search 1 + 2D = 5 is larger.",
+   "expect": {
+    "entry": [
+     "t"
+    ],
+    "parent": {
+     "r": [
+      "t"
+     ]
+    },
+    "breaches": [],
+    "basis": "proved",
+    "keys": [
+     {
+      "key": "r",
+      "pairs": [
+       [
+        "t",
+        "b",
+        null
+       ],
+       [
+        "t",
+        "c",
+        null
+       ]
+      ],
+      "count": 2,
+      "safety": 3,
+      "liveness_search": 5,
+      "liveness_report": 4
+     }
+    ]
+   }
+  },
+  {
+   "name": "Sib",
+   "protocol": "Sib",
+   "why": "The study, 'Key shapes': Bridge carries r and s; no number.",
+   "expect": {
+    "entry": [
+     "t"
+    ],
+    "parent": {
+     "r": [
+      "t"
+     ],
+     "s": [
+      "t"
+     ]
+    },
+    "breaches": [
+     [
+      "message carries two keys of which neither is above the other",
+      "Bridge",
+      [
+       [
+        "r",
+        "s"
+       ]
+      ]
+     ]
+    ],
+    "basis": "none",
+    "keys": []
+   }
+  },
+  {
+   "name": "SibTwo",
+   "protocol": "SibTwo",
+   "why": "The study, 'Key shapes': the per-key number is exceeded; no number.",
+   "expect": {
+    "entry": [
+     "t"
+    ],
+    "parent": {
+     "r": [
+      "t"
+     ],
+     "s": [
+      "t"
+     ]
+    },
+    "breaches": [
+     [
+      "message carries two keys of which neither is above the other",
+      "Bridge1",
+      [
+       [
+        "r",
+        "s"
+       ]
+      ]
+     ],
+     [
+      "message carries two keys of which neither is above the other",
+      "Bridge2",
+      [
+       [
+        "r",
+        "s"
+       ]
+      ]
+     ]
+    ],
+    "basis": "none",
+    "keys": []
+   }
+  },
+  {
+   "name": "Grid",
+   "protocol": "Grid",
+   "why": "The study, 'Key shapes' (cutoff/s8_grid.py): CellC and CellD carry r and s; no number.",
+   "expect": {
+    "entry": [
+     "id"
+    ],
+    "parent": {
+     "r": [
+      "id"
+     ],
+     "s": [
+      "id"
+     ]
+    },
+    "breaches": [
+     [
+      "message carries two keys of which neither is above the other",
+      "CellC",
+      [
+       [
+        "r",
+        "s"
+       ]
+      ]
+     ],
+     [
+      "message carries two keys of which neither is above the other",
+      "CellD",
+      [
+       [
+        "r",
+        "s"
+       ]
+      ]
+     ]
+    ],
+    "basis": "none",
+    "keys": []
+   }
+  },
+  {
+   "name": "ThreeLevels",
+   "protocol": "ThreeLevels",
+   "why": "The study, 'Key shapes': three levels, a number per level; a chain, so proved (record 0024).",
+   "expect": {
+    "entry": [
+     "id"
+    ],
+    "parent": {
+     "q": [
+      "id",
+      "r"
+     ],
+     "r": [
+      "id"
+     ]
+    },
+    "breaches": [],
+    "basis": "proved",
+    "keys": [
+     {
+      "key": "r",
+      "pairs": [
+       [
+        "id",
+        "a",
+        "sends every start"
+       ],
+       [
+        "id",
+        "b",
+        null
+       ],
+       [
+        "id",
+        "c",
+        null
+       ],
+       [
+        "id",
+        "d",
+        null
+       ]
+      ],
+      "count": 3,
+      "safety": 4,
+      "liveness_search": 7,
+      "liveness_report": 4
+     },
+     {
+      "key": "q",
+      "pairs": [
+       [
+        "id",
+        "b",
+        null
+       ],
+       [
+        "id",
+        "c",
+        null
+       ],
+       [
+        "id",
+        "d",
+        null
+       ],
+       [
+        "r",
+        "b",
+        null
+       ],
+       [
+        "r",
+        "c",
+        null
+       ],
+       [
+        "r",
+        "d",
+        null
+       ]
+      ],
+      "count": 6,
+      "safety": 7,
+      "liveness_search": 13,
+      "liveness_report": 7
+     }
+    ]
+   }
+  },
+  {
+   "name": "ExternalValue",
+   "protocol": "ExternalValue",
+   "why": "The only candidate pairs are of @external values: left out by the first way. Note is task-level, so not every message carries every key.",
+   "expect": {
+    "entry": [
+     "t"
+    ],
+    "parent": {
+     "r": [
+      "t"
+     ]
+    },
+    "breaches": [],
+    "basis": "proved",
+    "keys": [
+     {
+      "key": "r",
+      "pairs": [
+       [
+        "t",
+        "a",
+        "external"
+       ],
+       [
+        "t",
+        "b",
+        "external"
+       ],
+       [
+        "v",
+        "a",
+        "external"
+       ],
+       [
+        "v",
+        "b",
+        "external"
+       ]
+      ],
+      "count": 0,
+      "safety": 1,
+      "liveness_search": 1,
+      "liveness_report": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "SenderOfStarts",
+   "protocol": "SenderOfStarts",
+   "why": "brief reaches a through Reply, but a sends every Start with brief in: left out by the second way.",
+   "expect": {
+    "entry": [
+     "id"
+    ],
+    "parent": {
+     "r": [
+      "id"
+     ]
+    },
+    "breaches": [],
+    "basis": "proved",
+    "keys": [
+     {
+      "key": "r",
+      "pairs": [
+       [
+        "brief",
+        "a",
+        "sends every start"
+       ],
+       [
+        "brief",
+        "b",
+        "sends every binding"
+       ],
+       [
+        "id",
+        "a",
+        "sends every start"
+       ],
+       [
+        "id",
+        "b",
+        "sends every binding"
+       ]
+      ],
+      "count": 0,
+      "safety": 1,
+      "liveness_search": 1,
+      "liveness_report": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "SenderOfBinding",
+   "protocol": "SenderOfBinding",
+   "why": "id and brief reach a through Reply; a sends Open, the only message binding both, and both are in on Start: left out by the third way. They reach c through Start, which c did not send: kept.",
+   "expect": {
+    "entry": [
+     "id"
+    ],
+    "parent": {
+     "r": [
+      "id"
+     ]
+    },
+    "breaches": [],
+    "basis": "proved",
+    "keys": [
+     {
+      "key": "r",
+      "pairs": [
+       [
+        "brief",
+        "a",
+        "sends every binding"
+       ],
+       [
+        "brief",
+        "c",
+        null
+       ],
+       [
+        "id",
+        "a",
+        "sends every binding"
+       ],
+       [
+        "id",
+        "c",
+        null
+       ]
+      ],
+      "count": 2,
+      "safety": 3,
+      "liveness_search": 5,
+      "liveness_report": 3
+     }
+    ]
+   }
+  },
+  {
+   "name": "TwoParents",
+   "protocol": "TwoParents",
+   "why": "r is minted under {id} by FromId and under {id, s} by FromS: not a tree.",
+   "expect": {
+    "entry": [
+     "id"
+    ],
+    "parent": {
+     "s": [
+      "id"
+     ]
+    },
+    "breaches": [
+     [
+      "key minted under more than one set of keys",
+      "r",
+      [
+       [
+        "id"
+       ],
+       [
+        "id",
+        "s"
+       ]
+      ]
+     ]
+    ],
+    "basis": "none",
+    "keys": []
+   }
+  },
+  {
+   "name": "UnderItself",
+   "protocol": "UnderItself",
+   "why": "x is minted under y and y under x, and Note carries x alone: not a tree.",
+   "expect": {
+    "entry": [],
+    "parent": {
+     "x": [
+      "y"
+     ],
+     "y": [
+      "x"
+     ]
+    },
+    "breaches": [
+     [
+      "key minted under itself",
+      "x",
+      [
+       [
+        "x",
+        "y"
+       ]
+      ]
+     ],
+     [
+      "key minted under itself",
+      "y",
+      [
+       [
+        "x",
+        "y"
+       ]
+      ]
+     ]
+    ],
+    "basis": "none",
+    "keys": []
+   }
+  },
+  {
+   "name": "MissingAbove",
+   "protocol": "MissingAbove",
+   "why": "Note carries r without id, the key above it: not a tree.",
+   "expect": {
+    "entry": [
+     "id"
+    ],
+    "parent": {
+     "r": [
+      "id"
+     ]
+    },
+    "breaches": [
+     [
+      "message carries a key without a key above it",
+      "Note",
+      [
+       [
+        "r"
+       ],
+       [
+        "id"
+       ]
+      ]
+     ]
+    ],
+    "basis": "none",
+    "keys": []
+   }
+  },
+  {
+   "name": "TwoEntries",
+   "protocol": "TwoEntries",
+   "why": "Two entry keys and a key minted under one: a shape 'Key shapes' does not list; no number.",
+   "expect": {
+    "entry": [
+     "id",
+     "other"
+    ],
+    "parent": {
+     "r": [
+      "id"
+     ]
+    },
+    "breaches": [
+     [
+      "a shape of keys the study does not list",
+      "",
+      [
+       [
+        "id",
+        "other"
+       ]
+      ]
+     ]
+    ],
+    "basis": "none",
+    "keys": []
+   }
+  },
+  {
+   "name": "BooleanRound",
+   "protocol": "BooleanRound",
+   "why": "A Boolean round key: two values, smaller than 1 + D = 3, so the numbers are unchanged.",
+   "expect": {
+    "entry": [
+     "t"
+    ],
+    "parent": {
+     "r": [
+      "t"
+     ]
+    },
+    "breaches": [],
+    "basis": "proved",
+    "keys": [
+     {
+      "key": "r",
+      "pairs": [
+       [
+        "t",
+        "a",
+        "sends every binding"
+       ],
+       [
+        "t",
+        "c",
+        null
+       ]
+      ],
+      "count": 1,
+      "safety": 2,
+      "liveness_search": 3,
+      "liveness_report": 2
+     }
+    ]
+   }
+  },
+  {
+   "name": "OneKeyEverywhere",
+   "protocol": "OneKeyEverywhere",
+   "why": "One key, carried by every message: one enactment shares nothing with another; not needed.",
+   "expect": {
+    "entry": [
+     "id"
+    ],
+    "parent": {},
+    "breaches": [],
+    "basis": "not needed",
+    "keys": []
+   }
+  },
+  {
+   "name": "PairEverywhere",
+   "protocol": "PairEverywhere",
+   "why": "Two keys minted together, every message carries both: not needed, and no breach is listed.",
+   "expect": {
+    "entry": [
+     "x",
+     "y"
+    ],
+    "parent": {},
+    "breaches": [],
+    "basis": "not needed",
+    "keys": []
+   }
+  },
+  {
+   "name": "PairPartial",
+   "protocol": "PairPartial",
+   "why": "Two keys minted together, Note carries y alone: enactments (x1, y1) and (x2, y1) can share what lives under y; no number.",
+   "expect": {
+    "entry": [
+     "x",
+     "y"
+    ],
+    "parent": {},
+    "breaches": [
+     [
+      "message carries two keys of which neither is above the other",
+      "Open",
+      [
+       [
+        "x",
+        "y"
+       ]
+      ]
+     ],
+     [
+      "a shape of keys the study does not list",
+      "Note",
+      [
+       [
+        "x"
+       ]
+      ]
+     ]
+    ],
+    "basis": "none",
+    "keys": []
+   }
+  },
+  {
+   "name": "EntryGrid",
+   "protocol": "EntryGrid",
+   "why": "Two entry keys minted by two messages, Cell carries both: a grid at the entry level; no number.",
+   "expect": {
+    "entry": [
+     "x",
+     "y"
+    ],
+    "parent": {},
+    "breaches": [
+     [
+      "message carries two keys of which neither is above the other",
+      "Cell",
+      [
+       [
+        "x",
+        "y"
+       ]
+      ]
+     ],
+     [
+      "a shape of keys the study does not list",
+      "OpenX",
+      [
+       [
+        "y"
+       ]
+      ]
+     ]
+    ],
+    "basis": "none",
+    "keys": []
+   }
+  },
+  {
+   "name": "Outside",
+   "protocol": "Outside",
+   "why": "Record 0023: one @external key, its only entry key, and lineId minted under it, every message carrying both: proved, though every message carries every key, and the count is zero (docs/theory/key_shapes_proofs.md, part 3); note's home holds lineId, so it is not a candidate.",
+   "expect": {
+    "entry": [
+     "orderId"
+    ],
+    "parent": {
+     "lineId": [
+      "orderId"
+     ]
+    },
+    "breaches": [],
+    "basis": "proved",
+    "keys": [
+     {
+      "key": "lineId",
+      "pairs": [
+       [
+        "orderId",
+        "a",
+        "external"
+       ],
+       [
+        "orderId",
+        "b",
+        "external"
+       ]
+      ],
+      "count": 0,
+      "safety": 1,
+      "liveness_search": 1,
+      "liveness_report": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "OutsideGate",
+   "protocol": "OutsideGate",
+   "why": "Record 0023's shape: proved with a count of zero, as for every protocol of the shape.",
+   "expect": {
+    "entry": [
+     "t"
+    ],
+    "parent": {
+     "r": [
+      "t"
+     ]
+    },
+    "breaches": [],
+    "basis": "proved",
+    "keys": [
+     {
+      "key": "r",
+      "pairs": [
+       [
+        "t",
+        "a",
+        "external"
+       ],
+       [
+        "t",
+        "b",
+        "external"
+       ]
+      ],
+      "count": 0,
+      "safety": 1,
+      "liveness_search": 1,
+      "liveness_report": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "OutsideSplitFinite",
+   "protocol": "OutsideSplitFinite",
+   "why": "Record 0023's shape with a single-valued round key: proved with a count of zero; the numbers are not raised, the type having one value.",
+   "expect": {
+    "entry": [
+     "t"
+    ],
+    "parent": {
+     "r": [
+      "t"
+     ]
+    },
+    "breaches": [],
+    "basis": "proved",
+    "keys": [
+     {
+      "key": "r",
+      "pairs": [
+       [
+        "t",
+        "a",
+        "external"
+       ],
+       [
+        "t",
+        "b",
+        "external"
+       ]
+      ],
+      "count": 0,
+      "safety": 1,
+      "liveness_search": 1,
+      "liveness_report": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "SharedAbove",
+   "protocol": "SharedAbove",
+   "why": "Not record 0023's shape (Supply, Left and Right carry t alone): the proved shape of a task and its rounds, p and t reaching c and d through rounds.",
+   "expect": {
+    "entry": [
+     "t"
+    ],
+    "parent": {
+     "r": [
+      "t"
+     ]
+    },
+    "breaches": [],
+    "basis": "proved",
+    "keys": [
+     {
+      "key": "r",
+      "pairs": [
+       [
+        "p",
+        "c",
+        null
+       ],
+       [
+        "p",
+        "d",
+        null
+       ],
+       [
+        "t",
+        "b",
+        "external"
+       ],
+       [
+        "t",
+        "c",
+        "external"
+       ],
+       [
+        "t",
+        "d",
+        "external"
+       ]
+      ],
+      "count": 2,
+      "safety": 3,
+      "liveness_search": 5,
+      "liveness_report": 3
+     }
+    ]
+   }
+  },
+  {
+   "name": "MintedAbove",
+   "protocol": "MintedAbove",
+   "why": "Every message carries both keys and the first is minted, not supplied: not record 0023's shape, so not needed, as before, and no breach is listed.",
+   "expect": {
+    "entry": [
+     "id"
+    ],
+    "parent": {},
+    "breaches": [],
+    "basis": "not needed",
+    "keys": []
+   }
+  }
+ ]
+}

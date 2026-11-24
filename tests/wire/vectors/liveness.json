@@ -1,0 +1,5443 @@
+{
+ "spec": "The liveness verdict under LoST (records 0013 to 0016 and 0019; spec 0.4 draft R-9.10-3, R-9.10-4, R-17A-3, R-17A-5, R-17A-6; docs/theory/how_many_siblings_are_enough.md, 'The number', 'Safety and liveness separately', 'Liveness: the bound, proved', 'The lemma, the renaming and the values, proved', 'Not sure'; issue 103, step 5), read by spall.search.liveness and flint_wire::search::liveness. Each case names a protocol and the state limit of each search, and gives the whole verdict: verdict, what a 'not live' rests on ('exact', or 'by the bound'), the reason of a 'bounded', basis, D (count), the liveness search and report numbers, each search as [rounds, states, finished], the rounds searched to the end, the rounds up to which every state was judged, and the witness: the run (each round named by the order the run first sends it), whether the state is stuck, its rounds, each enactment not complete with its unbound parameters, and each begun key binding no enactment extends; and 'by', which way decided it: 'search', or by the sets of sent messages of record 0021 'one enactment' or 'one round', for which the one search is [[1] or [] for one key level, sets examined, finished], or 'histories', the walk over send and receive histories, each search [round limit, histories visited and sets examined, finished], counted over the whole series. A protocol is given inline, by a fixture, or by the vector that already holds it ('vector'). 'why' says what is expected. Every number of rounds (issue 114, step 5) is a list with a count for each round key, the protocol's keys other than its entry keys in its order of keys: empty for one key level, one number for a task with rounds; a search takes one number for every round key. Computed by the Python plane; both planes must agree. For a chain (record 0024), a covered protocol with two round keys or more, liveness is spall.constraints.sets.one_child: 'by' is 'one path', 'one child of the task' or 'series', each search a point [capacities, sets examined, finished] counted over one budget; 'judged' is, for each round key, the most children of a parent within which a finished walk judged its states; 'search_to' and 'report_to' are each level's degrees; the witness's 'rounds' are the most children any parent has of each round key in its state; every list in the protocol's order of keys, mapped by key name from the chain's order by depth.",
+ "protocols": {
+  "Purchase": {
+   "fixture": "tests/wire/fixtures/purchase.charter",
+   "name": "Purchase"
+  },
+  "Refund": {
+   "fixture": "tests/bspl/protocols/refund.charter",
+   "name": "Refund"
+  },
+  "Claim": {
+   "fixture": "tests/conformance/fixtures/stuck.charter",
+   "name": "Claim"
+  },
+  "DoneStuck": {
+   "charter": [
+    "protocol DoneStuck {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { id: String @key; r: String @key; s: String @key; w: String; v: String; }",
+    "  messages {",
+    "    a -> b.Open { out id; }            a -> b.W  { in id; out w; }",
+    "    a -> b.A    { in id; out r; nil w; }   b -> a.Bm { in id; in r; out s; out v; nil w; } } }"
+   ]
+  },
+  "Finite": {
+   "vector": "rounds.json"
+  },
+  "StopOther": {
+   "vector": "rounds.json"
+  },
+  "Joint": {
+   "charter": [
+    "protocol Joint { roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { t: String @key @external; r: String @key; done: String; w: String; }",
+    "  messages { a -> b.Start { in t; out r; } a -> b.Finish { in t; in r; nil w; out done; }",
+    "             c -> a.SetW { in t; out w; } } }"
+   ]
+  },
+  "CartNilable": {
+   "fixture": "tests/wire/protocols/cart-nilable.charter",
+   "name": "Cart"
+  },
+  "Negotiation": {
+   "vector": "rounds.json"
+  },
+  "Cart": {
+   "fixture": "tests/wire/fixtures/cart.charter",
+   "name": "Cart"
+  },
+  "Planning": {
+   "vector": "rounds.json"
+  },
+  "Development": {
+   "vector": "rounds.json"
+  },
+  "KeyKnowledge": {
+   "fixture": "tests/wire/protocols/key-knowledge.charter",
+   "name": "KeyKnowledge"
+  },
+  "SibTwo": {
+   "vector": "rounds.json"
+  },
+  "PingPongChain": {
+   "fixture": "tests/wire/protocols/ping-pong-chain.charter",
+   "name": "PingPongChain"
+  },
+  "ReaderWithoutHome": {
+   "fixture": "tests/wire/protocols/reader-without-home.charter",
+   "name": "ReaderWithoutHome"
+  },
+  "JoinByMint": {
+   "vector": "safety.json"
+  },
+  "BoundedDevelopment": {
+   "vector": "rounds.json"
+  },
+  "Burst": {
+   "fixture": "tests/conformance/fixtures/burst.charter",
+   "name": "Burst"
+  },
+  "ReaderWithHome": {
+   "fixture": "tests/wire/protocols/reader-with-home.charter",
+   "name": "ReaderWithHome"
+  },
+  "NullableKey": {
+   "charter": [
+    "protocol NullableKey { roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { t: String @key; r: { flag: (\"v\")?; } @key; done: String; closed: String @private; }",
+    "  messages { a -> c.Open { out t; } a -> c.Start { in t; out r; }",
+    "             a -> b.Finish { in t; in r; nil closed; out done; } b -> a.Close { in t; out closed; } } }"
+   ]
+  },
+  "LateRace": {
+   "vector": "safety.json"
+  },
+  "InFlightNil": {
+   "vector": "search.json"
+  },
+  "Commerce": {
+   "fixture": "tests/wire/fixtures/commerce.charter",
+   "name": "Commerce"
+  },
+  "SlowB": {
+   "vector": "safety.json"
+  },
+  "TwoCopies": {
+   "charter": [
+    "protocol TwoCopies {",
+    "  roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { id: String @key; r: String @key; o1: String; o2: String; decision: String; result: String; closed: String @private; }",
+    "  messages {",
+    "    a -> b.Open   { out id; out o1; out o2; }",
+    "    a -> b.Start  { in id; nil closed; out r; }",
+    "    a -> b.Close  { in id; out closed; }",
+    "    b -> c.Tell1  { in id; in r; in o1; out decision; }",
+    "    b -> c.Tell2  { in id; in r; in o2; out decision; }",
+    "    c -> a.Result { in id; in o1; in o2; out result; }",
+    "  }",
+    "}"
+   ]
+  },
+  "CompletionAlone": {
+   "charter": [
+    "protocol CompletionAlone {",
+    "  roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { t: String @key; r: Boolean @key; d: String; h: String @private; spent: String @private; permit: String @private; }",
+    "  messages {",
+    "    a -> b.Open   { out t; }",
+    "    a -> b.Good   { in t; out r; out h; }",
+    "    a -> b.Need   { in t; out r; }",
+    "    a -> b.Ready  { in t; in r; in h; out d; }",
+    "    a -> b.Spend  { in t; in r; in d; out spent; }",
+    "    a -> c.Relay  { in t; in r; in d; out spent; }",
+    "    c -> a.Permit { in t; out permit; }",
+    "    a -> b.Finish { in t; in r; in permit; out d; }",
+    "  }",
+    "}"
+   ]
+  },
+  "Qualification": {
+   "charter": [
+    "protocol Qualification {",
+    "  roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { t: String @key; r: Boolean @key; p: String; ok: String @private; }",
+    "  messages {",
+    "    a -> b.Open   { out t; }",
+    "    a -> c.Good   { in t; out r; out p; }",
+    "    c -> a.Permit { in t; out ok; }",
+    "    a -> b.Bad    { in t; in ok; out r; }",
+    "  }",
+    "}"
+   ]
+  },
+  "SiblingNeeds": {
+   "charter": [
+    "protocol SiblingNeeds {",
+    "  roles { a: Agent; b: Agent; c: Agent; e: Agent; }",
+    "  bindings { t: String @key; r: Boolean @key; g: String; u: String; h: String @private; d: String; permit: String @private; }",
+    "  messages {",
+    "    a -> b.Open { out t; }",
+    "    a -> e.Go { in t; out g; }",
+    "    a -> b.Good { in t; out r; out h; }",
+    "    a -> b.Ack { in t; in r; in g; }",
+    "    b -> a.Unlock { in t; in g; out u; }",
+    "    a -> b.Need { in t; in u; out r; }",
+    "    a -> b.Ready { in t; in r; in h; out d; }",
+    "    a -> c.Relay { in t; in r; in d; }",
+    "    c -> a.Permit { in t; out permit; }",
+    "    a -> b.Finish { in t; in r; in permit; out d; }",
+    "  }",
+    "}"
+   ]
+  },
+  "Seed50": {
+   "charter": [
+    "protocol Seed50 {",
+    "  roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { id: String @key; r: String @key; t0: String; t1: String; p0: String; }",
+    "  messages {",
+    "    c -> b.Open0 { out id; out t1; }",
+    "    c -> b.Start1 { in id; out r; out p0; }",
+    "    b -> a.Round2 { in id; in r; in t0; nil t1; }",
+    "    a -> b.Task3 { in id; out t0; }",
+    "    a -> b.Task4 { in id; }",
+    "    b -> c.Round5 { in id; in r; in t0; out p0; }",
+    "    c -> a.Round6 { in id; in r; nil t0; in t1; in p0; }",
+    "    a -> c.Round7 { in id; in r; nil p0; }",
+    "    b -> c.Round8 { in id; in r; in t0; in t1; in p0; }",
+    "  }",
+    "}"
+   ]
+  },
+  "Seed14": {
+   "charter": [
+    "protocol Seed14 {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { id: String @key; r: String @key; t0: String; t1: String; p0: String; p1: String @nilable; }",
+    "  messages {",
+    "    a -> b.Open0 { out id; out t0; out t1; }",
+    "    a -> b.Start1 { in id; out r; in t0; in t1; nil p0; }",
+    "    b -> a.Round2 { in id; in r; out p0; in p1; }",
+    "    b -> a.Round3 { in id; in r; nil t0; in t1; out p0; out p1; }",
+    "    a -> b.Start4 { in id; out r; in t0; in t1; }",
+    "    a -> b.Task5 { in id; }",
+    "    b -> a.Task6 { in id; nil t1; }",
+    "  }",
+    "}"
+   ]
+  },
+  "ThreeLevels": {
+   "vector": "rounds.json"
+  },
+  "Outside": {
+   "vector": "search.json"
+  },
+  "OutsideGate": {
+   "vector": "rounds.json"
+  },
+  "OutsideSplit": {
+   "vector": "rounds.json"
+  },
+  "OutsideSplitFinite": {
+   "vector": "rounds.json"
+  },
+  "SharedAbove": {
+   "vector": "rounds.json"
+  },
+  "NestedFinite": {
+   "charter": [
+    "protocol NestedFinite {",
+    " roles { a: Agent; b: Agent; c: Agent; }",
+    " bindings { t: String @key; r: String @key; s: Boolean @key; bit: String; result: String; }",
+    " messages { a -> b.Open { out t; } a -> b.Round { in t; out r; }",
+    "            a -> b.Start { in t; in r; out s; }",
+    "            a -> b.Fail { in t; in r; in s; out bit; }",
+    "            a -> c.Success { in t; in r; in s; out bit; }",
+    "            c -> a.Result { in t; in r; out result; } } }"
+   ]
+  },
+  "NewPrefix": {
+   "vector": "chains.json"
+  },
+  "HiddenBad": {
+   "vector": "chains.json"
+  },
+  "FiniteUnderTwo": {
+   "vector": "chains.json"
+  },
+  "OutOfOrder": {
+   "vector": "chain_safety.json"
+  },
+  "ByBound": {
+   "vector": "one_child.json"
+  },
+  "Exact": {
+   "vector": "one_child.json"
+  },
+  "Mixed": {
+   "vector": "one_child.json"
+  },
+  "BothFinite": {
+   "vector": "one_child.json"
+  },
+  "KillDeep": {
+   "vector": "chain_liveness.json"
+  },
+  "DeepStop": {
+   "vector": "one_child.json"
+  },
+  "FirstOnly": {
+   "vector": "one_child.json"
+  },
+  "KillDeepReordered": {
+   "charter": [
+    "protocol KillDeepReordered {",
+    "  roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { q: String @key; r: String @key; t: String @key @external; f: String; k: String @nilable; }",
+    "  messages {",
+    "    b -> a.Round { in t; out r; }",
+    "    a -> b.Step { in t; in r; out q; }",
+    "    a -> c.Last { in t; in r; in q; nil k; out f; }",
+    "    c -> a.Kill { in t; in r; out k; }",
+    "  }",
+    "}"
+   ]
+  },
+  "HandedOver": {
+   "charter": [
+    "protocol HandedOver {",
+    "  roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { id: String @key @external; r: String @key; q: String @key; o0: String; j0: String; j1: String; }",
+    "  messages {",
+    "    a -> b.M10 { in id; out r; }",
+    "    a -> b.M20 { in id; in r; out q; out j1; }",
+    "    a -> b.T2 { in id; out o0; }",
+    "    b -> c.T3 { in id; in r; }",
+    "    c -> b.T4 { in id; in r; in q; out j0; }",
+    "    c -> b.T5 { in id; in r; in q; nil o0; out j0; in j1; }",
+    "    a -> b.T6 { in id; in r; in q; out j0; out j1; }",
+    "  }",
+    "}"
+   ]
+  },
+  "SiblingKeys": {
+   "vector": "history.json"
+  },
+  "Listing14": {
+   "vector": "chains.json"
+  },
+  "RowBlocks": {
+   "vector": "chain_liveness.json"
+  },
+  "RelayRows": {
+   "vector": "chains.json"
+  },
+  "RelayStop": {
+   "vector": "chain_safety.json"
+  },
+  "KindWithRounds": {
+   "charter": [
+    "protocol KindWithRounds {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { t: String @key; r: String @key; s: String @key; q: String @key; }",
+    "  messages {",
+    "    a -> b.Open { out t; }",
+    "    b -> a.Quote { in t; out r; }",
+    "    a -> b.Step { in t; in r; out q; }",
+    "    b -> a.Accept { in t; out s; }",
+    "  }",
+    "}"
+   ]
+  },
+  "Stranded": {
+   "vector": "safety.json"
+  }
+ },
+ "cases": [
+  {
+   "name": "Purchase",
+   "protocol": "Purchase",
+   "max_states": 20000,
+   "why": "one key: every branch ends with outcome bound, no send kept back; one key level, so the sets of the one enactment decide (record 0021)",
+   "expect": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "basis": "not needed",
+    "count": null,
+    "search_to": null,
+    "report_to": null,
+    "searches": [
+     [
+      [],
+      5,
+      true
+     ]
+    ],
+    "searched": [],
+    "judged": null,
+    "witness": null,
+    "by": "one enactment"
+   }
+  },
+  {
+   "name": "Refund",
+   "protocol": "Refund",
+   "max_states": 20000,
+   "why": "one key: every branch ends with decision and settlement bound; decided by the sets of the one enactment",
+   "expect": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "basis": "not needed",
+    "count": null,
+    "search_to": null,
+    "report_to": null,
+    "searches": [
+     [
+      [],
+      19,
+      true
+     ]
+    ],
+    "searched": [],
+    "judged": null,
+    "witness": null,
+    "by": "one enactment"
+   }
+  },
+  {
+   "name": "Claim",
+   "protocol": "Claim",
+   "max_states": 20000,
+   "why": "one key, a dead end by design (tests/conformance/fixtures/stuck.charter): after Decline nothing binds payout; the sets of the one enactment find it exact",
+   "expect": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "basis": "not needed",
+    "count": null,
+    "search_to": null,
+    "report_to": null,
+    "searches": [
+     [
+      [],
+      5,
+      true
+     ]
+    ],
+    "searched": [],
+    "judged": null,
+    "witness": {
+     "run": [
+      [
+       "send",
+       "File",
+       {
+        "claimId": "claimId_0"
+       }
+      ],
+      [
+       "receive",
+       "File",
+       {
+        "claimId": "claimId_0"
+       }
+      ],
+      [
+       "send",
+       "Decline",
+       {
+        "claimId": "claimId_0"
+       }
+      ],
+      [
+       "receive",
+       "Decline",
+       {
+        "claimId": "claimId_0"
+       }
+      ]
+     ],
+     "stuck": true,
+     "rounds": null,
+     "unbound": [
+      [
+       {
+        "claimId": "claimId_0"
+       },
+       [
+        "payout"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "by": "one enactment"
+   }
+  },
+  {
+   "name": "DoneStuck",
+   "protocol": "DoneStuck",
+   "max_states": 20000,
+   "why": "draft appendix F: W before any A leaves the begun id never extended to an enactment; stuck and not done (R-9.10-3, R-9.10-4). A chain (record 0024), covered: decided from one child of each parent.",
+   "expect": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     1,
+     0
+    ],
+    "search_to": [
+     3,
+     1
+    ],
+    "report_to": [
+     2,
+     1
+    ],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      7,
+      true
+     ]
+    ],
+    "searched": [
+     1,
+     1
+    ],
+    "judged": [
+     1,
+     1
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "W",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "W",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "stuck": true,
+     "rounds": [
+      0,
+      0
+     ],
+     "unbound": [],
+     "unextended": [
+      {
+       "id": "id_0"
+      }
+     ]
+    },
+    "by": "one path"
+   }
+  },
+  {
+   "name": "Finite",
+   "protocol": "Finite",
+   "max_states": 20000,
+   "why": "the study, 'The number': no failure at one to three rounds; at four, the last value of r, every value is used and a run of four failed rounds cannot complete: not live, exact. Result may first learn t from a round (record 0021), so the walk over histories decides",
+   "expect": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     2
+    ],
+    "search_to": [
+     5
+    ],
+    "report_to": [
+     4
+    ],
+    "searches": [
+     [
+      [
+       1
+      ],
+      2,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      2,
+      true
+     ],
+     [
+      [
+       3
+      ],
+      59,
+      true
+     ],
+     [
+      [
+       4
+      ],
+      100,
+      true
+     ]
+    ],
+    "searched": [
+     4
+    ],
+    "judged": [
+     4
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "t": "t_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "t": "t_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "t": "t_0",
+        "r": "v2"
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "t": "t_0",
+        "r": "v2"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "t": "t_0",
+        "r": "v3"
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "t": "t_0",
+        "r": "v3"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "t": "t_0",
+        "r": "v4"
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "t": "t_0",
+        "r": "v4"
+       }
+      ],
+      [
+       "send",
+       "Fail",
+       {
+        "t": "t_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "receive",
+       "Fail",
+       {
+        "t": "t_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "Fail",
+       {
+        "t": "t_0",
+        "r": "v2"
+       }
+      ],
+      [
+       "receive",
+       "Fail",
+       {
+        "t": "t_0",
+        "r": "v2"
+       }
+      ],
+      [
+       "send",
+       "Fail",
+       {
+        "t": "t_0",
+        "r": "v3"
+       }
+      ],
+      [
+       "receive",
+       "Fail",
+       {
+        "t": "t_0",
+        "r": "v3"
+       }
+      ],
+      [
+       "send",
+       "Fail",
+       {
+        "t": "t_0",
+        "r": "v4"
+       }
+      ],
+      [
+       "receive",
+       "Fail",
+       {
+        "t": "t_0",
+        "r": "v4"
+       }
+      ]
+     ],
+     "stuck": true,
+     "rounds": [
+      4
+     ],
+     "unbound": [
+      [
+       {
+        "t": "t_0",
+        "r": "v1"
+       },
+       [
+        "result"
+       ]
+      ],
+      [
+       {
+        "t": "t_0",
+        "r": "v2"
+       },
+       [
+        "result"
+       ]
+      ],
+      [
+       {
+        "t": "t_0",
+        "r": "v3"
+       },
+       [
+        "result"
+       ]
+      ],
+      [
+       {
+        "t": "t_0",
+        "r": "v4"
+       },
+       [
+        "result"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "by": "histories"
+   }
+  },
+  {
+   "name": "StopOther",
+   "protocol": "StopOther",
+   "max_states": 4000,
+   "why": "the study, 'Safety and liveness separately'; record 0019's confirmation: Close may first learn id from a round, so the check cannot tell and the walk over histories decides (record 0021). No failure through four limits; at a limit of 6 (D = 4) a state of two rounds, one finished, one with Tell2, then Tell1 and Close, cannot be completed: not live, by the bound, with its run of two rounds. Start has no out or nil of the task, so the walk begins at most L - D rounds; a's receipt of Close waits, as it could disable Finish",
+   "expect": {
+    "verdict": "not live",
+    "rests": "by the bound",
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     4
+    ],
+    "search_to": [
+     9
+    ],
+    "report_to": [
+     5
+    ],
+    "searches": [
+     [
+      [
+       1
+      ],
+      2,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      2,
+      true
+     ],
+     [
+      [
+       3
+      ],
+      2,
+      true
+     ],
+     [
+      [
+       4
+      ],
+      2,
+      true
+     ],
+     [
+      [
+       5
+      ],
+      149,
+      true
+     ],
+     [
+      [
+       6
+      ],
+      771,
+      true
+     ]
+    ],
+    "searched": [
+     6
+    ],
+    "judged": [
+     2
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "Finish",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Finish",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Tell2",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "receive",
+       "Tell2",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "Tell1",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Tell1",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Close",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Close",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": [
+      2
+     ],
+     "unbound": [
+      [
+       {
+        "id": "id_0",
+        "r": "r_1"
+       },
+       [
+        "done"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "by": "histories"
+   }
+  },
+  {
+   "name": "Joint",
+   "protocol": "Joint",
+   "max_states": 20000,
+   "why": "the study, 'Not sure'; record 0021: the check certifies that no round can change what the task may send (SetW reads nothing a round carries), so one round decides; SetW before any round strands the external t: not live, by the bound, as the search finds it",
+   "expect": {
+    "verdict": "not live",
+    "rests": "by the bound",
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     0
+    ],
+    "search_to": [
+     1
+    ],
+    "report_to": [
+     1
+    ],
+    "searches": [
+     [
+      [
+       1
+      ],
+      8,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "judged": [
+     1
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "SetW",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "SetW",
+       {
+        "t": "t_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": [
+      0
+     ],
+     "unbound": [],
+     "unextended": [
+      {
+       "t": "t_0"
+      }
+     ]
+    },
+    "by": "one round"
+   }
+  },
+  {
+   "name": "CartNilable",
+   "protocol": "CartNilable",
+   "max_states": 20000,
+   "why": "spec 0.4 section 30.7: live; no round can change what the task may send, so one round decides (record 0021)",
+   "expect": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     0
+    ],
+    "search_to": [
+     1
+    ],
+    "report_to": [
+     1
+    ],
+    "searches": [
+     [
+      [
+       1
+      ],
+      82,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "judged": [
+     1
+    ],
+    "witness": null,
+    "by": "one round"
+   }
+  },
+  {
+   "name": "Negotiation",
+   "protocol": "Negotiation",
+   "max_states": 20000,
+   "why": "as it stands in the vector: under record 0016 a round binds accepted or counter, never both, so no round completes: not live, by the bound, from one round (record 0021)",
+   "expect": {
+    "verdict": "not live",
+    "rests": "by the bound",
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     0
+    ],
+    "search_to": [
+     1
+    ],
+    "report_to": [
+     1
+    ],
+    "searches": [
+     [
+      [
+       1
+      ],
+      20,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "judged": [
+     1
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Propose",
+       {
+        "ID": "00000000-0000-0000-0000-000000000000"
+       }
+      ],
+      [
+       "receive",
+       "Propose",
+       {
+        "ID": "00000000-0000-0000-0000-000000000000"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": [
+      0
+     ],
+     "unbound": [],
+     "unextended": [
+      {
+       "ID": "00000000-0000-0000-0000-000000000000"
+      }
+     ]
+    },
+    "by": "one round"
+   }
+  },
+  {
+   "name": "Cart",
+   "protocol": "Cart",
+   "max_states": 20000,
+   "why": "as it stands: remove binds nothing, so a line can still be added: live, from one round (record 0021)",
+   "expect": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     0
+    ],
+    "search_to": [
+     1
+    ],
+    "report_to": [
+     1
+    ],
+    "searches": [
+     [
+      [
+       1
+      ],
+      110,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "judged": [
+     1
+    ],
+    "witness": null,
+    "by": "one round"
+   }
+  },
+  {
+   "name": "BoundedDevelopment",
+   "protocol": "BoundedDevelopment",
+   "max_states": 20000,
+   "why": "as it stands in the vector: a round accepted directly leaves issue and revision unbound, so it never completes: not live, by the bound, from one round (record 0021)",
+   "expect": {
+    "verdict": "not live",
+    "rests": "by the bound",
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     0
+    ],
+    "search_to": [
+     1
+    ],
+    "report_to": [
+     1
+    ],
+    "searches": [
+     [
+      [
+       1
+      ],
+      28,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "judged": [
+     1
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "AssignOwnership",
+       {
+        "taskId": "00000000-0000-0000-0000-000000000000"
+       }
+      ],
+      [
+       "receive",
+       "AssignOwnership",
+       {
+        "taskId": "00000000-0000-0000-0000-000000000000"
+       }
+      ],
+      [
+       "send",
+       "RequestChange",
+       {
+        "taskId": "00000000-0000-0000-0000-000000000000"
+       }
+      ],
+      [
+       "receive",
+       "RequestChange",
+       {
+        "taskId": "00000000-0000-0000-0000-000000000000"
+       }
+      ],
+      [
+       "send",
+       "DeliverContract",
+       {
+        "taskId": "00000000-0000-0000-0000-000000000000",
+        "round": 1
+       }
+      ],
+      [
+       "receive",
+       "DeliverContract",
+       {
+        "taskId": "00000000-0000-0000-0000-000000000000",
+        "round": 1
+       }
+      ],
+      [
+       "send",
+       "AcceptContract",
+       {
+        "taskId": "00000000-0000-0000-0000-000000000000",
+        "round": 1
+       }
+      ],
+      [
+       "receive",
+       "AcceptContract",
+       {
+        "taskId": "00000000-0000-0000-0000-000000000000",
+        "round": 1
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": [
+      1
+     ],
+     "unbound": [
+      [
+       {
+        "taskId": "00000000-0000-0000-0000-000000000000",
+        "round": 1
+       },
+       [
+        "issue",
+        "revision"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "by": "one round"
+   }
+  },
+  {
+   "name": "Burst",
+   "protocol": "Burst",
+   "max_states": 20000,
+   "why": "live, from one round (record 0021)",
+   "expect": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     0
+    ],
+    "search_to": [
+     1
+    ],
+    "report_to": [
+     1
+    ],
+    "searches": [
+     [
+      [
+       1
+      ],
+      4,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "judged": [
+     1
+    ],
+    "witness": null,
+    "by": "one round"
+   }
+  },
+  {
+   "name": "ReaderWithHome",
+   "protocol": "ReaderWithHome",
+   "max_states": 20000,
+   "why": "live, from one round (record 0021)",
+   "expect": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     0
+    ],
+    "search_to": [
+     1
+    ],
+    "report_to": [
+     1
+    ],
+    "searches": [
+     [
+      [
+       1
+      ],
+      4,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "judged": [
+     1
+    ],
+    "witness": null,
+    "by": "one round"
+   }
+  },
+  {
+   "name": "Planning",
+   "protocol": "Planning",
+   "max_states": 50000,
+   "why": "an exact failure, found at one round (record 0021)",
+   "expect": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     1
+    ],
+    "search_to": [
+     3
+    ],
+    "report_to": [
+     2
+    ],
+    "searches": [
+     [
+      [
+       1
+      ],
+      8,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "judged": [
+     1
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "DescribeNeed",
+       {
+        "taskId": "00000000-0000-0000-0000-000000000000"
+       }
+      ],
+      [
+       "receive",
+       "DescribeNeed",
+       {
+        "taskId": "00000000-0000-0000-0000-000000000000"
+       }
+      ],
+      [
+       "send",
+       "ApprovePlan",
+       {
+        "taskId": "00000000-0000-0000-0000-000000000000"
+       }
+      ],
+      [
+       "receive",
+       "ApprovePlan",
+       {
+        "taskId": "00000000-0000-0000-0000-000000000000"
+       }
+      ]
+     ],
+     "stuck": true,
+     "rounds": [
+      0
+     ],
+     "unbound": [],
+     "unextended": [
+      {
+       "taskId": "00000000-0000-0000-0000-000000000000"
+      }
+     ]
+    },
+    "by": "one round"
+   }
+  },
+  {
+   "name": "Development",
+   "protocol": "Development",
+   "max_states": 5000,
+   "why": "records 0014 and 0016: Close is sent by the Reviewer, who learns taskId only through a round, so a round can change what the task may send and one round does not decide; the walk over histories stops at its budget: bounded",
+   "expect": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "budget",
+    "basis": "proved",
+    "count": [
+     3
+    ],
+    "search_to": [
+     7
+    ],
+    "report_to": [
+     4
+    ],
+    "searches": [
+     [
+      [
+       1
+      ],
+      29,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      164,
+      true
+     ],
+     [
+      [
+       3
+      ],
+      659,
+      true
+     ],
+     [
+      [
+       4
+      ],
+      2934,
+      true
+     ],
+     [
+      [
+       5
+      ],
+      1214,
+      false
+     ]
+    ],
+    "searched": [
+     4
+    ],
+    "judged": [
+     1
+    ],
+    "witness": null,
+    "by": "histories"
+   }
+  },
+  {
+   "name": "KeyKnowledge",
+   "protocol": "KeyKnowledge",
+   "max_states": 20000,
+   "why": "a conflict at two rounds: ActC may first learn id from a round (record 0021), so the walk over histories would decide; safety finds the conflict first, so liveness is not asked: bounded, not safe",
+   "expect": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "basis": "proved",
+    "count": [
+     3
+    ],
+    "search_to": [
+     7
+    ],
+    "report_to": [
+     4
+    ],
+    "searches": [],
+    "searched": [
+     0
+    ],
+    "judged": null,
+    "witness": null,
+    "by": "histories"
+   }
+  },
+  {
+   "name": "SibTwo",
+   "protocol": "SibTwo",
+   "max_states": 20000,
+   "why": "siblings carried together: no number, no search",
+   "expect": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "no number",
+    "basis": "none",
+    "count": null,
+    "search_to": null,
+    "report_to": null,
+    "searches": [],
+    "searched": [
+     0,
+     0
+    ],
+    "judged": null,
+    "witness": null,
+    "by": "search"
+   }
+  },
+  {
+   "name": "PingPongChain",
+   "protocol": "PingPongChain",
+   "max_states": 20000,
+   "why": "0.3's PingPong, keys minted under each other: no number, no search",
+   "expect": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "no number",
+    "basis": "none",
+    "count": null,
+    "search_to": null,
+    "report_to": null,
+    "searches": [],
+    "searched": [
+     0,
+     0
+    ],
+    "judged": null,
+    "witness": null,
+    "by": "search"
+   }
+  },
+  {
+   "name": "ReaderWithoutHome",
+   "protocol": "ReaderWithoutHome",
+   "max_states": 20000,
+   "why": "record 0013 broken: no search",
+   "expect": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "key integrity",
+    "basis": "proved",
+    "count": [
+     1
+    ],
+    "search_to": [
+     3
+    ],
+    "report_to": [
+     2
+    ],
+    "searches": [],
+    "searched": [
+     0
+    ],
+    "judged": null,
+    "witness": null,
+    "by": "search"
+   }
+  },
+  {
+   "name": "Budget",
+   "protocol": "Refund",
+   "max_states": 10,
+   "why": "a limit below what the protocol's safety needs: safety stops at its budget, so liveness, by the sets of one enactment, is not asked: bounded, budget",
+   "expect": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "budget",
+    "basis": "not needed",
+    "count": null,
+    "search_to": null,
+    "report_to": null,
+    "searches": [],
+    "searched": [],
+    "judged": null,
+    "witness": null,
+    "by": "one enactment"
+   }
+  },
+  {
+   "name": "JoinByMint",
+   "protocol": "JoinByMint",
+   "max_states": 20000,
+   "why": "record 0018: the mint conflict on r; liveness, from one round, is not asked: bounded, not safe",
+   "expect": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "basis": "proved",
+    "count": [
+     1
+    ],
+    "search_to": [
+     3
+    ],
+    "report_to": [
+     2
+    ],
+    "searches": [],
+    "searched": [
+     0
+    ],
+    "judged": null,
+    "witness": null,
+    "by": "one round"
+   }
+  },
+  {
+   "name": "NullableKey",
+   "protocol": "NullableKey",
+   "max_states": 20000,
+   "why": "R-6.3-1: r has two values, {\"flag\": \"v\"} and {\"flag\": null}; after Close reaches a, a second round starts with the null record and its Finish is blocked for good: not live, exact, at the last value of r. Close may first learn t from a round, so the check cannot tell and the walk over histories decides",
+   "expect": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     2
+    ],
+    "search_to": [
+     5
+    ],
+    "report_to": [
+     3
+    ],
+    "searches": [
+     [
+      [
+       1
+      ],
+      2,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      10,
+      true
+     ]
+    ],
+    "searched": [
+     2
+    ],
+    "judged": [
+     2
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "t": "t_0",
+        "r": {
+         "flag": "v"
+        }
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "t": "t_0",
+        "r": {
+         "flag": "v"
+        }
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "t": "t_0",
+        "r": {
+         "flag": null
+        }
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "t": "t_0",
+        "r": {
+         "flag": null
+        }
+       }
+      ],
+      [
+       "send",
+       "Finish",
+       {
+        "t": "t_0",
+        "r": {
+         "flag": "v"
+        }
+       }
+      ],
+      [
+       "receive",
+       "Finish",
+       {
+        "t": "t_0",
+        "r": {
+         "flag": "v"
+        }
+       }
+      ],
+      [
+       "send",
+       "Close",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Close",
+       {
+        "t": "t_0"
+       }
+      ]
+     ],
+     "stuck": true,
+     "rounds": [
+      2
+     ],
+     "unbound": [
+      [
+       {
+        "t": "t_0",
+        "r": {
+         "flag": null
+        }
+       },
+       [
+        "done"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "by": "histories"
+   }
+  },
+  {
+   "name": "LateRace",
+   "protocol": "LateRace",
+   "max_states": 20000,
+   "why": "the exact failure after Abort is at one round, the conflict on g at two: ActC may first learn id from a round (record 0021), so the walk over histories would decide; safety by the constraints finds the conflict first, so liveness is not asked: bounded, not safe",
+   "expect": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "basis": "proved",
+    "count": [
+     4
+    ],
+    "search_to": [
+     9
+    ],
+    "report_to": [
+     5
+    ],
+    "searches": [],
+    "searched": [
+     0
+    ],
+    "judged": null,
+    "witness": null,
+    "by": "histories"
+   }
+  },
+  {
+   "name": "InFlightNil",
+   "protocol": "InFlightNil",
+   "max_states": 20000,
+   "why": "one key level (record 0021): the sets of the one enactment find a state where z can never be bound: not live, exact",
+   "expect": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "basis": "not needed",
+    "count": null,
+    "search_to": null,
+    "report_to": null,
+    "searches": [
+     [
+      [],
+      8,
+      true
+     ]
+    ],
+    "searched": [],
+    "judged": null,
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "X",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "X",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "F",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "F",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "T",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "T",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "stuck": true,
+     "rounds": null,
+     "unbound": [
+      [
+       {
+        "id": "id_0"
+       },
+       [
+        "z"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "by": "one enactment"
+   }
+  },
+  {
+   "name": "OneEnactmentBudget",
+   "protocol": "Commerce",
+   "max_states": 10,
+   "why": "safety needs no support (no two roles bind one parameter); the sets of the one enactment reach their budget of 10 before every set is judged: bounded, budget",
+   "expect": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "budget",
+    "basis": "not needed",
+    "count": null,
+    "search_to": null,
+    "report_to": null,
+    "searches": [
+     [
+      [],
+      10,
+      false
+     ]
+    ],
+    "searched": [],
+    "judged": null,
+    "witness": null,
+    "by": "one enactment"
+   }
+  },
+  {
+   "name": "OneRoundBudget",
+   "protocol": "Cart",
+   "max_states": 60,
+   "why": "the sets of one round reach their budget of 60 before every question is answered: bounded, budget",
+   "expect": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "budget",
+    "basis": "proved",
+    "count": [
+     0
+    ],
+    "search_to": [
+     1
+    ],
+    "report_to": [
+     1
+    ],
+    "searches": [
+     [
+      [
+       1
+      ],
+      60,
+      false
+     ]
+    ],
+    "searched": [
+     0
+    ],
+    "judged": null,
+    "witness": null,
+    "by": "one round"
+   }
+  },
+  {
+   "name": "SlowB",
+   "protocol": "SlowB",
+   "max_states": 20000,
+   "why": "record 0021: T2 may first learn id from a round, so the check cannot tell and the walk over histories decides, through limits 1 to 7 (D = 3): live, where the search stops at its budget at three rounds",
+   "expect": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     3
+    ],
+    "search_to": [
+     7
+    ],
+    "report_to": [
+     4
+    ],
+    "searches": [
+     [
+      [
+       1
+      ],
+      3,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      3,
+      true
+     ],
+     [
+      [
+       3
+      ],
+      3,
+      true
+     ],
+     [
+      [
+       4
+      ],
+      38,
+      true
+     ],
+     [
+      [
+       5
+      ],
+      1709,
+      true
+     ],
+     [
+      [
+       6
+      ],
+      5415,
+      true
+     ],
+     [
+      [
+       7
+      ],
+      10604,
+      true
+     ]
+    ],
+    "searched": [
+     7
+    ],
+    "judged": [
+     4
+    ],
+    "witness": null,
+    "by": "histories"
+   }
+  },
+  {
+   "name": "TwoCopies",
+   "protocol": "TwoCopies",
+   "max_states": 20000,
+   "why": "docs/theory/liveness_and_search_proofs.md, section 10: Result may first learn id from a round, so the check cannot tell (record 0021) and the walk over histories decides: after Close, with one round that relayed o2 only, nothing more can happen: not live, exact. Start has nil closed, a parameter of the task, so the walk may begin all L rounds",
+   "expect": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     4
+    ],
+    "search_to": [
+     9
+    ],
+    "report_to": [
+     5
+    ],
+    "searches": [
+     [
+      [
+       1
+      ],
+      5,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "judged": [
+     0
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Tell2",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Tell2",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Close",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Close",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "stuck": true,
+     "rounds": [
+      1
+     ],
+     "unbound": [
+      [
+       {
+        "id": "id_0",
+        "r": "r_0"
+       },
+       [
+        "result"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "by": "histories"
+   }
+  },
+  {
+   "name": "CompletionAlone",
+   "protocol": "CompletionAlone",
+   "max_states": 20000,
+   "why": "the proofs' 'Completion alone fails': Permit may first learn t from Relay, a round message, so the check cannot tell (record 0021) and the walk over histories decides: not live, exact",
+   "expect": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     3
+    ],
+    "search_to": [
+     7
+    ],
+    "report_to": [
+     4
+    ],
+    "searches": [
+     [
+      [
+       1
+      ],
+      2,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      4,
+      true
+     ]
+    ],
+    "searched": [
+     2
+    ],
+    "judged": [
+     2
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Need",
+       {
+        "t": "t_0",
+        "r": true
+       }
+      ],
+      [
+       "receive",
+       "Need",
+       {
+        "t": "t_0",
+        "r": true
+       }
+      ],
+      [
+       "send",
+       "Need",
+       {
+        "t": "t_0",
+        "r": false
+       }
+      ],
+      [
+       "receive",
+       "Need",
+       {
+        "t": "t_0",
+        "r": false
+       }
+      ]
+     ],
+     "stuck": true,
+     "rounds": [
+      2
+     ],
+     "unbound": [
+      [
+       {
+        "t": "t_0",
+        "r": true
+       },
+       [
+        "d"
+       ]
+      ],
+      [
+       {
+        "t": "t_0",
+        "r": false
+       },
+       [
+        "d"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "by": "histories"
+   }
+  },
+  {
+   "name": "Qualification",
+   "protocol": "Qualification",
+   "max_states": 20000,
+   "why": "the proofs' 'Why the qualification matters': Permit may first learn t from Good, a round message, so the check cannot tell (record 0021) and the walk over histories decides: not live, exact",
+   "expect": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     3
+    ],
+    "search_to": [
+     7
+    ],
+    "report_to": [
+     4
+    ],
+    "searches": [
+     [
+      [
+       1
+      ],
+      2,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      7,
+      true
+     ]
+    ],
+    "searched": [
+     2
+    ],
+    "judged": [
+     2
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Good",
+       {
+        "t": "t_0",
+        "r": true
+       }
+      ],
+      [
+       "receive",
+       "Good",
+       {
+        "t": "t_0",
+        "r": true
+       }
+      ],
+      [
+       "send",
+       "Permit",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Permit",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Bad",
+       {
+        "t": "t_0",
+        "r": false
+       }
+      ],
+      [
+       "receive",
+       "Bad",
+       {
+        "t": "t_0",
+        "r": false
+       }
+      ]
+     ],
+     "stuck": true,
+     "rounds": [
+      2
+     ],
+     "unbound": [
+      [
+       {
+        "t": "t_0",
+        "r": false
+       },
+       [
+        "p"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "by": "histories"
+   }
+  },
+  {
+   "name": "SiblingNeeds",
+   "protocol": "SiblingNeeds",
+   "max_states": 20000,
+   "why": "the proofs' 'Retiring a round at a reachable cut': Need may start a round only once b has unlocked u, which it can do only after a round's Ack; after Good, Ack and Ready round 0 is complete, but its Relay is the only way c learns t for the Permit a round started by Need must have, so round 0 is not set aside; r is Boolean, so the walk goes to its last value: live, as the search finds it",
+   "expect": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     5
+    ],
+    "search_to": [
+     11
+    ],
+    "report_to": [
+     6
+    ],
+    "searches": [
+     [
+      [
+       1
+      ],
+      3,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      75,
+      true
+     ]
+    ],
+    "searched": [
+     2
+    ],
+    "judged": [
+     2
+    ],
+    "witness": null,
+    "by": "histories"
+   }
+  },
+  {
+   "name": "Seed50",
+   "protocol": "Seed50",
+   "max_states": 20000,
+   "why": "the proofs' 'Seed 50, its support count and its verdict', without its @external e0 and e1 (record 0042: an @external parameter needs an @external key, and every role held them from the start, so they never disabled a message; Round5, whose nil e0 record 0026 made in e0, stays disabled, since b learns r only with p0): every start binds p0, so a done history stays done and the walk ends a branch there ('Persistent completion'); finished rounds are set aside: live through limit 13 (D = 6), where the search stops at its budget at four rounds",
+   "expect": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     6
+    ],
+    "search_to": [
+     13
+    ],
+    "report_to": [
+     7
+    ],
+    "searches": [
+     [
+      [
+       1
+      ],
+      3,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      3,
+      true
+     ],
+     [
+      [
+       3
+      ],
+      3,
+      true
+     ],
+     [
+      [
+       4
+      ],
+      3,
+      true
+     ],
+     [
+      [
+       5
+      ],
+      3,
+      true
+     ],
+     [
+      [
+       6
+      ],
+      3,
+      true
+     ],
+     [
+      [
+       7
+      ],
+      64,
+      true
+     ],
+     [
+      [
+       8
+      ],
+      187,
+      true
+     ],
+     [
+      [
+       9
+      ],
+      479,
+      true
+     ],
+     [
+      [
+       10
+      ],
+      1094,
+      true
+     ],
+     [
+      [
+       11
+      ],
+      2264,
+      true
+     ],
+     [
+      [
+       12
+      ],
+      4319,
+      true
+     ],
+     [
+      [
+       13
+      ],
+      7709,
+      true
+     ]
+    ],
+    "searched": [
+     13
+    ],
+    "judged": [
+     7
+    ],
+    "witness": null,
+    "by": "histories"
+   }
+  },
+  {
+   "name": "Seed14",
+   "protocol": "Seed14",
+   "max_states": 20000,
+   "why": "seed 14 of the proof of concept's generator: b's receipt of Open0 waits, as it would disable Task6 (nil t1); the run sends Task6 while Open0 is in flight, and at a limit of 4 (D = 3) its state cannot be completed: not live, by the bound, as the search finds it",
+   "expect": {
+    "verdict": "not live",
+    "rests": "by the bound",
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     3
+    ],
+    "search_to": [
+     7
+    ],
+    "report_to": [
+     4
+    ],
+    "searches": [
+     [
+      [
+       1
+      ],
+      7,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      7,
+      true
+     ],
+     [
+      [
+       3
+      ],
+      7,
+      true
+     ],
+     [
+      [
+       4
+      ],
+      56,
+      true
+     ]
+    ],
+    "searched": [
+     4
+    ],
+    "judged": [
+     1
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open0",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Start4",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Task5",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Task5",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Task6",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Task6",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Start4",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Open0",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": [
+      1
+     ],
+     "unbound": [
+      [
+       {
+        "id": "id_0",
+        "r": "r_0"
+       },
+       [
+        "p0"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "by": "histories"
+   }
+  },
+  {
+   "name": "WalkBudget",
+   "protocol": "StopOther",
+   "max_states": 500,
+   "why": "the walk over histories counts over the whole series: at 500 it stops at a limit of 6: bounded, budget",
+   "expect": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "budget",
+    "basis": "proved",
+    "count": [
+     4
+    ],
+    "search_to": [
+     9
+    ],
+    "report_to": [
+     5
+    ],
+    "searches": [
+     [
+      [
+       1
+      ],
+      2,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      2,
+      true
+     ],
+     [
+      [
+       3
+      ],
+      2,
+      true
+     ],
+     [
+      [
+       4
+      ],
+      2,
+      true
+     ],
+     [
+      [
+       5
+      ],
+      149,
+      true
+     ],
+     [
+      [
+       6
+      ],
+      343,
+      false
+     ]
+    ],
+    "searched": [
+     5
+    ],
+    "judged": [
+     1
+    ],
+    "witness": null,
+    "by": "histories"
+   }
+  },
+  {
+   "name": "SearchBudget",
+   "protocol": "KindWithRounds",
+   "max_states": 50,
+   "why": "not covered (a key minted under a round of one of two kinds under the task, a shape the record leaves argued), so the search decides liveness, and stops at its budget at two rounds: bounded, budget",
+   "expect": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "budget",
+    "basis": "argued",
+    "count": [
+     0,
+     0,
+     1
+    ],
+    "search_to": [
+     1,
+     1,
+     3
+    ],
+    "report_to": [
+     1,
+     1,
+     2
+    ],
+    "searches": [
+     [
+      [
+       1,
+       1,
+       1
+      ],
+      17,
+      true
+     ],
+     [
+      [
+       2,
+       2,
+       2
+      ],
+      50,
+      false
+     ]
+    ],
+    "searched": [
+     1,
+     1,
+     1
+    ],
+    "judged": null,
+    "witness": null,
+    "by": "search"
+   }
+  },
+  {
+   "name": "Outside",
+   "protocol": "Outside",
+   "max_states": 20000,
+   "why": "Record 0023: covered with lineId as the round key and a count of zero; no round can change what the task may send, so one round decides: every Line binds what a round needs, live.",
+   "expect": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     0
+    ],
+    "search_to": [
+     1
+    ],
+    "report_to": [
+     1
+    ],
+    "searches": [
+     [
+      [
+       1
+      ],
+      3,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "judged": [
+     1
+    ],
+    "witness": null,
+    "by": "one round"
+   }
+  },
+  {
+   "name": "OutsideGate",
+   "protocol": "OutsideGate",
+   "max_states": 20000,
+   "why": "Record 0023's shape: Lock disables Finish for its line for good while another line can still start, so the state after Lock is not live by the bound, from one round, never a stuck state (docs/theory/key_shapes_proofs.md, part 3).",
+   "expect": {
+    "verdict": "not live",
+    "rests": "by the bound",
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     0
+    ],
+    "search_to": [
+     1
+    ],
+    "report_to": [
+     1
+    ],
+    "searches": [
+     [
+      [
+       1
+      ],
+      8,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "judged": [
+     1
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Line",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Line",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Lock",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Lock",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": [
+      1
+     ],
+     "unbound": [
+      [
+       {
+        "t": "t_0",
+        "r": "r_0"
+       },
+       [
+        "v"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "by": "one round"
+   }
+  },
+  {
+   "name": "OutsideSplit",
+   "protocol": "OutsideSplit",
+   "max_states": 20000,
+   "why": "Unsafe by record 0018's conflict, so liveness is not asked.",
+   "expect": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "basis": "proved",
+    "count": [
+     0
+    ],
+    "search_to": [
+     1
+    ],
+    "report_to": [
+     1
+    ],
+    "searches": [],
+    "searched": [
+     0
+    ],
+    "judged": null,
+    "witness": null,
+    "by": "one round"
+   }
+  },
+  {
+   "name": "OutsideSplitFinite",
+   "protocol": "OutsideSplitFinite",
+   "max_states": 20000,
+   "why": "Unsafe by record 0018's conflict at the only value of r, so liveness is not asked.",
+   "expect": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "basis": "proved",
+    "count": [
+     0
+    ],
+    "search_to": [
+     1
+    ],
+    "report_to": [
+     1
+    ],
+    "searches": [],
+    "searched": [
+     0
+    ],
+    "judged": null,
+    "witness": null,
+    "by": "one round"
+   }
+  },
+  {
+   "name": "SharedAbove",
+   "protocol": "SharedAbove",
+   "max_states": 20000,
+   "why": "Unsafe with a conflict that needs two lines, so liveness is not asked. Unchanged by record 0023.",
+   "expect": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "basis": "proved",
+    "count": [
+     2
+    ],
+    "search_to": [
+     5
+    ],
+    "report_to": [
+     3
+    ],
+    "searches": [],
+    "searched": [
+     0
+    ],
+    "judged": null,
+    "witness": null,
+    "by": "histories"
+   }
+  },
+  {
+   "name": "ThreeLevels",
+   "protocol": "ThreeLevels",
+   "max_states": 20000,
+   "why": "Record 0024's confirmation: unsafe, so liveness is not asked: bounded, not safe.",
+   "expect": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "basis": "proved",
+    "count": [
+     3,
+     6
+    ],
+    "search_to": [
+     7,
+     13
+    ],
+    "report_to": [
+     4,
+     7
+    ],
+    "searches": [],
+    "searched": [
+     0,
+     0
+    ],
+    "judged": null,
+    "witness": null,
+    "by": "one child of the task"
+   }
+  },
+  {
+   "name": "NestedFinite",
+   "protocol": "NestedFinite",
+   "max_states": 50000,
+   "why": "Record 0024's confirmation: a Boolean key under two parents (experiments/key_shapes): safe as the experiment gives it; its liveness, which the experiment's search did not finish, is not live by the bound, decided by the series: both values of s fail under one round, and nothing can tell c the round.",
+   "expect": {
+    "verdict": "not live",
+    "rests": "by the bound",
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     2,
+     4
+    ],
+    "search_to": [
+     5,
+     2
+    ],
+    "report_to": [
+     3,
+     2
+    ],
+    "searches": [
+     [
+      [
+       1,
+       2
+      ],
+      85,
+      true
+     ],
+     [
+      [
+       1,
+       1
+      ],
+      9,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      241,
+      true
+     ],
+     [
+      [
+       3,
+       2
+      ],
+      2539,
+      true
+     ]
+    ],
+    "searched": [
+     3,
+     2
+    ],
+    "judged": [
+     3,
+     2
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Round",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Round",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "s": true
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "s": true
+       }
+      ],
+      [
+       "send",
+       "Fail",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "s": true
+       }
+      ],
+      [
+       "receive",
+       "Fail",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "s": true
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "s": false
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "s": false
+       }
+      ],
+      [
+       "send",
+       "Fail",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "s": false
+       }
+      ],
+      [
+       "receive",
+       "Fail",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "s": false
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": [
+      1,
+      2
+     ],
+     "unbound": [
+      [
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "s": true
+       },
+       [
+        "result"
+       ]
+      ],
+      [
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "s": false
+       },
+       [
+        "result"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "by": "series"
+   }
+  },
+  {
+   "name": "NewPrefix",
+   "protocol": "NewPrefix",
+   "max_states": 50000,
+   "why": "Part 2, section 2.5: a done set is not cut; live from one child of each parent.",
+   "expect": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     1,
+     2
+    ],
+    "search_to": [
+     3,
+     5
+    ],
+    "report_to": [
+     2,
+     3
+    ],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      7,
+      true
+     ]
+    ],
+    "searched": [
+     1,
+     1
+    ],
+    "judged": [
+     1,
+     1
+    ],
+    "witness": null,
+    "by": "one path"
+   }
+  },
+  {
+   "name": "HiddenBad",
+   "protocol": "HiddenBad",
+   "max_states": 50000,
+   "why": "Part 2, section 2.5: a leaf Bad never completes; not live by the bound, from one child of each parent.",
+   "expect": {
+    "verdict": "not live",
+    "rests": "by the bound",
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     1,
+     2
+    ],
+    "search_to": [
+     3,
+     5
+    ],
+    "report_to": [
+     2,
+     3
+    ],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      8,
+      true
+     ]
+    ],
+    "searched": [
+     1,
+     1
+    ],
+    "judged": [
+     1,
+     1
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Round",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Round",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Bad",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ],
+      [
+       "receive",
+       "Bad",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": [
+      1,
+      1
+     ],
+     "unbound": [
+      [
+       {
+        "q": "q_0",
+        "t": "t_0",
+        "r": "r_0"
+       },
+       [
+        "d"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "by": "one path"
+   }
+  },
+  {
+   "name": "FiniteUnderTwo",
+   "protocol": "FiniteUnderTwo",
+   "max_states": 50000,
+   "why": "A finite key under two parents: live from one child of each parent.",
+   "expect": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     1,
+     2
+    ],
+    "search_to": [
+     3,
+     2
+    ],
+    "report_to": [
+     2,
+     2
+    ],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      11,
+      true
+     ]
+    ],
+    "searched": [
+     1,
+     1
+    ],
+    "judged": [
+     1,
+     1
+    ],
+    "witness": null,
+    "by": "one path"
+   }
+  },
+  {
+   "name": "OutOfOrder",
+   "protocol": "OutOfOrder",
+   "max_states": 50000,
+   "why": "The chain t, r, q declared q, r, t: every list in the protocol's order of keys, q before r, mapped by key name; safe and live.",
+   "expect": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     2,
+     1
+    ],
+    "search_to": [
+     5,
+     3
+    ],
+    "report_to": [
+     3,
+     2
+    ],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      11,
+      true
+     ]
+    ],
+    "searched": [
+     1,
+     1
+    ],
+    "judged": [
+     1,
+     1
+    ],
+    "witness": null,
+    "by": "one path"
+   }
+  },
+  {
+   "name": "ByBound",
+   "protocol": "ByBound",
+   "max_states": 50000,
+   "why": "Part 2, section 2.5: not live by the bound from one child of each parent.",
+   "expect": {
+    "verdict": "not live",
+    "rests": "by the bound",
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     1,
+     2
+    ],
+    "search_to": [
+     2,
+     5
+    ],
+    "report_to": [
+     2,
+     3
+    ],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      8,
+      true
+     ]
+    ],
+    "searched": [
+     1,
+     1
+    ],
+    "judged": [
+     1,
+     1
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": [
+      0,
+      0
+     ],
+     "unbound": [],
+     "unextended": [
+      {
+       "t": "t_0"
+      }
+     ]
+    },
+    "by": "one path"
+   }
+  },
+  {
+   "name": "Exact",
+   "protocol": "Exact",
+   "max_states": 50000,
+   "why": "Part 2, section 2.5: not live, exact, at the rows' exhaustion.",
+   "expect": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     1,
+     2
+    ],
+    "search_to": [
+     2,
+     5
+    ],
+    "report_to": [
+     2,
+     3
+    ],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      6,
+      true
+     ]
+    ],
+    "searched": [
+     1,
+     1
+    ],
+    "judged": [
+     1,
+     1
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Row",
+       {
+        "t": "t_0",
+        "r": true
+       }
+      ],
+      [
+       "send",
+       "Row",
+       {
+        "t": "t_0",
+        "r": false
+       }
+      ],
+      [
+       "receive",
+       "Row",
+       {
+        "t": "t_0",
+        "r": true
+       }
+      ],
+      [
+       "receive",
+       "Row",
+       {
+        "t": "t_0",
+        "r": false
+       }
+      ]
+     ],
+     "stuck": true,
+     "rounds": [
+      2,
+      0
+     ],
+     "unbound": [],
+     "unextended": [
+      {
+       "t": "t_0"
+      },
+      {
+       "t": "t_0",
+       "r": true
+      },
+      {
+       "t": "t_0",
+       "r": false
+      }
+     ]
+    },
+    "by": "one path"
+   }
+  },
+  {
+   "name": "Mixed",
+   "protocol": "Mixed",
+   "max_states": 50000,
+   "why": "Part 2, section 2.5: not live, exact, the six-send terminal.",
+   "expect": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     1,
+     2
+    ],
+    "search_to": [
+     2,
+     1
+    ],
+    "report_to": [
+     2,
+     1
+    ],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      17,
+      true
+     ]
+    ],
+    "searched": [
+     1,
+     1
+    ],
+    "judged": [
+     1,
+     1
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Bad",
+       {
+        "t": "t_0",
+        "r": true
+       }
+      ],
+      [
+       "send",
+       "Bad",
+       {
+        "t": "t_0",
+        "r": false
+       }
+      ],
+      [
+       "receive",
+       "Bad",
+       {
+        "t": "t_0",
+        "r": true
+       }
+      ],
+      [
+       "receive",
+       "Bad",
+       {
+        "t": "t_0",
+        "r": false
+       }
+      ],
+      [
+       "send",
+       "Cleanup",
+       {
+        "t": "t_0",
+        "r": true
+       }
+      ],
+      [
+       "send",
+       "Cleanup",
+       {
+        "t": "t_0",
+        "r": false
+       }
+      ],
+      [
+       "receive",
+       "Cleanup",
+       {
+        "t": "t_0",
+        "r": true
+       }
+      ],
+      [
+       "receive",
+       "Cleanup",
+       {
+        "t": "t_0",
+        "r": false
+       }
+      ],
+      [
+       "send",
+       "Leaf",
+       {
+        "t": "t_0",
+        "r": true,
+        "s": "only"
+       }
+      ],
+      [
+       "send",
+       "Leaf",
+       {
+        "t": "t_0",
+        "r": false,
+        "s": "only"
+       }
+      ],
+      [
+       "receive",
+       "Leaf",
+       {
+        "t": "t_0",
+        "r": true,
+        "s": "only"
+       }
+      ],
+      [
+       "receive",
+       "Leaf",
+       {
+        "t": "t_0",
+        "r": false,
+        "s": "only"
+       }
+      ]
+     ],
+     "stuck": true,
+     "rounds": [
+      2,
+      1
+     ],
+     "unbound": [
+      [
+       {
+        "t": "t_0",
+        "r": true,
+        "s": "only"
+       },
+       [
+        "v"
+       ]
+      ],
+      [
+       {
+        "t": "t_0",
+        "r": false,
+        "s": "only"
+       },
+       [
+        "v"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "by": "one path"
+   }
+  },
+  {
+   "name": "BothFinite",
+   "protocol": "BothFinite",
+   "max_states": 50000,
+   "why": "Part 2, section 2.5: not live, exact, both Boolean levels exhausted.",
+   "expect": {
+    "verdict": "not live",
+    "rests": "exact",
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     1,
+     2
+    ],
+    "search_to": [
+     2,
+     2
+    ],
+    "report_to": [
+     2,
+     2
+    ],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      8,
+      true
+     ]
+    ],
+    "searched": [
+     1,
+     1
+    ],
+    "judged": [
+     1,
+     1
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Row",
+       {
+        "t": "t_0",
+        "r": true
+       }
+      ],
+      [
+       "send",
+       "Row",
+       {
+        "t": "t_0",
+        "r": false
+       }
+      ],
+      [
+       "receive",
+       "Row",
+       {
+        "t": "t_0",
+        "r": true
+       }
+      ],
+      [
+       "receive",
+       "Row",
+       {
+        "t": "t_0",
+        "r": false
+       }
+      ],
+      [
+       "send",
+       "Leaf",
+       {
+        "t": "t_0",
+        "r": true,
+        "s": true
+       }
+      ],
+      [
+       "send",
+       "Leaf",
+       {
+        "t": "t_0",
+        "r": true,
+        "s": false
+       }
+      ],
+      [
+       "send",
+       "Leaf",
+       {
+        "t": "t_0",
+        "r": false,
+        "s": true
+       }
+      ],
+      [
+       "send",
+       "Leaf",
+       {
+        "t": "t_0",
+        "r": false,
+        "s": false
+       }
+      ],
+      [
+       "receive",
+       "Leaf",
+       {
+        "t": "t_0",
+        "r": true,
+        "s": true
+       }
+      ],
+      [
+       "receive",
+       "Leaf",
+       {
+        "t": "t_0",
+        "r": true,
+        "s": false
+       }
+      ],
+      [
+       "receive",
+       "Leaf",
+       {
+        "t": "t_0",
+        "r": false,
+        "s": true
+       }
+      ],
+      [
+       "receive",
+       "Leaf",
+       {
+        "t": "t_0",
+        "r": false,
+        "s": false
+       }
+      ]
+     ],
+     "stuck": true,
+     "rounds": [
+      2,
+      2
+     ],
+     "unbound": [
+      [
+       {
+        "t": "t_0",
+        "r": true,
+        "s": true
+       },
+       [
+        "z"
+       ]
+      ],
+      [
+       {
+        "t": "t_0",
+        "r": true,
+        "s": false
+       },
+       [
+        "z"
+       ]
+      ],
+      [
+       {
+        "t": "t_0",
+        "r": false,
+        "s": true
+       },
+       [
+        "z"
+       ]
+      ],
+      [
+       {
+        "t": "t_0",
+        "r": false,
+        "s": false
+       },
+       [
+        "z"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "by": "one path"
+   }
+  },
+  {
+   "name": "KillDeep",
+   "protocol": "KillDeep",
+   "max_states": 50000,
+   "why": "The task certified, the row not: one child of the task fails, so the series decides: not live by the bound at 1 of r and 3 of q under each parent.",
+   "expect": {
+    "verdict": "not live",
+    "rests": "by the bound",
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     0,
+     1
+    ],
+    "search_to": [
+     1,
+     3
+    ],
+    "report_to": [
+     1,
+     2
+    ],
+    "searches": [
+     [
+      [
+       1,
+       3
+      ],
+      27,
+      true
+     ],
+     [
+      [
+       1,
+       1
+      ],
+      5,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      13,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      24,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      17,
+      true
+     ]
+    ],
+    "searched": [
+     1,
+     3
+    ],
+    "judged": [
+     1,
+     3
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Round",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Round",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Step",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ],
+      [
+       "receive",
+       "Step",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ],
+      [
+       "send",
+       "Last",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ],
+      [
+       "receive",
+       "Last",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ],
+      [
+       "send",
+       "Step",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_1"
+       }
+      ],
+      [
+       "receive",
+       "Step",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_1"
+       }
+      ],
+      [
+       "send",
+       "Kill",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Kill",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": [
+      1,
+      2
+     ],
+     "unbound": [
+      [
+       {
+        "q": "q_1",
+        "t": "t_0",
+        "r": "r_0"
+       },
+       [
+        "f"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "by": "series"
+   }
+  },
+  {
+   "name": "DeepStop",
+   "protocol": "DeepStop",
+   "max_states": 50000,
+   "why": "No level certified: the series decides, not live by the bound at 1 of r and 6 of s under each parent.",
+   "expect": {
+    "verdict": "not live",
+    "rests": "by the bound",
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     3,
+     4
+    ],
+    "search_to": [
+     1,
+     9
+    ],
+    "report_to": [
+     1,
+     5
+    ],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      13,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      37,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      85,
+      true
+     ],
+     [
+      [
+       1,
+       4
+      ],
+      165,
+      true
+     ],
+     [
+      [
+       1,
+       5
+      ],
+      421,
+      true
+     ],
+     [
+      [
+       1,
+       6
+      ],
+      672,
+      true
+     ],
+     [
+      [
+       1,
+       6
+      ],
+      453,
+      true
+     ]
+    ],
+    "searched": [
+     1,
+     6
+    ],
+    "judged": [
+     1,
+     6
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Round",
+       {
+        "t": "t_0",
+        "r": "only"
+       }
+      ],
+      [
+       "receive",
+       "Round",
+       {
+        "t": "t_0",
+        "r": "only"
+       }
+      ],
+      [
+       "send",
+       "Step",
+       {
+        "t": "t_0",
+        "r": "only",
+        "s": "s_0"
+       }
+      ],
+      [
+       "receive",
+       "Step",
+       {
+        "t": "t_0",
+        "r": "only",
+        "s": "s_0"
+       }
+      ],
+      [
+       "send",
+       "U2",
+       {
+        "t": "t_0",
+        "r": "only",
+        "s": "s_0"
+       }
+      ],
+      [
+       "receive",
+       "U2",
+       {
+        "t": "t_0",
+        "r": "only",
+        "s": "s_0"
+       }
+      ],
+      [
+       "send",
+       "Step",
+       {
+        "t": "t_0",
+        "r": "only",
+        "s": "s_1"
+       }
+      ],
+      [
+       "receive",
+       "Step",
+       {
+        "t": "t_0",
+        "r": "only",
+        "s": "s_1"
+       }
+      ],
+      [
+       "send",
+       "U1",
+       {
+        "t": "t_0",
+        "r": "only",
+        "s": "s_1"
+       }
+      ],
+      [
+       "receive",
+       "U1",
+       {
+        "t": "t_0",
+        "r": "only",
+        "s": "s_1"
+       }
+      ],
+      [
+       "send",
+       "Stop",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Stop",
+       {
+        "t": "t_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": [
+      1,
+      2
+     ],
+     "unbound": [
+      [
+       {
+        "t": "t_0",
+        "r": "only",
+        "s": "s_0"
+       },
+       [
+        "v"
+       ]
+      ],
+      [
+       {
+        "t": "t_0",
+        "r": "only",
+        "s": "s_1"
+       },
+       [
+        "v"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "by": "series"
+   }
+  },
+  {
+   "name": "FirstOnly",
+   "protocol": "FirstOnly",
+   "max_states": 50000,
+   "why": "The task certified, the row not: live from one child of the task and the full numbers below it.",
+   "expect": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     0,
+     1
+    ],
+    "search_to": [
+     1,
+     3
+    ],
+    "report_to": [
+     1,
+     2
+    ],
+    "searches": [
+     [
+      [
+       1,
+       3
+      ],
+      45,
+      true
+     ]
+    ],
+    "searched": [
+     1,
+     3
+    ],
+    "judged": [
+     1,
+     2
+    ],
+    "witness": null,
+    "by": "one child of the task"
+   }
+  },
+  {
+   "name": "ChainBudget",
+   "protocol": "DeepStop",
+   "max_states": 1000,
+   "why": "The series of a chain stops at its budget of sets: liveness bounded, budget.",
+   "expect": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "budget",
+    "basis": "proved",
+    "count": [
+     3,
+     4
+    ],
+    "search_to": [
+     1,
+     9
+    ],
+    "report_to": [
+     1,
+     5
+    ],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      13,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      37,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      85,
+      true
+     ],
+     [
+      [
+       1,
+       4
+      ],
+      165,
+      true
+     ],
+     [
+      [
+       1,
+       5
+      ],
+      421,
+      true
+     ],
+     [
+      [
+       1,
+       6
+      ],
+      279,
+      false
+     ]
+    ],
+    "searched": [
+     1,
+     5
+    ],
+    "judged": [
+     1,
+     5
+    ],
+    "witness": null,
+    "by": "series"
+   }
+  },
+  {
+   "name": "ThreeLevelsBudget",
+   "protocol": "ThreeLevels",
+   "max_states": 100,
+   "why": "The safety series of a chain stops at its budget at its first point: both bounded, budget.",
+   "expect": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "budget",
+    "basis": "proved",
+    "count": [
+     3,
+     6
+    ],
+    "search_to": [
+     7,
+     13
+    ],
+    "report_to": [
+     4,
+     7
+    ],
+    "searches": [],
+    "searched": [
+     0,
+     0
+    ],
+    "judged": null,
+    "witness": null,
+    "by": "one child of the task"
+   }
+  },
+  {
+   "name": "KillDeepReordered",
+   "protocol": "KillDeepReordered",
+   "max_states": 50000,
+   "why": "KillDeep with its keys declared q, r, t, out of the chain's order r, q: every list and every text names each count with its key, q before r (issue 114, step 5).",
+   "expect": {
+    "verdict": "not live",
+    "rests": "by the bound",
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     1,
+     0
+    ],
+    "search_to": [
+     3,
+     1
+    ],
+    "report_to": [
+     2,
+     1
+    ],
+    "searches": [
+     [
+      [
+       3,
+       1
+      ],
+      27,
+      true
+     ],
+     [
+      [
+       1,
+       1
+      ],
+      5,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      13,
+      true
+     ],
+     [
+      [
+       3,
+       1
+      ],
+      24,
+      true
+     ],
+     [
+      [
+       3,
+       1
+      ],
+      17,
+      true
+     ]
+    ],
+    "searched": [
+     3,
+     1
+    ],
+    "judged": [
+     3,
+     1
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Round",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Round",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Step",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ],
+      [
+       "receive",
+       "Step",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ],
+      [
+       "send",
+       "Last",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ],
+      [
+       "receive",
+       "Last",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_0"
+       }
+      ],
+      [
+       "send",
+       "Step",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_1"
+       }
+      ],
+      [
+       "receive",
+       "Step",
+       {
+        "t": "t_0",
+        "r": "r_0",
+        "q": "q_1"
+       }
+      ],
+      [
+       "send",
+       "Kill",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Kill",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": [
+      2,
+      1
+     ],
+     "unbound": [
+      [
+       {
+        "r": "r_0",
+        "t": "t_0",
+        "q": "q_1"
+       },
+       [
+        "f"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "by": "series"
+   }
+  },
+  {
+   "name": "HandedOver",
+   "protocol": "HandedOver",
+   "max_states": 50000,
+   "why": "A chain drawn from seed 6282 of the generator: one child of the task fails at 1 of r and 3 of q, the series decides at 1 of r and 2 of q. The counts searched to the end are the last point walked to the end, the one that decided, not the most of each level over every walk (issue 114, step 5).",
+   "expect": {
+    "verdict": "not live",
+    "rests": "by the bound",
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     0,
+     1
+    ],
+    "search_to": [
+     1,
+     3
+    ],
+    "report_to": [
+     1,
+     2
+    ],
+    "searches": [
+     [
+      [
+       1,
+       3
+      ],
+      32,
+      true
+     ],
+     [
+      [
+       1,
+       1
+      ],
+      14,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      32,
+      true
+     ]
+    ],
+    "searched": [
+     1,
+     2
+    ],
+    "judged": [
+     1,
+     2
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "T2",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "T2",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": [
+      0,
+      0
+     ],
+     "unbound": [],
+     "unextended": [
+      {
+       "id": "id_0"
+      }
+     ]
+    },
+    "by": "series"
+   }
+  },
+  {
+   "name": "SiblingKeys",
+   "protocol": "SiblingKeys",
+   "max_states": 50000,
+   "why": "Two kinds of round under one task, the shape of BSPL's Listing 14 (record 0025): covered, its counts 2 and 2, senders included; safe by the series within 3 of each, live by the series through 5 of each.",
+   "expect": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     2,
+     2
+    ],
+    "search_to": [
+     5,
+     5
+    ],
+    "report_to": [
+     3,
+     3
+    ],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      5,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      10,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      23,
+      true
+     ],
+     [
+      [
+       4,
+       4
+      ],
+      20,
+      true
+     ],
+     [
+      [
+       5,
+       5
+      ],
+      20,
+      true
+     ]
+    ],
+    "searched": [
+     5,
+     5
+    ],
+    "judged": [
+     3,
+     3
+    ],
+    "witness": null,
+    "by": "series"
+   }
+  },
+  {
+   "name": "Listing14",
+   "protocol": "Listing14",
+   "max_states": 50000,
+   "why": "BSPL's Listing 14 with its id supplied (record 0025): counts of zero, decided from one quote and one accept; safe and live.",
+   "expect": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     0,
+     0
+    ],
+    "search_to": [
+     1,
+     1
+    ],
+    "report_to": [
+     1,
+     1
+    ],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      6,
+      true
+     ]
+    ],
+    "searched": [
+     1,
+     1
+    ],
+    "judged": [
+     1,
+     1
+    ],
+    "witness": null,
+    "by": "series"
+   }
+  },
+  {
+   "name": "RowBlocks",
+   "protocol": "RowBlocks",
+   "max_states": 50000,
+   "why": "Two kinds of round, one able to block the other for good (record 0025): Lock, which only a row's Quote follows, makes every Accept's nil lock fail; safe, and not live by the bound, decided by the series.",
+   "expect": {
+    "verdict": "not live",
+    "rests": "by the bound",
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     4,
+     2
+    ],
+    "search_to": [
+     9,
+     5
+    ],
+    "report_to": [
+     5,
+     3
+    ],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      7,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      13,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      21,
+      true
+     ],
+     [
+      [
+       4,
+       4
+      ],
+      25,
+      true
+     ],
+     [
+      [
+       5,
+       5
+      ],
+      55,
+      true
+     ],
+     [
+      [
+       4,
+       4
+      ],
+      31,
+      true
+     ],
+     [
+      [
+       5,
+       5
+      ],
+      43,
+      true
+     ]
+    ],
+    "searched": [
+     5,
+     5
+    ],
+    "judged": [
+     5,
+     5
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Lock",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Lock",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Quote",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Quote",
+       {
+        "t": "t_0",
+        "r": "r_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": [
+      1,
+      0
+     ],
+     "unbound": [],
+     "unextended": [
+      {
+       "t": "t_0"
+      },
+      {
+       "r": "r_0",
+       "t": "t_0"
+      }
+     ]
+    },
+    "by": "series"
+   }
+  },
+  {
+   "name": "RelayRows",
+   "protocol": "RelayRows",
+   "max_states": 50000,
+   "why": "Section 4.1's RelayRows (record 0025): counts 6 and 4, senders included; no conflict at one row and one column, a conflict on q at two of each, so unsafe with its replayed run; liveness not asked.",
+   "expect": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "not safe",
+    "basis": "proved",
+    "count": [
+     6,
+     4
+    ],
+    "search_to": [
+     13,
+     9
+    ],
+    "report_to": [
+     7,
+     5
+    ],
+    "searches": [],
+    "searched": [
+     0,
+     0
+    ],
+    "judged": null,
+    "witness": null,
+    "by": "series"
+   }
+  },
+  {
+   "name": "RelayStop",
+   "protocol": "RelayStop",
+   "max_states": 50000,
+   "why": "Section 4.1's RelayStop (record 0025): counts 6 and 4; safe by the series within 7 of r and 5 of s; its liveness by the series stops at the budget of a deployment.",
+   "expect": {
+    "verdict": "bounded",
+    "rests": null,
+    "reason": "budget",
+    "basis": "proved",
+    "count": [
+     6,
+     4
+    ],
+    "search_to": [
+     13,
+     9
+    ],
+    "report_to": [
+     7,
+     5
+    ],
+    "searches": [
+     [
+      [
+       1,
+       1
+      ],
+      50,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      1043,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      15105,
+      true
+     ],
+     [
+      [
+       4,
+       4
+      ],
+      33802,
+      false
+     ]
+    ],
+    "searched": [
+     3,
+     3
+    ],
+    "judged": [
+     3,
+     3
+    ],
+    "witness": null,
+    "by": "series"
+   }
+  },
+  {
+   "name": "Stranded",
+   "protocol": "Stranded",
+   "max_states": 20000,
+   "why": "an @external key t and an @external value e, read inside a round of a Boolean key (docs/theory/external_knowledge_proofs.md, 'Stranded'): every role holds e from the creation, so b may finish both rounds: live",
+   "expect": {
+    "verdict": "live",
+    "rests": null,
+    "reason": null,
+    "basis": "proved",
+    "count": [
+     0
+    ],
+    "search_to": [
+     2
+    ],
+    "report_to": [
+     2
+    ],
+    "searches": [
+     [
+      [
+       1
+      ],
+      7,
+      true
+     ]
+    ],
+    "searched": [
+     1
+    ],
+    "judged": [
+     1
+    ],
+    "witness": null,
+    "by": "one round"
+   }
+  }
+ ]
+}

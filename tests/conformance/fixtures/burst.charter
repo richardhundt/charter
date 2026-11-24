@@ -1,0 +1,31 @@
+/// A case opened by a client, then any number of lines the clerk adds to
+/// it, each under a key of its own: every `Line` with a fresh `lineId` is
+/// enabled whatever the others, so twenty concurrent submits on one case
+/// all land in some order, each in its own key frame of the one enactment
+/// (issue 45).
+protocol Burst {
+  roles {
+    client: User;
+    clerk: User;
+  }
+
+  bindings {
+    caseId: String @key;
+    summary: String;
+    lineId: String @key;
+    note: String;
+  }
+
+  messages {
+    client -> clerk.Open {
+      out caseId;
+      out summary;
+    }
+
+    clerk -> client.Line {
+      in caseId;
+      out lineId;
+      out note;
+    }
+  }
+}

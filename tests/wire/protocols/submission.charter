@@ -1,0 +1,33 @@
+/// The Submission example of spec 6.10, verbatim: a built-in kind behind an
+/// alias, a declared kind, and an optional reference.
+kind Reviewer;
+
+type Manuscript = Ref<Document>;
+
+protocol Submission {
+  roles {
+    author: User;
+    editor: Agent;
+  }
+
+  bindings {
+    submissionId: UUID @key;
+    manuscript: Manuscript;
+    assignee: Ref<Reviewer>;
+    report: Ref<Document>?;
+  }
+
+  messages {
+    author -> editor.Submit {
+      out submissionId;
+      out manuscript;
+      out assignee;
+    }
+
+    editor -> author.Report {
+      in submissionId;
+      in manuscript;
+      out report;
+    }
+  }
+}

@@ -1,0 +1,4060 @@
+{
+  "dialect": "https://json-schema.org/draft/2020-12/schema",
+  "keywords": [
+    "$schema",
+    "additionalProperties",
+    "anyOf",
+    "const",
+    "description",
+    "enum",
+    "items",
+    "maxItems",
+    "maximum",
+    "minItems",
+    "minimum",
+    "pattern",
+    "properties",
+    "required",
+    "title",
+    "type",
+    "x-entity",
+    "x-precision",
+    "x-ref",
+    "x-scale",
+    "x-type"
+  ],
+  "protocols": [
+    {
+      "source": "tests/conformance/fixtures/refund.charter",
+      "name": "Refund",
+      "protocol_hash": "sha256:2a13fcef5430245cf51fc31780de6e53813aaaf869d77c52dbef51f992961316",
+      "messages": [
+        {
+          "name": "RequestReturn",
+          "schema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "returnId": {
+                "type": "string"
+              },
+              "orderId": {
+                "type": "string"
+              },
+              "item": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "returnId",
+              "orderId",
+              "item",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "Approve",
+          "schema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "decision": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "decision",
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "Reject",
+          "schema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "decision": {
+                "type": "string"
+              },
+              "rejection": {
+                "type": "string"
+              },
+              "settlement": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "decision",
+              "rejection",
+              "settlement"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "Ship",
+          "schema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "shippedAt": {
+                "type": "string",
+                "pattern": "^(((000[2-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-8][0-9]{3}|9[0-8][0-9]{2}|99[0-8][0-9]|999[0-8])-((0[1-9]|1[0-2])-(0[1-9]|1[0-9]|2[0-8])|(0[13-9]|1[0-2])-(29|30)|(0[13578]|1[02])-31)|([0-9]{2}(0[48]|[2468][048]|[13579][26])|(0[48]|[2468][048]|[13579][26])00)-02-29)T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{1,6}0*)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])|(0001|9999)-((0[1-9]|1[0-2])-(0[1-9]|1[0-9]|2[0-8])|(0[13-9]|1[0-2])-(29|30)|(0[13578]|1[02])-31)T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{1,6}0*)?(Z|[+-]00:00))$",
+                "x-type": "DateTime"
+              }
+            },
+            "required": [
+              "shippedAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "Received",
+          "schema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "receivedAt": {
+                "type": "string",
+                "pattern": "^(((000[2-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-8][0-9]{3}|9[0-8][0-9]{2}|99[0-8][0-9]|999[0-8])-((0[1-9]|1[0-2])-(0[1-9]|1[0-9]|2[0-8])|(0[13-9]|1[0-2])-(29|30)|(0[13578]|1[02])-31)|([0-9]{2}(0[48]|[2468][048]|[13579][26])|(0[48]|[2468][048]|[13579][26])00)-02-29)T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{1,6}0*)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])|(0001|9999)-((0[1-9]|1[0-2])-(0[1-9]|1[0-9]|2[0-8])|(0[13-9]|1[0-2])-(29|30)|(0[13578]|1[02])-31)T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{1,6}0*)?(Z|[+-]00:00))$",
+                "x-type": "DateTime"
+              }
+            },
+            "required": [
+              "receivedAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "Refund",
+          "schema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "amount": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                  }
+                ],
+                "x-type": "Decimal"
+              }
+            },
+            "required": [
+              "amount"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "Escalate",
+          "schema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "escalation": {
+                "type": "string"
+              },
+              "amount": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                  }
+                ],
+                "x-type": "Decimal"
+              }
+            },
+            "required": [
+              "escalation",
+              "amount"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "Authorize",
+          "schema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "authorization": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "authorization"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "Refunded",
+          "schema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "transactionId": {
+                "type": "string"
+              },
+              "settlement": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "transactionId",
+              "settlement"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "source": "tests/conformance/fixtures/render.charter",
+      "name": "Render",
+      "protocol_hash": "sha256:d18c01261f5d83edf3ba5ed7d30e931606e143d6413dca1efb14163052cddeda",
+      "messages": [
+        {
+          "name": "Request",
+          "schema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "nodeId": {
+                "type": "string"
+              },
+              "spec": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "nodeId",
+              "spec"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "Rendered",
+          "schema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "object",
+                "properties": {
+                  "uri": {
+                    "type": "string"
+                  },
+                  "hash": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  }
+                },
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "properties": {
+                      "uri": {
+                        "type": "string",
+                        "pattern": "^[Tt][Aa][Gg]:[^,:\\s]+,[0-9]{4}(-[0-9]{2}){0,2}:blob/\\S+$"
+                      },
+                      "hash": {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "uri",
+                      "hash"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "uri": {
+                        "type": "string",
+                        "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://\\S+$"
+                      },
+                      "hash": {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "uri"
+                    ]
+                  }
+                ],
+                "x-ref": "Blob"
+              },
+              "report": {
+                "type": "object",
+                "properties": {
+                  "uri": {
+                    "type": "string"
+                  },
+                  "hash": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  }
+                },
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "properties": {
+                      "uri": {
+                        "type": "string",
+                        "pattern": "^[Tt][Aa][Gg]:[^,:\\s]+,[0-9]{4}(-[0-9]{2}){0,2}:document/\\S+$"
+                      },
+                      "hash": {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "uri",
+                      "hash"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "uri": {
+                        "type": "string",
+                        "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://\\S+$"
+                      },
+                      "hash": {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "uri"
+                    ]
+                  }
+                ],
+                "x-ref": "Document"
+              }
+            },
+            "required": [
+              "code",
+              "report"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "source": "tests/wire/protocols/submission.charter",
+      "name": "Submission",
+      "protocol_hash": "sha256:38988a1a785d61a0eb1e21ef2b92e43c60f3b7b3fb241de13e457703bfe99a7c",
+      "messages": [
+        {
+          "name": "Submit",
+          "schema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "submissionId": {
+                "type": "string",
+                "pattern": "^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$",
+                "x-type": "UUID"
+              },
+              "manuscript": {
+                "type": "object",
+                "properties": {
+                  "uri": {
+                    "type": "string"
+                  },
+                  "hash": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  }
+                },
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "properties": {
+                      "uri": {
+                        "type": "string",
+                        "pattern": "^[Tt][Aa][Gg]:[^,:\\s]+,[0-9]{4}(-[0-9]{2}){0,2}:document/\\S+$"
+                      },
+                      "hash": {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "uri",
+                      "hash"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "uri": {
+                        "type": "string",
+                        "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://\\S+$"
+                      },
+                      "hash": {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "uri"
+                    ]
+                  }
+                ],
+                "x-ref": "Document"
+              },
+              "assignee": {
+                "type": "object",
+                "properties": {
+                  "uri": {
+                    "type": "string"
+                  },
+                  "hash": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  }
+                },
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "properties": {
+                      "uri": {
+                        "type": "string",
+                        "pattern": "^[Tt][Aa][Gg]:[^,:\\s]+,[0-9]{4}(-[0-9]{2}){0,2}:entity/\\S+$"
+                      },
+                      "hash": {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "uri",
+                      "hash"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "uri": {
+                        "type": "string",
+                        "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://\\S+$"
+                      },
+                      "hash": {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "uri"
+                    ]
+                  }
+                ],
+                "x-ref": "Reviewer",
+                "x-entity": "Reviewer"
+              }
+            },
+            "required": [
+              "submissionId",
+              "manuscript",
+              "assignee"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "Report",
+          "schema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "report": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "uri": {
+                        "type": "string"
+                      },
+                      "hash": {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "anyOf": [
+                      {
+                        "properties": {
+                          "uri": {
+                            "type": "string",
+                            "pattern": "^[Tt][Aa][Gg]:[^,:\\s]+,[0-9]{4}(-[0-9]{2}){0,2}:document/\\S+$"
+                          },
+                          "hash": {
+                            "type": "string",
+                            "pattern": "^sha256:[0-9a-f]{64}$"
+                          }
+                        },
+                        "required": [
+                          "uri",
+                          "hash"
+                        ]
+                      },
+                      {
+                        "properties": {
+                          "uri": {
+                            "type": "string",
+                            "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://\\S+$"
+                          },
+                          "hash": {
+                            "type": "string",
+                            "pattern": "^sha256:[0-9a-f]{64}$"
+                          }
+                        },
+                        "required": [
+                          "uri"
+                        ]
+                      }
+                    ],
+                    "x-ref": "Document"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "report"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "source": "tests/wire/protocols/types.charter",
+      "name": "Types",
+      "protocol_hash": "sha256:e5bdbe1bbbdd77fc22c3c0308996c7469c213f434a2f008223af9a435fbc7c59",
+      "messages": [
+        {
+          "name": "Scalars",
+          "schema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "flag": {
+                "type": "boolean"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "x-type": "Integer"
+              },
+              "amount": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                  }
+                ],
+                "x-type": "Decimal"
+              },
+              "score": {
+                "type": "number",
+                "x-type": "Float"
+              },
+              "day": {
+                "type": "string",
+                "pattern": "^((000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})-((0[1-9]|1[0-2])-(0[1-9]|1[0-9]|2[0-8])|(0[13-9]|1[0-2])-(29|30)|(0[13578]|1[02])-31)|([0-9]{2}(0[48]|[2468][048]|[13579][26])|(0[48]|[2468][048]|[13579][26])00)-02-29)$",
+                "x-type": "Date"
+              },
+              "at": {
+                "type": "string",
+                "pattern": "^(((000[2-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-8][0-9]{3}|9[0-8][0-9]{2}|99[0-8][0-9]|999[0-8])-((0[1-9]|1[0-2])-(0[1-9]|1[0-9]|2[0-8])|(0[13-9]|1[0-2])-(29|30)|(0[13578]|1[02])-31)|([0-9]{2}(0[48]|[2468][048]|[13579][26])|(0[48]|[2468][048]|[13579][26])00)-02-29)T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{1,6}0*)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])|(0001|9999)-((0[1-9]|1[0-2])-(0[1-9]|1[0-9]|2[0-8])|(0[13-9]|1[0-2])-(29|30)|(0[13578]|1[02])-31)T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{1,6}0*)?(Z|[+-]00:00))$",
+                "x-type": "DateTime"
+              },
+              "span": {
+                "type": "string",
+                "pattern": "^P(([0-9]+D|[0-9]+M([0-9]+D)?|[0-9]+Y([0-9]+M([0-9]+D)?)?)(T([0-9]+H([0-9]+M([0-9]+S)?)?|[0-9]+M([0-9]+S)?|[0-9]+S))?|T([0-9]+H([0-9]+M([0-9]+S)?)?|[0-9]+M([0-9]+S)?|[0-9]+S)|[0-9]+W)$",
+                "x-type": "Duration"
+              },
+              "link": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:(//(([A-Za-z0-9._~!$&'()*+,;=:-]|%[0-9A-Fa-f]{2})*@)?(\\[((([0-9A-Fa-f]{1,4}:){6}([0-9A-Fa-f]{1,4}:[0-9A-Fa-f]{1,4}|(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9]))|::([0-9A-Fa-f]{1,4}:){5}([0-9A-Fa-f]{1,4}:[0-9A-Fa-f]{1,4}|(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9]))|([0-9A-Fa-f]{1,4})?::([0-9A-Fa-f]{1,4}:){4}([0-9A-Fa-f]{1,4}:[0-9A-Fa-f]{1,4}|(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9]))|(([0-9A-Fa-f]{1,4}:)?[0-9A-Fa-f]{1,4})?::([0-9A-Fa-f]{1,4}:){3}([0-9A-Fa-f]{1,4}:[0-9A-Fa-f]{1,4}|(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9]))|(([0-9A-Fa-f]{1,4}:){0,2}[0-9A-Fa-f]{1,4})?::([0-9A-Fa-f]{1,4}:){2}([0-9A-Fa-f]{1,4}:[0-9A-Fa-f]{1,4}|(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9]))|(([0-9A-Fa-f]{1,4}:){0,3}[0-9A-Fa-f]{1,4})?::[0-9A-Fa-f]{1,4}:([0-9A-Fa-f]{1,4}:[0-9A-Fa-f]{1,4}|(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9]))|(([0-9A-Fa-f]{1,4}:){0,4}[0-9A-Fa-f]{1,4})?::([0-9A-Fa-f]{1,4}:[0-9A-Fa-f]{1,4}|(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9]))|(([0-9A-Fa-f]{1,4}:){0,5}[0-9A-Fa-f]{1,4})?::[0-9A-Fa-f]{1,4}|(([0-9A-Fa-f]{1,4}:){0,6}[0-9A-Fa-f]{1,4})?::)|[Vv][0-9A-Fa-f]+\\.[A-Za-z0-9._~!$&'()*+,;=:-]+)\\]|([A-Za-z0-9._~!$&'()*+,;=-]|%[0-9A-Fa-f]{2})*)(:[0-9]*)?(/([A-Za-z0-9._~!$&'()*+,;=:@-]|%[0-9A-Fa-f]{2})*)*|/(([A-Za-z0-9._~!$&'()*+,;=:@-]|%[0-9A-Fa-f]{2})+(/([A-Za-z0-9._~!$&'()*+,;=:@-]|%[0-9A-Fa-f]{2})*)*)?|([A-Za-z0-9._~!$&'()*+,;=:@-]|%[0-9A-Fa-f]{2})+(/([A-Za-z0-9._~!$&'()*+,;=:@-]|%[0-9A-Fa-f]{2})*)*)?(\\?([A-Za-z0-9._~!$&'()*+,;=:@/?-]|%[0-9A-Fa-f]{2})*)?(#([A-Za-z0-9._~!$&'()*+,;=:@/?-]|%[0-9A-Fa-f]{2})*)?$",
+                "x-type": "URI"
+              },
+              "uuid": {
+                "type": "string",
+                "pattern": "^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$",
+                "x-type": "UUID"
+              },
+              "bytes": {
+                "type": "string",
+                "pattern": "^([A-Za-z0-9_-]{4})*([A-Za-z0-9_-]{2}[AEIMQUYcgkosw048]|[A-Za-z0-9_-][AQgw])?$",
+                "x-type": "Bytes"
+              },
+              "data": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "object"
+                  },
+                  {
+                    "type": "array"
+                  }
+                ],
+                "x-type": "JSON"
+              }
+            },
+            "required": [
+              "id",
+              "text",
+              "flag",
+              "count",
+              "amount",
+              "score",
+              "day",
+              "at",
+              "span",
+              "link",
+              "uuid",
+              "bytes",
+              "data"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "Shapes",
+          "schema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "maybeAmount": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "x-type": "Decimal"
+              },
+              "maybeData": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "object"
+                  },
+                  {
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "x-type": "JSON"
+              },
+              "priority": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "normal",
+                  "high"
+                ]
+              },
+              "size": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "small",
+                  "large",
+                  null
+                ]
+              },
+              "total": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                      }
+                    ],
+                    "x-type": "Decimal"
+                  },
+                  "currency": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "additionalProperties": false
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "lines": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "sku": {
+                      "type": "string"
+                    },
+                    "qty": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "x-type": "Integer"
+                    },
+                    "price": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string",
+                          "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                        }
+                      ],
+                      "x-type": "Decimal"
+                    }
+                  },
+                  "required": [
+                    "sku",
+                    "qty",
+                    "price"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "note",
+              "maybeAmount",
+              "maybeData",
+              "priority",
+              "size",
+              "total",
+              "tags",
+              "lines"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "Refs",
+          "schema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "document": {
+                "type": "object",
+                "properties": {
+                  "uri": {
+                    "type": "string"
+                  },
+                  "hash": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  }
+                },
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "properties": {
+                      "uri": {
+                        "type": "string",
+                        "pattern": "^[Tt][Aa][Gg]:[^,:\\s]+,[0-9]{4}(-[0-9]{2}){0,2}:document/\\S+$"
+                      },
+                      "hash": {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "uri",
+                      "hash"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "uri": {
+                        "type": "string",
+                        "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://\\S+$"
+                      },
+                      "hash": {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "uri"
+                    ]
+                  }
+                ],
+                "x-ref": "Document"
+              },
+              "blob": {
+                "type": "object",
+                "properties": {
+                  "uri": {
+                    "type": "string"
+                  },
+                  "hash": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  }
+                },
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "properties": {
+                      "uri": {
+                        "type": "string",
+                        "pattern": "^[Tt][Aa][Gg]:[^,:\\s]+,[0-9]{4}(-[0-9]{2}){0,2}:blob/\\S+$"
+                      },
+                      "hash": {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "uri",
+                      "hash"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "uri": {
+                        "type": "string",
+                        "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://\\S+$"
+                      },
+                      "hash": {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "uri"
+                    ]
+                  }
+                ],
+                "x-ref": "Blob"
+              },
+              "entity": {
+                "type": "object",
+                "properties": {
+                  "uri": {
+                    "type": "string"
+                  },
+                  "hash": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  }
+                },
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "properties": {
+                      "uri": {
+                        "type": "string",
+                        "pattern": "^[Tt][Aa][Gg]:[^,:\\s]+,[0-9]{4}(-[0-9]{2}){0,2}:entity/\\S+$"
+                      },
+                      "hash": {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "uri",
+                      "hash"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "uri": {
+                        "type": "string",
+                        "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://\\S+$"
+                      },
+                      "hash": {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "uri"
+                    ]
+                  }
+                ],
+                "x-ref": "Entity"
+              },
+              "protocolRef": {
+                "type": "object",
+                "properties": {
+                  "uri": {
+                    "type": "string"
+                  },
+                  "hash": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  }
+                },
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "properties": {
+                      "uri": {
+                        "type": "string",
+                        "pattern": "^[Tt][Aa][Gg]:[^,:\\s]+,[0-9]{4}(-[0-9]{2}){0,2}:protocol/\\S+$"
+                      },
+                      "hash": {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "uri",
+                      "hash"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "uri": {
+                        "type": "string",
+                        "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://\\S+$"
+                      },
+                      "hash": {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "uri"
+                    ]
+                  }
+                ],
+                "x-ref": "Protocol"
+              },
+              "trail": {
+                "type": "object",
+                "properties": {
+                  "uri": {
+                    "type": "string"
+                  },
+                  "hash": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  }
+                },
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "properties": {
+                      "uri": {
+                        "type": "string",
+                        "pattern": "^[Tt][Aa][Gg]:[^,:\\s]+,[0-9]{4}(-[0-9]{2}){0,2}:transaction/\\S+$"
+                      },
+                      "hash": {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "uri",
+                      "hash"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "uri": {
+                        "type": "string",
+                        "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://\\S+$"
+                      },
+                      "hash": {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "uri"
+                    ]
+                  }
+                ],
+                "x-ref": "Transaction"
+              },
+              "attachments": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "uri": {
+                      "type": "string"
+                    },
+                    "hash": {
+                      "type": "string",
+                      "pattern": "^sha256:[0-9a-f]{64}$"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "anyOf": [
+                    {
+                      "properties": {
+                        "uri": {
+                          "type": "string",
+                          "pattern": "^[Tt][Aa][Gg]:[^,:\\s]+,[0-9]{4}(-[0-9]{2}){0,2}:document/\\S+$"
+                        },
+                        "hash": {
+                          "type": "string",
+                          "pattern": "^sha256:[0-9a-f]{64}$"
+                        }
+                      },
+                      "required": [
+                        "uri",
+                        "hash"
+                      ]
+                    },
+                    {
+                      "properties": {
+                        "uri": {
+                          "type": "string",
+                          "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://\\S+$"
+                        },
+                        "hash": {
+                          "type": "string",
+                          "pattern": "^sha256:[0-9a-f]{64}$"
+                        }
+                      },
+                      "required": [
+                        "uri"
+                      ]
+                    }
+                  ],
+                  "x-ref": "Document"
+                }
+              },
+              "cover": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "uri": {
+                        "type": "string"
+                      },
+                      "hash": {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "anyOf": [
+                      {
+                        "properties": {
+                          "uri": {
+                            "type": "string",
+                            "pattern": "^[Tt][Aa][Gg]:[^,:\\s]+,[0-9]{4}(-[0-9]{2}){0,2}:blob/\\S+$"
+                          },
+                          "hash": {
+                            "type": "string",
+                            "pattern": "^sha256:[0-9a-f]{64}$"
+                          }
+                        },
+                        "required": [
+                          "uri",
+                          "hash"
+                        ]
+                      },
+                      {
+                        "properties": {
+                          "uri": {
+                            "type": "string",
+                            "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://\\S+$"
+                          },
+                          "hash": {
+                            "type": "string",
+                            "pattern": "^sha256:[0-9a-f]{64}$"
+                          }
+                        },
+                        "required": [
+                          "uri"
+                        ]
+                      }
+                    ],
+                    "x-ref": "Blob"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "document",
+              "blob",
+              "entity",
+              "protocolRef",
+              "trail",
+              "attachments",
+              "cover"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "protocol": "Refund",
+      "message": "RequestReturn",
+      "payload": {
+        "returnId": "x",
+        "orderId": "x",
+        "item": "x",
+        "reason": "x"
+      },
+      "valid": true,
+      "reason": "every out parameter a well-typed value"
+    },
+    {
+      "protocol": "Refund",
+      "message": "Approve",
+      "payload": {
+        "decision": "x",
+        "label": "x"
+      },
+      "valid": true,
+      "reason": "every out parameter a well-typed value"
+    },
+    {
+      "protocol": "Refund",
+      "message": "Reject",
+      "payload": {
+        "decision": "x",
+        "rejection": "x",
+        "settlement": "x"
+      },
+      "valid": true,
+      "reason": "every out parameter a well-typed value"
+    },
+    {
+      "protocol": "Refund",
+      "message": "Ship",
+      "payload": {
+        "shippedAt": "2026-11-04T10:00:00Z"
+      },
+      "valid": true,
+      "reason": "every out parameter a well-typed value"
+    },
+    {
+      "protocol": "Refund",
+      "message": "Received",
+      "payload": {
+        "receivedAt": "2026-11-04T10:00:00Z"
+      },
+      "valid": true,
+      "reason": "every out parameter a well-typed value"
+    },
+    {
+      "protocol": "Refund",
+      "message": "Refund",
+      "payload": {
+        "amount": "9.99"
+      },
+      "valid": true,
+      "reason": "every out parameter a well-typed value"
+    },
+    {
+      "protocol": "Refund",
+      "message": "Escalate",
+      "payload": {
+        "escalation": "x",
+        "amount": "9.99"
+      },
+      "valid": true,
+      "reason": "every out parameter a well-typed value"
+    },
+    {
+      "protocol": "Refund",
+      "message": "Authorize",
+      "payload": {
+        "authorization": "x"
+      },
+      "valid": true,
+      "reason": "every out parameter a well-typed value"
+    },
+    {
+      "protocol": "Refund",
+      "message": "Refunded",
+      "payload": {
+        "transactionId": "x",
+        "settlement": "x"
+      },
+      "valid": true,
+      "reason": "every out parameter a well-typed value"
+    },
+    {
+      "protocol": "Render",
+      "message": "Request",
+      "payload": {
+        "nodeId": "x",
+        "spec": "x"
+      },
+      "valid": true,
+      "reason": "every out parameter a well-typed value"
+    },
+    {
+      "protocol": "Render",
+      "message": "Rendered",
+      "payload": {
+        "code": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "report": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": true,
+      "reason": "every out parameter a well-typed value"
+    },
+    {
+      "protocol": "Submission",
+      "message": "Submit",
+      "payload": {
+        "submissionId": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "manuscript": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "assignee": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": true,
+      "reason": "every out parameter a well-typed value"
+    },
+    {
+      "protocol": "Submission",
+      "message": "Report",
+      "payload": {
+        "report": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": true,
+      "reason": "every out parameter a well-typed value"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 7,
+        "amount": "9.99",
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": true,
+      "reason": "every out parameter a well-typed value"
+    },
+    {
+      "protocol": "Types",
+      "message": "Shapes",
+      "payload": {
+        "note": "x",
+        "maybeAmount": "9.99",
+        "maybeData": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        },
+        "priority": "low",
+        "size": "small",
+        "total": {
+          "amount": "9.99",
+          "currency": "x"
+        },
+        "tags": [
+          "x"
+        ],
+        "lines": [
+          {
+            "sku": "x",
+            "qty": 7,
+            "price": "9.99"
+          }
+        ]
+      },
+      "valid": true,
+      "reason": "every out parameter a well-typed value"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": true,
+      "reason": "every out parameter a well-typed value"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 7,
+        "amount": 9.99,
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": true,
+      "reason": "a Decimal as a JSON number"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 7,
+        "amount": 3,
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": true,
+      "reason": "a Decimal as a JSON integer"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 7,
+        "amount": "9.990",
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": true,
+      "reason": "a Decimal as a plain decimal string, normalised after acceptance"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 7,
+        "amount": "-0.25",
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": true,
+      "reason": "a negative Decimal string"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 7,
+        "amount": "1e3",
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": false,
+      "reason": "a Decimal string has no exponent"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 7,
+        "amount": ".5",
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": false,
+      "reason": "a Decimal string has digits before the point"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 7,
+        "amount": "9.99\n",
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": false,
+      "reason": "a pattern's $ matches only at the end (ECMA-262)"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 7,
+        "amount": true,
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": false,
+      "reason": "a boolean is not a Decimal"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": "7",
+        "amount": "9.99",
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": false,
+      "reason": "an Integer is not a string"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 2.5,
+        "amount": "9.99",
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": false,
+      "reason": "a fractional number is not an Integer"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 3.0,
+        "amount": "9.99",
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": true,
+      "reason": "an integral number is an Integer (JSON Schema 2020-12)"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 9007199254740991,
+        "amount": "9.99",
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": true,
+      "reason": "an Integer at 2^53 - 1"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 9007199254740992,
+        "amount": "9.99",
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": false,
+      "reason": "an Integer beyond 2^53 - 1"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": -9007199254740992,
+        "amount": "9.99",
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": false,
+      "reason": "an Integer below -(2^53 - 1)"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": false,
+        "amount": "9.99",
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": false,
+      "reason": "a boolean is not an Integer"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 7,
+        "amount": "9.99",
+        "score": 0.1,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": true,
+      "reason": "a fractional Float"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 7,
+        "amount": "9.99",
+        "score": 3,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": true,
+      "reason": "an integer is a Float"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 7,
+        "amount": "9.99",
+        "score": "0.5",
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": false,
+      "reason": "a Float is never a string"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": "true",
+        "count": 7,
+        "amount": "9.99",
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": false,
+      "reason": "a Boolean is not a string"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": 1,
+        "count": 7,
+        "amount": "9.99",
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": false,
+      "reason": "a Boolean is not a number"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": 1,
+        "flag": true,
+        "count": 7,
+        "amount": "9.99",
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": false,
+      "reason": "Text is a string"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 7,
+        "amount": "9.99",
+        "score": 0.5,
+        "day": "next tuesday",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": false,
+      "reason": "a Date is a real calendar date (record 0029)"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 7,
+        "amount": "9.99",
+        "score": 0.5,
+        "day": 20261104,
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": false,
+      "reason": "a Date is a string"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 7,
+        "amount": "9.99",
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "not a uri",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": false,
+      "reason": "a URI has a scheme and no space (record 0029)"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 7,
+        "amount": "9.99",
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T11:00:00+01:00",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": true,
+      "reason": "a DateTime with a numeric offset, bound in UTC"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 7,
+        "amount": "9.99",
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193B8A2-7C1E-7D3A-9F00-1C2D3E4F5A6B",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": true,
+      "reason": "an upper-case UUID, bound lower case"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 7,
+        "amount": "9.99",
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": null,
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": false,
+      "reason": "null only under an optional type"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 7,
+        "amount": "9.99",
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {}
+      },
+      "valid": true,
+      "reason": "JSON is any value but null"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 7,
+        "amount": "9.99",
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": [
+          1,
+          null
+        ]
+      },
+      "valid": true,
+      "reason": "a null inside a JSON value is data"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 7,
+        "amount": "9.99",
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": null
+      },
+      "valid": false,
+      "reason": "a plain JSON refuses null (spec 6.1)"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "text": "some text",
+        "flag": true,
+        "count": 7,
+        "amount": "9.99",
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        }
+      },
+      "valid": false,
+      "reason": "every out parameter is required"
+    },
+    {
+      "protocol": "Types",
+      "message": "Scalars",
+      "payload": {
+        "id": "x",
+        "text": "some text",
+        "flag": true,
+        "count": 7,
+        "amount": "9.99",
+        "score": 0.5,
+        "day": "2026-11-04",
+        "at": "2026-11-04T10:00:00Z",
+        "span": "PT2H",
+        "link": "https://example.org/a",
+        "uuid": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "bytes": "aGVsbG8",
+        "data": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        },
+        "extra": 1
+      },
+      "valid": false,
+      "reason": "no member beyond the out parameters"
+    },
+    {
+      "protocol": "Types",
+      "message": "Shapes",
+      "payload": {
+        "note": null,
+        "maybeAmount": "9.99",
+        "maybeData": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        },
+        "priority": "low",
+        "size": "small",
+        "total": {
+          "amount": "9.99",
+          "currency": "x"
+        },
+        "tags": [
+          "x"
+        ],
+        "lines": [
+          {
+            "sku": "x",
+            "qty": 7,
+            "price": "9.99"
+          }
+        ]
+      },
+      "valid": true,
+      "reason": "an optional String takes null"
+    },
+    {
+      "protocol": "Types",
+      "message": "Shapes",
+      "payload": {
+        "maybeAmount": "9.99",
+        "maybeData": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        },
+        "priority": "low",
+        "size": "small",
+        "total": {
+          "amount": "9.99",
+          "currency": "x"
+        },
+        "tags": [
+          "x"
+        ],
+        "lines": [
+          {
+            "sku": "x",
+            "qty": 7,
+            "price": "9.99"
+          }
+        ]
+      },
+      "valid": false,
+      "reason": "an optional parameter is still required; null is its absence of value"
+    },
+    {
+      "protocol": "Types",
+      "message": "Shapes",
+      "payload": {
+        "note": "x",
+        "maybeAmount": null,
+        "maybeData": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        },
+        "priority": "low",
+        "size": "small",
+        "total": {
+          "amount": "9.99",
+          "currency": "x"
+        },
+        "tags": [
+          "x"
+        ],
+        "lines": [
+          {
+            "sku": "x",
+            "qty": 7,
+            "price": "9.99"
+          }
+        ]
+      },
+      "valid": true,
+      "reason": "an optional Decimal takes null"
+    },
+    {
+      "protocol": "Types",
+      "message": "Shapes",
+      "payload": {
+        "note": "x",
+        "maybeAmount": 1.5,
+        "maybeData": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        },
+        "priority": "low",
+        "size": "small",
+        "total": {
+          "amount": "9.99",
+          "currency": "x"
+        },
+        "tags": [
+          "x"
+        ],
+        "lines": [
+          {
+            "sku": "x",
+            "qty": 7,
+            "price": "9.99"
+          }
+        ]
+      },
+      "valid": true,
+      "reason": "an optional Decimal takes a number"
+    },
+    {
+      "protocol": "Types",
+      "message": "Shapes",
+      "payload": {
+        "note": "x",
+        "maybeAmount": "abc",
+        "maybeData": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        },
+        "priority": "low",
+        "size": "small",
+        "total": {
+          "amount": "9.99",
+          "currency": "x"
+        },
+        "tags": [
+          "x"
+        ],
+        "lines": [
+          {
+            "sku": "x",
+            "qty": 7,
+            "price": "9.99"
+          }
+        ]
+      },
+      "valid": false,
+      "reason": "an optional Decimal refuses a non-decimal string"
+    },
+    {
+      "protocol": "Types",
+      "message": "Shapes",
+      "payload": {
+        "note": "x",
+        "maybeAmount": "9.99",
+        "maybeData": null,
+        "priority": "low",
+        "size": "small",
+        "total": {
+          "amount": "9.99",
+          "currency": "x"
+        },
+        "tags": [
+          "x"
+        ],
+        "lines": [
+          {
+            "sku": "x",
+            "qty": 7,
+            "price": "9.99"
+          }
+        ]
+      },
+      "valid": true,
+      "reason": "an optional JSON takes null"
+    },
+    {
+      "protocol": "Types",
+      "message": "Shapes",
+      "payload": {
+        "note": "x",
+        "maybeAmount": "9.99",
+        "maybeData": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        },
+        "priority": "high",
+        "size": "small",
+        "total": {
+          "amount": "9.99",
+          "currency": "x"
+        },
+        "tags": [
+          "x"
+        ],
+        "lines": [
+          {
+            "sku": "x",
+            "qty": 7,
+            "price": "9.99"
+          }
+        ]
+      },
+      "valid": true,
+      "reason": "an enumeration's value"
+    },
+    {
+      "protocol": "Types",
+      "message": "Shapes",
+      "payload": {
+        "note": "x",
+        "maybeAmount": "9.99",
+        "maybeData": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        },
+        "priority": "urgent",
+        "size": "small",
+        "total": {
+          "amount": "9.99",
+          "currency": "x"
+        },
+        "tags": [
+          "x"
+        ],
+        "lines": [
+          {
+            "sku": "x",
+            "qty": 7,
+            "price": "9.99"
+          }
+        ]
+      },
+      "valid": false,
+      "reason": "a string outside the enumeration"
+    },
+    {
+      "protocol": "Types",
+      "message": "Shapes",
+      "payload": {
+        "note": "x",
+        "maybeAmount": "9.99",
+        "maybeData": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        },
+        "priority": null,
+        "size": "small",
+        "total": {
+          "amount": "9.99",
+          "currency": "x"
+        },
+        "tags": [
+          "x"
+        ],
+        "lines": [
+          {
+            "sku": "x",
+            "qty": 7,
+            "price": "9.99"
+          }
+        ]
+      },
+      "valid": false,
+      "reason": "a plain enumeration refuses null"
+    },
+    {
+      "protocol": "Types",
+      "message": "Shapes",
+      "payload": {
+        "note": "x",
+        "maybeAmount": "9.99",
+        "maybeData": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        },
+        "priority": "low",
+        "size": null,
+        "total": {
+          "amount": "9.99",
+          "currency": "x"
+        },
+        "tags": [
+          "x"
+        ],
+        "lines": [
+          {
+            "sku": "x",
+            "qty": 7,
+            "price": "9.99"
+          }
+        ]
+      },
+      "valid": true,
+      "reason": "an optional enumeration takes null"
+    },
+    {
+      "protocol": "Types",
+      "message": "Shapes",
+      "payload": {
+        "note": "x",
+        "maybeAmount": "9.99",
+        "maybeData": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        },
+        "priority": "low",
+        "size": "medium",
+        "total": {
+          "amount": "9.99",
+          "currency": "x"
+        },
+        "tags": [
+          "x"
+        ],
+        "lines": [
+          {
+            "sku": "x",
+            "qty": 7,
+            "price": "9.99"
+          }
+        ]
+      },
+      "valid": false,
+      "reason": "an optional enumeration refuses a string outside it"
+    },
+    {
+      "protocol": "Types",
+      "message": "Shapes",
+      "payload": {
+        "note": "x",
+        "maybeAmount": "9.99",
+        "maybeData": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        },
+        "priority": "low",
+        "size": "small",
+        "total": {
+          "amount": 10,
+          "currency": "EUR"
+        },
+        "tags": [
+          "x"
+        ],
+        "lines": [
+          {
+            "sku": "x",
+            "qty": 7,
+            "price": "9.99"
+          }
+        ]
+      },
+      "valid": true,
+      "reason": "a record with a Decimal number"
+    },
+    {
+      "protocol": "Types",
+      "message": "Shapes",
+      "payload": {
+        "note": "x",
+        "maybeAmount": "9.99",
+        "maybeData": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        },
+        "priority": "low",
+        "size": "small",
+        "total": {
+          "amount": "10"
+        },
+        "tags": [
+          "x"
+        ],
+        "lines": [
+          {
+            "sku": "x",
+            "qty": 7,
+            "price": "9.99"
+          }
+        ]
+      },
+      "valid": false,
+      "reason": "a record needs every field"
+    },
+    {
+      "protocol": "Types",
+      "message": "Shapes",
+      "payload": {
+        "note": "x",
+        "maybeAmount": "9.99",
+        "maybeData": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        },
+        "priority": "low",
+        "size": "small",
+        "total": {
+          "amount": "10",
+          "currency": "EUR",
+          "x": 1
+        },
+        "tags": [
+          "x"
+        ],
+        "lines": [
+          {
+            "sku": "x",
+            "qty": 7,
+            "price": "9.99"
+          }
+        ]
+      },
+      "valid": false,
+      "reason": "a record is closed"
+    },
+    {
+      "protocol": "Types",
+      "message": "Shapes",
+      "payload": {
+        "note": "x",
+        "maybeAmount": "9.99",
+        "maybeData": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        },
+        "priority": "low",
+        "size": "small",
+        "total": {
+          "amount": "9.99",
+          "currency": "x"
+        },
+        "tags": [],
+        "lines": [
+          {
+            "sku": "x",
+            "qty": 7,
+            "price": "9.99"
+          }
+        ]
+      },
+      "valid": true,
+      "reason": "an empty list"
+    },
+    {
+      "protocol": "Types",
+      "message": "Shapes",
+      "payload": {
+        "note": "x",
+        "maybeAmount": "9.99",
+        "maybeData": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        },
+        "priority": "low",
+        "size": "small",
+        "total": {
+          "amount": "9.99",
+          "currency": "x"
+        },
+        "tags": [
+          "a",
+          1
+        ],
+        "lines": [
+          {
+            "sku": "x",
+            "qty": 7,
+            "price": "9.99"
+          }
+        ]
+      },
+      "valid": false,
+      "reason": "a list's items are of its type"
+    },
+    {
+      "protocol": "Types",
+      "message": "Shapes",
+      "payload": {
+        "note": "x",
+        "maybeAmount": "9.99",
+        "maybeData": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        },
+        "priority": "low",
+        "size": "small",
+        "total": {
+          "amount": "9.99",
+          "currency": "x"
+        },
+        "tags": [
+          "x"
+        ],
+        "lines": [
+          {
+            "sku": "A",
+            "qty": 2,
+            "price": 1.25
+          }
+        ]
+      },
+      "valid": true,
+      "reason": "a list of records"
+    },
+    {
+      "protocol": "Types",
+      "message": "Shapes",
+      "payload": {
+        "note": "x",
+        "maybeAmount": "9.99",
+        "maybeData": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        },
+        "priority": "low",
+        "size": "small",
+        "total": {
+          "amount": "9.99",
+          "currency": "x"
+        },
+        "tags": [
+          "x"
+        ],
+        "lines": [
+          {
+            "sku": "A",
+            "qty": 2.5,
+            "price": "1"
+          }
+        ]
+      },
+      "valid": false,
+      "reason": "an Integer field in a list of records"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": false,
+      "reason": "a tag reference carries its hash"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": false,
+      "reason": "a document URI in a Ref<Blob> slot"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "https://example.org/code.py"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": true,
+      "reason": "an https reference without hash"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "http://example.org/code.py",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": true,
+      "reason": "an http reference with hash"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "https://example.org/code.py",
+          "hash": "sha256:ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": false,
+      "reason": "a hash is sha256: and 64 lowercase hex digits"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:ab"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": false,
+      "reason": "a short hash"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab",
+          "size": 3
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": false,
+      "reason": "a reference carries only uri and hash"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": false,
+      "reason": "a reference needs its uri"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": false,
+      "reason": "a reference is an object, not a string"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "urn:isbn:0451450523"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": false,
+      "reason": "schemes are enumerated: tag, https, http"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "ftp://example.org/code.py"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": false,
+      "reason": "schemes are enumerated: tag, https, http"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "TAG:acme,2026:blob/01M6",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": true,
+      "reason": "a scheme is case-insensitive"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "tag:acme,2026-11-04:blob/01M6",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": true,
+      "reason": "a tag date YYYY-MM-DD"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "tag:acme,2026-11:blob/01M6",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": true,
+      "reason": "a tag date YYYY-MM"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "tag:acme,26:blob/01M6",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": false,
+      "reason": "a tag date has four digits of year"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "tag:acme:blob/01M6",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": false,
+      "reason": "a tag URI has a date"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "tag:acme,2026:blob/",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": false,
+      "reason": "a tag URI's id is not empty"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "tag:acme,2026:Blob/01M6",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": false,
+      "reason": "the kind segment is lower case"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ\n",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": false,
+      "reason": "a pattern's $ matches only at the end (ECMA-262)"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": false,
+      "reason": "a blob URI in a Ref<Document> slot"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": false,
+      "reason": "a document URI in a Ref<Entity> slot"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": false,
+      "reason": "a transaction URI in a Ref<Protocol> slot"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": false,
+      "reason": "a protocol URI in a Ref<Transaction> slot"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "https://example.org/trail"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": true,
+      "reason": "an https reference carries no kind"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": true,
+      "reason": "an empty list of references"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": false,
+      "reason": "a tag reference in a list carries its hash"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": null
+      },
+      "valid": true,
+      "reason": "an optional reference takes null"
+    },
+    {
+      "protocol": "Types",
+      "message": "Refs",
+      "payload": {
+        "document": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "blob": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "entity": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "protocolRef": {
+          "uri": "tag:acme,2026:protocol/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "trail": {
+          "uri": "tag:acme,2026:transaction/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "attachments": [
+          {
+            "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+            "hash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "cover": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": false,
+      "reason": "a document URI in a Ref<Blob>? slot"
+    },
+    {
+      "protocol": "Submission",
+      "message": "Submit",
+      "payload": {
+        "submissionId": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "manuscript": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "assignee": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": false,
+      "reason": "a declared kind keeps the entity/ grammar"
+    },
+    {
+      "protocol": "Submission",
+      "message": "Submit",
+      "payload": {
+        "submissionId": "0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b",
+        "manuscript": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ"
+        },
+        "assignee": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": false,
+      "reason": "a tag reference carries its hash"
+    },
+    {
+      "protocol": "Submission",
+      "message": "Submit",
+      "payload": {
+        "submissionId": null,
+        "manuscript": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "assignee": {
+          "uri": "tag:acme,2026:entity/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": false,
+      "reason": "a key is not optional"
+    },
+    {
+      "protocol": "Submission",
+      "message": "Report",
+      "payload": {
+        "report": null
+      },
+      "valid": true,
+      "reason": "an optional reference takes null"
+    },
+    {
+      "protocol": "Render",
+      "message": "Rendered",
+      "payload": {
+        "code": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "report": {
+          "uri": "tag:acme,2026:document/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": false,
+      "reason": "a document URI in a Ref<Blob> slot"
+    },
+    {
+      "protocol": "Render",
+      "message": "Rendered",
+      "payload": {
+        "code": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        },
+        "report": {
+          "uri": "tag:acme,2026:blob/01M6H125J37Y04QS16X3GR49NZ",
+          "hash": "sha256:abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "valid": false,
+      "reason": "a blob URI in a Ref<Document> slot"
+    },
+    {
+      "protocol": "Refund",
+      "message": "Refund",
+      "payload": {
+        "amount": 12.5
+      },
+      "valid": true,
+      "reason": "a Decimal as a JSON number"
+    },
+    {
+      "protocol": "Refund",
+      "message": "Refund",
+      "payload": {
+        "amount": "12,50"
+      },
+      "valid": false,
+      "reason": "a Decimal string has a point, not a comma"
+    }
+  ]
+}

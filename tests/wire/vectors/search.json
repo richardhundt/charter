@@ -1,0 +1,1246 @@
+{
+ "spec": "The search for one enactment under LoST, with messages in flight (records 0014 to 0016; spec 0.4 draft R-13.2, R-13.3, R-13.4, R-13.7, R-17A-1, R-17A-5, R-17A-6; appendix F), read by spall.search and flint_wire::search. Each case names a protocol, the round limit and the state limit; 'why' gives what the draft says of it. 'conflict', 'finished', 'held_back' and the messages in 'sent' that 'why' names are the draft's; the number of states, the whole of 'sent' and each run were computed by the Python search and must come out the same on both planes. Instances are [message, values]; a step is [move, message, key binding]. 'in_flight_at_conflict' lists the messages sent and not yet received when the conflicting send is made.",
+ "protocols": {
+  "Race": {
+   "charter": [
+    "protocol Race {",
+    "  roles {",
+    "    a: Agent;",
+    "    b: Agent;",
+    "    c: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    id: String @key;",
+    "    p: String;",
+    "  }",
+    "",
+    "  messages {",
+    "    a -> b.Open {",
+    "      out id;",
+    "    }",
+    "    a -> b.X {",
+    "      in id;",
+    "      out p;",
+    "    }",
+    "    b -> c.Tell {",
+    "      in id;",
+    "    }",
+    "    c -> a.Y {",
+    "      in id;",
+    "      out p;",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "ChainedRace": {
+   "charter": [
+    "protocol ChainedRace {",
+    "  roles {",
+    "    a: Agent;",
+    "    b: Agent;",
+    "    c: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    id: String @key;",
+    "    p: String;",
+    "    q: String;",
+    "  }",
+    "",
+    "  messages {",
+    "    a -> b.Open {",
+    "      out id;",
+    "    }",
+    "    a -> b.X {",
+    "      in id;",
+    "      out p;",
+    "      out q;",
+    "    }",
+    "    b -> c.Tell {",
+    "      in id;",
+    "      in q;",
+    "    }",
+    "    c -> a.Y {",
+    "      in id;",
+    "      in q;",
+    "      out p;",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "InFlightRace": {
+   "charter": [
+    "protocol InFlightRace {",
+    "  roles {",
+    "    a: Agent;",
+    "    b: Agent;",
+    "    c: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    id: String @key;",
+    "    p: String;",
+    "    q: String;",
+    "  }",
+    "",
+    "  messages {",
+    "    a -> b.Open {",
+    "      out id;",
+    "    }",
+    "    a -> b.X {",
+    "      in id;",
+    "      out p;",
+    "      out q;",
+    "    }",
+    "    a -> c.F {",
+    "      in id;",
+    "      in q;",
+    "    }",
+    "    c -> b.T {",
+    "      in id;",
+    "      in q;",
+    "    }",
+    "    b -> a.Y {",
+    "      in id;",
+    "      in q;",
+    "      out p;",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "InFlightNil": {
+   "charter": [
+    "protocol InFlightNil {",
+    "  roles {",
+    "    a: Agent;",
+    "    b: Agent;",
+    "    c: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    id: String @key;",
+    "    p: String;",
+    "    q: String;",
+    "    z: String;",
+    "  }",
+    "",
+    "  messages {",
+    "    a -> b.Open {",
+    "      out id;",
+    "    }",
+    "    a -> b.X {",
+    "      in id;",
+    "      out p;",
+    "      out q;",
+    "    }",
+    "    a -> c.F {",
+    "      in id;",
+    "      in q;",
+    "    }",
+    "    c -> b.T {",
+    "      in id;",
+    "      in q;",
+    "    }",
+    "    b -> a.Z {",
+    "      in id;",
+    "      in q;",
+    "      nil p;",
+    "      out z;",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "NilShared": {
+   "charter": [
+    "protocol NilShared {",
+    "  roles {",
+    "    a: Agent;",
+    "    b: Agent;",
+    "    c: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    id: String @key;",
+    "    p: String;",
+    "    f: String;",
+    "    g: String;",
+    "  }",
+    "",
+    "  messages {",
+    "    a -> b.Open {",
+    "      out id;",
+    "    }",
+    "    b -> c.Decide {",
+    "      in id;",
+    "      out p;",
+    "    }",
+    "    c -> a.Fwd {",
+    "      in id;",
+    "      in p;",
+    "      out f;",
+    "    }",
+    "    a -> b.Skip {",
+    "      in id;",
+    "      nil p;",
+    "      out g;",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "SenderInsert": {
+   "charter": [
+    "protocol SenderInsert {",
+    "  roles {",
+    "    a: Agent;",
+    "    b: Agent;",
+    "    c: Agent;",
+    "    x: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    t: String @key;",
+    "    r: String @key;",
+    "    p: String;",
+    "    q: String;",
+    "    u: String;",
+    "  }",
+    "",
+    "  messages {",
+    "    a -> x.Open {",
+    "      out t;",
+    "    }",
+    "    a -> b.OpenB {",
+    "      in t;",
+    "    }",
+    "    a -> c.OpenC {",
+    "      in t;",
+    "    }",
+    "    x -> a.Use {",
+    "      in t;",
+    "      in p;",
+    "      out u;",
+    "    }",
+    "    b -> c.ProdB {",
+    "      in t;",
+    "      out p;",
+    "    }",
+    "    c -> b.ProdC {",
+    "      in t;",
+    "      out p;",
+    "    }",
+    "    b -> x.RoundB {",
+    "      in t;",
+    "      out r;",
+    "      in p;",
+    "      out q;",
+    "    }",
+    "    c -> x.RoundC {",
+    "      in t;",
+    "      out r;",
+    "      in p;",
+    "      out q;",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "TwoStarts": {
+   "charter": [
+    "protocol TwoStarts {",
+    "  roles {",
+    "    a: Agent;",
+    "    b: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    id: String @key;",
+    "    v: String;",
+    "    w: String;",
+    "  }",
+    "",
+    "  messages {",
+    "    a -> b.OpenA {",
+    "      out id;",
+    "      out v;",
+    "    }",
+    "    b -> a.OpenB {",
+    "      out id;",
+    "      out v;",
+    "    }",
+    "    a -> b.Ack {",
+    "      in id;",
+    "      in v;",
+    "      out w;",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "RaceOne": {
+   "charter": [
+    "protocol RaceOne {",
+    "  roles {",
+    "    a: Agent;",
+    "    b: Agent;",
+    "    c: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    id: String @key;",
+    "    p: \"only\";",
+    "  }",
+    "",
+    "  messages {",
+    "    a -> b.Open {",
+    "      out id;",
+    "    }",
+    "    a -> b.X {",
+    "      in id;",
+    "      out p;",
+    "    }",
+    "    b -> c.Tell {",
+    "      in id;",
+    "    }",
+    "    c -> a.Y {",
+    "      in id;",
+    "      out p;",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "Outside": {
+   "charter": [
+    "protocol Outside {",
+    "  roles {",
+    "    a: Agent;",
+    "    b: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    orderId: String @key @external;",
+    "    note: String @external;",
+    "    lineId: String @key;",
+    "    v: String;",
+    "  }",
+    "",
+    "  messages {",
+    "    a -> b.Line {",
+    "      in orderId;",
+    "      in note;",
+    "      out lineId;",
+    "      out v;",
+    "    }",
+    "    b -> a.Ack {",
+    "      in orderId;",
+    "      in lineId;",
+    "      in v;",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "Notify": {
+   "charter": [
+    "protocol Notify {",
+    "  roles {",
+    "    a: Agent;",
+    "    b: Agent;",
+    "  }",
+    "",
+    "  bindings {",
+    "    id: String @key;",
+    "  }",
+    "",
+    "  messages {",
+    "    a -> b.Open {",
+    "      out id;",
+    "    }",
+    "    b -> a.Note {",
+    "      in id;",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "Purchase": {
+   "fixture": "tests/wire/fixtures/purchase.charter",
+   "name": "Purchase"
+  },
+  "Refund": {
+   "fixture": "tests/bspl/protocols/refund.charter",
+   "name": "Refund"
+  },
+  "KeyKnowledge": {
+   "fixture": "tests/wire/protocols/key-knowledge.charter",
+   "name": "KeyKnowledge"
+  },
+  "SeenFirst": {
+   "charter": [
+    "protocol SeenFirst {",
+    "  roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { t: String @key; s: String @key; r: String @key; x: String; k: String; g: String; y: String; }",
+    "  messages {",
+    "    a -> c.Open { out t; }",
+    "    a -> c.X    { in t; out s; out r; out x; }",
+    "    c -> a.Ack  { in t; in s; out k; }",
+    "    a -> c.Go   { in t; in s; in k; out g; }",
+    "    c -> b.Y    { in t; in s; in g; out r; out y; } } }"
+   ]
+  },
+  "AtTheLimit": {
+   "charter": [
+    "protocol AtTheLimit {",
+    "  roles { a: Agent; b: Agent; c: Agent; }",
+    "  bindings { id: String @key @external; r: String @key; x: String; n: String @nilable; }",
+    "  messages {",
+    "    a -> c.StartA { in id; out r; out x; }",
+    "    b -> c.StartB { in id; out r; out x; }",
+    "    a -> c.Note   { in id; out n; } } }"
+   ]
+  },
+  "FiniteMint": {
+   "charter": [
+    "protocol FiniteMint {",
+    "  roles { a: Agent; b: Agent; }",
+    "  bindings { id: String @key; r: \"only\" @key; }",
+    "  messages {",
+    "    a -> b.Open { out id; }",
+    "    a -> b.X    { in id; out r; }",
+    "    b -> a.Y    { in id; out r; } } }"
+   ]
+  }
+ },
+ "cases": [
+  {
+   "name": "Race",
+   "protocol": "Race",
+   "rounds": 1,
+   "max_states": 2000,
+   "why": "Appendix F: unsafe, X from a and Y from c both bind p under id.",
+   "expect": {
+    "states": 17,
+    "finished": true,
+    "held_back": [],
+    "sent": [
+     "Open",
+     "Tell",
+     "X",
+     "Y"
+    ],
+    "refusals": [],
+    "conflict": {
+     "parameter": "p",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "X",
+      {
+       "id": "id_0",
+       "p": "p_0"
+      }
+     ],
+     "second": [
+      "Y",
+      {
+       "id": "id_0",
+       "p": "p_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "X",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Tell",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Tell",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Y",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   }
+  },
+  {
+   "name": "ChainedRace",
+   "protocol": "ChainedRace",
+   "rounds": 1,
+   "max_states": 2000,
+   "why": "Appendix F: unsafe; c sends Y after learning q, which X produces.",
+   "expect": {
+    "states": 11,
+    "finished": true,
+    "held_back": [],
+    "sent": [
+     "Open",
+     "Tell",
+     "X",
+     "Y"
+    ],
+    "refusals": [],
+    "conflict": {
+     "parameter": "p",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "X",
+      {
+       "id": "id_0",
+       "p": "p_0",
+       "q": "q_0"
+      }
+     ],
+     "second": [
+      "Y",
+      {
+       "id": "id_0",
+       "q": "q_0",
+       "p": "p_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "X",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "X",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Tell",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Tell",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Y",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   }
+  },
+  {
+   "name": "InFlightRace",
+   "protocol": "InFlightRace",
+   "rounds": 1,
+   "max_states": 2000,
+   "why": "Appendix F: unsafe; b binds p while X, which carries p, is in flight to b: the run has X (and Open) in flight when Y is sent.",
+   "expect": {
+    "states": 23,
+    "finished": true,
+    "held_back": [],
+    "sent": [
+     "F",
+     "Open",
+     "T",
+     "X",
+     "Y"
+    ],
+    "refusals": [],
+    "conflict": {
+     "parameter": "p",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "X",
+      {
+       "id": "id_0",
+       "p": "p_0",
+       "q": "q_0"
+      }
+     ],
+     "second": [
+      "Y",
+      {
+       "id": "id_0",
+       "q": "q_0",
+       "p": "p_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "X",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "F",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "F",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "T",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "T",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Y",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   },
+   "in_flight_at_conflict": [
+    "Open",
+    "X"
+   ]
+  },
+  {
+   "name": "InFlightNil",
+   "protocol": "InFlightNil",
+   "rounds": 1,
+   "max_states": 2000,
+   "why": "Appendix F: safe; Z is enabled only while X is in flight, so it is sent on some path.",
+   "expect": {
+    "states": 31,
+    "finished": true,
+    "held_back": [],
+    "sent": [
+     "F",
+     "Open",
+     "T",
+     "X",
+     "Z"
+    ],
+    "refusals": [],
+    "conflict": null
+   }
+  },
+  {
+   "name": "NilShared",
+   "protocol": "NilShared",
+   "rounds": 1,
+   "max_states": 2000,
+   "why": "Appendix F: safe; after Open, Decide, a has not been told p, so Skip is sent on some path.",
+   "expect": {
+    "states": 23,
+    "finished": true,
+    "held_back": [],
+    "sent": [
+     "Decide",
+     "Fwd",
+     "Open",
+     "Skip"
+    ],
+    "refusals": [],
+    "conflict": null
+   }
+  },
+  {
+   "name": "SenderInsert",
+   "protocol": "SenderInsert",
+   "rounds": 1,
+   "max_states": 2000,
+   "why": "Appendix F: unsafe, b and c both bind p under t (ProdB, ProdC). The search stops each path at that conflict, so the refusal by x's own store that appendix F describes after it is never met. RoundB and RoundC mint r under t: one round, so a second is held back.",
+   "expect": {
+    "states": 187,
+    "finished": true,
+    "held_back": [
+     "RoundB",
+     "RoundC"
+    ],
+    "sent": [
+     "Open",
+     "OpenB",
+     "OpenC",
+     "ProdB",
+     "ProdC",
+     "RoundB",
+     "RoundC",
+     "Use"
+    ],
+    "refusals": [],
+    "conflict": {
+     "parameter": "p",
+     "home": {
+      "t": "t_0"
+     },
+     "first": [
+      "ProdB",
+      {
+       "t": "t_0",
+       "p": "p_0"
+      }
+     ],
+     "second": [
+      "ProdC",
+      {
+       "t": "t_0",
+       "p": "p_1"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "OpenB",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "OpenC",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "OpenB",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "ProdB",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "OpenC",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "ProdC",
+       {
+        "t": "t_0"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   }
+  },
+  {
+   "name": "Purchase",
+   "protocol": "Purchase",
+   "rounds": 1,
+   "max_states": 2000,
+   "why": "Repository fixture: Accept and Reject are the buyer's own choice; no conflict.",
+   "expect": {
+    "states": 9,
+    "finished": true,
+    "held_back": [],
+    "sent": [
+     "Accept",
+     "Offer",
+     "Reject",
+     "Request"
+    ],
+    "refusals": [],
+    "conflict": null
+   }
+  },
+  {
+   "name": "Refund",
+   "protocol": "Refund",
+   "rounds": 1,
+   "max_states": 2000,
+   "why": "Repository fixture: the support role's choices and the settlement from Reject or Refunded exclude each other; no conflict.",
+   "expect": {
+    "states": 21,
+    "finished": true,
+    "held_back": [],
+    "sent": [
+     "Approve",
+     "Authorize",
+     "Escalate",
+     "Received",
+     "Refund",
+     "Refunded",
+     "Reject",
+     "RequestReturn",
+     "Ship"
+    ],
+    "refusals": [],
+    "conflict": null
+   }
+  },
+  {
+   "name": "KeyKnowledge",
+   "protocol": "KeyKnowledge",
+   "rounds": 1,
+   "max_states": 2000,
+   "why": "Section 17A: unsafe only with two rounds. At one round no conflict, and the round limit keeps a second Start back, so the search does not say safe.",
+   "expect": {
+    "states": 23,
+    "finished": true,
+    "held_back": [
+     "Start"
+    ],
+    "sent": [
+     "ActC",
+     "ActD",
+     "Open",
+     "Start",
+     "TellC",
+     "TellD"
+    ],
+    "refusals": [],
+    "conflict": null
+   }
+  },
+  {
+   "name": "TwoStarts",
+   "protocol": "TwoStarts",
+   "rounds": 1,
+   "max_states": 2000,
+   "why": "Two entry messages of different roles mint id: OpenB may pick the value OpenA minted, unseen, so the send is a mint conflict (R-17A-8, record 0018; was: each its own start). Two entry messages of one role stay alternatives (OneStarter in safety.json).",
+   "expect": {
+    "states": 11,
+    "finished": true,
+    "held_back": [],
+    "sent": [
+     "Ack",
+     "OpenA",
+     "OpenB"
+    ],
+    "refusals": [],
+    "conflict": {
+     "parameter": "id",
+     "home": {},
+     "first": [
+      "OpenA",
+      {
+       "id": "id_0",
+       "v": "v_0"
+      }
+     ],
+     "second": [
+      "OpenB",
+      {
+       "id": "id_0"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "OpenA",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "OpenB",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "sender": "b"
+    }
+   }
+  },
+  {
+   "name": "RaceOne",
+   "protocol": "RaceOne",
+   "rounds": 1,
+   "max_states": 2000,
+   "why": "Race with p of a type of one value: the two bindings are equal, and the second is still a conflict (R-17A-1 counts bindings).",
+   "expect": {
+    "states": 17,
+    "finished": true,
+    "held_back": [],
+    "sent": [
+     "Open",
+     "Tell",
+     "X",
+     "Y"
+    ],
+    "refusals": [],
+    "conflict": {
+     "parameter": "p",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "X",
+      {
+       "id": "id_0",
+       "p": "only"
+      }
+     ],
+     "second": [
+      "Y",
+      {
+       "id": "id_0",
+       "p": "only"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "X",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Tell",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Tell",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Y",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "sender": null
+    }
+   }
+  },
+  {
+   "name": "Outside",
+   "protocol": "Outside",
+   "rounds": 1,
+   "max_states": 2000,
+   "why": "@external key and parameter: every role starts knowing them (R-13.2-2), so Line, which takes them, is sent from the initial state. Line mints lineId under the external orderId: a key minted under another, so one round, and a second is held back.",
+   "expect": {
+    "states": 5,
+    "finished": true,
+    "held_back": [
+     "Line"
+    ],
+    "sent": [
+     "Ack",
+     "Line"
+    ],
+    "refusals": [],
+    "conflict": null
+   }
+  },
+  {
+   "name": "Notify",
+   "protocol": "Notify",
+   "rounds": 1,
+   "max_states": 2000,
+   "why": "Note has no out parameter, so it stays enabled after it is sent; an instance already in its sender's history is not sent again (LoST Algorithm 3 lines 17 to 20, Algorithm 1 line 5; R-10.7-2, R-11.7-1). Five states: the initial one, Open in flight, Open received, Note in flight, Note received; a re-send would add a sixth, Note received and in flight again.",
+   "expect": {
+    "states": 5,
+    "finished": true,
+    "held_back": [],
+    "sent": [
+     "Note",
+     "Open"
+    ],
+    "refusals": [],
+    "conflict": null
+   }
+  },
+  {
+   "name": "Guard",
+   "protocol": "Race",
+   "rounds": 1,
+   "max_states": 10,
+   "why": "Race with a state limit below its size: not finished, so no verdict, whatever was found.",
+   "expect": {
+    "states": 10,
+    "finished": false,
+    "held_back": [],
+    "sent": [
+     "Open",
+     "Tell",
+     "X"
+    ],
+    "refusals": [],
+    "conflict": null
+   }
+  },
+  {
+   "name": "SeenFirst",
+   "protocol": "SeenFirst",
+   "rounds": 1,
+   "max_states": 2000,
+   "why": "one round: c's Y, tested before a value is supplied and then kept back by the limit, is no conflict: the candidate with a's value of r is not enabled for c, which holds a's X",
+   "expect": {
+    "states": 15,
+    "finished": true,
+    "held_back": [
+     "X",
+     "Y"
+    ],
+    "sent": [
+     "Ack",
+     "Go",
+     "Open",
+     "X"
+    ],
+    "refusals": [],
+    "conflict": null
+   }
+  },
+  {
+   "name": "AtTheLimit",
+   "protocol": "AtTheLimit",
+   "rounds": 1,
+   "max_states": 2000,
+   "why": "one round: StartB is kept back by the limit, and the mint conflict is found through it",
+   "expect": {
+    "states": 15,
+    "finished": true,
+    "held_back": [
+     "StartA",
+     "StartB"
+    ],
+    "sent": [
+     "Note",
+     "StartA",
+     "StartB"
+    ],
+    "refusals": [],
+    "conflict": {
+     "parameter": "r",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "StartA",
+      {
+       "id": "id_0",
+       "r": "r_0",
+       "x": "x_0"
+      }
+     ],
+     "second": [
+      "StartB",
+      {
+       "id": "id_0",
+       "r": "r_0"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "StartA",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "StartB",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ]
+     ],
+     "sender": "b"
+    }
+   }
+  },
+  {
+   "name": "FiniteMint",
+   "protocol": "FiniteMint",
+   "rounds": 1,
+   "max_states": 2000,
+   "why": "r has one value: Y has no value left, and the mint conflict is found through it",
+   "expect": {
+    "states": 9,
+    "finished": true,
+    "held_back": [],
+    "sent": [
+     "Open",
+     "X",
+     "Y"
+    ],
+    "refusals": [],
+    "conflict": {
+     "parameter": "r",
+     "home": {
+      "id": "id_0"
+     },
+     "first": [
+      "X",
+      {
+       "id": "id_0",
+       "r": "only"
+      }
+     ],
+     "second": [
+      "Y",
+      {
+       "id": "id_0",
+       "r": "only"
+      }
+     ],
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "X",
+       {
+        "id": "id_0",
+        "r": "only"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Y",
+       {
+        "id": "id_0",
+        "r": "only"
+       }
+      ]
+     ],
+     "sender": "b"
+    }
+   }
+  }
+ ]
+}

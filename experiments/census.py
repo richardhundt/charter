@@ -1,9 +1,9 @@
 """Rough census: which charter texts in the repo pass the two text checks of the forked-line note."""
 import json, re, signal, subprocess, sys
 signal.alarm(40)
-sys.path.insert(0, "experiments/key_shapes")
-from flint.wire import compile_charter
-from flint.wire.models import Designation as D
+sys.path.insert(0, "experiments")
+from spall import compile_charter
+from spall.models import Designation as D
 from fork_line_certificate import uncertified
 
 def one_line_gap(p):

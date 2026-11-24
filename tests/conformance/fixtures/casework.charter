@@ -1,0 +1,51 @@
+/// A case opened by a client and worked by a clerk: after `Open`, every
+/// other message is enabled before and after each of the others, so
+/// concurrent submits on one case all land in some order.
+protocol Casework {
+  roles {
+    client: User;
+    clerk: User;
+  }
+
+  bindings {
+    caseId: String @key;
+    summary: String;
+    ack: String;
+    note: String;
+    tag: String;
+    owner: String;
+    price: String;
+  }
+
+  messages {
+    client -> clerk.Open {
+      out caseId;
+      out summary;
+    }
+
+    clerk -> client.Ack {
+      in caseId;
+      out ack;
+    }
+
+    client -> clerk.Note {
+      in caseId;
+      out note;
+    }
+
+    clerk -> client.Tag {
+      in caseId;
+      out tag;
+    }
+
+    clerk -> client.Assign {
+      in caseId;
+      out owner;
+    }
+
+    clerk -> client.Price {
+      in caseId;
+      out price;
+    }
+  }
+}

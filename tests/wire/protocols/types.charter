@@ -1,0 +1,83 @@
+/// Every parameter type a charter declares, for the message schema vectors:
+/// each scalar, an optional, an enumeration (plain and optional), a record,
+/// lists of scalars, records and references, and Ref<K> for every built-in
+/// kind.  The charter has no map type; JSON is any JSON value but null.
+protocol Types {
+  roles {
+    sender: Agent;
+    receiver: User;
+  }
+
+  bindings {
+    id: String @key;
+    text: Text;
+    flag: Boolean;
+    count: Integer;
+    amount: Decimal;
+    score: Float;
+    day: Date;
+    at: DateTime;
+    span: Duration;
+    link: URI;
+    uuid: UUID;
+    bytes: Bytes;
+    data: JSON;
+    note: String?;
+    maybeAmount: Decimal?;
+    maybeData: JSON?;
+    priority: "low" | "normal" | "high";
+    size: ("small" | "large")?;
+    total: { amount: Decimal; currency: String; };
+    tags: String[];
+    lines: { sku: String; qty: Integer; price: Decimal; }[];
+    document: Ref<Document>;
+    blob: Ref<Blob>;
+    entity: Ref<Entity>;
+    protocolRef: Ref<Protocol>;
+    trail: Ref<Transaction>;
+    attachments: Ref<Document>[];
+    cover: Ref<Blob>?;
+  }
+
+  messages {
+    sender -> receiver.Scalars {
+      out id;
+      out text;
+      out flag;
+      out count;
+      out amount;
+      out score;
+      out day;
+      out at;
+      out span;
+      out link;
+      out uuid;
+      out bytes;
+      out data;
+    }
+
+    receiver -> sender.Shapes {
+      in id;
+      out note;
+      out maybeAmount;
+      out maybeData;
+      out priority;
+      out size;
+      out total;
+      out tags;
+      out lines;
+    }
+
+    sender -> receiver.Refs {
+      in id;
+      in note;
+      out document;
+      out blob;
+      out entity;
+      out protocolRef;
+      out trail;
+      out attachments;
+      out cover;
+    }
+  }
+}

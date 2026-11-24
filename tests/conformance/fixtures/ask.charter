@@ -1,0 +1,27 @@
+/// A question a clerk answers: Ask opens the enactment and only Answer
+/// completes it, so a pipeline step that asks waits on a person (issue 86).
+protocol Ask {
+  roles {
+    client: User;
+    clerk: User;
+  }
+
+  bindings {
+    askId: String @key;
+    question: String;
+    answer: String;
+  }
+
+  messages {
+    client -> clerk.Ask {
+      out askId;
+      out question;
+    }
+
+    clerk -> client.Answer {
+      in askId;
+      in question;
+      out answer;
+    }
+  }
+}

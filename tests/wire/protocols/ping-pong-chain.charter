@@ -1,0 +1,71 @@
+/// 0.3's PingPong: each Ping is caused by the last Pong.  Under LoST it stops
+/// after one Pong: `Ping` mints a new `pingId` while reading `pongId`, which
+/// its sender knows only through a `Pong` carrying another `pingId`, so `Ping`
+/// is never enabled (record 0014; draft 0.4 section 30.1, R-11.2-2).  Kept as
+/// the example of keys minted under each other, which has no number of rounds
+/// and gets a bounded verdict; the repository's PingPong is rounds
+/// (`tests/bspl/protocols/canonical.charter`).
+
+type PingId = UUID;
+type PongId = UUID;
+
+protocol PingPongChain {
+  roles {
+    pinger: Agent;
+    ponger: Agent;
+  }
+
+  bindings {
+    pingId: PingId @key;
+    pongId: PongId @key;
+  }
+
+  messages {
+    pinger -> ponger.Start {
+      out pingId;
+    }
+
+    ponger -> pinger.Pong {
+      in pingId;
+      out pongId;
+    }
+
+    pinger -> ponger.Ping {
+      in pongId;
+      out pingId;
+    }
+  }
+}
+
+/// The same chain with a payload: `Ping` selects on `pongId` and reads
+/// `payload`, bound at `{pingId, pongId}`.
+protocol PingPongPayloadChain {
+  roles {
+    pinger: Agent;
+    ponger: Agent;
+  }
+
+  bindings {
+    pingId: String @key;
+    pongId: String @key;
+    payload: String;
+  }
+
+  messages {
+    pinger -> ponger.Start {
+      out pingId;
+    }
+
+    ponger -> pinger.Pong {
+      in pingId;
+      out pongId;
+      out payload;
+    }
+
+    pinger -> ponger.Ping {
+      in pongId;
+      in payload;
+      out pingId;
+    }
+  }
+}

@@ -1,0 +1,49 @@
+/// A deadlock whose cause lies three levels down (issue 97): Finish waits
+/// for `z`, MakeZ for `y`, MakeY for `x`, and MakeX is blocked because its
+/// sender already knows `q`, which it declares `nil`.
+protocol Chain {
+  roles {
+    a: Agent;
+    b: Agent;
+  }
+
+  bindings {
+    id: String @key;
+    q: String @private;
+    x: String @private;
+    y: String @private;
+    z: String @private;
+    w: String;
+  }
+
+  messages {
+    a -> b.Start {
+      out id;
+      out q;
+    }
+
+    a -> b.MakeX {
+      in id;
+      out x;
+      nil q;
+    }
+
+    b -> a.MakeY {
+      in id;
+      in x;
+      out y;
+    }
+
+    a -> b.MakeZ {
+      in id;
+      in y;
+      out z;
+    }
+
+    b -> a.Finish {
+      in id;
+      in z;
+      out w;
+    }
+  }
+}

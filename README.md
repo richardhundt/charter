@@ -2,7 +2,7 @@
 
 A small protocol language for multi-party workflows, a verifier for it, and a pure engine that runs it with no data store.
 
-**Status, 2026-11-24:** nothing is built. This repository holds the founding notes, the proofs they rest on, and the experiments that checked them. Start with [docs/founding.md](docs/founding.md).
+**Status, 2026-11-24:** nothing of Spall's own is built. This repository holds the founding notes, the proofs they rest on, the experiments that checked them, and the code Spall starts from, copied from Flint and not yet cut down ([docs/borrowed.md](docs/borrowed.md)). Start with [docs/founding.md](docs/founding.md).
 
 ## What it is
 
@@ -41,7 +41,10 @@ enabled(protocol, state, role)  -> messages                # pure
 |---|---|
 | `docs/founding.md` | what was decided, what is proved, what is open, and the order of work |
 | `docs/theory/` | the proof question and the proof reader's answers |
-| `experiments/` | the scripts that checked the answers; they still run against the Flint checkout |
+| `experiments/` | the scripts that checked the answers; they run here against the borrowed code |
+| `docs/borrowed.md` | what was copied from Flint, what was changed in the copies, and how the copy was checked |
+| `src/spall/` | the borrowed code: charter parser and compiler, the protocol model, LoST's rules, the verifier. Uncut. |
+| `tests/` | the borrowed tests, vectors and fixture protocols |
 | `PRINCIPLES.md` | this project's rules |
 
 ## Licence
