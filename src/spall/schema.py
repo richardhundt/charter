@@ -56,8 +56,8 @@ X_TYPE_SCALARS = frozenset(
     {"Decimal", "Date", "DateTime", "Duration", "URI", "UUID", "Bytes", "Integer", "Float", "JSON"}
 )
 """The scalars whose schema carries ``x-type``: those the JSON type alone
-does not name, and ``Integer`` and ``Float``.  ``String``, ``Text`` and
-``Boolean`` are their JSON type."""
+does not name, and ``Integer`` and ``Float``.  ``String`` and ``Boolean`` are
+their JSON type."""
 
 
 # -- The string scalars' values (record 0029) ---------------------------------

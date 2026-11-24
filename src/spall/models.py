@@ -17,7 +17,7 @@ JsonType = Literal["string", "number", "integer", "boolean", "object", "array"]
 # ---------------------------------------------------------------------------
 
 ScalarName = Literal[
-    "String", "Text", "Boolean", "Integer", "Decimal", "Float",
+    "String", "Boolean", "Integer", "Decimal", "Float",
     "Date", "DateTime", "Duration", "URI", "UUID", "Bytes", "JSON",
 ]
 

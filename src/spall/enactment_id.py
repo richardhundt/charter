@@ -64,7 +64,7 @@ def enactment_id_for(protocol_name: str, entry: Mapping[str, ParamType], key_val
     return f"{protocol_name}:{':'.join(parts)}"
 
 
-_WRITTEN_AS_TEXT = frozenset({"String", "Text", "Date", "DateTime", "Duration", "URI", "UUID", "Bytes", "Decimal"})
+_WRITTEN_AS_TEXT = frozenset({"String", "Date", "DateTime", "Duration", "URI", "UUID", "Bytes", "Decimal"})
 """The scalars every value of which is a string once normalised; with an
 enumeration, the types whose key value an id writes as its text."""
 

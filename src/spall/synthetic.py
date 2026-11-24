@@ -48,7 +48,7 @@ def synthetic_value(t: ParamType, name: str, n: int) -> Any:
     Every value is one *t*'s schema accepts (:func:`spall.schema.json_schema`),
     and distinct *n* give distinct values as far as *t* has them: a type
     with finitely many values (:func:`domain_size`) repeats after the last.
-    A ``String`` or ``Text`` is ``<name>_<n>``; the other string scalars
+    A ``String`` is ``<name>_<n>``; the other string scalars
     are values of their patterns in normalised form (:data:`_STRING_VALUES`);
     a ``Decimal`` is a number; ``T?`` is a value of ``T``
     or, when ``T`` has finitely many values, null after the last of them

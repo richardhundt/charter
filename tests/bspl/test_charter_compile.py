@@ -299,9 +299,14 @@ class TestErrors:
         assert _error(MINIMAL.format(bindings="id: UUID @key; who: String @role(c);", messages="a -> b.M { out id; out who; }")).code == "UnknownRole"
         assert _error(MINIMAL.format(bindings="id: UUID @key; who: String @role;", messages="a -> b.M { out id; out who; }")).code == "InvalidAnnotation"
 
-    def test_text_type(self):
-        p = _compile_one("id: UUID @key; body: Text;", "a -> b.M { out id; out body; }")
-        assert p.param_defs["body"].datatype == ScalarType(name="Text")
+    def test_text_is_not_a_type(self):
+        """``Text`` validated exactly as ``String`` does and was a second
+        name for it; ``String`` is the one name (decided 2026-11-24)."""
+        refused = _error(MINIMAL.format(bindings="id: UUID @key; body: Text;", messages="a -> b.M { out id; out body; }"))
+        assert refused.code == "UnknownType"
+        assert "unknown type 'Text'" in str(refused)
+        p = _compile_one("id: UUID @key; body: String;", "a -> b.M { out id; out body; }")
+        assert p.param_defs["body"].datatype == ScalarType(name="String")
 
     def test_cyclic_type_alias(self):
         err = _error("type A = B; type B = A; " + MINIMAL.format(bindings="id: A @key;", messages="a -> b.M { out id; }"))

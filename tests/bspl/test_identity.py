@@ -194,7 +194,7 @@ def test_a_printed_charter_has_the_identity_of_its_protocol():
 @pytest.mark.parametrize("edit", [
     pytest.param(("protocol Review {", "protocol Audit {"), id="protocol-name"),
     pytest.param(("reviewer: User;", "reviewer: Agent;"), id="role-type"),
-    pytest.param(("subject: String;", "subject: Text;"), id="parameter-type"),
+    pytest.param(("subject: String;", "subject: URI;"), id="parameter-type"),
     pytest.param(("subject: String;", "subject: String?;"), id="optionality"),
     pytest.param(("subject: String;", "subject: String @role(requester);"), id="participant-role"),
     pytest.param(("approved: Boolean;", "approved: Boolean;\n    note: String;"), id="added-parameter"),

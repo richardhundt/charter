@@ -85,7 +85,6 @@ MISSING = object()
 
 _SCALAR_SAMPLES: dict[str, Any] = {
     "String": "x",
-    "Text": "some text",
     "Boolean": True,
     "Integer": 7,
     "Decimal": "9.99",
@@ -157,7 +156,7 @@ _VARIATIONS: list[tuple[str, str, dict[str, Any], bool, str]] = [
     ("Types", "Scalars", {"score": "0.5"}, False, "a Float is never a string"),
     ("Types", "Scalars", {"flag": "true"}, False, "a Boolean is not a string"),
     ("Types", "Scalars", {"flag": 1}, False, "a Boolean is not a number"),
-    ("Types", "Scalars", {"text": 1}, False, "Text is a string"),
+    ("Types", "Scalars", {"text": 1}, False, "a String is a string"),
     ("Types", "Scalars", {"day": "next tuesday"}, False, "a Date is a real calendar date (record 0029)"),
     ("Types", "Scalars", {"day": 20261104}, False, "a Date is a string"),
     ("Types", "Scalars", {"link": "not a uri"}, False, "a URI has a scheme and no space (record 0029)"),

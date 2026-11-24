@@ -66,6 +66,14 @@ class TestTheModelHasOnlyTheDeclaredType:
         assert ParameterDefinition.model_validate(dumped) == p
 
 
+def test_text_is_not_a_scalar():
+    """``Text`` was a second name for ``String`` (the same schema, another
+    hash); the model has one name (decided 2026-11-24)."""
+    with pytest.raises(ValidationError):
+        ScalarType(name="Text")  # type: ignore[arg-type]
+    assert json_schema(ScalarType(name="String")) == {"type": "string"}
+
+
 class TestJsonSchema:
     def test_scalars(self):
         # The pattern is the validity (record 0029); ``x-type`` is an
@@ -74,7 +82,7 @@ class TestJsonSchema:
         assert json_schema(ScalarType(name="Decimal")) == DECIMAL_SCHEMA
         assert json_schema(ScalarType(name="Integer")) == INTEGER_SCHEMA
         assert json_schema(ScalarType(name="Float")) == {"type": "number", "x-type": "Float"}
-        assert json_schema(ScalarType(name="Text")) == {"type": "string"}
+        assert json_schema(ScalarType(name="String")) == {"type": "string"}
         assert json_schema(ScalarType(name="JSON")) == {"anyOf": JSON_ALTERNATIVES, "x-type": "JSON"}
 
     def test_optional_admits_null(self):
@@ -230,7 +238,7 @@ protocol Typed {
     tags: String[];
     total: Money;
     reviewer: Ref<Person>;
-    body: Text;
+    body: String;
   }
 
   messages {
@@ -253,7 +261,7 @@ protocol Typed {
         assert defs["tags"].datatype == ListType(item=ScalarType(name="String"))
         assert defs["total"].datatype == MONEY
         assert defs["reviewer"].datatype == RefType(of="Person")
-        assert defs["body"].datatype == ScalarType(name="Text")
+        assert defs["body"].datatype == ScalarType(name="String")
         printed = to_charter(typed)
         assert "    total: { amount: Decimal; currency: String; };\n" in printed
         assert compile_charter(printed)["Typed"] == typed

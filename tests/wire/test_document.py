@@ -122,3 +122,14 @@ def test_the_shape_of_the_document_is_checked(change: Any, sentence: str) -> Non
 def test_what_is_not_an_object_is_refused() -> None:
     with pytest.raises(ValueError, match="the document: an object is expected, not list"):
         protocol_from_document([])
+
+
+def test_a_document_that_names_text_as_a_type_is_refused() -> None:
+    """``Text`` is not a type: ``String`` is the one name for a string of any
+    length (decided 2026-11-24).  The model refuses it, so the document does."""
+    document = _good()
+    typed = next(p for p in document["parameters"] if p["name"] == "v")
+    assert typed["type"] == {"kind": "scalar", "name": "String"}
+    typed["type"] = {"kind": "scalar", "name": "Text"}
+    with pytest.raises(ValueError, match="Text"):
+        protocol_from_document(document)

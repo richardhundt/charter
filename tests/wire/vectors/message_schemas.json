@@ -340,7 +340,7 @@
     {
       "source": "tests/wire/protocols/types.charter",
       "name": "Types",
-      "protocol_hash": "sha256:e80e499a9043abdfd9378f70853b46273c2503c683e1247bf3195f21740d7001",
+      "protocol_hash": "sha256:5c91dd96546a8ca448c89dd718940b7f457a5c638f88e69dfc66d43377680d5d",
       "messages": [
         {
           "name": "Scalars",
@@ -795,7 +795,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 7,
         "amount": "9.99",
@@ -874,7 +874,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 7,
         "amount": 9.99,
@@ -902,7 +902,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 7,
         "amount": 3,
@@ -930,7 +930,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 7,
         "amount": "9.990",
@@ -958,7 +958,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 7,
         "amount": "-0.25",
@@ -986,7 +986,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 7,
         "amount": "1e3",
@@ -1014,7 +1014,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 7,
         "amount": ".5",
@@ -1042,7 +1042,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 7,
         "amount": "9.99\n",
@@ -1070,7 +1070,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 7,
         "amount": true,
@@ -1098,7 +1098,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": "7",
         "amount": "9.99",
@@ -1126,7 +1126,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 2.5,
         "amount": "9.99",
@@ -1154,7 +1154,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 3.0,
         "amount": "9.99",
@@ -1182,7 +1182,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 9007199254740991,
         "amount": "9.99",
@@ -1210,7 +1210,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 9007199254740992,
         "amount": "9.99",
@@ -1238,7 +1238,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": -9007199254740992,
         "amount": "9.99",
@@ -1266,7 +1266,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": false,
         "amount": "9.99",
@@ -1294,7 +1294,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 7,
         "amount": "9.99",
@@ -1322,7 +1322,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 7,
         "amount": "9.99",
@@ -1350,7 +1350,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 7,
         "amount": "9.99",
@@ -1378,7 +1378,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": "true",
         "count": 7,
         "amount": "9.99",
@@ -1406,7 +1406,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": 1,
         "count": 7,
         "amount": "9.99",
@@ -1455,14 +1455,14 @@
         }
       },
       "valid": false,
-      "reason": "Text is a string"
+      "reason": "a String is a string"
     },
     {
       "protocol": "Types",
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 7,
         "amount": "9.99",
@@ -1490,7 +1490,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 7,
         "amount": "9.99",
@@ -1518,7 +1518,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 7,
         "amount": "9.99",
@@ -1546,7 +1546,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 7,
         "amount": "9.99",
@@ -1574,7 +1574,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 7,
         "amount": "9.99",
@@ -1602,7 +1602,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 7,
         "amount": "9.99",
@@ -1630,7 +1630,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 7,
         "amount": "9.99",
@@ -1651,7 +1651,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 7,
         "amount": "9.99",
@@ -1675,7 +1675,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 7,
         "amount": "9.99",
@@ -1695,7 +1695,7 @@
       "protocol": "Types",
       "message": "Scalars",
       "payload": {
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 7,
         "amount": "9.99",
@@ -1723,7 +1723,7 @@
       "message": "Scalars",
       "payload": {
         "id": "x",
-        "text": "some text",
+        "text": "x",
         "flag": true,
         "count": 7,
         "amount": "9.99",

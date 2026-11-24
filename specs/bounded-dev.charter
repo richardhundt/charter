@@ -8,13 +8,13 @@ protocol BoundedDevelopment {
   bindings {
     taskId: UUID @key @external;
     round: Integer @key;
-    specification: Text;
+    specification: String;
     subsystem: String;
-    request: Text;
-    contract: Text;
+    request: String;
+    contract: String;
     impl_ref: String;
-    issue: Text @nilable;
-    revision: Text @nilable;
+    issue: String @nilable;
+    revision: String @nilable;
     accepted: Boolean;
   }
 
