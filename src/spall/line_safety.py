@@ -8,7 +8,7 @@ an instance when it is enabled in its sender's view of the whole line so
 far.  That is the one meaning of "safe" here.
 
 **The checks.**  A check is a proved sufficient condition for the property.
-Two are implemented:
+Three are implemented:
 
 * :attr:`Check.TRANSFER`.  The protocol is safe under LoST's role histories
   (the verdict of :func:`spall.search.verdicts`).  Every run on one line is
@@ -20,13 +20,28 @@ Two are implemented:
   the later sender's view and blocks it
   (``docs/theory/one_line_safety_proofs.md``, section 1).
 
-Both proofs are hand proofs by one reader and are not mechanically checked.
-Both suppose what the engine supplies: concrete instances, one seed known to
-every role, and a repeated identical instance treated as a stutter.
+* :attr:`Check.EXPOSED`.  The key shape is one the constraints cover, and
+  the verifier's pair solver, asked about the exposed pairs only (the pairs
+  of producers that are not mutually visible), finishes every query of its
+  series with no support that can be ordered.  A second production on one
+  line would give such a support for an exposed pair: a visible earlier
+  producer blocks the later one, so the pair of a first second production
+  is exposed (``docs/theory/one_line_safety_proofs.md``, section 3, "A
+  conservative use of today's support search").  A query that stops at its
+  budget, or returns a conflict (which may be a visible pair's, since a
+  replay reports the earliest conflict of its run), leaves it undecided.
+  On a covered key shape this check shows whatever either of the other two
+  shows; it also shows protocols that need mutual visibility for one race
+  and LoST's reasoning for one exclusion (``RaceAndChoice`` in the tests).
 
-Neither check is necessary.  ``TokenChoice`` is safe under LoST and fails
-mutual visibility; ``MixedPairs`` has no second production on the lines
-walked in the tests and is shown by neither check.  A protocol that no implemented check shows safe is *not
+The proofs are hand proofs by one reader and are not mechanically checked.
+They suppose what the engine supplies: concrete instances, one seed known to
+every role, one binding of the entry keys on a line, and a repeated
+identical instance treated as a stutter.
+
+No check is necessary.  ``MixedPairs`` has no second production on the lines
+walked in the tests and is shown by none: its exposed pair's query returns
+the conflict of a visible pair.  A protocol that no implemented check shows safe is *not
 shown safe*, which is not the same as unsafe.  A stronger check can be added
 here without changing the language or what an engine does.
 
@@ -42,9 +57,14 @@ from dataclasses import dataclass
 from enum import StrEnum
 from itertools import combinations
 
+from .constraints.machine import Covered, coverage
+from .constraints.safety import Only, safety, series
 from .integrity import check_key_integrity
 from .models import Designation, MessageDefinition, Protocol
-from .search import Safety, Verdict
+from .rounds import Basis
+from .rounds import rounds as number_of_rounds
+from .runs import Conflict
+from .search import Safety, Verdict, _rounds_there_are
 
 
 class Check(StrEnum):
@@ -54,6 +74,9 @@ class Check(StrEnum):
     """Safe under LoST's role histories."""
     VISIBILITY = "mutual visibility"
     """Key integrity, and no exposed pair of producers."""
+    EXPOSED = "exposed pairs"
+    """A covered key shape, and no exposed pair with a support that can be
+    ordered."""
 
 
 @dataclass(frozen=True)
@@ -89,6 +112,64 @@ def exposed_pairs(protocol: Protocol) -> tuple[Exposed, ...]:
 
 
 @dataclass(frozen=True)
+class ExposedSearch:
+    """What the pair solver said when asked about the exposed pairs only."""
+
+    covered: bool
+    """Whether the constraints cover the protocol's key shape; when not, no
+    query was made."""
+    finished: bool
+    """Every query was decided; false when the budget stopped one, or no
+    query was made."""
+    conflict: Conflict | None
+    """The conflict of the first support that could be ordered, replayed: of
+    an exposed pair, or of a visible pair the run meets first.  None when no
+    support could be ordered."""
+    tried: int
+    """The candidate supports tried, over the series."""
+
+    @property
+    def safe(self) -> bool:
+        """Covered, every query finished, and no support could be ordered."""
+        return self.covered and self.finished and self.conflict is None
+
+
+def _by_constraints(protocol: Protocol, only: Only, *, max_states: int) -> ExposedSearch:
+    """The safety series of the constraints for *protocol*, asking about the
+    pairs *only* accepts.  The limits are those of
+    :func:`spall.search.verdicts` for a covered protocol: the series of a
+    chain or of two kinds, or rounds 1 up to the number for one round key."""
+    covered = coverage(protocol)
+    if not isinstance(covered, Covered):
+        return ExposedSearch(False, False, None, 0)
+    number = number_of_rounds(protocol)
+    if number.kinds or len(number.chain) > 1:
+        shown = series(protocol, max_states=max_states, only=only)
+        return ExposedSearch(True, shown.finished, shown.conflict, sum(x.tried for x in shown.limits))
+    inner = covered.round_keys[0] if covered.round_keys else None
+    if number.basis is Basis.NOT_NEEDED:
+        top = 1
+    elif number.basis is Basis.NONE:
+        top = 2
+    else:
+        top = max(_rounds_there_are(protocol, c) for c in number.keys)
+    tried = 0
+    for n in range(1, top + 1):
+        found = safety(protocol, inner, rounds=n, max_states=max_states, only=only)
+        tried += found.tried
+        if found.conflict is not None or not found.finished:
+            return ExposedSearch(True, found.finished, found.conflict, tried)
+    return ExposedSearch(True, True, None, tried)
+
+
+def exposed_search(protocol: Protocol, *, max_states: int) -> ExposedSearch:
+    """Ask the pair solver about the exposed pairs of *protocol* only, each
+    query trying at most *max_states* candidate supports."""
+    names = {frozenset((e.first, e.second)) for e in exposed_pairs(protocol)}
+    return _by_constraints(protocol, lambda a, b: frozenset((a, b)) in names, max_states=max_states)
+
+
+@dataclass(frozen=True)
 class LineSafety:
     """Whether a protocol is shown safe on one line, and by what."""
 
@@ -102,6 +183,8 @@ class LineSafety:
     """The pairs of producers that are not mutually visible."""
     key_integrity: bool
     """Whether key integrity holds, which the visibility check needs."""
+    exposed_search: ExposedSearch
+    """What the pair solver said of the exposed pairs alone."""
 
     @property
     def shown(self) -> bool:
@@ -109,21 +192,25 @@ class LineSafety:
         return bool(self.shown_by)
 
 
-def line_safety(protocol: Protocol, transfer: Safety) -> LineSafety:
+def line_safety(protocol: Protocol, transfer: Safety, *, max_states: int) -> LineSafety:
     """Whether *protocol* is shown safe on one line, given its safety verdict
-    under LoST, *transfer* (:func:`spall.search.verdicts`).
+    under LoST, *transfer* (:func:`spall.search.verdicts`), each query about
+    the exposed pairs trying at most *max_states* candidate supports.
 
     A bounded verdict under LoST shows nothing by transfer: it never means
     safe.  Mutual visibility can still show the protocol safe, with no bound.
     """
     exposed = exposed_pairs(protocol)
     key_integrity = not check_key_integrity(protocol)
+    searched = exposed_search(protocol, max_states=max_states)
     shown_by = []
     if transfer.verdict is Verdict.SAFE:
         shown_by.append(Check.TRANSFER)
     if key_integrity and not exposed:
         shown_by.append(Check.VISIBILITY)
-    return LineSafety(tuple(shown_by), transfer, exposed, key_integrity)
+    if searched.safe:
+        shown_by.append(Check.EXPOSED)
+    return LineSafety(tuple(shown_by), transfer, exposed, key_integrity, searched)
 
 
-__all__ = ["Check", "Exposed", "LineSafety", "exposed_pairs", "line_safety"]
+__all__ = ["Check", "Exposed", "ExposedSearch", "LineSafety", "exposed_pairs", "exposed_search", "line_safety"]

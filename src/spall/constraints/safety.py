@@ -120,7 +120,7 @@ no clock is read.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from ..models import Protocol
@@ -187,11 +187,19 @@ class Series:
         return all(x.finished for x in self.limits)
 
 
-def series(protocol: Protocol, *, max_states: int) -> Series:
+Only = Callable[[str, str], bool]
+"""Which pairs a query asks about: given the names of the two messages of a
+pair, whether to ask.  With it a finished search with no conflict says only
+that no pair asked about has a support that can be ordered; a conflict it
+returns may be one of a pair not asked about, since a replay reports the
+earliest conflict of its run (:mod:`spall.line_safety` reads it so)."""
+
+
+def series(protocol: Protocol, *, max_states: int, only: Only | None = None) -> Series:
     """The safety of one task of *protocol*, whose keys form a chain or two
     kinds of round, each point of the series trying at most *max_states*
     candidate supports (the module's doc).  Raises ``ValueError`` when they
-    form neither."""
+    form neither.  With *only*, the pairs asked about are those it accepts."""
     number = number_of_rounds(protocol)
     keys = number.chain or number.kinds
     if not keys:
@@ -207,9 +215,9 @@ def series(protocol: Protocol, *, max_states: int) -> Series:
     while True:
         levels = tuple(zip(rest, capacities[1:], strict=True))
         if number.kinds:
-            found = safety(protocol, inner, rounds=capacities[0], beside=levels[0], max_states=max_states)
+            found = safety(protocol, inner, rounds=capacities[0], beside=levels[0], max_states=max_states, only=only)
         else:
-            found = safety(protocol, inner, rounds=capacities[0], below=levels, max_states=max_states)
+            found = safety(protocol, inner, rounds=capacities[0], below=levels, max_states=max_states, only=only)
         limits.append(Limit(tuple(capacities), found.tried, found.finished))
         level = next((d for d in reversed(range(len(bounds))) if capacities[d] < bounds[d]), None)
         if found.conflict is not None or not found.finished or level is None:
@@ -228,17 +236,24 @@ def safety(
     max_states: int,
     below: Sequence[tuple[str, int]] = (),
     beside: tuple[str, int] | None = None,
+    only: Only | None = None,
 ) -> Found:
     """The first conflict of one task of *protocol* with at most *rounds*
     rounds of the round key *inner* (none for one key level) and either,
     under each round, the levels *below*, each a round key and how many
     children each parent has of it, or *beside* the rounds a second kind of
     round, its key and how many children the task has of it, trying at most
-    *max_states* candidate supports (the module's doc)."""
+    *max_states* candidate supports (the module's doc).  With *only*, the
+    pairs asked about are those it accepts (:data:`Only`)."""
     if max_states < 1:
         raise ValueError(f"max_states must be at least 1, not {max_states}")
     machine = Machine(protocol, inner, rounds, below, beside)
     pairs = _pairs(machine)
+    if only is not None:
+        pairs = [
+            pair for pair in pairs
+            if only(machine.slots[pair.first].message.name, machine.slots[pair.second].message.name)
+        ]
     if not pairs:
         return Found(None, 0, True)
     possible = _possible(machine)

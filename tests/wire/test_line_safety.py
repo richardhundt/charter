@@ -1,11 +1,12 @@
 """Safety on one line (``spall.line_safety``): the property and its checks.
 
 Decided on 2026-11-24 (``docs/founding.md``, open point 2): a protocol is
-accepted when it is shown safe on one line, by transfer from LoST's role
-histories or by mutual visibility.  The specification defines the property
-once (no second production in any run on one line); the two are proved
-sufficient checks for it (``docs/theory/one_line_safety_proofs.md``, hand
-proofs, not mechanically checked).
+accepted when it is shown safe on one line.  The specification defines the
+property once (no second production in any run on one line); transfer from
+LoST's role histories, mutual visibility and the pair solver asked about the
+exposed pairs only are proved sufficient checks for it
+(``docs/theory/one_line_safety_proofs.md``, hand proofs, not mechanically
+checked).
 
 What these tests hold:
 
@@ -30,7 +31,8 @@ import pytest
 
 from spall.charter import compile_charter
 from spall.history import History, Instance, is_enabled
-from spall.line_safety import Check, Exposed, exposed_pairs, line_safety
+from spall.constraints.machine import Covered, coverage
+from spall.line_safety import Check, Exposed, _by_constraints, exposed_pairs, exposed_search, line_safety
 from spall.models import Designation, Protocol
 from spall.search import Verdict, verdicts
 from spall.synthetic import synthetic_value
@@ -95,6 +97,21 @@ THIRD_PRODUCER = """protocol ThirdProducer {
   messages { a -> b.X { in id; out p; } c -> b.Y { in id; out p; } }
 }"""
 ONE_WAY = THIRD_PRODUCER.replace("ThirdProducer", "OneWay").replace("c -> b.Y", "b -> c.Y")
+# One race that needs mutual visibility (either of a, b may open) and one
+# exclusion that needs LoST's reasoning (X or Y, which a decides through tok).
+RACE_AND_CHOICE = """protocol RaceAndChoice {
+  roles { a: Agent; b: Agent; c: Agent; }
+  bindings { id: String @key; tok: String @nilable; p: String; }
+  messages {
+    a -> b.OpenA { out id; }
+    b -> a.OpenB { out id; }
+    a -> c.Give  { in id; out tok; nil p; }
+    a -> b.X     { in id; out p; nil tok; }
+    c -> b.Y     { in id; in tok; out p; }
+  }
+}"""
+# The same with the exclusion removed: X and Y can both be sent.
+RACE_NO_CHOICE = RACE_AND_CHOICE.replace("RaceAndChoice", "RaceNoChoice").replace(" nil tok;", "").replace(" nil p;", "")
 LOST_HOME = """protocol LostHome {
   roles { a: Agent; b: Agent; }
   bindings { id: String @key @external; r: String @key; q: String; p: String; }
@@ -117,7 +134,13 @@ def _fixture(path: str, name: str) -> Protocol:
 # -- the walk of one line -------------------------------------------------------------------
 
 
-def doubles_on_one_line(protocol: Protocol, sizes: dict[str, int]) -> tuple[set[tuple[str, str]], int]:
+class TooManyLines(Exception):
+    """A walk met more lines than its cap."""
+
+
+def doubles_on_one_line(
+    protocol: Protocol, sizes: dict[str, int], cap: int = MAX_STATES,
+) -> tuple[set[tuple[str, str]], int]:
     """Every run of *protocol* on one line, up to its first second production,
     with ``sizes[name]`` values for a parameter (one where not given) and one
     seed known to every role.  Returns the pairs (earlier message, later
@@ -169,7 +192,8 @@ def doubles_on_one_line(protocol: Protocol, sizes: dict[str, int]) -> tuple[set[
                 continue
             longer = line | {i}
             if longer not in seen:
-                assert len(seen) < MAX_STATES, f"{protocol.name}: more than {MAX_STATES} lines"
+                if len(seen) >= cap:
+                    raise TooManyLines(protocol.name)
                 seen.add(longer)
                 queue.append(longer)
     return found, len(seen)
@@ -211,19 +235,22 @@ def test_two_minters_of_a_key_are_a_pair_of_producers() -> None:
 
 # -- which checks show each protocol safe, and what the line does ----------------------------
 
-T, V = Check.TRANSFER, Check.VISIBILITY
+T, V, E = Check.TRANSFER, Check.VISIBILITY, Check.EXPOSED
 
 CASES = [
     # name, protocol, verdict under LoST, exposed pairs, checks, palette, second productions on the line
-    ("EitherOpens", lambda: _one(EITHER_OPENS), Verdict.UNSAFE, [], (V,), {"id": 2}, set()),
-    ("SplitSeed", lambda: _one(SPLIT_SEED), Verdict.UNSAFE, [], (V,), {"p": 2}, set()),
-    ("CoOutput", lambda: _one(CO_OUTPUT), Verdict.SAFE, [], (T, V), {"r": 2}, set()),
+    ("EitherOpens", lambda: _one(EITHER_OPENS), Verdict.UNSAFE, [], (V, E), {"id": 2}, set()),
+    ("SplitSeed", lambda: _one(SPLIT_SEED), Verdict.UNSAFE, [], (V, E), {"p": 2}, set()),
+    ("CoOutput", lambda: _one(CO_OUTPUT), Verdict.SAFE, [], (T, V, E), {"r": 2}, set()),
     ("BuyerOrSellerOffer", lambda: _fixture("tests/bspl/protocols/canonical.charter", "BuyerOrSellerOffer"),
-     Verdict.SAFE, [], (T, V), {}, set()),
-    ("TokenChoice", lambda: _one(TOKEN_CHOICE), Verdict.SAFE, [Exposed("X", "Y", "p")], (T,), {"id": 2}, set()),
-    ("Refund", lambda: _fixture("tests/bspl/protocols/refund.charter", "Refund"), Verdict.SAFE, None, (T,), {}, set()),
+     Verdict.SAFE, [], (T, V, E), {}, set()),
+    ("TokenChoice", lambda: _one(TOKEN_CHOICE), Verdict.SAFE, [Exposed("X", "Y", "p")], (T, E), {"id": 2}, set()),
+    ("Refund", lambda: _fixture("tests/bspl/protocols/refund.charter", "Refund"), Verdict.SAFE, None, (T, E), {}, set()),
+    ("RaceAndChoice", lambda: _one(RACE_AND_CHOICE), Verdict.UNSAFE, [Exposed("X", "Y", "p")], (E,), {"id": 2}, set()),
+    ("Coincident", lambda: _one(COINCIDENT), Verdict.UNSAFE, [Exposed("M2", "P", "p")], (E,), {"r": 2}, set()),
     ("MixedPairs", lambda: _one(MIXED_PAIRS), Verdict.UNSAFE, [Exposed("Qa", "Qb", "q")], (), {"id": 2}, set()),
-    ("Coincident", lambda: _one(COINCIDENT), Verdict.UNSAFE, [Exposed("M2", "P", "p")], (), {"r": 2}, set()),
+    ("RaceNoChoice", lambda: _one(RACE_NO_CHOICE), Verdict.UNSAFE, [Exposed("X", "Y", "p")], (), {"id": 2},
+     {("X", "Y"), ("Y", "X")}),
     ("ThirdProducer", lambda: _one(THIRD_PRODUCER), Verdict.UNSAFE, [Exposed("X", "Y", "p")], (), {},
      {("X", "Y"), ("Y", "X")}),
     ("OneWay", lambda: _one(ONE_WAY), Verdict.UNSAFE, [Exposed("X", "Y", "p")], (), {}, {("Y", "X")}),
@@ -238,7 +265,7 @@ def test_the_checks_and_the_line_agree(name, build, under_lost, exposed, checks,
     assert protocol.name == name
     transfer, _ = verdicts(protocol, max_states=MAX_STATES)
     assert transfer.verdict is under_lost
-    result = line_safety(protocol, transfer)
+    result = line_safety(protocol, transfer, max_states=MAX_STATES)
     assert result.key_integrity
     if exposed is None:
         assert result.exposed  # Refund: several, not listed here
@@ -255,15 +282,96 @@ def test_the_checks_and_the_line_agree(name, build, under_lost, exposed, checks,
         assert not found
 
 
-def test_a_protocol_shown_by_neither_check_can_still_be_free_of_second_productions() -> None:
-    """The known gap: ``MixedPairs`` and ``Coincident`` have no second
-    production on the lines walked, and neither check shows them safe.  Not
-    shown safe is not unsafe; a stronger check may show them."""
-    for source, sizes in ((MIXED_PAIRS, {"id": 2}), (COINCIDENT, {"r": 2})):
-        protocol = _one(source)
-        result = line_safety(protocol, verdicts(protocol, max_states=MAX_STATES)[0])
-        assert not result.shown
-        assert doubles_on_one_line(protocol, sizes)[0] == set()
+# -- the exposed pairs asked of the pair solver ---------------------------------------------
+
+
+def test_one_race_and_one_exclusion_are_shown_by_the_exposed_pairs_alone() -> None:
+    """``RaceAndChoice``: unsafe under LoST for the race between the two
+    openers, which are mutually visible; not mutually visible for ``X`` and
+    ``Y``, which LoST's reasoning keeps apart.  Asked about ``X`` and ``Y``
+    only, the solver finds no support that can be ordered."""
+    protocol = _one(RACE_AND_CHOICE)
+    transfer, _ = verdicts(protocol, max_states=MAX_STATES)
+    assert (transfer.conflict.first.message, transfer.conflict.second.message) in {("OpenA", "OpenB"), ("OpenB", "OpenA")}
+    searched = exposed_search(protocol, max_states=MAX_STATES)
+    assert (searched.covered, searched.finished, searched.conflict) == (True, True, None)
+    assert searched.tried > 0 and searched.safe
+
+
+def test_a_support_that_can_be_ordered_leaves_it_undecided() -> None:
+    """``RaceNoChoice`` returns the conflict of its exposed pair, and the line
+    has it.  ``MixedPairs`` returns the conflict of a *visible* pair met
+    first in the run, and the line has no second production: the check is
+    sufficient, not exact.  That is the gap that remains."""
+    exposed = exposed_search(_one(RACE_NO_CHOICE), max_states=MAX_STATES)
+    assert not exposed.safe and exposed.finished
+    assert (exposed.conflict.first.message, exposed.conflict.second.message, exposed.conflict.parameter) == ("X", "Y", "p")
+
+    mixed = _one(MIXED_PAIRS)
+    searched = exposed_search(mixed, max_states=MAX_STATES)
+    assert not searched.safe and searched.finished
+    assert {searched.conflict.first.message, searched.conflict.second.message} == {"Pa", "Pb"}
+    assert searched.conflict.parameter == "p"
+    assert doubles_on_one_line(mixed, {"id": 2})[0] == set()
+    assert not line_safety(mixed, verdicts(mixed, max_states=MAX_STATES)[0], max_states=MAX_STATES).shown
+
+
+def test_a_query_stopped_by_its_budget_leaves_it_undecided() -> None:
+    protocol = _one(RACE_AND_CHOICE)
+    searched = exposed_search(protocol, max_states=1)
+    assert searched.covered and not searched.finished and not searched.safe
+    transfer, _ = verdicts(protocol, max_states=MAX_STATES)
+    assert not line_safety(protocol, transfer, max_states=1).shown
+
+
+def test_a_key_shape_the_constraints_do_not_cover_is_not_asked() -> None:
+    searched = exposed_search(_one(LOST_HOME), max_states=MAX_STATES)
+    assert (searched.covered, searched.finished, searched.conflict, searched.tried) == (False, False, None, 0)
+    assert not searched.safe
+
+
+def _corpus() -> list[tuple[str, Protocol]]:
+    found: list[tuple[str, Protocol]] = []
+    for path in sorted([*(ROOT / "tests").rglob("*.charter"), *(ROOT / "specs").rglob("*.charter")]):
+        for name, protocol in compile_charter(path.read_text()).items():
+            found.append((f"{path.relative_to(ROOT)}:{name}", protocol))
+    return found
+
+
+CORPUS = _corpus()
+
+
+@pytest.mark.parametrize(("where", "protocol"), CORPUS, ids=[w for w, _ in CORPUS])
+def test_asked_about_every_pair_the_series_is_the_verdict_under_lost(where: str, protocol: Protocol) -> None:
+    """The series the exposed pairs are asked through is the verifier's own:
+    asked about every pair, it is safe exactly when the verdict under LoST of
+    a covered protocol is safe, and returns a conflict exactly when that
+    verdict is unsafe."""
+    if not isinstance(coverage(protocol), Covered):
+        assert not _by_constraints(protocol, lambda a, b: True, max_states=MAX_STATES).covered
+        return
+    transfer, _ = verdicts(protocol, max_states=MAX_STATES)
+    whole = _by_constraints(protocol, lambda a, b: True, max_states=MAX_STATES)
+    assert whole.safe is (transfer.verdict is Verdict.SAFE)
+    assert (whole.conflict is not None) is (transfer.verdict is Verdict.UNSAFE)
+    # and asked about fewer pairs it is safe whenever the whole is
+    if whole.safe:
+        assert exposed_search(protocol, max_states=MAX_STATES).safe
+
+
+@pytest.mark.parametrize(("where", "protocol"), CORPUS, ids=[w for w, _ in CORPUS])
+def test_a_charter_some_check_shows_safe_has_no_second_production_on_one_line(where: str, protocol: Protocol) -> None:
+    """Every charter fixture: when a check shows it safe, the walk of one
+    line at one value of each parameter meets no second production.  A walk
+    that would hold more than the cap is not judged."""
+    transfer, _ = verdicts(protocol, max_states=MAX_STATES)
+    result = line_safety(protocol, transfer, max_states=MAX_STATES)
+    try:
+        found, _ = doubles_on_one_line(protocol, {})
+    except TooManyLines:
+        pytest.skip("more lines than the cap")
+    if result.shown:
+        assert not found, (where, result.shown_by, found)
 
 
 def test_mutual_visibility_needs_key_integrity() -> None:
@@ -272,7 +380,7 @@ def test_mutual_visibility_needs_key_integrity() -> None:
     integrity fails, and the line does hold a second production of ``p``."""
     protocol = _one(LOST_HOME)
     transfer, _ = verdicts(protocol, max_states=MAX_STATES)
-    result = line_safety(protocol, transfer)
+    result = line_safety(protocol, transfer, max_states=MAX_STATES)
     assert result.exposed == ()
     assert not result.key_integrity
     assert V not in result.shown_by and not result.shown
@@ -290,6 +398,7 @@ def test_a_bounded_verdict_under_lost_shows_nothing_by_transfer() -> None:
     protocol = _one(source.replace("c -> b.Y", "c -> a.Y"))
     transfer, _ = verdicts(protocol, max_states=MAX_STATES)
     assert transfer.verdict is Verdict.BOUNDED
-    result = line_safety(protocol, transfer)
+    result = line_safety(protocol, transfer, max_states=MAX_STATES)
     assert result.shown_by == (V,)
+    assert not result.exposed_search.covered
     assert doubles_on_one_line(protocol, {"s": 2, "r": 2})[0] == set()
