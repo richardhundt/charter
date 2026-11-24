@@ -63,6 +63,9 @@ The copy as it came is commit `c286486`. Each cut below is checked the same way 
 | Flint's runtime lookups | In `history.py`, the index over a role's stored rows and the questions asked of it (`Rows`, `lookup_blockers`, `enabled_by_keys`, `named_candidate`, `select`, `is_stuck`, `view`, `refusal_words`): 455 lines. In `models.py`, the classes only they used: 93 lines. Their test, generator and vector file. | They serve Flint's runtime over a store. Nothing else in the package used them. Spall's engine works on a state of seed, values and slots. | Nothing. |
 | The YAML form of a protocol | `loader.py` and the `pyyaml` dependency. Nine YAML fixtures, seven of them unused. | Richard, 2026-11-24: one syntax, the charter; the protocol stays as a JSON document, and that document is the canonical form. | `document.py`: `protocol_from_document` reads the canonical form of `identity.canonical_form` back into the model, the inverse of that function; `load_protocol_document` reads it from JSON text and refuses a member written twice. `tests/wire/test_document.py` checks it: every protocol in the copied charter files reads back to the same hash. |
 | The older `(type, format)` view of a parameter's type | In `models.py`: the conversion of the keys `type` and `format` on input (`param_type_from_legacy`, a validator), the same pair as read-only properties (`ParameterDefinition.type`, `.format`, `lower_param_type`), and their tables: 80 lines. In the tests: the tests of that view, 17 of them. | It served callers that predate the declared type. The compiler and the document reader both give the model the declared type, and nothing in the package read the properties. | The parameter model now refuses a member it does not have, so a stray `type` fails instead of being read as `String`. Tests that spelled a type with the old keys spell the declared type. |
+| The scalar `Text` | The name, from the model's list of scalars; six uses in two charters (`types.charter`, `bounded-dev.charter`) and sixteen in the charters written inside `vectors/rounds.json` now say `String`. | Richard, 2026-11-24: "Yes, drop Text". It validated exactly as `String` does, gave another hash and did not compose with `String`. | Nothing: `String` is the one name. A charter or a document that names `Text` is refused as naming an unknown type (three tests: the charter, the model, the document). |
+| The string that names an enactment | `enactment_id.py` (the id `Purchase:ID=order-123` written over the entry keys, and its reader), its nine tests and its vector; the error `MissingKey`, which only it raised. | Richard, 2026-11-24: the string form is out of the specification. One state document is one enactment, and the engine never looks one up by name. | Nothing. `entry_keys` in `history.py` stays: it defines what one enactment is. |
+| A vector nothing read | `tests/wire/vectors/transaction_ids.json`: Flint's vector for transaction ids and the signed envelope, read there by the control plane and here by no test. | A defect of the borrow, found on 2026-11-24. Its charter source was edited twice here (role types, references) and the hash recorded in it was never updated; no test noticed. Signing is an adapter's job. | Nothing. |
 
 Checked on 2026-11-24 with this repository's own `_venv`:
 
@@ -74,6 +77,12 @@ Checked on 2026-11-24 with this repository's own `_venv`:
 | role types and the form's name (a change, described below) | 3,216 passed (29 new, for the role-type rules) | same output | 9,880 |
 | Flint's front-end tests brought in (described below) | 3,470 passed: 247 of them, and 7 more round trips of the document reader over the charters that came with them | same output | 9,880 |
 | the third cut: the older `(type, format)` view | 3,454 passed (17 went with the view, 1 new for the refusal) | same output | 9,787 |
+| references as URIs with declared kinds (a change, described below) | 3,416 passed | same output | 9,524 |
+| `Text` dropped | 3,416 passed (2 new for the refusal; the tests that run once for each scalar have one case fewer) | same output | 9,522 |
+| the enactment id string cut, and the unread vector removed | 3,336 passed (80 went with the module's tests) | same output | 9,392 |
+| the protocol document as a head and a body (a change, described below) | 3,373 passed (37 new) | same output | 9,552 |
+| safety on one line added (not borrowed; described below) | 3,395 passed (22 new) | same output | 9,681 |
+| the third check, exposed pairs, added (described below) | 3,498 passed (103 new) | same output | 9,783 |
 
 What the YAML cut changed in the tests, with no expected result changed:
 
@@ -94,7 +103,25 @@ What the YAML cut changed in the tests, with no expected result changed:
 
 What it changed in the copied tests: every charter that named `User`, `Logic` or `Service` now declares it with a bare `roleType` line (22 charter files, 5 test files, 4 hand-kept vector files); protocol hashes were regenerated or recomputed; and five expected error positions moved down one line because of the added line. `tests/wire/test_role_types.py` holds the new rules.
 
-Not changed: a role type's metadata (`roleType Reviewer { interactive: true; }`) is still parsed and dropped, as in Flint.
+A role type's metadata (`roleType Reviewer { interactive: true; }`) was still parsed and dropped at this point, as in Flint; the head and body change below carries it.
+
+**References** (Richard's decisions of 2026-11-24, in `founding.md`). In Flint a reference was an object `{uri, hash?}`; five kinds were built in (`Document`, `Blob`, `Transaction`, `Protocol`, `Entity`); a `tag:` URI had to begin with its kind's path segment and carry a hash; and only `tag:`, `http:` and `https:` were accepted. Here:
+
+- A reference's value is a URI, a string, of any scheme. The schema is the scalar `URI`'s pattern with the annotation `x-ref` naming the kind. The engine never reads the kind from the value, never looks at the scheme or path, and never follows the URI. A caller that wants to pin what is addressed can put a hash in the URI.
+- `K` in `Ref<K>` is a kind the charter declares with `kind K;`. None is built in, so a mistyped kind is refused.
+- A pointer about which nothing is said is the scalar `URI`. There is no bare `Ref`.
+- `refs.py` is gone (145 lines: the `tag:` grammar, the path segments, the resolver's reading of a reference), with the object schema and the built-in kinds in the model, the compiler and the schema.
+
+What it changed in the tests: five charter fixtures and one vector file declare the kinds they name; the 50 cases about references in the message-schema vectors became 19, for the new rule; `tests/bspl/test_refs.py` was rewritten for it (47 tests); the vectors of schemas and of identities were regenerated by their own writers.
+
+**The protocol document: a head and a body** (Richard's decision of 2026-11-24, in `founding.md`: "Yes, head and body"). In Flint the canonical form was only what the hash is taken of; a role type's body was parsed and dropped, and a message's instruction did not survive the document. Here:
+
+- The document is `{"head": ..., "body": ...}`. The body is the canonical form, unchanged, so no hash changed. The head holds `hash` (required, the hash of the body), `roleTypes` (the body of each role type's declaration, by name) and `instructions` (each message's instruction, by name); the last two are left out when empty.
+- `protocol_document` writes it. `protocol_from_document` reads it and refuses a head whose hash is not the body's, a head that names a role type or a message the body lacks, and any other member. `protocol_from_body` reads a body alone, which is what the earlier reader did under the other name.
+- The compiler keeps a role type's body on the role type (`RoleTypeDefinition.metadata`) and refuses an entry written twice. The printer writes the body back, the entries in the order of their names. The canonical form leaves it out.
+- Not there yet: verdicts in the head. Their form waits for how the specification states safety and completion.
+
+What it changed in the tests: every test that handed the reader a canonical form now calls `protocol_from_body` (29 calls in seven files); the round trip over all charter fixtures also goes through the whole document as text and checks that instructions and role-type bodies come back; one printer test now expects the body it used to see dropped (`roleType RulesEngine extends Logic { deterministic: true; }`). New: 28 tests of the head and the body, and 9 of a role type's body.
 
 ## Flint's tests of the front end: missed in the copy, then brought in
 
@@ -123,6 +150,10 @@ What was left out, 41 tests in all:
 - The tests of `RoleBindings`, cut with the runtime lookups, and the test that compared the YAML and charter forms of `Refund`.
 
 One thing these tests showed was still in the code with nothing reaching it but a direct call: the model accepted the older `type` and `format` keys for a parameter and converted them. The YAML form was the only way a protocol arrived with those keys. It is the third cut, in the table above.
+
+## Added here, not borrowed
+
+**Safety on one line** (`src/spall/line_safety.py`, 2026-11-24; Richard's decisions and direction of that day, in `founding.md`, open point 2). The property is defined once: no second production in any run on one line. `line_safety(protocol, transfer, max_states=...)` says which implemented checks show it: `transfer`, when the borrowed verifier's verdict under LoST is safe; `mutual visibility`, when key integrity holds and every two producers of a parameter have one sender or send to each other; and `exposed pairs`, when the constraints cover the key shape and the borrowed pair solver, asked only about the pairs that are not mutually visible, finishes with no support that can be ordered. It lists those pairs. It is not wired into the borrowed report. For the third check the borrowed solver gained one optional argument, `only`, on `safety` and `series` in `constraints/safety.py`: which pairs to ask about; without it nothing changes. `tests/wire/test_line_safety.py` (125 tests) holds the checks to the property by walking every one-line run of twelve example protocols at a small palette, most of them the proof reader's, and of every charter fixture at one value; and holds the series the third check uses to the verifier's own verdict on every covered fixture.
 
 ## Not borrowed yet
 
