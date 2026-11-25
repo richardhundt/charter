@@ -155,7 +155,7 @@
           "amount": "89.90"
         }
       },
-      "note": "The amount is a Decimal with no declared digits: it is kept in its normal form, 89.9.",
+      "note": "The amount is declared Decimal(12, 2): it is kept with its two places.",
       "offered": true,
       "outcome": {
         "outcome": "accepted",
@@ -168,7 +168,7 @@
             "receivedAt": "2026-11-05T15:30:00.000000Z"
           },
           "out": {
-            "amount": "89.9"
+            "amount": "89.90"
           }
         }
       },
@@ -195,7 +195,7 @@
             "returnId": "R-5521"
           },
           "in": {
-            "amount": "89.9"
+            "amount": "89.90"
           },
           "out": {
             "settlement": "refunded",
@@ -299,7 +299,7 @@
           "returnId": "R-5521"
         },
         "out": {
-          "amount": "89.9"
+          "amount": "89.90"
         }
       },
       {

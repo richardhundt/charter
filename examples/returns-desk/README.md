@@ -11,7 +11,7 @@ python examples/returns-desk/walk.py      # the consumer's side: load the docume
 
 | File | What | Made by |
 |---|---|---|
-| `refund.charter` | the protocol: five roles, nine messages, two exclusive choices | copied from Flint, with the two role types it uses declared |
+| `refund.charter` | the protocol: five roles, nine messages, two exclusive choices | copied from Flint, with the two role types it uses declared and the amount's places declared |
 | `refund.protocol.json` | the protocol document: the hashed body, and a head holding the verifier's verdict | `build.py --write` |
 | `runs/*.json` | three returns, step by step, with what the engine answers at each step and the state at the end | written for this port; see below |
 | `build.py` | compiles the charter, verifies it, writes the document | |
@@ -22,7 +22,7 @@ python examples/returns-desk/walk.py      # the consumer's side: load the docume
 **The author** runs the verifier once. The verdict for this protocol:
 
 ```json
-{ "protocol": "sha256:d3a8fc63…", "verifier": "spall-reference/0.1", "budget": 3000,
+{ "protocol": "sha256:68a64b2b…", "verifier": "spall-reference/0.1", "budget": 3000,
   "safe": { "shown": true, "by": ["transfer", "exposed pairs"] },
   "completes": { "verdict": "proved", "by": "transfer" } }
 ```
@@ -64,7 +64,7 @@ Flint's returns desk is a tenant on a platform. Spall is the part of it that say
 
 | In Flint's example | In Spall |
 |---|---|
-| The charter | here, unchanged but for the role type declarations |
+| The charter | here, unchanged but for the role type declarations and the type of `amount` |
 | Whether the protocol is safe and completes | the verdict in the document's head |
 | What a role may send next (the agent's choice among `Approve` and `Reject`) | `enabled` |
 | Accepting or refusing a message | `decide` |
@@ -76,8 +76,8 @@ Flint's returns desk is a tenant on a platform. Spall is the part of it that say
 
 ## What the port showed
 
-1. **The charter came across word for word.** The only addition is `roleType User` and `roleType Service`: in Spall `Agent` is the one built-in role type.
+1. **The charter came across word for word.** The only addition needed was `roleType User` and `roleType Service`: in Spall `Agent` is the one built-in role type. One line was then changed by choice (Richard, 2026-11-25: "Yes, declare it"): `amount` is `Decimal(12, 2)` where Flint has `Decimal`.
 2. **One line holds one return.** A second `RequestReturn` on a line that has one is refused. Three returns are three states.
-3. **Values are kept in a normal form.** `amount` is declared a plain `Decimal`, as in Flint's charter, so `"89.90"` is kept as `"89.9"`: one spelling for one number, trailing zeros dropped. When the port was made, declaring digits did not change that. It was decided the same day that it does: under `Decimal(12, 2)` the amount is kept as `"89.90"`. This charter is left as Flint has it. A time is kept as the same instant in UTC, with microseconds.
+3. **Values are kept in a normal form.** As first ported, with Flint's plain `Decimal`, an amount given as `"89.90"` was kept as `"89.9"`, and declaring digits did not change that. It was decided the same day that a decimal with declared places is kept with exactly those places, and this charter now declares them: `"89.90"` stays `"89.90"`, and `"134.5"` is kept as `"134.50"`. A time is kept as the same instant in UTC, with microseconds.
 4. **A role is offered only what it can know.** After `Escalate`, payments is offered nothing: it has seen no message of this return. After `Authorize` it is offered `Refunded`, with the amount it will read.
 5. **Lists in the engine's answers follow the protocol it was handed.** A protocol read from its document has its parameters in the document's order (sorted by name), not the charter's, so an offer's `supply` reads `["settlement", "transactionId"]` here. Whether such lists are compared in order or as sets is for the specification.

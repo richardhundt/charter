@@ -140,7 +140,9 @@
         "private": true,
         "type": {
           "kind": "scalar",
-          "name": "Decimal"
+          "name": "Decimal",
+          "precision": 12,
+          "scale": 2
         }
       },
       {
@@ -302,7 +304,7 @@
     ]
   },
   "head": {
-    "hash": "sha256:d3a8fc632c18a1b8a93ff37ffe95ce7f14d44356fc626cbcf2a02e159ff2f9ea",
+    "hash": "sha256:68a64b2b821f3918807c31afedc018a3334483877379f29beacc272b1bcac56f",
     "instructions": {
       "RequestReturn": "Open a return for an item on an order."
     },
@@ -313,7 +315,7 @@
           "by": "transfer",
           "verdict": "proved"
         },
-        "protocol": "sha256:d3a8fc632c18a1b8a93ff37ffe95ce7f14d44356fc626cbcf2a02e159ff2f9ea",
+        "protocol": "sha256:68a64b2b821f3918807c31afedc018a3334483877379f29beacc272b1bcac56f",
         "safe": {
           "by": [
             "transfer",

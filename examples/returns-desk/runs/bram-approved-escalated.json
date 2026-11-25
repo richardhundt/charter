@@ -130,9 +130,10 @@
         },
         "out": {
           "escalation": "Damaged on arrival: refund in full, with postage",
-          "amount": "134.50"
+          "amount": "134.5"
         }
       },
+      "note": "Given as 134.5, the amount is kept as 134.50.",
       "offered": true,
       "outcome": {
         "outcome": "accepted",
@@ -145,7 +146,7 @@
             "receivedAt": "2026-11-05T11:15:00.000000Z"
           },
           "out": {
-            "amount": "134.5",
+            "amount": "134.50",
             "escalation": "Damaged on arrival: refund in full, with postage"
           }
         }
@@ -160,7 +161,7 @@
           "returnId": "R-5530"
         },
         "out": {
-          "amount": "134.50"
+          "amount": "134.5"
         }
       },
       "note": "Escalate and Refund exclude each other: the amount is set and Refund requires that nothing was escalated.",
@@ -229,7 +230,7 @@
             "returnId": "R-5530"
           },
           "in": {
-            "amount": "134.5",
+            "amount": "134.50",
             "escalation": "Damaged on arrival: refund in full, with postage"
           },
           "out": {
@@ -260,7 +261,7 @@
             "returnId": "R-5530"
           },
           "in": {
-            "amount": "134.5"
+            "amount": "134.50"
           },
           "out": {
             "settlement": "refunded",
@@ -348,7 +349,7 @@
           "returnId": "R-5530"
         },
         "out": {
-          "amount": "134.5",
+          "amount": "134.50",
           "escalation": "Damaged on arrival: refund in full, with postage"
         }
       },

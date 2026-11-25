@@ -43,10 +43,16 @@ def _run(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def test_the_charter_is_the_fixture_the_borrowed_tests_use():
-    # One protocol, in two places: the example's charter and the fixture.
+def test_the_charter_is_flints_but_for_the_digits_of_the_amount():
+    # The borrowed fixture is Flint's charter with the role types declared.
+    # The example differs from it in one line: the amount declares its places.
     fixture = FOLDER.parents[1] / "tests" / "bspl" / "protocols" / "refund.charter"
-    assert (FOLDER / "refund.charter").read_text() == fixture.read_text()
+    theirs = fixture.read_text().splitlines()
+    ours = (FOLDER / "refund.charter").read_text().splitlines()
+    assert len(ours) == len(theirs)
+    assert [(a, b) for a, b in zip(theirs, ours, strict=True) if a != b] == [
+        ("    amount: Decimal @private;", "    amount: Decimal(12, 2) @private;"),
+    ]
 
 
 def test_the_document_is_what_the_tools_produce_today():
@@ -152,11 +158,23 @@ def test_the_state_holds_what_each_message_produced_and_nothing_it_read(protocol
              "out": {"shippedAt": "2026-11-04T09:00:00.000000Z"}},
             {"message": "Received", "keys": {"returnId": "R-5521"},
              "out": {"receivedAt": "2026-11-05T15:30:00.000000Z"}},
-            {"message": "Refund", "keys": {"returnId": "R-5521"}, "out": {"amount": "89.9"}},
+            {"message": "Refund", "keys": {"returnId": "R-5521"}, "out": {"amount": "89.90"}},
             {"message": "Refunded", "keys": {"returnId": "R-5521"},
              "out": {"transactionId": "TX-5521", "settlement": "refunded"}},
         ],
     }
+
+
+def test_an_amount_is_kept_with_its_two_places(protocol):
+    # Bram's amount is given as "134.5"; the engine keeps "134.50", and
+    # that is what payments later reads.
+    steps = _run(FOLDER / "runs" / "bram-approved-escalated.json")["steps"]
+    escalate = next(s for s in steps if s["transaction"]["message"] == "Escalate")
+    assert escalate["transaction"]["out"]["amount"] == "134.5"
+    assert escalate["outcome"]["message"]["out"]["amount"] == "134.50"
+    refunded = next(s for s in steps if s["transaction"]["message"] == "Refunded"
+                    and s["outcome"]["outcome"] == "accepted")
+    assert refunded["outcome"]["message"]["in"] == {"amount": "134.50"}
 
 
 def test_a_role_sees_only_what_it_sent_or_received(protocol):
@@ -172,7 +190,7 @@ def test_a_role_sees_only_what_it_sent_or_received(protocol):
     assert offers["Escalate"] == []
     assert offers["Authorize"] == [{
         "message": "Refunded", "keys": {"returnId": "R-5530"},
-        "in": {"amount": "134.5"}, "supply": ["settlement", "transactionId"],
+        "in": {"amount": "134.50"}, "supply": ["settlement", "transactionId"],
     }]
 
 
