@@ -112,15 +112,15 @@ def test_more_places_than_declared_have_no_normal_form() -> None:
 
 def test_the_engine_keeps_the_places_and_two_spellings_are_one_message() -> None:
     state = initial_state(PRICED, {})
-    first = step(PRICED, state, {"message": "Quote", "keys": {"orderId": "o-1"}, "out": {"amount": "9.9"}})
+    first = step(PRICED, state, {"message": "Quote", "keys": {}, "out": {"orderId": "o-1", "amount": "9.9"}})
     assert first["outcome"]["outcome"] == "accepted"
     assert first["outcome"]["message"]["out"] == {"amount": "9.90"}
     assert first["state"]["slots"] == [{"message": "Quote", "keys": {"orderId": "o-1"}, "out": {"amount": "9.90"}}]
-    again = {"message": "Quote", "keys": {"orderId": "o-1"}, "out": {"amount": "9.90"}}
+    again = {"message": "Quote", "keys": {}, "out": {"orderId": "o-1", "amount": "9.90"}}
     assert decide(PRICED, first["state"], again) == {"outcome": "duplicate"}
-    other = {"message": "Quote", "keys": {"orderId": "o-1"}, "out": {"amount": "9.91"}}
+    other = {"message": "Quote", "keys": {}, "out": {"orderId": "o-1", "amount": "9.91"}}
     assert decide(PRICED, first["state"], other)["outcome"] == "refused"
-    too_many = {"message": "Quote", "keys": {"orderId": "o-2"}, "out": {"amount": "9.900"}}
+    too_many = {"message": "Quote", "keys": {}, "out": {"orderId": "o-2", "amount": "9.900"}}
     assert decide(PRICED, state, too_many)["outcome"] == "malformed"
 
 

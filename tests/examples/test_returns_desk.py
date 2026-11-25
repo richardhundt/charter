@@ -17,6 +17,7 @@ from types import ModuleType
 import pytest
 
 import spall
+from tests.support import schema_validator
 
 FOLDER = Path(__file__).parents[2] / "examples" / "returns-desk"
 RUNS = sorted((FOLDER / "runs").glob("*.json"))
@@ -190,8 +191,74 @@ def test_a_role_sees_only_what_it_sent_or_received(protocol):
     assert offers["Escalate"] == []
     assert offers["Authorize"] == [{
         "message": "Refunded", "keys": {"returnId": "R-5530"},
-        "in": {"amount": "134.50"}, "supply": ["settlement", "transactionId"],
+        "in": {"amount": "134.50"},
+        "supply": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {"settlement": {"type": "string"}, "transactionId": {"type": "string"}},
+            "required": ["settlement", "transactionId"],
+            "additionalProperties": False,
+        },
     }]
+
+
+def test_the_amount_support_supplies_is_described_with_its_places(protocol):
+    # What support is asked to supply for Refund: an amount of at most ten
+    # digits before the point and two after, as the charter declares.
+    run = _run(FOLDER / "runs" / "alice-approved-refunded.json")
+    state = spall.initial_state(protocol, run["seed"])
+    for step in run["steps"]:
+        if step["transaction"]["message"] == "Refund" and step["outcome"]["outcome"] == "accepted":
+            break
+        state = spall.step(protocol, state, step["transaction"])["state"]
+    refund = next(e for e in spall.enabled(protocol, state, "support") if e["message"] == "Refund")
+    assert refund["keys"] == {"returnId": "R-5521"}
+    assert refund["in"] == {"receivedAt": "2026-11-05T15:30:00.000000Z"}
+    assert refund["supply"]["properties"] == {"amount": {
+        "type": "string", "pattern": "^-?[0-9]{1,10}(\\.[0-9]{1,2})?$",
+        "x-type": "Decimal", "x-precision": 12, "x-scale": 2,
+    }}
+    assert refund["supply"]["required"] == ["amount"]
+
+
+def test_an_entry_with_its_schema_filled_in_is_a_transaction(protocol):
+    # The person at a form: the customer's opening request.  Nothing is
+    # fixed yet, and the form has a field for each thing to supply, the
+    # return's id among them, since this message mints it.
+    start = spall.initial_state(protocol, {})
+    [entry] = spall.enabled(protocol, start, "customer")
+    assert (entry["message"], entry["keys"], entry["in"]) == ("RequestReturn", {}, {})
+    assert entry["supply"]["required"] == ["item", "orderId", "reason", "returnId"]
+    entered = {"returnId": "R-5521", "orderId": "O-5521", "item": "Trail Runner shoes, size 44", "reason": "Too small"}
+    assert schema_validator(entry["supply"]).is_valid(entered)
+    transaction = {"message": entry["message"], "keys": entry["keys"], "out": entered}
+    assert spall.decide(protocol, start, transaction)["outcome"] == "accepted"
+    assert not schema_validator(entry["supply"]).is_valid({**entered, "reason": 7})
+
+
+def test_the_union_lets_support_choose_and_fill_in_at_once(protocol):
+    # The model decoding a message: after the request, support may approve
+    # or reject.  One schema covers both; a document it accepts is a
+    # transaction, and it copies back nothing the message reads.
+    start = spall.initial_state(protocol, {})
+    request = {"message": "RequestReturn", "keys": {},
+               "out": {"returnId": "R-5521", "orderId": "O-5521", "item": "Headlamp", "reason": "Does not switch on"}}
+    state = spall.step(protocol, start, request)["state"]
+    entries = spall.enabled(protocol, state, "support")
+    assert [e["message"] for e in entries] == ["Approve", "Reject"]
+    union = spall.transaction_schema(entries)
+    assert [a["properties"]["message"] for a in union["anyOf"]] == [{"const": "Approve"}, {"const": "Reject"}]
+    assert all(a["properties"]["keys"]["properties"] == {"returnId": {"const": "R-5521"}} for a in union["anyOf"])
+    accepts = schema_validator(union).is_valid
+    approve = {"message": "Approve", "keys": {"returnId": "R-5521"}, "out": {"decision": "approved", "label": "DHL-RET-0001"}}
+    reject = {"message": "Reject", "keys": {"returnId": "R-5521"},
+              "out": {"decision": "rejected", "rejection": "Out of warranty", "settlement": "none"}}
+    for document in (approve, reject):
+        assert accepts(document)
+        assert spall.decide(protocol, state, document)["outcome"] == "accepted"
+    assert not accepts({**approve, "keys": {"returnId": "R-9999"}})          # another return
+    assert not accepts({**approve, "out": reject["out"]})                     # Reject's values under Approve
+    assert not accepts({"message": "Refund", "keys": {"returnId": "R-5521"}, "out": {"amount": "1.00"}})   # not enabled
 
 
 def test_the_consumer_script_runs_clean(capsys):

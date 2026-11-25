@@ -170,15 +170,25 @@ def test_a_protocol_that_completes_under_lost_and_never_on_one_line_is_not_calle
     assert record["completes"] == {"verdict": "not established"}
 
     def tx(message: str, r: str | None = None, **out: str) -> dict[str, Any]:
+        """A transaction of a round: the task ``t`` and the round ``r`` read."""
         return {"message": message, "keys": {"t": "T"} if r is None else {"t": "T", "r": r}, "out": out}
 
-    palette = [tx("Open"), tx("Finish", g="G")]
+    # Open mints the task and Start mints the round: a minted key is under ``out``.
+    palette = [{"message": "Open", "keys": {}, "out": {"t": "T"}}, tx("Finish", g="G")]
     for r in ("1", "2"):
-        palette += [tx("Start", r), tx("E", r, p="P"), tx("F", r, q="Q"), tx("Win", r)]
+        start = {"message": "Start", "keys": {"t": "T"}, "out": {"r": r}}
+        palette += [start, tx("E", r, p="P"), tx("F", r, q="Q"), tx("Win", r)]
+    # the palette is live: a round can be opened and E or F sent in it, so the walk below is not empty
+    state = initial_state(RETRY_CROSS, {})
+    for transaction in (palette[0], palette[2], palette[3]):
+        result = step(RETRY_CROSS, state, transaction)
+        assert result["outcome"]["outcome"] == "accepted", transaction
+        state = result["state"]
+    assert step(RETRY_CROSS, state, palette[4])["outcome"]["outcome"] == "refused"      # F after E, same round
     assert not _reaches_done(RETRY_CROSS, {}, palette)
     # the walk can find done where there is one
     assert _reaches_done(REVIEW, {"id": "I", "spec": "S"}, [
-        {"message": "Submit", "keys": {"id": "I", "r": "1"}, "out": {"code": "c"}},
+        {"message": "Submit", "keys": {"id": "I"}, "out": {"r": "1", "code": "c"}},
         {"message": "Review", "keys": {"id": "I", "r": "1"}, "out": {"verdict": "v"}},
     ])
 

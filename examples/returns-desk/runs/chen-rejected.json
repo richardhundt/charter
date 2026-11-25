@@ -6,10 +6,9 @@
       "role": "customer",
       "transaction": {
         "message": "RequestReturn",
-        "keys": {
-          "returnId": "R-5544"
-        },
+        "keys": {},
         "out": {
+          "returnId": "R-5544",
           "orderId": "O-5544",
           "item": "Headlamp"
         }
@@ -28,10 +27,9 @@
       "role": "customer",
       "transaction": {
         "message": "RequestReturn",
-        "keys": {
-          "returnId": "R-5544"
-        },
+        "keys": {},
         "out": {
+          "returnId": "R-5544",
           "orderId": "O-5544",
           "item": "Headlamp",
           "reason": "It does not switch on at all, with fresh batteries."

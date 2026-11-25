@@ -6,10 +6,9 @@
       "role": "customer",
       "transaction": {
         "message": "RequestReturn",
-        "keys": {
-          "returnId": "R-5521"
-        },
+        "keys": {},
         "out": {
+          "returnId": "R-5521",
           "orderId": "O-5521",
           "item": "Trail Runner shoes, size 44",
           "reason": "A full size too small"
@@ -228,10 +227,9 @@
       "role": "customer",
       "transaction": {
         "message": "RequestReturn",
-        "keys": {
-          "returnId": "R-5522"
-        },
+        "keys": {},
         "out": {
+          "returnId": "R-5522",
           "orderId": "O-5521",
           "item": "Trail Runner shoes, size 44",
           "reason": "Second thoughts"

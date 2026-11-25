@@ -28,12 +28,15 @@ from typing import Any
 import pytest
 
 from spall.charter import compile_charter
-from spall.engine import _decide, _done, _enabled, _Rules, _value, apply, decide, done, enabled, initial_state, step
+from spall.engine import (
+    _decide, _done, _enabled, _Rules, _value, apply, decide, done, enabled, initial_state, step, transaction_schema,
+)
 from spall.history import Block, History, Instance, blockers, enabled_candidates, is_done, is_enabled
 from spall.integrity import check_key_integrity
 from spall.models import Designation, Protocol
-from spall.schema import normalize_value
+from spall.schema import message_schema, normalize_value
 from spall.synthetic import synthetic_value
+from tests.support import schema_validator
 
 ROOT = Path(__file__).parents[2]
 
@@ -56,15 +59,46 @@ REVIEW = _one("""protocol Review {
 SEED = {"id": "PR-482", "spec": "Rate-limit the upload endpoint"}
 
 
-def _tx(message: str, r: str, **out: Any) -> dict[str, Any]:
+def _slot(message: str, r: str, **out: Any) -> dict[str, Any]:
+    """A slot of the state: every key the message carries, and the non-keys it produced."""
     return {"message": message, "keys": {"id": "PR-482", "r": r}, "out": out}
 
 
-THREE = [
-    _tx("Submit", "1", code="commit 9f3c1e7"),
-    _tx("Review", "1", verdict="changes: no test for bursts"),
-    _tx("Submit", "2", code="commit 4b8d2a0"),
+def _tx(message: str, r: str, **out: Any) -> dict[str, Any]:
+    """A transaction: the keys the message reads, and everything it produces.
+    ``Submit`` mints the round ``r``, so ``r`` is under ``out``; ``Review``
+    reads it, so it is under ``keys``."""
+    if message == "Submit":
+        return {"message": message, "keys": {"id": "PR-482"}, "out": {"r": r, **out}}
+    return {"message": message, "keys": {"id": "PR-482", "r": r}, "out": out}
+
+
+def _supply(**properties: dict[str, Any]) -> dict[str, Any]:
+    """The schema of what a sender supplies: an object with exactly these members."""
+    return {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": properties,
+        "required": list(properties),
+        "additionalProperties": False,
+    }
+
+
+def _filled(entry: dict[str, Any], supplied: dict[str, Any]) -> dict[str, Any]:
+    """The transaction a sender makes of *entry* by supplying *supplied*: the
+    entry's message and keys as they are, and what it supplies as ``out``."""
+    return {"message": entry["message"], "keys": entry["keys"], "out": supplied}
+
+
+_THREE = [
+    ("Submit", "1", {"code": "commit 9f3c1e7"}),
+    ("Review", "1", {"verdict": "changes: no test for bursts"}),
+    ("Submit", "2", {"code": "commit 4b8d2a0"}),
 ]
+THREE = [_tx(message, r, **out) for message, r, out in _THREE]
+"""Three transactions, as they are handed in."""
+SLOTS = [_slot(message, r, **out) for message, r, out in _THREE]
+"""The slots they leave in the state."""
 
 
 def _after_three() -> dict[str, Any]:
@@ -78,7 +112,30 @@ def _after_three() -> dict[str, Any]:
 
 def test_the_state_is_the_seed_and_the_slots_in_the_order_accepted() -> None:
     assert initial_state(REVIEW, SEED) == {"seed": SEED, "slots": []}
-    assert _after_three() == {"seed": SEED, "slots": THREE}
+    assert _after_three() == {"seed": SEED, "slots": SLOTS}
+
+
+def test_a_minted_key_is_under_out_in_the_transaction_and_under_keys_in_the_slot() -> None:
+    """Decided on 2026-11-25: a transaction's ``out`` is everything the
+    message produces, the keys it mints included, so that an entry of
+    ``enabled`` with its schema filled in is a transaction.  The state is as
+    it was: a slot holds every key the message carries."""
+    start = initial_state(REVIEW, SEED)
+    transaction = {"message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": "1", "code": "commit 9f3c1e7"}}
+    result = step(REVIEW, start, transaction)
+    assert result["outcome"] == {
+        "outcome": "accepted",
+        "message": {
+            "message": "Submit", "keys": {"id": "PR-482", "r": "1"},
+            "in": {"spec": SEED["spec"]}, "out": {"code": "commit 9f3c1e7"},
+        },
+    }
+    assert result["state"]["slots"] == [{"message": "Submit", "keys": {"id": "PR-482", "r": "1"}, "out": {"code": "commit 9f3c1e7"}}]
+    # the form a slot has is not a transaction: the minted key is in the wrong place
+    assert decide(REVIEW, start, result["state"]["slots"][0]) == {
+        "outcome": "malformed",
+        "problems": ["keys: 'r' is not a key 'Submit' reads", "out: a value for 'r' is required"],
+    }
 
 
 def test_accepted_carries_the_message_with_what_it_read_filled_in() -> None:
@@ -92,8 +149,8 @@ def test_accepted_carries_the_message_with_what_it_read_filled_in() -> None:
         },
     }
     after = apply(state, outcome)
-    assert after["slots"] == [*THREE, _tx("Review", "2", verdict="approved")]
-    assert state["slots"] == THREE                      # the state handed in is not changed
+    assert after["slots"] == [*SLOTS, _slot("Review", "2", verdict="approved")]
+    assert state["slots"] == SLOTS                      # the state handed in is not changed
 
 
 @pytest.mark.parametrize(("transaction", "outcome"), [
@@ -104,25 +161,28 @@ def test_accepted_carries_the_message_with_what_it_read_filled_in() -> None:
      {"outcome": "refused", "reasons": [{"parameter": "r", "reason": "already known"}, {"parameter": "code", "reason": "already known"}]}),
     (_tx("Review", "1", verdict="approved"),
      {"outcome": "refused", "reasons": [{"parameter": "verdict", "reason": "already known"}]}),
-    ({"message": "Submit", "keys": {"id": "PR-1", "r": "3"}, "out": {"code": "c"}},
+    ({"message": "Submit", "keys": {"id": "PR-1"}, "out": {"r": "3", "code": "c"}},
      {"outcome": "refused", "reasons": [{"parameter": "id", "reason": "another enactment"}]}),
-    ({"message": "Submit", "keys": {"id": "PR-482", "r": "3"}, "out": {}},
+    ({"message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": "3"}},
      {"outcome": "malformed", "problems": ["out: a value for 'code' is required"]}),
     ({"message": "Submit", "keys": {"id": 7}, "out": {"code": 1, "x": 2}},
      {"outcome": "malformed", "problems": [
-         "keys: a value for 'r' is required", "out: 'x' is not a non-key 'Submit' produces",
+         "out: a value for 'r' is required", "out: 'x' is not something 'Submit' produces",
          "expected type 'String'; $.keys.id: 7 is not of type 'String'",
          "expected type 'String'; $.out.code: 1 is not of type 'String'",
      ]}),
+    ({"message": "Review", "keys": {"id": "PR-482"}, "out": {"r": "1", "verdict": "approved"}},
+     {"outcome": "malformed", "problems": ["keys: a value for 'r' is required", "out: 'r' is not something 'Review' produces"]}),
     ({"message": "Merge", "keys": {}, "out": {}}, {"outcome": "malformed", "problems": ["'Merge' is not a message of the protocol"]}),
-    ({"message": "Submit", "keys": {"id": "PR-482", "r": "3"}},
+    ({"message": "Submit", "keys": {"id": "PR-482"}},
      {"outcome": "malformed", "problems": ["a transaction has 'out'"]}),
-    ({"message": "Submit", "keys": {"id": "PR-482", "r": "3"}, "out": {"code": "c"}, "in": {"spec": "x"}, "sender": "author"},
+    ({"message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": "3", "code": "c"}, "in": {"spec": "x"}, "sender": "author"},
      {"outcome": "malformed", "problems": ["a transaction has no 'in'", "a transaction has no 'sender'"]}),
     ("Submit", {"outcome": "malformed", "problems": ["a transaction is an object, not 'Submit'"]}),
 ], ids=[
     "exactly this again", "a round never submitted", "the same round with other code", "a second verdict",
-    "another pull request", "no code", "every problem at once", "an unknown message", "a member missing",
+    "another pull request", "no code", "every problem at once", "a key read put under out", "an unknown message",
+    "a member missing",
     "members a transaction does not have", "not an object",
 ])
 def test_every_other_outcome_leaves_the_state_as_it_is(transaction: Any, outcome: dict[str, Any]) -> None:
@@ -149,17 +209,116 @@ def test_a_line_is_replayed_by_folding_apply_over_its_accepted_outcomes() -> Non
 def test_enabled_answers_what_a_role_may_send_now() -> None:
     start = initial_state(REVIEW, SEED)
     assert enabled(REVIEW, start, "author") == [
-        {"message": "Submit", "keys": {"id": "PR-482"}, "in": {"spec": SEED["spec"]}, "supply": ["r", "code"]},
+        {"message": "Submit", "keys": {"id": "PR-482"}, "in": {"spec": SEED["spec"]},
+         "supply": _supply(r={"type": "string"}, code={"type": "string"})},
     ]
     assert enabled(REVIEW, start, "reviewer") == []
     state = _after_three()
     assert enabled(REVIEW, state, "reviewer") == [
-        {"message": "Review", "keys": {"id": "PR-482", "r": "2"}, "in": {"code": "commit 4b8d2a0"}, "supply": ["verdict"]},
+        {"message": "Review", "keys": {"id": "PR-482", "r": "2"}, "in": {"code": "commit 4b8d2a0"},
+         "supply": _supply(verdict={"type": "string"})},
     ]
     # a new round is always open to the author: the answer is a shape to fill in
     assert enabled(REVIEW, state, "author") == enabled(REVIEW, start, "author")
     with pytest.raises(ValueError, match="'auditor' is not a role of protocol 'Review'"):
         enabled(REVIEW, state, "auditor")
+
+
+def test_an_entry_carries_the_schema_of_what_the_sender_supplies() -> None:
+    """Richard, 2026-11-25: the entry's message, keys and read values are
+    fixed; the schema is of what is left to supply.  A document the schema
+    accepts, put beside the fixed parts, is a transaction that is accepted;
+    one it refuses makes a transaction that is malformed."""
+    start = initial_state(REVIEW, SEED)
+    [entry] = enabled(REVIEW, start, "author")
+    assert entry["supply"] == message_schema(REVIEW.messages[0], REVIEW)
+    accepts = schema_validator(entry["supply"]).is_valid
+    good = {"r": "1", "code": "commit 9f3c1e7"}
+    assert accepts(good)
+    transaction = _filled(entry, good)
+    assert transaction == {"message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": "1", "code": "commit 9f3c1e7"}}
+    assert decide(REVIEW, start, transaction)["outcome"] == "accepted"
+    for bad in ({"r": "1"}, {"r": "1", "code": 7}, {"r": "1", "code": "c", "spec": "x"}, {"code": "c"}):
+        assert not accepts(bad)
+        assert decide(REVIEW, start, _filled(entry, bad))["outcome"] == "malformed"
+
+
+def _alternative(message: str, keys: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
+    """One alternative of the union: the schema of one entry's whole transaction."""
+    return {
+        "type": "object",
+        "properties": {
+            "message": {"const": message},
+            "keys": {
+                "type": "object", "properties": {k: {"const": v} for k, v in keys.items()},
+                "required": list(keys), "additionalProperties": False,
+            },
+            "out": {k: v for k, v in out.items() if k != "$schema"},
+        },
+        "required": ["message", "keys", "out"],
+        "additionalProperties": False,
+    }
+
+
+def test_the_union_is_one_schema_for_the_entries_together() -> None:
+    """Decided on 2026-11-25: the specification defines the document for a
+    sender that chooses and fills in at once.  Two rounds of one message
+    have the same ``supply``; the keys, as constants, tell them apart."""
+    state = initial_state(REVIEW, SEED)
+    for r in ("1", "2"):
+        state = step(REVIEW, state, _tx("Submit", r, code=f"commit {r}"))["state"]
+    entries = enabled(REVIEW, state, "reviewer")
+    assert [(e["message"], e["keys"]) for e in entries] == [
+        ("Review", {"id": "PR-482", "r": "1"}), ("Review", {"id": "PR-482", "r": "2"}),
+    ]
+    assert entries[0]["supply"] == entries[1]["supply"]
+    union = transaction_schema(entries)
+    verdict = _supply(verdict={"type": "string"})
+    assert union == {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "anyOf": [
+            _alternative("Review", {"id": "PR-482", "r": "1"}, verdict),
+            _alternative("Review", {"id": "PR-482", "r": "2"}, verdict),
+        ],
+    }
+    whole = schema_validator(union)
+    each = [schema_validator(alternative) for alternative in union["anyOf"]]
+    for r in ("1", "2"):
+        document = {"message": "Review", "keys": {"id": "PR-482", "r": r}, "out": {"verdict": "approved"}}
+        assert whole.is_valid(document)
+        assert [v.is_valid(document) for v in each] == [r == "1", r == "2"]     # exactly one alternative
+        assert decide(REVIEW, state, document)["outcome"] == "accepted"         # the document is a transaction
+    for other in (
+        {"message": "Review", "keys": {"id": "PR-482", "r": "3"}, "out": {"verdict": "approved"}},
+        {"message": "Review", "keys": {"id": "PR-482"}, "out": {"verdict": "approved"}},
+        {"message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": "3", "code": "c"}},
+        {"message": "Review", "keys": {"id": "PR-482", "r": "1"}, "out": {"verdict": 1}},
+        {"message": "Review", "keys": {"id": "PR-482", "r": "1"}, "out": {"verdict": "x"}, "in": {"code": "commit 1"}},
+    ):
+        assert not whole.is_valid(other)
+
+
+def test_the_union_of_one_entry_is_anyof_of_one_and_of_none_is_an_error() -> None:
+    start = initial_state(REVIEW, SEED)
+    entries = enabled(REVIEW, start, "author")
+    assert transaction_schema(entries) == {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "anyOf": [_alternative("Submit", {"id": "PR-482"}, _supply(r={"type": "string"}, code={"type": "string"}))],
+    }
+    assert enabled(REVIEW, start, "reviewer") == []
+    with pytest.raises(ValueError, match="no entry: nothing is enabled, so there is no transaction to describe"):
+        transaction_schema([])
+    for wrong in ("Submit", [{"message": "Submit"}], [{**entries[0], "sender": "author"}], {"anyOf": []}):
+        with pytest.raises(ValueError, match="the entries: a list of objects with exactly"):
+            transaction_schema(wrong)
+
+
+def test_the_schema_cannot_say_that_a_minted_key_is_new() -> None:
+    state = _after_three()
+    [entry] = enabled(REVIEW, state, "author")
+    used = {"r": "1", "code": "another"}
+    assert schema_validator(entry["supply"]).is_valid(used)
+    assert decide(REVIEW, state, _filled(entry, used))["outcome"] == "refused"
 
 
 def test_what_enabled_offers_is_accepted_once_filled_in() -> None:
@@ -192,10 +351,10 @@ def test_values_are_held_in_their_normal_form() -> None:
       messages { a -> b.Quote { out id; out amount; } }
     }""")
     state = initial_state(priced, {})
-    quote = {"message": "Quote", "keys": {"id": "0F3C7D9E-1B2A-4C5D-8E6F-7A8B9C0D1E2F"}, "out": {"amount": "9.990"}}
+    quote = {"message": "Quote", "keys": {}, "out": {"id": "0F3C7D9E-1B2A-4C5D-8E6F-7A8B9C0D1E2F", "amount": "9.990"}}
     state = step(priced, state, quote)["state"]
     assert state["slots"] == [{"message": "Quote", "keys": {"id": "0f3c7d9e-1b2a-4c5d-8e6f-7a8b9c0d1e2f"}, "out": {"amount": "9.99"}}]
-    again = {"message": "Quote", "keys": {"id": "0f3c7d9e-1b2a-4c5d-8e6f-7a8b9c0d1e2f"}, "out": {"amount": 9.99}}
+    again = {"message": "Quote", "keys": {}, "out": {"id": "0f3c7d9e-1b2a-4c5d-8e6f-7a8b9c0d1e2f", "amount": 9.99}}
     assert decide(priced, state, again) == {"outcome": "duplicate"}
 
 
@@ -226,12 +385,12 @@ def test_a_line_holds_one_enactment() -> None:
       bindings { id: String @key; price: String; }
       messages { buyer -> seller.Bid { out id; out price; } seller -> buyer.Ask { out id; out price; } }
     }""")
-    state = step(either, initial_state(either, {}), {"message": "Bid", "keys": {"id": "A"}, "out": {"price": "10"}})["state"]
-    assert decide(either, state, {"message": "Ask", "keys": {"id": "B"}, "out": {"price": "12"}}) == {
+    state = step(either, initial_state(either, {}), {"message": "Bid", "keys": {}, "out": {"id": "A", "price": "10"}})["state"]
+    assert decide(either, state, {"message": "Ask", "keys": {}, "out": {"id": "B", "price": "12"}}) == {
         "outcome": "refused", "reasons": [{"parameter": "id", "reason": "another enactment"}],
     }
     # the race on one id: the seller has seen the bid, so its ask is refused, not a conflict
-    assert decide(either, state, {"message": "Ask", "keys": {"id": "A"}, "out": {"price": "12"}}) == {
+    assert decide(either, state, {"message": "Ask", "keys": {}, "out": {"id": "A", "price": "12"}}) == {
         "outcome": "refused",
         "reasons": [{"parameter": "id", "reason": "already known"}, {"parameter": "price", "reason": "already known"}],
     }
@@ -245,12 +404,12 @@ def test_true_and_1_are_two_values_and_1_and_1_point_0_are_one() -> None:
     }""")
     state = initial_state(keyed, {"id": "I"})
     for k in (True, 1):
-        result = step(keyed, state, {"message": "Open", "keys": {"id": "I", "k": k}, "out": {"v": k}})
+        result = step(keyed, state, {"message": "Open", "keys": {"id": "I"}, "out": {"k": k, "v": k}})
         assert result["outcome"]["outcome"] == "accepted"
         state = result["state"]
     assert len(state["slots"]) == 2
-    assert decide(keyed, state, {"message": "Open", "keys": {"id": "I", "k": 1.0}, "out": {"v": 1.0}}) == {"outcome": "duplicate"}
-    assert decide(keyed, state, {"message": "Open", "keys": {"id": "I", "k": 1.0}, "out": {"v": True}})["outcome"] == "refused"
+    assert decide(keyed, state, {"message": "Open", "keys": {"id": "I"}, "out": {"k": 1.0, "v": 1.0}}) == {"outcome": "duplicate"}
+    assert decide(keyed, state, {"message": "Open", "keys": {"id": "I"}, "out": {"k": 1.0, "v": True}})["outcome"] == "refused"
 
 
 @pytest.mark.parametrize(("state", "sentence"), [
@@ -288,7 +447,7 @@ def test_a_protocol_that_breaks_key_integrity_is_an_error() -> None:
       messages { a -> b.Mint { in id; out r; out q; } b -> a.Use { in id; in q; out p; } }
     }""")
     with pytest.raises(ValueError, match="breaks key integrity: 'Use' mentions 'q' without its keys"):
-        decide(lost, {"seed": {"id": "I"}, "slots": []}, {"message": "Mint", "keys": {"id": "I", "r": "1"}, "out": {"q": "x"}})
+        decide(lost, {"seed": {"id": "I"}, "slots": []}, {"message": "Mint", "keys": {"id": "I"}, "out": {"r": "1", "q": "x"}})
 
 
 # -- held to the reference rules ----------------------------------------------------------------
@@ -330,6 +489,7 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
     }
     seed = {name: domains[name][0] for name in rules.external}
     messages = {m.name: m for m in protocol.messages}
+    schemas = {m.name: message_schema(m, protocol) for m in protocol.messages}
     rows: list[Instance] = []
     for m in protocol.messages:
         carried = [a.name for a in m.parameters if a.is_ is not Designation.NIL]
@@ -344,10 +504,18 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
             "out": {p: t.values[p] for p in rules.produced[t.message]},
         }
 
+    def handed_in(t: Instance) -> dict[str, Any]:
+        """The transaction for a row: the keys it reads, and everything it produces."""
+        return {
+            "message": t.message,
+            "keys": {k: t.values[k] for k in rules.taken[t.message]},
+            "out": {p: t.values[p] for p in rules.supplied[t.message]},
+        }
+
     # A transaction, and its completions: the rows that differ only in what they read.
     groups: dict[str, tuple[dict[str, Any], list[int]]] = {}
     for index, t in enumerate(rows):
-        groups.setdefault(json.dumps(trimmed(t), sort_keys=True), (trimmed(t), []))[1].append(index)
+        groups.setdefault(json.dumps(handed_in(t), sort_keys=True), (handed_in(t), []))[1].append(index)
 
     def doubles(line: tuple[int, ...], i: int) -> bool:
         t = rows[i]
@@ -370,8 +538,11 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
         # done, and what each role may send, as the reference rules give them
         assert _done(rules, state) is is_done(protocol, views), (protocol.name, state["slots"])
         bound = set(seed) | {k for t in on_line for k in t.values if k in keys}
+        unions: dict[str, Any] = {}
         for role in protocol.roles:
-            offered = sorted(json.dumps([o["message"], {**o["keys"], **o["in"]}], sort_keys=True) for o in _enabled(rules, state, role.name))
+            entries = _enabled(rules, state, role.name)
+            assert all(o["supply"] == schemas[o["message"]] for o in entries), (protocol.name, role.name)
+            offered = sorted(json.dumps([o["message"], {**o["keys"], **o["in"]}], sort_keys=True) for o in entries)
             expected = sorted(
                 json.dumps([c.message, dict(c.inputs)], sort_keys=True)
                 for c in enabled_candidates(protocol, views[role.name], role.name)
@@ -380,6 +551,7 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
             )
             assert offered == expected, (protocol.name, role.name, state["slots"])
             met["offers"] += len(offered)
+            unions[role.name] = schema_validator(transaction_schema(entries)) if entries else None
         for transaction, completions in groups.values():
             sender = messages[transaction["message"]].sender
             outcome = _decide(rules, state, transaction)
@@ -404,8 +576,10 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
             else:
                 [i] = enabled
                 assert kind == "accepted", (protocol.name, transaction, outcome)
+                # what is accepted is a document the sender's union accepts
+                assert unions[sender] is not None and unions[sender].is_valid(transaction), (protocol.name, transaction)
                 assert outcome["message"]["in"] == {p: rows[i].values[p] for p in rules.read[transaction["message"]]}
-                assert apply(state, outcome)["slots"] == [*state["slots"], transaction]
+                assert apply(state, outcome)["slots"] == [*state["slots"], trimmed(rows[i])]
                 longer = frozenset((*line, i))
                 if longer not in seen and len(seen) < CAP:
                     seen.add(longer)
@@ -417,7 +591,7 @@ def _reads(rules: _Rules, state: dict[str, Any], transaction: dict[str, Any]) ->
     """The values the state has for what *transaction* reads."""
     found = {}
     for p in rules.read[transaction["message"]]:
-        has, value = _value(rules, state["seed"], state["slots"], p, transaction["keys"])
+        has, value = _value(rules, state["seed"], state["slots"], p, {**transaction["keys"], **transaction["out"]})
         if has:
             found[p] = value
     return found

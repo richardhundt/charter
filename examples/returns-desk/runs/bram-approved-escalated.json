@@ -6,10 +6,9 @@
       "role": "customer",
       "transaction": {
         "message": "RequestReturn",
-        "keys": {
-          "returnId": "R-5530"
-        },
+        "keys": {},
         "out": {
+          "returnId": "R-5530",
           "orderId": "O-5530",
           "item": "Rain jacket, medium",
           "reason": "It arrived with a broken main zip that will not close past the chest."
