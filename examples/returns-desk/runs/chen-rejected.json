@@ -1,0 +1,204 @@
+{
+  "about": "Chen's headlamp: rejected, which ends the return at once. The request is from the Flint example's email; the rejection is written for this port.",
+  "seed": {},
+  "steps": [
+    {
+      "role": "customer",
+      "transaction": {
+        "message": "RequestReturn",
+        "keys": {
+          "returnId": "R-5544"
+        },
+        "out": {
+          "orderId": "O-5544",
+          "item": "Headlamp"
+        }
+      },
+      "note": "A request without its reason is malformed.",
+      "offered": false,
+      "outcome": {
+        "outcome": "malformed",
+        "problems": [
+          "out: a value for 'reason' is required"
+        ]
+      },
+      "done": false
+    },
+    {
+      "role": "customer",
+      "transaction": {
+        "message": "RequestReturn",
+        "keys": {
+          "returnId": "R-5544"
+        },
+        "out": {
+          "orderId": "O-5544",
+          "item": "Headlamp",
+          "reason": "It does not switch on at all, with fresh batteries."
+        }
+      },
+      "offered": true,
+      "outcome": {
+        "outcome": "accepted",
+        "message": {
+          "message": "RequestReturn",
+          "keys": {
+            "returnId": "R-5544"
+          },
+          "in": {},
+          "out": {
+            "item": "Headlamp",
+            "orderId": "O-5544",
+            "reason": "It does not switch on at all, with fresh batteries."
+          }
+        }
+      },
+      "done": false
+    },
+    {
+      "role": "customer",
+      "transaction": {
+        "message": "Ship",
+        "keys": {
+          "returnId": "R-5544"
+        },
+        "out": {
+          "shippedAt": "2026-11-02T08:00:00Z"
+        }
+      },
+      "note": "No label yet: nothing has been approved.",
+      "offered": false,
+      "outcome": {
+        "outcome": "refused",
+        "reasons": [
+          {
+            "parameter": "label",
+            "reason": "unknown"
+          }
+        ]
+      },
+      "done": false
+    },
+    {
+      "role": "support",
+      "transaction": {
+        "message": "Reject",
+        "keys": {
+          "returnId": "R-5544"
+        },
+        "out": {
+          "decision": "rejected",
+          "rejection": "Covered by the maker's warranty: a replacement is on its way instead of a refund.",
+          "settlement": "none"
+        }
+      },
+      "offered": true,
+      "outcome": {
+        "outcome": "accepted",
+        "message": {
+          "message": "Reject",
+          "keys": {
+            "returnId": "R-5544"
+          },
+          "in": {},
+          "out": {
+            "decision": "rejected",
+            "rejection": "Covered by the maker's warranty: a replacement is on its way instead of a refund.",
+            "settlement": "none"
+          }
+        }
+      },
+      "done": true
+    },
+    {
+      "role": "support",
+      "transaction": {
+        "message": "Approve",
+        "keys": {
+          "returnId": "R-5544"
+        },
+        "out": {
+          "decision": "approved",
+          "label": "DHL-RET-0003"
+        }
+      },
+      "note": "Approve and Reject exclude each other.",
+      "offered": false,
+      "outcome": {
+        "outcome": "refused",
+        "reasons": [
+          {
+            "parameter": "decision",
+            "reason": "already known"
+          },
+          {
+            "parameter": "rejection",
+            "reason": "must be unknown"
+          }
+        ]
+      },
+      "done": true
+    },
+    {
+      "role": "support",
+      "transaction": {
+        "message": "Reject",
+        "keys": {
+          "returnId": "R-5544"
+        },
+        "out": {
+          "decision": "rejected",
+          "rejection": "Changed my mind",
+          "settlement": "none"
+        }
+      },
+      "note": "A different rejection of the same return is refused.",
+      "offered": false,
+      "outcome": {
+        "outcome": "refused",
+        "reasons": [
+          {
+            "parameter": "decision",
+            "reason": "already known"
+          },
+          {
+            "parameter": "rejection",
+            "reason": "already known"
+          },
+          {
+            "parameter": "settlement",
+            "reason": "already known"
+          }
+        ]
+      },
+      "done": true
+    }
+  ],
+  "state": {
+    "seed": {},
+    "slots": [
+      {
+        "message": "RequestReturn",
+        "keys": {
+          "returnId": "R-5544"
+        },
+        "out": {
+          "item": "Headlamp",
+          "orderId": "O-5544",
+          "reason": "It does not switch on at all, with fresh batteries."
+        }
+      },
+      {
+        "message": "Reject",
+        "keys": {
+          "returnId": "R-5544"
+        },
+        "out": {
+          "decision": "rejected",
+          "rejection": "Covered by the maker's warranty: a replacement is on its way instead of a refund.",
+          "settlement": "none"
+        }
+      }
+    ]
+  }
+}

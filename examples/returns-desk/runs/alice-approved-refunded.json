@@ -1,0 +1,317 @@
+{
+  "about": "Alice's shoes: approved, shipped, received, refunded by support. The values are those of the Flint example's scripted run.",
+  "seed": {},
+  "steps": [
+    {
+      "role": "customer",
+      "transaction": {
+        "message": "RequestReturn",
+        "keys": {
+          "returnId": "R-5521"
+        },
+        "out": {
+          "orderId": "O-5521",
+          "item": "Trail Runner shoes, size 44",
+          "reason": "A full size too small"
+        }
+      },
+      "offered": true,
+      "outcome": {
+        "outcome": "accepted",
+        "message": {
+          "message": "RequestReturn",
+          "keys": {
+            "returnId": "R-5521"
+          },
+          "in": {},
+          "out": {
+            "item": "Trail Runner shoes, size 44",
+            "orderId": "O-5521",
+            "reason": "A full size too small"
+          }
+        }
+      },
+      "done": false
+    },
+    {
+      "role": "support",
+      "transaction": {
+        "message": "Approve",
+        "keys": {
+          "returnId": "R-5521"
+        },
+        "out": {
+          "decision": "approved",
+          "label": "DHL-RET-0001"
+        }
+      },
+      "offered": true,
+      "outcome": {
+        "outcome": "accepted",
+        "message": {
+          "message": "Approve",
+          "keys": {
+            "returnId": "R-5521"
+          },
+          "in": {},
+          "out": {
+            "decision": "approved",
+            "label": "DHL-RET-0001"
+          }
+        }
+      },
+      "done": false
+    },
+    {
+      "role": "support",
+      "transaction": {
+        "message": "Refund",
+        "keys": {
+          "returnId": "R-5521"
+        },
+        "out": {
+          "amount": "89.90"
+        }
+      },
+      "note": "Too early: the carrier has not confirmed receipt.",
+      "offered": false,
+      "outcome": {
+        "outcome": "refused",
+        "reasons": [
+          {
+            "parameter": "receivedAt",
+            "reason": "unknown"
+          }
+        ]
+      },
+      "done": false
+    },
+    {
+      "role": "customer",
+      "transaction": {
+        "message": "Ship",
+        "keys": {
+          "returnId": "R-5521"
+        },
+        "out": {
+          "shippedAt": "2026-11-04T09:00:00Z"
+        }
+      },
+      "offered": true,
+      "outcome": {
+        "outcome": "accepted",
+        "message": {
+          "message": "Ship",
+          "keys": {
+            "returnId": "R-5521"
+          },
+          "in": {
+            "label": "DHL-RET-0001"
+          },
+          "out": {
+            "shippedAt": "2026-11-04T09:00:00.000000Z"
+          }
+        }
+      },
+      "done": false
+    },
+    {
+      "role": "carrier",
+      "transaction": {
+        "message": "Received",
+        "keys": {
+          "returnId": "R-5521"
+        },
+        "out": {
+          "receivedAt": "2026-11-05T15:30:00Z"
+        }
+      },
+      "offered": true,
+      "outcome": {
+        "outcome": "accepted",
+        "message": {
+          "message": "Received",
+          "keys": {
+            "returnId": "R-5521"
+          },
+          "in": {
+            "shippedAt": "2026-11-04T09:00:00.000000Z"
+          },
+          "out": {
+            "receivedAt": "2026-11-05T15:30:00.000000Z"
+          }
+        }
+      },
+      "done": false
+    },
+    {
+      "role": "support",
+      "transaction": {
+        "message": "Refund",
+        "keys": {
+          "returnId": "R-5521"
+        },
+        "out": {
+          "amount": "89.90"
+        }
+      },
+      "note": "The amount is a Decimal with no declared digits: it is kept in its normal form, 89.9.",
+      "offered": true,
+      "outcome": {
+        "outcome": "accepted",
+        "message": {
+          "message": "Refund",
+          "keys": {
+            "returnId": "R-5521"
+          },
+          "in": {
+            "receivedAt": "2026-11-05T15:30:00.000000Z"
+          },
+          "out": {
+            "amount": "89.9"
+          }
+        }
+      },
+      "done": false
+    },
+    {
+      "role": "payments",
+      "transaction": {
+        "message": "Refunded",
+        "keys": {
+          "returnId": "R-5521"
+        },
+        "out": {
+          "transactionId": "TX-5521",
+          "settlement": "refunded"
+        }
+      },
+      "offered": true,
+      "outcome": {
+        "outcome": "accepted",
+        "message": {
+          "message": "Refunded",
+          "keys": {
+            "returnId": "R-5521"
+          },
+          "in": {
+            "amount": "89.9"
+          },
+          "out": {
+            "settlement": "refunded",
+            "transactionId": "TX-5521"
+          }
+        }
+      },
+      "done": true
+    },
+    {
+      "role": "payments",
+      "transaction": {
+        "message": "Refunded",
+        "keys": {
+          "returnId": "R-5521"
+        },
+        "out": {
+          "transactionId": "TX-5521",
+          "settlement": "refunded"
+        }
+      },
+      "note": "The same message again: a duplicate, and nothing changes.",
+      "offered": false,
+      "outcome": {
+        "outcome": "duplicate"
+      },
+      "done": true
+    },
+    {
+      "role": "customer",
+      "transaction": {
+        "message": "RequestReturn",
+        "keys": {
+          "returnId": "R-5522"
+        },
+        "out": {
+          "orderId": "O-5521",
+          "item": "Trail Runner shoes, size 44",
+          "reason": "Second thoughts"
+        }
+      },
+      "note": "Another return is another line: one line holds one return.",
+      "offered": false,
+      "outcome": {
+        "outcome": "refused",
+        "reasons": [
+          {
+            "parameter": "returnId",
+            "reason": "another enactment"
+          }
+        ]
+      },
+      "done": true
+    }
+  ],
+  "state": {
+    "seed": {},
+    "slots": [
+      {
+        "message": "RequestReturn",
+        "keys": {
+          "returnId": "R-5521"
+        },
+        "out": {
+          "item": "Trail Runner shoes, size 44",
+          "orderId": "O-5521",
+          "reason": "A full size too small"
+        }
+      },
+      {
+        "message": "Approve",
+        "keys": {
+          "returnId": "R-5521"
+        },
+        "out": {
+          "decision": "approved",
+          "label": "DHL-RET-0001"
+        }
+      },
+      {
+        "message": "Ship",
+        "keys": {
+          "returnId": "R-5521"
+        },
+        "out": {
+          "shippedAt": "2026-11-04T09:00:00.000000Z"
+        }
+      },
+      {
+        "message": "Received",
+        "keys": {
+          "returnId": "R-5521"
+        },
+        "out": {
+          "receivedAt": "2026-11-05T15:30:00.000000Z"
+        }
+      },
+      {
+        "message": "Refund",
+        "keys": {
+          "returnId": "R-5521"
+        },
+        "out": {
+          "amount": "89.9"
+        }
+      },
+      {
+        "message": "Refunded",
+        "keys": {
+          "returnId": "R-5521"
+        },
+        "out": {
+          "settlement": "refunded",
+          "transactionId": "TX-5521"
+        }
+      }
+    ]
+  }
+}

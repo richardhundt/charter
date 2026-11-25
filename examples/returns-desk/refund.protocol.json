@@ -1,0 +1,328 @@
+{
+  "body": {
+    "form": "spall.protocol/1",
+    "messages": [
+      {
+        "in": [
+          "returnId"
+        ],
+        "name": "Approve",
+        "nil": [
+          "rejection"
+        ],
+        "out": [
+          "decision",
+          "label"
+        ],
+        "receiver": "customer",
+        "sender": "support"
+      },
+      {
+        "in": [
+          "amount",
+          "escalation",
+          "returnId"
+        ],
+        "name": "Authorize",
+        "nil": [],
+        "out": [
+          "authorization"
+        ],
+        "receiver": "payments",
+        "sender": "finance"
+      },
+      {
+        "in": [
+          "receivedAt",
+          "returnId"
+        ],
+        "name": "Escalate",
+        "nil": [],
+        "out": [
+          "amount",
+          "escalation"
+        ],
+        "receiver": "finance",
+        "sender": "support"
+      },
+      {
+        "in": [
+          "returnId",
+          "shippedAt"
+        ],
+        "name": "Received",
+        "nil": [],
+        "out": [
+          "receivedAt"
+        ],
+        "receiver": "support",
+        "sender": "carrier"
+      },
+      {
+        "in": [
+          "receivedAt",
+          "returnId"
+        ],
+        "name": "Refund",
+        "nil": [
+          "authorization",
+          "escalation"
+        ],
+        "out": [
+          "amount"
+        ],
+        "receiver": "payments",
+        "sender": "support"
+      },
+      {
+        "in": [
+          "amount",
+          "returnId"
+        ],
+        "name": "Refunded",
+        "nil": [],
+        "out": [
+          "settlement",
+          "transactionId"
+        ],
+        "receiver": "customer",
+        "sender": "payments"
+      },
+      {
+        "in": [
+          "returnId"
+        ],
+        "name": "Reject",
+        "nil": [
+          "label"
+        ],
+        "out": [
+          "decision",
+          "rejection",
+          "settlement"
+        ],
+        "receiver": "customer",
+        "sender": "support"
+      },
+      {
+        "in": [],
+        "name": "RequestReturn",
+        "nil": [],
+        "out": [
+          "item",
+          "orderId",
+          "reason",
+          "returnId"
+        ],
+        "receiver": "support",
+        "sender": "customer"
+      },
+      {
+        "in": [
+          "label",
+          "returnId"
+        ],
+        "name": "Ship",
+        "nil": [],
+        "out": [
+          "shippedAt"
+        ],
+        "receiver": "carrier",
+        "sender": "customer"
+      }
+    ],
+    "name": "Refund",
+    "parameters": [
+      {
+        "is": "out",
+        "key": false,
+        "name": "amount",
+        "private": true,
+        "type": {
+          "kind": "scalar",
+          "name": "Decimal"
+        }
+      },
+      {
+        "is": "out",
+        "key": false,
+        "name": "authorization",
+        "private": true,
+        "type": {
+          "kind": "scalar",
+          "name": "String"
+        }
+      },
+      {
+        "is": "out",
+        "key": false,
+        "name": "decision",
+        "type": {
+          "kind": "scalar",
+          "name": "String"
+        }
+      },
+      {
+        "is": "out",
+        "key": false,
+        "name": "escalation",
+        "private": true,
+        "type": {
+          "kind": "scalar",
+          "name": "String"
+        }
+      },
+      {
+        "is": "out",
+        "key": false,
+        "name": "item",
+        "type": {
+          "kind": "scalar",
+          "name": "String"
+        }
+      },
+      {
+        "is": "out",
+        "key": false,
+        "name": "label",
+        "private": true,
+        "type": {
+          "kind": "scalar",
+          "name": "String"
+        }
+      },
+      {
+        "is": "out",
+        "key": false,
+        "name": "orderId",
+        "type": {
+          "kind": "scalar",
+          "name": "String"
+        }
+      },
+      {
+        "is": "out",
+        "key": false,
+        "name": "reason",
+        "type": {
+          "kind": "scalar",
+          "name": "String"
+        }
+      },
+      {
+        "is": "out",
+        "key": false,
+        "name": "receivedAt",
+        "private": true,
+        "type": {
+          "kind": "scalar",
+          "name": "DateTime"
+        }
+      },
+      {
+        "is": "out",
+        "key": false,
+        "name": "rejection",
+        "private": true,
+        "type": {
+          "kind": "scalar",
+          "name": "String"
+        }
+      },
+      {
+        "is": "out",
+        "key": true,
+        "name": "returnId",
+        "type": {
+          "kind": "scalar",
+          "name": "String"
+        }
+      },
+      {
+        "is": "out",
+        "key": false,
+        "name": "settlement",
+        "type": {
+          "kind": "scalar",
+          "name": "String"
+        }
+      },
+      {
+        "is": "out",
+        "key": false,
+        "name": "shippedAt",
+        "private": true,
+        "type": {
+          "kind": "scalar",
+          "name": "DateTime"
+        }
+      },
+      {
+        "is": "out",
+        "key": false,
+        "name": "transactionId",
+        "private": true,
+        "type": {
+          "kind": "scalar",
+          "name": "String"
+        }
+      }
+    ],
+    "roleTypes": [
+      {
+        "extends": "Agent",
+        "name": "Service"
+      },
+      {
+        "extends": "Agent",
+        "name": "User"
+      }
+    ],
+    "roles": [
+      {
+        "name": "carrier",
+        "type": "Service"
+      },
+      {
+        "name": "customer",
+        "type": "User"
+      },
+      {
+        "name": "finance",
+        "type": "User"
+      },
+      {
+        "name": "payments",
+        "type": "Service"
+      },
+      {
+        "name": "support",
+        "type": "Agent"
+      }
+    ]
+  },
+  "head": {
+    "hash": "sha256:d3a8fc632c18a1b8a93ff37ffe95ce7f14d44356fc626cbcf2a02e159ff2f9ea",
+    "instructions": {
+      "RequestReturn": "Open a return for an item on an order."
+    },
+    "verdicts": [
+      {
+        "budget": 3000,
+        "completes": {
+          "by": "transfer",
+          "verdict": "proved"
+        },
+        "protocol": "sha256:d3a8fc632c18a1b8a93ff37ffe95ce7f14d44356fc626cbcf2a02e159ff2f9ea",
+        "safe": {
+          "by": [
+            "transfer",
+            "exposed pairs"
+          ],
+          "shown": true
+        },
+        "verifier": "spall-reference/0.1"
+      }
+    ]
+  }
+}

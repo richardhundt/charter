@@ -1,0 +1,376 @@
+{
+  "about": "Bram's jacket: approved, then escalated to finance, authorized and refunded. The request is from the Flint example's email; everything after it is written for this port.",
+  "seed": {},
+  "steps": [
+    {
+      "role": "customer",
+      "transaction": {
+        "message": "RequestReturn",
+        "keys": {
+          "returnId": "R-5530"
+        },
+        "out": {
+          "orderId": "O-5530",
+          "item": "Rain jacket, medium",
+          "reason": "It arrived with a broken main zip that will not close past the chest."
+        }
+      },
+      "offered": true,
+      "outcome": {
+        "outcome": "accepted",
+        "message": {
+          "message": "RequestReturn",
+          "keys": {
+            "returnId": "R-5530"
+          },
+          "in": {},
+          "out": {
+            "item": "Rain jacket, medium",
+            "orderId": "O-5530",
+            "reason": "It arrived with a broken main zip that will not close past the chest."
+          }
+        }
+      },
+      "done": false
+    },
+    {
+      "role": "support",
+      "transaction": {
+        "message": "Approve",
+        "keys": {
+          "returnId": "R-5530"
+        },
+        "out": {
+          "decision": "approved",
+          "label": "DHL-RET-0002"
+        }
+      },
+      "offered": true,
+      "outcome": {
+        "outcome": "accepted",
+        "message": {
+          "message": "Approve",
+          "keys": {
+            "returnId": "R-5530"
+          },
+          "in": {},
+          "out": {
+            "decision": "approved",
+            "label": "DHL-RET-0002"
+          }
+        }
+      },
+      "done": false
+    },
+    {
+      "role": "customer",
+      "transaction": {
+        "message": "Ship",
+        "keys": {
+          "returnId": "R-5530"
+        },
+        "out": {
+          "shippedAt": "2026-11-03T10:00:00+01:00"
+        }
+      },
+      "note": "A time is kept in its normal form: the same instant in UTC.",
+      "offered": true,
+      "outcome": {
+        "outcome": "accepted",
+        "message": {
+          "message": "Ship",
+          "keys": {
+            "returnId": "R-5530"
+          },
+          "in": {
+            "label": "DHL-RET-0002"
+          },
+          "out": {
+            "shippedAt": "2026-11-03T09:00:00.000000Z"
+          }
+        }
+      },
+      "done": false
+    },
+    {
+      "role": "carrier",
+      "transaction": {
+        "message": "Received",
+        "keys": {
+          "returnId": "R-5530"
+        },
+        "out": {
+          "receivedAt": "2026-11-05T11:15:00Z"
+        }
+      },
+      "offered": true,
+      "outcome": {
+        "outcome": "accepted",
+        "message": {
+          "message": "Received",
+          "keys": {
+            "returnId": "R-5530"
+          },
+          "in": {
+            "shippedAt": "2026-11-03T09:00:00.000000Z"
+          },
+          "out": {
+            "receivedAt": "2026-11-05T11:15:00.000000Z"
+          }
+        }
+      },
+      "done": false
+    },
+    {
+      "role": "support",
+      "transaction": {
+        "message": "Escalate",
+        "keys": {
+          "returnId": "R-5530"
+        },
+        "out": {
+          "escalation": "Damaged on arrival: refund in full, with postage",
+          "amount": "134.50"
+        }
+      },
+      "offered": true,
+      "outcome": {
+        "outcome": "accepted",
+        "message": {
+          "message": "Escalate",
+          "keys": {
+            "returnId": "R-5530"
+          },
+          "in": {
+            "receivedAt": "2026-11-05T11:15:00.000000Z"
+          },
+          "out": {
+            "amount": "134.5",
+            "escalation": "Damaged on arrival: refund in full, with postage"
+          }
+        }
+      },
+      "done": false
+    },
+    {
+      "role": "support",
+      "transaction": {
+        "message": "Refund",
+        "keys": {
+          "returnId": "R-5530"
+        },
+        "out": {
+          "amount": "134.50"
+        }
+      },
+      "note": "Escalate and Refund exclude each other: the amount is set and Refund requires that nothing was escalated.",
+      "offered": false,
+      "outcome": {
+        "outcome": "refused",
+        "reasons": [
+          {
+            "parameter": "amount",
+            "reason": "already known"
+          },
+          {
+            "parameter": "escalation",
+            "reason": "must be unknown"
+          }
+        ]
+      },
+      "done": false
+    },
+    {
+      "role": "payments",
+      "transaction": {
+        "message": "Refunded",
+        "keys": {
+          "returnId": "R-5530"
+        },
+        "out": {
+          "transactionId": "TX-5530",
+          "settlement": "refunded"
+        }
+      },
+      "note": "Payments has seen nothing of this return yet: finance has not authorized it.",
+      "offered": false,
+      "outcome": {
+        "outcome": "refused",
+        "reasons": [
+          {
+            "parameter": "amount",
+            "reason": "unknown"
+          },
+          {
+            "parameter": "returnId",
+            "reason": "unknown"
+          }
+        ]
+      },
+      "done": false
+    },
+    {
+      "role": "finance",
+      "transaction": {
+        "message": "Authorize",
+        "keys": {
+          "returnId": "R-5530"
+        },
+        "out": {
+          "authorization": "FIN-0077"
+        }
+      },
+      "offered": true,
+      "outcome": {
+        "outcome": "accepted",
+        "message": {
+          "message": "Authorize",
+          "keys": {
+            "returnId": "R-5530"
+          },
+          "in": {
+            "amount": "134.5",
+            "escalation": "Damaged on arrival: refund in full, with postage"
+          },
+          "out": {
+            "authorization": "FIN-0077"
+          }
+        }
+      },
+      "done": false
+    },
+    {
+      "role": "payments",
+      "transaction": {
+        "message": "Refunded",
+        "keys": {
+          "returnId": "R-5530"
+        },
+        "out": {
+          "transactionId": "TX-5530",
+          "settlement": "refunded"
+        }
+      },
+      "offered": true,
+      "outcome": {
+        "outcome": "accepted",
+        "message": {
+          "message": "Refunded",
+          "keys": {
+            "returnId": "R-5530"
+          },
+          "in": {
+            "amount": "134.5"
+          },
+          "out": {
+            "settlement": "refunded",
+            "transactionId": "TX-5530"
+          }
+        }
+      },
+      "done": true
+    },
+    {
+      "role": "payments",
+      "transaction": {
+        "message": "Refunded",
+        "keys": {
+          "returnId": "R-5530"
+        },
+        "out": {
+          "transactionId": "TX-5531",
+          "settlement": "refunded"
+        }
+      },
+      "note": "A second refund of the same return is refused.",
+      "offered": false,
+      "outcome": {
+        "outcome": "refused",
+        "reasons": [
+          {
+            "parameter": "settlement",
+            "reason": "already known"
+          },
+          {
+            "parameter": "transactionId",
+            "reason": "already known"
+          }
+        ]
+      },
+      "done": true
+    }
+  ],
+  "state": {
+    "seed": {},
+    "slots": [
+      {
+        "message": "RequestReturn",
+        "keys": {
+          "returnId": "R-5530"
+        },
+        "out": {
+          "item": "Rain jacket, medium",
+          "orderId": "O-5530",
+          "reason": "It arrived with a broken main zip that will not close past the chest."
+        }
+      },
+      {
+        "message": "Approve",
+        "keys": {
+          "returnId": "R-5530"
+        },
+        "out": {
+          "decision": "approved",
+          "label": "DHL-RET-0002"
+        }
+      },
+      {
+        "message": "Ship",
+        "keys": {
+          "returnId": "R-5530"
+        },
+        "out": {
+          "shippedAt": "2026-11-03T09:00:00.000000Z"
+        }
+      },
+      {
+        "message": "Received",
+        "keys": {
+          "returnId": "R-5530"
+        },
+        "out": {
+          "receivedAt": "2026-11-05T11:15:00.000000Z"
+        }
+      },
+      {
+        "message": "Escalate",
+        "keys": {
+          "returnId": "R-5530"
+        },
+        "out": {
+          "amount": "134.5",
+          "escalation": "Damaged on arrival: refund in full, with postage"
+        }
+      },
+      {
+        "message": "Authorize",
+        "keys": {
+          "returnId": "R-5530"
+        },
+        "out": {
+          "authorization": "FIN-0077"
+        }
+      },
+      {
+        "message": "Refunded",
+        "keys": {
+          "returnId": "R-5530"
+        },
+        "out": {
+          "settlement": "refunded",
+          "transactionId": "TX-5530"
+        }
+      }
+    ]
+  }
+}

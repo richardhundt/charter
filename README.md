@@ -45,6 +45,7 @@ enabled(protocol, state, role)  -> messages                # pure
 | `docs/borrowed.md` | what was copied from Flint, what was changed in the copies, and how the copy was checked |
 | `src/spall/` | the borrowed code: charter parser and compiler, the protocol model, LoST's rules, the verifier. Uncut. |
 | `tests/` | the borrowed tests, vectors and fixture protocols |
+| `examples/returns-desk/` | the first workflow run end to end: charter, verified protocol document, three recorded runs |
 | `PRINCIPLES.md` | this project's rules |
 
 ## Licence
