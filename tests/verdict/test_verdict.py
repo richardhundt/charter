@@ -1,0 +1,287 @@
+"""The verdict, its place in the head, and the loader.
+
+Decided on 2026-11-25 (``docs/founding.md``, "The language").  A verdict is
+one record about one protocol: which protocol, which verifier with what
+budget, whether safety is shown and by what, and whether completion is
+proved, refuted or not established.  It travels in the head of the protocol
+document, in a list.  The loader refuses a document with no verdict that
+shows its protocol safe, and does not look at completion.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from spall.charter import compile_charter
+from spall.document import load, protocol_document, read_document
+from spall.engine import done, initial_state, step
+from spall.identity import content_hash
+from spall.models import Protocol
+from spall.verdict import VERIFIER, forbidden_receipts, verdict, verdict_problem
+
+ROOT = Path(__file__).parents[2]
+BUDGET = 3_000
+
+
+def _one(source: str) -> Protocol:
+    (protocol,) = compile_charter(source).values()
+    return protocol
+
+
+REVIEW = _one("""protocol Review {
+  roles { author: Agent; reviewer: Agent; }
+  bindings { id: String @key @external; spec: String @external; r: String @key; code: String; verdict: String; }
+  messages {
+    author -> reviewer.Submit { in id; in spec; out r; out code; }
+    reviewer -> author.Review { in id; in r; in code; out verdict; }
+  }
+}""")
+EITHER_OPENS = _one("""protocol EitherOpens {
+  roles { buyer: Agent; seller: Agent; }
+  bindings { id: String @key; price: String; deal: String; }
+  messages {
+    buyer  -> seller.Bid  { out id; out price; }
+    seller -> buyer.Ask   { out id; out price; }
+    buyer  -> seller.Take { in id; in price; out deal; }
+    seller -> buyer.Sell  { in id; in price; out deal; }
+  }
+}""")
+MIXED_PAIRS = _one("""protocol MixedPairs {
+  roles { a: Agent; b: Agent; c: Agent; }
+  bindings { id: String @key; p: String; pa: String @nilable; pb: String @nilable; q: String; }
+  messages {
+    a -> b.Open { out id; }
+    a -> b.Pa   { in id; out p; out pa; }
+    b -> a.Pb   { in id; out p; out pb; }
+    a -> c.Qa   { in id; in pa; out q; }
+    b -> c.Qb   { in id; in pb; out q; }
+  }
+}""")
+RETRY_CROSS = _one("""protocol RetryCross {
+  roles { a: Agent; b: Agent; c: Agent; }
+  bindings { t: String @key; r: String @key; p: String @nilable; q: String @nilable; g: String; }
+  messages {
+    a -> b.Open   { out t; }
+    a -> b.Start  { in t; out r; }
+    a -> b.E      { in t; in r; out p; nil q; }
+    b -> a.F      { in t; in r; out q; nil p; }
+    a -> c.Win    { in t; in r; in p; in q; }
+    c -> a.Finish { in t; out g; }
+  }
+}""")
+RELAY = _one("""protocol Relay {
+  roles { a: Agent; b: Agent; }
+  bindings { id: String @key @external; p: String; q: String; r: String; }
+  messages {
+    a -> b.A { in id; out p; }
+    b -> a.B { in id; in p; out q; }
+    a -> b.C { in id; in q; out r; }
+  }
+}""")
+LOST_HOME = _one("""protocol LostHome {
+  roles { a: Agent; b: Agent; }
+  bindings { id: String @key @external; r: String @key; q: String; p: String; }
+  messages { a -> b.Mint { in id; out r; out q; } b -> a.Use { in id; in q; out p; } }
+}""")
+
+
+# -- what a verdict says ----------------------------------------------------------------------
+
+
+def test_a_verdict_names_its_protocol_its_verifier_and_what_it_found() -> None:
+    assert verdict(REVIEW, max_states=BUDGET) == {
+        "protocol": content_hash(REVIEW),
+        "verifier": VERIFIER,
+        "budget": BUDGET,
+        "safe": {"shown": True, "by": ["transfer", "mutual visibility", "exposed pairs"]},
+        "completes": {"verdict": "proved", "by": "transfer"},
+    }
+
+
+def test_safety_shown_by_a_check_that_is_not_transfer_proves_no_completion() -> None:
+    """``EitherOpens`` is not safe under LoST, so nothing about completing
+    there carries over; mutual visibility shows it safe on one line."""
+    record = verdict(EITHER_OPENS, max_states=BUDGET)
+    assert record["safe"] == {"shown": True, "by": ["mutual visibility", "exposed pairs"]}
+    assert record["completes"] == {"verdict": "not established"}
+
+
+def test_a_verdict_that_does_not_show_safety_says_what_was_found() -> None:
+    record = verdict(MIXED_PAIRS, max_states=BUDGET)
+    assert record["safe"]["shown"] is False
+    assert record["safe"]["key_integrity"] is True
+    assert record["safe"]["exposed"] == [["Qa", "Qb", "q"]]
+    assert isinstance(record["safe"]["under_lost"], str) and record["safe"]["under_lost"]
+    assert record["completes"] == {"verdict": "not established"}
+
+    broken = verdict(LOST_HOME, max_states=BUDGET)
+    assert broken["safe"]["shown"] is False and broken["safe"]["key_integrity"] is False
+
+
+# -- completion: what carries from LoST to one line ---------------------------------------------
+
+
+def test_the_text_condition_names_what_a_role_receives_that_its_own_message_forbids() -> None:
+    assert forbidden_receipts(REVIEW) == [("Submit", "code", "Review"), ("Submit", "r", "Review")]
+    assert forbidden_receipts(REVIEW, nil_only=True) == []
+    assert forbidden_receipts(RETRY_CROSS, nil_only=True) == [("E", "q", "F"), ("F", "p", "E")]
+    assert forbidden_receipts(RELAY) == [("A", "p", "B"), ("B", "q", "C")] and forbidden_receipts(RELAY, nil_only=True) == []
+
+
+def test_with_no_key_below_the_entry_keys_completion_carries_whatever_is_received() -> None:
+    """``Relay`` has one key and it is external: finitely many messages can
+    be sent, so completing under LoST is completing on one line."""
+    assert verdict(RELAY, max_states=BUDGET)["completes"] == {"verdict": "proved", "by": "transfer"}
+
+
+def _reaches_done(protocol: Protocol, seed: dict[str, Any], transactions: list[dict[str, Any]], cap: int = 2_000) -> bool:
+    """Whether some line of *protocol* built from *transactions* is done."""
+    start = initial_state(protocol, seed)
+    seen = {json.dumps(start, sort_keys=True)}
+    queue = [start]
+    while queue:
+        state = queue.pop()
+        if done(protocol, state):
+            return True
+        for transaction in transactions:
+            result = step(protocol, state, transaction)
+            if result["outcome"]["outcome"] != "accepted":
+                continue
+            after = result["state"]
+            key = json.dumps({"seed": after["seed"], "slots": sorted(json.dumps(s, sort_keys=True) for s in after["slots"])})
+            if key not in seen:
+                assert len(seen) < cap
+                seen.add(key)
+                queue.append(after)
+    return False
+
+
+def test_a_protocol_that_completes_under_lost_and_never_on_one_line_is_not_called_proved() -> None:
+    """``RetryCross``: safe and complete under LoST, where ``E`` and ``F`` of
+    one round can cross.  On one line whichever is sent first blocks the
+    other, so ``Win`` never has both and no line is done.  The condition
+    fails, and the verdict does not claim completion."""
+    record = verdict(RETRY_CROSS, max_states=BUDGET)
+    assert record["safe"]["shown"] is True and "transfer" in record["safe"]["by"]
+    assert record["completes"] == {"verdict": "not established"}
+
+    def tx(message: str, r: str | None = None, **out: str) -> dict[str, Any]:
+        return {"message": message, "keys": {"t": "T"} if r is None else {"t": "T", "r": r}, "out": out}
+
+    palette = [tx("Open"), tx("Finish", g="G")]
+    for r in ("1", "2"):
+        palette += [tx("Start", r), tx("E", r, p="P"), tx("F", r, q="Q"), tx("Win", r)]
+    assert not _reaches_done(RETRY_CROSS, {}, palette)
+    # the walk can find done where there is one
+    assert _reaches_done(REVIEW, {"id": "I", "spec": "S"}, [
+        {"message": "Submit", "keys": {"id": "I", "r": "1"}, "out": {"code": "c"}},
+        {"message": "Review", "keys": {"id": "I", "r": "1"}, "out": {"verdict": "v"}},
+    ])
+
+
+# -- the head ------------------------------------------------------------------------------------
+
+
+def test_a_verdict_travels_in_the_head_and_changes_no_hash() -> None:
+    record = verdict(REVIEW, max_states=BUDGET)
+    without, with_one = protocol_document(REVIEW), protocol_document(REVIEW, [record])
+    assert "verdicts" not in without["head"]
+    assert with_one["head"]["verdicts"] == [record]
+    assert with_one["body"] == without["body"] and with_one["head"]["hash"] == without["head"]["hash"]
+    protocol, verdicts = read_document(json.loads(json.dumps(with_one)))
+    assert content_hash(protocol) == content_hash(REVIEW) and verdicts == [record]
+    assert read_document(without)[1] == []
+
+
+@pytest.mark.parametrize(("change", "sentence"), [
+    (lambda v: v.update(protocol="sha256:" + "0" * 64), "the head: a verdict is about 'sha256:0000"),
+    (lambda v: v.pop("safe"), "the head: a verdict has 'safe'"),
+    (lambda v: v.update(signature="x"), "the head: a verdict has no 'signature'"),
+    (lambda v: v.update(budget="many"), "the head: a verdict's budget is a whole number"),
+    (lambda v: v.update(safe={"shown": "yes"}), "the head: a verdict's 'safe' is an object whose 'shown' is true or false"),
+    (lambda v: v.update(safe={"shown": True}), "the head: a verdict that shows a protocol safe names the checks that show it"),
+    (lambda v: v.update(completes={"verdict": "probably"}), "the head: a verdict's 'completes' says 'proved', 'refuted' or 'not established'"),
+], ids=["about another protocol", "a member missing", "a member it does not have", "a budget that is no number",
+        "shown that is no boolean", "shown with no check named", "a completion outside the three"])
+def test_a_verdict_that_does_not_fit_is_refused_by_the_reader_and_the_writer(change: Any, sentence: str) -> None:
+    record = verdict(REVIEW, max_states=BUDGET)
+    change(record)
+    document = protocol_document(REVIEW)
+    document["head"]["verdicts"] = [record]
+    with pytest.raises(ValueError) as refused:
+        read_document(document)
+    assert sentence in str(refused.value)
+    with pytest.raises(ValueError):
+        protocol_document(REVIEW, [record])
+
+
+def test_what_is_not_a_verdict() -> None:
+    assert verdict_problem("safe") == "a verdict is an object, not 'safe'"
+    assert verdict_problem(verdict(REVIEW, max_states=BUDGET)) is None
+
+
+# -- the loader ----------------------------------------------------------------------------------
+
+
+def test_the_loader_takes_a_protocol_a_verdict_shows_safe() -> None:
+    document = protocol_document(REVIEW, [verdict(REVIEW, max_states=BUDGET)])
+    assert content_hash(load(json.loads(json.dumps(document)))) == content_hash(REVIEW)
+
+
+def test_the_loader_refuses_a_protocol_with_no_verdict() -> None:
+    with pytest.raises(ValueError, match=r"protocol 'Review' \(sha256:[0-9a-f]{64}\) is not shown safe: its document holds no verdict"):
+        load(protocol_document(REVIEW))
+
+
+def test_the_loader_refuses_a_protocol_no_verdict_shows_safe() -> None:
+    document = protocol_document(MIXED_PAIRS, [verdict(MIXED_PAIRS, max_states=BUDGET)])
+    with pytest.raises(ValueError, match="is not shown safe: its document holds 1 verdict\\(s\\), none showing it safe"):
+        load(document)
+
+
+def test_one_verdict_that_shows_safety_is_enough_and_completion_is_not_looked_at() -> None:
+    shown = verdict(REVIEW, max_states=BUDGET)
+    not_shown = {**shown, "verifier": "another/1", "safe": {"shown": False}}
+    refuted = {**shown, "verifier": "a-third/1", "completes": {"verdict": "refuted"}}
+    assert load(protocol_document(REVIEW, [not_shown, refuted])).name == "Review"
+    assert load(protocol_document(EITHER_OPENS, [verdict(EITHER_OPENS, max_states=BUDGET)])).name == "EitherOpens"
+
+
+# -- every fixture through the verifier and the loader -------------------------------------------
+
+
+def _corpus() -> list[tuple[str, Protocol]]:
+    found: list[tuple[str, Protocol]] = []
+    for path in sorted([*(ROOT / "tests").rglob("*.charter"), *(ROOT / "specs").rglob("*.charter")]):
+        for name, protocol in compile_charter(path.read_text()).items():
+            found.append((f"{path.relative_to(ROOT)}:{name}", protocol))
+    return found
+
+
+CORPUS = _corpus()
+
+
+@pytest.mark.parametrize(("where", "protocol"), CORPUS, ids=[w for w, _ in CORPUS])
+def test_a_fixture_loads_exactly_when_its_verdict_shows_it_safe(where: str, protocol: Protocol) -> None:
+    record = verdict(protocol, max_states=BUDGET)
+    assert verdict_problem(record) is None and record["protocol"] == content_hash(protocol)
+    document = json.loads(json.dumps(protocol_document(protocol, [record])))
+    if record["safe"]["shown"]:
+        assert content_hash(load(document)) == content_hash(protocol)
+    else:
+        assert record["completes"] == {"verdict": "not established"}
+        with pytest.raises(ValueError, match="is not shown safe"):
+            load(document)
+
+
+def test_what_the_fixtures_come_to() -> None:
+    """The count behind the note in ``docs/founding.md``: how many fixtures
+    are shown safe, and for how many of those completion is proved."""
+    records = [verdict(protocol, max_states=BUDGET) for _, protocol in CORPUS]
+    shown = [r for r in records if r["safe"]["shown"]]
+    proved = [r for r in shown if r["completes"]["verdict"] == "proved"]
+    assert (len(records), len(shown), len(proved)) == (49, 44, 36)

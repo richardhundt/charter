@@ -3,7 +3,7 @@
 A protocol is written in the charter syntax and compiled.  What travels is
 the compiled protocol as data, a JSON document of two members::
 
-    {"head": {"hash": "sha256:...", "roleTypes": {...}, "instructions": {...}},
+    {"head": {"hash": "sha256:...", "roleTypes": {...}, "instructions": {...}, "verdicts": [...]},
      "body": {"form": "spall.protocol/1", "name": ..., "roles": [...], ...}}
 
 * The **body** is the canonical form of :func:`spall.identity.canonical_form`:
@@ -13,15 +13,19 @@ the compiled protocol as data, a JSON document of two members::
 * The **head** holds what travels with the protocol and is not part of its
   identity: ``hash``, the hash of the body; ``roleTypes``, the body of each
   role type's declaration, by the type's name; ``instructions``, each
-  message's instruction, by the message's name.  Changing the head does not
-  change the hash.
+  message's instruction, by the message's name; ``verdicts``, what verifiers
+  have said of the protocol (:mod:`spall.verdict`).  Changing the head does
+  not change the hash.
 
 The functions:
 
 * :func:`protocol_document` writes the document of a protocol.
 * :func:`protocol_from_document` reads one.  A head whose hash is not the
   hash of the body is refused, and so is a head that names a role type or a
-  message the body does not have.
+  message the body does not have, or holds a verdict about another protocol.
+  :func:`read_document` gives the verdicts as well.
+* :func:`load` is the reference loader: it reads a document and refuses it
+  unless a verdict in its head shows the protocol safe.
 * :func:`protocol_from_body` reads a body alone: what a verifier or an
   engine needs.  Every rule about a protocol is the model's, so a body that
   breaks one is refused by the model, with its words.  The shape is checked
@@ -40,12 +44,13 @@ parameters are read in the order ``in``, ``out``, ``nil``, each as listed.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 from .charter import load_charter_file
 from .identity import FORM, canonical_form, content_hash
+from .verdict import shows_safe, verdict_problem
 from .models import (
     Designation,
     EnumType,
@@ -76,7 +81,7 @@ _TYPES: dict[str, tuple[set[str], set[str]]] = {
 _FIELD = ({"name", "type"}, set())
 
 _DOCUMENT = ({"head", "body"}, set())
-_HEAD = ({"hash"}, {"roleTypes", "instructions"})
+_HEAD = ({"hash"}, {"roleTypes", "instructions", "verdicts"})
 _BODY = ({"form", "name", "roles", "parameters", "messages"}, {"kinds", "roleTypes"})
 _ROLE = ({"name", "type"}, set())
 _ROLE_TYPE = ({"name", "extends"}, set())
@@ -212,10 +217,12 @@ def _read(body: Any, bodies: Mapping[str, Any], instructions: Mapping[str, str])
     )
 
 
-def protocol_document(protocol: Protocol) -> dict[str, Any]:
+def protocol_document(protocol: Protocol, verdicts: Sequence[Mapping[str, Any]] = ()) -> dict[str, Any]:
     """The document of *protocol*: its canonical form as the body, and a head
-    with the hash of that body, the body of each role type that has one and
-    the instruction of each message that has one."""
+    with the hash of that body, the body of each role type that has one, the
+    instruction of each message that has one, and *verdicts* when there are
+    any.  A verdict that is not about this protocol, or whose form is wrong,
+    is refused."""
     head: dict[str, Any] = {"hash": content_hash(protocol)}
     bodies = {t.name: dict(t.metadata) for t in protocol.role_types if t.metadata}
     if bodies:
@@ -223,7 +230,24 @@ def protocol_document(protocol: Protocol) -> dict[str, Any]:
     instructions = {m.name: m.instruction for m in protocol.messages if m.instruction}
     if instructions:
         head["instructions"] = instructions
+    if verdicts:
+        head["verdicts"] = _verdicts(list(verdicts), head["hash"])
     return {"head": head, "body": canonical_form(protocol)}
+
+
+def _verdicts(records: Any, protocol_hash: str) -> list[dict[str, Any]]:
+    """*records*, the verdicts of a head whose protocol's hash is
+    *protocol_hash*, each checked for its form and for being about that
+    protocol."""
+    found = []
+    for record in _list(records, "the head, 'verdicts'"):
+        problem = verdict_problem(record)
+        if problem is not None:
+            raise ValueError(f"the head: {problem}")
+        if record["protocol"] != protocol_hash:
+            raise ValueError(f"the head: a verdict is about {record['protocol']!r}, not this protocol, {protocol_hash!r}")
+        found.append(dict(record))
+    return found
 
 
 def _object(value: Any, what: str) -> Mapping[str, Any]:
@@ -234,12 +258,32 @@ def _object(value: Any, what: str) -> Mapping[str, Any]:
 
 def protocol_from_document(document: Any) -> Protocol:
     """The protocol that the document *document* describes, with what its
-    head carries.
+    head carries (:func:`read_document`, without the verdicts)."""
+    return read_document(document)[0]
+
+
+def load(document: Any) -> Protocol:
+    """The reference loader: the protocol of *document*, refused
+    (``ValueError``) unless a verdict in its head shows it safe.  Whether the
+    protocol completes is not looked at.  A verdict is unsigned: that it is
+    genuine is the caller's claim, and the engine does not ask."""
+    protocol, verdicts = read_document(document)
+    protocol_hash = content_hash(protocol)
+    if not any(shows_safe(record, protocol_hash) for record in verdicts):
+        said = f"{len(verdicts)} verdict(s), none showing it safe" if verdicts else "no verdict"
+        raise ValueError(f"protocol '{protocol.name}' ({protocol_hash}) is not shown safe: its document holds {said}")
+    return protocol
+
+
+def read_document(document: Any) -> tuple[Protocol, list[dict[str, Any]]]:
+    """The protocol that the document *document* describes, with what its
+    head carries, and the verdicts in its head.
 
     Refused (``ValueError``) when the document is not a head and a body, when
     the body is refused (:func:`protocol_from_body`), when the head's hash is
-    not the hash of the body, and when the head names a role type the body
-    does not declare or a message it does not have.
+    not the hash of the body, when the head names a role type the body does
+    not declare or a message it does not have, and when a verdict's form is
+    wrong or it is about another protocol.
     """
     doc = _members(document, "the document", _DOCUMENT)
     head = _members(doc["head"], "the head", _HEAD)
@@ -264,7 +308,7 @@ def protocol_from_document(document: Any) -> Protocol:
         raise ValueError(
             f"the head: the hash {head['hash']!r} is not the hash of the body, {content_hash(protocol)!r}"
         )
-    return protocol
+    return protocol, _verdicts(head.get("verdicts", []), head["hash"])
 
 
 def _no_member_twice(pairs: list[tuple[str, Any]]) -> dict[str, Any]:

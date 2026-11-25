@@ -14,7 +14,9 @@ from spall.models import (
     Protocol,
 )
 from spall.verify import verify
+from spall.verdict import verdict
 from spall.document import (
+    load,
     load_protocol_document,
     load_protocol_file,
     protocol_document,
@@ -39,6 +41,8 @@ __all__ = [
     "load_protocol_file",
     "load_protocol_document",
     "protocol_document",
+    "load",
+    "verdict",
     "protocol_from_body",
     "protocol_from_document",
     "compile_charter",
