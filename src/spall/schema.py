@@ -1,17 +1,25 @@
-"""JSON Schema generation for BSPL enabled messages and protocol state, and
-acceptance through it.
+"""The values of a message: the check against the declared types, the
+normal form, and the JSON Schema published for others.
 
-Validity is the message schema (spec 6.10, docs/refs.md section 10): a
-message's out values are accepted when a compliant JSON Schema validator
-accepts them against :func:`message_schema`, and on no other rule.  The
-schema is written in a keyword subset a constrained decoder enforces as
-well (``type``, ``properties``, ``required``, ``additionalProperties``,
-``items``, ``enum``, ``anyOf``, ``pattern``, ``minimum``, ``maximum``),
-positively, without ``format``, ``contentEncoding``, conditionals or
-lookaround (record 0034): a decoder may read ``format`` in place of the
-pattern, or refuse the schema for it.  ``x-type`` and ``x-ref`` are
-annotations, which nothing relies on.  The typed walk
-(:func:`normalize_value`) only normalises what was accepted.
+**The check.**  A message's out values are accepted when there is a value
+for each out parameter and no other, and each is a value of its parameter's
+declared type (:func:`type_refusal`, one case for each kind of type).  That
+is the whole rule, and it is the engine's own: it reads the declared types,
+not a schema.
+
+**The schema.**  :func:`json_schema` and :func:`message_schema` write the
+same rule as a JSON Schema, for a form, a constrained decoder or any other
+system that reads one.  It is written in a keyword subset such a decoder
+enforces as well (``type``, ``properties``, ``required``,
+``additionalProperties``, ``items``, ``enum``, ``anyOf``, ``pattern``,
+``minimum``, ``maximum``), positively, without ``format``,
+``contentEncoding``, conditionals or lookaround (Flint's record 0034).
+``x-type`` and ``x-ref`` are annotations, which nothing relies on.  Nothing
+here runs a schema: the tests hold the published schema to the check, value
+by value, with a JSON Schema validator of their own.
+
+**The normal form.**  :func:`normalize_value` puts an accepted value in the
+form it is stored and compared in.
 """
 
 from __future__ import annotations
@@ -19,14 +27,10 @@ from __future__ import annotations
 import json
 import math
 import re
-from collections.abc import Iterator
 from decimal import Decimal
 from functools import lru_cache
+from numbers import Number
 from typing import Any
-
-from jsonschema import Draft202012Validator, ValidationError, validators
-from jsonschema.exceptions import relevance
-from jsonschema.protocols import Validator
 
 from .errors import InvalidValues
 from .identity import (
@@ -252,47 +256,107 @@ def _ref_schema(t: RefType) -> dict[str, Any]:
     return {"type": "string", "pattern": URI_PATTERN, "x-ref": t.of}
 
 
-# -- The validator -------------------------------------------------------------
+# -- The check ------------------------------------------------------------------
 
 
 @lru_cache(maxsize=None)
 def _ecma_regex(pattern: str) -> re.Pattern[str]:
     """*pattern* compiled to match as ECMA-262 does, the dialect JSON Schema
     names: a final ``$`` matches only at the end of the input, where Python's
-    also matches before a final newline.  The message schemas use no other
-    construct whose meaning differs between the two."""
+    also matches before a final newline.  The patterns use no other construct
+    whose meaning differs between the two."""
     if pattern.endswith("$") and not pattern.endswith("\\$"):
         pattern = pattern[:-1] + r"\Z"
     return re.compile(pattern)
 
 
-def _pattern(validator: Validator, pattern: str, instance: Any, schema: dict[str, Any]) -> Iterator[ValidationError]:
-    if validator.is_type(instance, "string") and _ecma_regex(pattern).search(instance) is None:
-        yield ValidationError(f"{instance!r} does not match {pattern!r}")
+def _matches(value: Any, pattern: str) -> bool:
+    return isinstance(value, str) and _ecma_regex(pattern).search(value) is not None
 
 
-SchemaValidator: type[Validator] = validators.extend(Draft202012Validator, {"pattern": _pattern})
-"""Draft 2020-12 with ``pattern`` read as ECMA-262 anchors it.  The message
-schemas carry no ``format`` (record 0034), and none is asserted."""
+def _number(value: Any) -> bool:
+    """A JSON number: never ``true`` or ``false``."""
+    return isinstance(value, Number) and not isinstance(value, bool)
 
 
-@lru_cache(maxsize=1024)
-def _validator_for(schema_text: str) -> Validator:
-    return SchemaValidator(json.loads(schema_text))
+def _scalar_refusal(value: Any, t: ScalarType) -> str | None:
+    name = t.name
+    if name == "String":
+        ok = isinstance(value, str)
+    elif name == "Boolean":
+        ok = isinstance(value, bool)
+    elif name == "Integer":
+        whole = (isinstance(value, int) and not isinstance(value, bool)) or (
+            isinstance(value, float) and value.is_integer()
+        )
+        if whole and not -MAX_SAFE_INTEGER <= value <= MAX_SAFE_INTEGER:
+            return f"{value!r} is beyond {MAX_SAFE_INTEGER} either way"
+        ok = whole
+    elif name == "Float":
+        ok = _number(value)
+    elif name == "Decimal" and t.precision is not None and t.scale is not None:
+        ok = _matches(value, digits_pattern(t.precision, t.scale))
+    elif name == "Decimal":
+        ok = _number(value) or _matches(value, PLAIN_DECIMAL_PATTERN)
+    elif name == "JSON":
+        # Any JSON value but ``null`` (spec 6.1): a null inside one is data.
+        ok = isinstance(value, (str, bool, dict, list)) or _number(value)
+    else:
+        ok = _matches(value, _STRING_PATTERNS[name])
+    return None if ok else f"{value!r} is not of type '{describe_type(t)}'"
 
 
-def schema_validator(schema: dict[str, Any]) -> Validator:
-    """The validator for *schema*, built once per distinct document.
+def type_refusal(value: Any, t: ParamType, path: str = "$") -> str | None:
+    """Why *value* is not a value of the declared type *t*, as the place in
+    the value (a JSON path from *path*) and the reason; ``None`` when it is.
 
-    A message schema is a deterministic function of the protocol version
-    and the message, so keying on the document is keying on both.
+    ``T?`` admits ``null``; a list is a JSON array of its item's type; a
+    record is an object with exactly its fields; an enumeration is one of
+    its strings; a ``Ref<K>`` is a URI, as the scalar ``URI`` is, whatever
+    ``K``; a string scalar is its pattern (:data:`_STRING_PATTERNS`); an
+    ``Integer`` is within ±(2^53 − 1); a ``Decimal`` is a number or a plain
+    decimal string, and with declared digits a string of at most those
+    digits; ``true`` and ``false`` are never numbers.  This says exactly
+    what :func:`json_schema` writes as a schema.
     """
-    return _validator_for(json.dumps(schema, sort_keys=True))
+    if isinstance(t, OptionalType):
+        return None if value is None else type_refusal(value, t.inner, path)
+    if isinstance(t, ScalarType):
+        reason = _scalar_refusal(value, t)
+    elif isinstance(t, RefType):
+        reason = None if _matches(value, URI_PATTERN) else f"{value!r} is not of type '{describe_type(t)}'"
+    elif isinstance(t, EnumType):
+        reason = None if isinstance(value, str) and value in t.values else f"{value!r} is not of type '{describe_type(t)}'"
+    elif isinstance(t, ListType):
+        if not isinstance(value, list):
+            return f"{path}: {value!r} is not a list"
+        for i, item in enumerate(value):
+            inner = type_refusal(item, t.item, f"{path}[{i}]")
+            if inner is not None:
+                return inner
+        return None
+    else:
+        if not isinstance(value, dict):
+            return f"{path}: {value!r} is not a record"
+        for f in t.fields:
+            if f.name not in value:
+                return f"{path}: the field '{f.name}' is missing"
+        fields = {f.name for f in t.fields}
+        extra = sorted(str(k) for k in value if k not in fields)
+        if extra:
+            return f"{path}: '{extra[0]}' is not a field of the record"
+        for f in t.fields:
+            inner = type_refusal(value[f.name], f.type, f"{path}.{f.name}")
+            if inner is not None:
+                return inner
+        return None
+    return None if reason is None else f"{path}: {reason}"
 
 
-def type_validator(t: ParamType) -> Validator:
-    """The validator for one declared type's schema (:func:`json_schema`)."""
-    return schema_validator(json_schema(t))
+def accepts(value: Any, t: ParamType) -> bool:
+    """Whether *value* is a value of the declared type *t*
+    (:func:`type_refusal`)."""
+    return type_refusal(value, t) is None
 
 
 # -- Normalisation -------------------------------------------------------------
@@ -353,7 +417,7 @@ def normalize_values(protocol: Protocol, values: dict[str, Any]) -> dict[str, An
     result: dict[str, Any] = {}
     for name, value in values.items():
         defn = defs.get(name)
-        if defn is not None and type_validator(defn.datatype).is_valid(value):
+        if defn is not None and accepts(value, defn.datatype):
             result[name] = normalize_value(value, defn.datatype)
         else:
             result[name] = value
@@ -362,7 +426,8 @@ def normalize_values(protocol: Protocol, values: dict[str, Any]) -> dict[str, An
 
 def message_schema(message: MessageDefinition, protocol: Protocol) -> dict[str, Any]:
     """The JSON Schema of the out-params a sender must provide: the
-    acceptance rule for the message (:func:`validate_out_values`).
+    acceptance rule for the message (:func:`validate_out_values`), written
+    as a schema.
 
     Out-params that are keys are included (sender generates the key value).
     The document is a deterministic function of the protocol version and
@@ -395,34 +460,30 @@ def validate_out_values(
 ) -> dict[str, Any]:
     """Accept *values* for *message*'s out-params, or refuse them.
 
-    The message schema (:func:`message_schema`) through a compliant
-    validator is the whole rule: a missing, extra or ill-typed value is
-    refused with :class:`~spall.errors.InvalidValues` naming the validator's path and
-    reason.  Returns the accepted values normalised (:func:`normalize_value`):
-    a ``Decimal`` as its normalised string, a ``DateTime`` in UTC, a
-    ``UUID`` in lower case, a ``Float`` marked for canonical JSON.
+    The rule: a value for each out parameter of the message, no other name,
+    and each a value of its parameter's declared type
+    (:func:`type_refusal`).  The first thing wrong, in that order and in the
+    message's order of parameters, is refused with
+    :class:`~spall.errors.InvalidValues`, naming it.  Returns the accepted
+    values normalised (:func:`normalize_value`): a ``Decimal`` as its
+    normalised string, a ``DateTime`` in UTC, a ``UUID`` in lower case, a
+    ``Float`` marked for canonical JSON.
     """
-    errors = list(schema_validator(message_schema(message, protocol)).iter_errors(values))
-    if errors:
-        # The most relevant error, not descended into: a failed ``anyOf``
-        # is reported with the reason of each alternative.
-        raise InvalidValues(_refusal(message, protocol, max(errors, key=relevance)))
+    if not isinstance(values, dict):
+        raise InvalidValues(f"Message '{message.name}': the values are an object, not {values!r}")
+    outs = [mp.name for mp in message.parameters if mp.is_ is Designation.OUT]
+    for name in outs:
+        if name not in values:
+            raise InvalidValues(f"Message '{message.name}': a value for '{name}' is required")
+    extra = sorted(str(name) for name in values if name not in outs)
+    if extra:
+        raise InvalidValues(f"Message '{message.name}': '{extra[0]}' is not a parameter the message produces")
+    for name in outs:
+        declared = protocol.param_defs[name].datatype
+        reason = type_refusal(values[name], declared, f"$.{name}")
+        if reason is not None:
+            raise InvalidValues(f"Parameter '{name}': expected type '{describe_type(declared)}'; {reason}")
     return {name: normalize_value(value, protocol.param_defs[name].datatype) for name, value in values.items()}
-
-
-def _refusal(message: MessageDefinition, protocol: Protocol, error: ValidationError) -> str:
-    """The text of a refusal: the parameter and its charter type when the
-    error lies inside one, the validator's JSON path and message, and for a
-    failed ``anyOf`` the reason each alternative gave."""
-    reason = f"{error.json_path}: {error.message}"
-    if error.validator == "anyOf" and error.context:
-        alternatives = sorted({f"{e.json_path}: {e.message}" for e in error.context})
-        reason += " (" + "; ".join(alternatives) + ")"
-    path = list(error.absolute_path)
-    if path and isinstance(path[0], str) and path[0] in protocol.param_defs:
-        declared = describe_type(protocol.param_defs[path[0]].datatype)
-        return f"Parameter '{path[0]}': expected type '{declared}'; {reason}"
-    return f"Message '{message.name}': {reason}"
 
 
 def describe_type(t: ParamType) -> str:

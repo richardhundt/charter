@@ -7,15 +7,17 @@ name = "spall"
 version = "0.0.0"
 requires-python = ">=3.13"
 description = "A small protocol language for multi-party workflows, a verifier for it, and a pure engine"
-# No licence yet: see README.md. The dependencies are those of the borrowed
-# code as it was copied; cutting it down is expected to drop some of them.
+# No licence yet: see README.md. One dependency is left of the four the
+# borrowed code came with: parsita, for the charter grammar.
 dependencies = [
-  "jsonschema>=4.23",
   "parsita>=2.3",
 ]
 
 [project.optional-dependencies]
+# jsonschema is for the tests only: they hold the JSON Schema the package
+# publishes to the package's own check of a value. The package runs no schema.
 test = [
+  "jsonschema>=4.23",
   "pytest>=8",
 ]
 

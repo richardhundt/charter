@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from tests.support import as_dict, from_dict
+from tests.support import as_dict, both_accept, from_dict
 from spall.charter import CharterError, compile_charter, to_charter
 from spall.history import History, Instance, enabled_candidates, insert
 from spall.models import (
@@ -29,7 +29,6 @@ from spall.schema import (
     json_schema,
     message_schema,
     normalize_value,
-    type_validator,
     validate_out_values,
 )
 
@@ -45,8 +44,8 @@ JSON_ALTERNATIVES = [{"type": "string"}, {"type": "number"}, {"type": "boolean"}
 
 
 def accepts(value: Any, t: ParamType) -> bool:
-    """Does the validator accept *value* against *t*'s schema?"""
-    return type_validator(t).is_valid(value)
+    """Is *value* a value of *t*, by the engine's check and by the published schema alike?"""
+    return both_accept(value, t)
 
 
 class TestTheModelHasOnlyTheDeclaredType:

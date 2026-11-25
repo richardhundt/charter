@@ -17,7 +17,11 @@ from dataclasses import fields, is_dataclass
 from enum import Enum
 from typing import Any
 
+from jsonschema import Draft202012Validator, ValidationError, validators
+from jsonschema.protocols import Validator
+
 from spall.document import _type
+from spall.schema import _ecma_regex, accepts, json_schema
 from spall.models import (
     Designation,
     EnumType,
@@ -96,3 +100,38 @@ def from_dict(cls: type, data: Any) -> Any:
         return _type(data)
     read = _READ.get(cls, {})
     return cls(**{("is_" if k == "is" else k): read.get(k, lambda v: v)(v) for k, v in data.items()})
+
+
+
+# -- the published schema, held to the engine's check ----------------------------------------
+#
+# The engine checks a value against its declared type directly
+# (``spall.schema.type_refusal``) and runs no schema.  The JSON Schema it
+# publishes for others says the same rule; these helpers are how the tests
+# hold the two together, with a JSON Schema validator that only the tests
+# depend on.
+
+
+def _pattern(validator: Validator, pattern: str, instance: Any, schema: dict[str, Any]) -> Any:
+    if validator.is_type(instance, "string") and _ecma_regex(pattern).search(instance) is None:
+        yield ValidationError(f"{instance!r} does not match {pattern!r}")
+
+
+_SchemaValidator: type[Validator] = validators.extend(Draft202012Validator, {"pattern": _pattern})
+"""Draft 2020-12 with ``pattern`` read as ECMA-262 anchors it, the dialect
+JSON Schema names.  The published schemas carry no ``format``."""
+
+
+def schema_validator(schema: dict[str, Any]) -> Validator:
+    """A JSON Schema validator for a published *schema*."""
+    _SchemaValidator.check_schema(schema)
+    return _SchemaValidator(schema)
+
+
+def both_accept(value: Any, t: Any) -> bool:
+    """Whether *value* is a value of the declared type *t* by the engine's
+    check, having asserted that the schema published for *t* says the same."""
+    direct = accepts(value, t)
+    by_schema = schema_validator(json_schema(t)).is_valid(value)
+    assert by_schema is direct, f"the check says {direct} and the published schema {by_schema}: {value!r} as {t!r}"
+    return direct

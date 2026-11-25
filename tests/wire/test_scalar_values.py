@@ -21,7 +21,8 @@ from jsonschema import Draft202012Validator
 from spall.charter import compile_charter
 from spall.errors import InvalidValues
 from spall.models import ScalarType
-from spall.schema import json_schema, normalize_value, normalize_values, type_validator, validate_out_values
+from spall.schema import json_schema, normalize_value, normalize_values, validate_out_values
+from tests.support import both_accept
 
 VECTORS: dict[str, Any] = json.loads((Path(__file__).parent / "vectors" / "scalars.json").read_text())["types"]
 
@@ -45,20 +46,18 @@ def test_the_schema_is_the_vectors(name: str) -> None:
 @pytest.mark.parametrize("name", NAMES)
 def test_accepted_values_are_bound_normalised(name: str) -> None:
     t = _scalar(name)
-    validator = type_validator(t)
     for case in VECTORS[name]["accepted"]:
-        assert validator.is_valid(case["value"]), case["reason"]
+        assert both_accept(case["value"], t), case["reason"]
         assert normalize_value(case["value"], t) == case["normalised"], case["reason"]
         # The normalised form is a value of the type, and its own form.
-        assert validator.is_valid(case["normalised"]), case["reason"]
+        assert both_accept(case["normalised"], t), case["reason"]
         assert normalize_value(case["normalised"], t) == case["normalised"], case["reason"]
 
 
 @pytest.mark.parametrize("name", NAMES)
 def test_refused_values_are_refused(name: str) -> None:
-    validator = type_validator(_scalar(name))
     for case in VECTORS[name]["refused"]:
-        assert not validator.is_valid(case["value"]), case["reason"]
+        assert not both_accept(case["value"], _scalar(name)), case["reason"]
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -90,9 +89,8 @@ protocol Stamp {
 """)["Stamp"]
 
 
-def test_a_refused_value_names_the_parameter_and_the_pattern() -> None:
+def test_a_refused_value_names_the_parameter_and_its_type() -> None:
     [message] = PROTOCOL.messages
     with pytest.raises(InvalidValues) as refused:
         validate_out_values(message, PROTOCOL, {"id": "s-1", "at": "2026-11-04T09:30:00"})
-    pattern = VECTORS["DateTime"]["schema"]["pattern"]
-    assert str(refused.value) == f"Parameter 'at': expected type 'DateTime'; $.at: '2026-11-04T09:30:00' does not match {pattern!r}"
+    assert str(refused.value) == "Parameter 'at': expected type 'DateTime'; $.at: '2026-11-04T09:30:00' is not of type 'DateTime'"

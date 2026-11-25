@@ -24,7 +24,7 @@ from typing import Any
 import pytest
 
 
-from tests.support import as_dict, from_dict
+from tests.support import as_dict, both_accept, from_dict
 from spall.charter import CharterError, compile_charter, parse_charter, to_charter
 from spall.charter.ast import KindDecl
 from spall.document import protocol_from_body
@@ -38,7 +38,7 @@ from spall.models import (
     RefType,
     ScalarType,
 )
-from spall.schema import URI_PATTERN, describe_type, json_schema, message_schema, type_validator, validate_out_values
+from spall.schema import URI_PATTERN, describe_type, json_schema, message_schema, validate_out_values
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"
 REFS = (PROTOCOLS_DIR / "refs.charter").read_text()
@@ -59,8 +59,8 @@ def _message(p: Protocol, name: str) -> MessageDefinition:
 
 
 def accepts(value: Any, t: ParamType) -> bool:
-    """Does the validator accept *value* against the schema *t* lowers to?"""
-    return type_validator(t).is_valid(value)
+    """Is *value* a value of *t*, by the engine's check and by the published schema alike?"""
+    return both_accept(value, t)
 
 
 def _with(declarations: str, binding: str = "assignee: Ref<Reviewer>;") -> str:

@@ -20,7 +20,7 @@ from spall.models import (
     ScalarName,
     ScalarType,
 )
-from spall.schema import type_validator
+from tests.support import both_accept
 from spall.synthetic import domain_size, synthetic_value
 
 _BOOLEAN = ScalarType(name="Boolean")
@@ -67,10 +67,9 @@ def test_every_form_of_type_has_examples() -> None:
 
 @pytest.mark.parametrize("t", FORMS, ids=repr)
 def test_every_value_made_satisfies_its_type(t: ParamType) -> None:
-    validator = type_validator(t)
     for n in range(6):
         value = synthetic_value(t, "x", n)
-        assert validator.is_valid(value), (n, value)
+        assert both_accept(value, t), (n, value)
 
 
 @pytest.mark.parametrize("t", FORMS, ids=repr)
@@ -111,5 +110,4 @@ def test_optional_widens_a_finite_type_by_null(t: ParamType, size: int | None, v
     assert [synthetic_value(t, "x", n) for n in range(len(values))] == values
     if size is not None:
         assert synthetic_value(t, "x", size) == values[0]
-    validator = type_validator(t)
-    assert all(validator.is_valid(v) for v in values)
+    assert all(both_accept(v, t) for v in values)

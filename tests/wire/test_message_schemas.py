@@ -51,9 +51,9 @@ from spall.schema import (
     JSON_SCHEMA_DIALECT,
     X_TYPE_SCALARS,
     message_schema,
-    schema_validator,
     validate_out_values,
 )
+from tests.support import schema_validator
 
 ROOT = Path(__file__).resolve().parents[2]
 VECTORS_PATH = Path(__file__).parent / "vectors" / "message_schemas.json"
@@ -295,8 +295,9 @@ def _case_ids() -> list[Any]:
 
 @pytest.mark.parametrize("index", _case_ids())
 def test_case_through_the_validator(index: int):
-    """The verdict of the compliant validator on the vector's own schema
-    document, and acceptance (:func:`validate_out_values`) agreeing with it."""
+    """The verdict of a JSON Schema validator on the vector's own schema
+    document, and the engine's check (:func:`validate_out_values`), which
+    runs no schema, agreeing with it."""
     vectors = _vectors()
     case = vectors["cases"][index]
     entry = next(p for p in vectors["protocols"] if p["name"] == case["protocol"])

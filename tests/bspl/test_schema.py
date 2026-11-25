@@ -112,7 +112,7 @@ class TestValidateOutValues:
     def test_missing_param_raises(self):
         proto = _purchase_protocol()
         msg = proto.messages[0]  # Request
-        with pytest.raises(ValueError, match=r"Message 'Request': \$: 'item' is a required property"):
+        with pytest.raises(ValueError, match="Message 'Request': a value for 'item' is required"):
             validate_out_values(msg, proto, {"ID": "00000000-0000-0000-0000-000000616263"})
 
     def test_wrong_type_raises(self):
@@ -124,7 +124,7 @@ class TestValidateOutValues:
     def test_extra_param_raises(self):
         proto = _purchase_protocol()
         msg = proto.messages[0]  # Request
-        with pytest.raises(ValueError, match=r"Additional properties are not allowed \('extra' was unexpected\)"):
+        with pytest.raises(ValueError, match="Message 'Request': 'extra' is not a parameter the message produces"):
             validate_out_values(msg, proto, {"ID": "00000000-0000-0000-0000-000000616263", "item": "w", "extra": 1})
 
     def test_decimal_ingests_int_float_and_string_as_the_normalised_string(self):
@@ -145,7 +145,7 @@ class TestValidateOutValues:
         """).values()
         init = proto.messages[0]
         assert validate_out_values(init, proto, {"id": "00000000-0000-0000-0000-000000000078", "count": 2**53 - 1})["count"] == 2**53 - 1
-        with pytest.raises(ValueError, match=r"expected type 'Integer'; \$\.count: 9007199254740992 is greater than the maximum"):
+        with pytest.raises(ValueError, match=r"expected type 'Integer'; \$\.count: 9007199254740992 is beyond 9007199254740991 either way"):
             validate_out_values(init, proto, {"id": "00000000-0000-0000-0000-000000000078", "count": 2**53})
 
     def test_boolean_validation(self):
