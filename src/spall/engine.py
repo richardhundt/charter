@@ -1,0 +1,468 @@
+"""The engine: ``decide`` and ``apply`` over one line.
+
+Decided on 2026-11-25 (``docs/founding.md``, "Direction").  Everything here
+is a pure function of what it is handed: no I/O, no clock, nothing kept
+between calls.
+
+**The state** is ``{"seed": {...}, "slots": [...]}``.  The seed is one value
+for each ``@external`` parameter, known to every role.  A slot is
+``{"message": ..., "keys": {...}, "out": {...}}``: a message that was
+accepted, the keys it carries, and the non-key values it produced, each
+once.  It holds nothing else: not the values the message only read, and
+nothing of who sent it or when.  The slots are in the order the messages
+were accepted; no rule here reads that order.
+
+**A transaction** has the same three members: the message, a value for each
+key it carries (the ones it mints included), and a value for each non-key it
+produces.  It carries no value for a non-key it only reads.
+
+**decide(protocol, state, transaction)** gives one outcome:
+
+* ``accepted``: the message may be sent now and produces nothing already
+  produced.  The outcome carries the completed message: the transaction with
+  the values it reads filled in from the state.
+* ``duplicate``: exactly this is already on the line.
+* ``refused``: the sender may not send it now, with every reason.
+* ``malformed``: the transaction's own form is wrong, with every problem.
+* ``conflict``: the sender may send it, and it would produce something
+  already produced.  This cannot arise for a protocol shown safe; it is here
+  so that the line is protected whatever protocol the engine is handed.
+
+**apply(state, outcome)** gives a state: for ``accepted`` the state with the
+slot appended, for any other outcome the state as it is.  **step** is
+``apply`` after ``decide``.
+
+**enabled(protocol, state, role)** answers what *role* may send now: each
+message, the keys already fixed, the values it will read, and the names it
+must supply.  A message that mints a key is enabled for any new value of it,
+so the answer is a shape to fill in, not a list of transactions.
+
+**done(protocol, state)** answers a level: whether the enactment is done as
+of this state.  It is about what is bound, never about what may still be
+sent, and it can stop holding when another message is accepted.  The engine
+fires no event for it: a consumer outside the engine is told the level when
+it attaches and at every change (Flint's record 0040, taken here on
+2026-11-25).
+
+The rules are LoST's, evaluated on the state: a role's view is the seed and
+the slots of the messages it sent or received, each slot read as the row it
+stands for (its keys, what it produced, and what it read, looked up at each
+value's home).  That the state is enough for this, under key integrity, is
+``docs/theory/slot_rebuild_proofs.md``: a hand proof, not mechanically
+checked.  ``tests/engine`` holds this module to the reference rules
+(``spall.history``) on every one-line run of every charter fixture.
+
+This module imports the protocol model, the check of a value against its
+type, and the one equality of values.  It does not import the reference
+rules.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from itertools import product
+from typing import Any
+
+from .models import Designation, MessageDefinition, Protocol
+from .schema import describe_type, normalize_value, type_refusal
+from .values import among, same_value
+
+ACCEPTED, DUPLICATE, REFUSED, MALFORMED, CONFLICT = "accepted", "duplicate", "refused", "malformed", "conflict"
+
+UNKNOWN = "unknown"
+"""Why an ``in`` parameter refuses a message: the sender does not know it."""
+ALREADY_KNOWN = "already known"
+"""Why an ``out`` parameter refuses a message: the sender already knows it."""
+MUST_BE_UNKNOWN = "must be unknown"
+"""Why a ``nil`` parameter refuses a message: the sender knows it."""
+ANOTHER_ENACTMENT = "another enactment"
+"""Why an entry key refuses a message: the line holds another value of it."""
+
+_STATE = {"seed", "slots"}
+_SLOT = {"message", "keys", "out"}
+
+
+class _Rules:
+    """What the rules read of a protocol, worked out once."""
+
+    def __init__(self, protocol: Protocol) -> None:
+        self.protocol = protocol
+        self.messages: dict[str, MessageDefinition] = {m.name: m for m in protocol.messages}
+        self.types = {p.name: p.datatype for p in protocol.parameters}
+        self.keys = {p.name for p in protocol.parameters if p.key}
+        self.external = {p.name for p in protocol.parameters if p.is_ is Designation.IN}
+        self.carried_keys: dict[str, list[str]] = {}
+        self.produced: dict[str, list[str]] = {}
+        self.read: dict[str, list[str]] = {}
+        self.minted: dict[str, list[str]] = {}
+        for m in protocol.messages:
+            self.carried_keys[m.name] = [a.name for a in m.parameters if a.name in self.keys]
+            self.produced[m.name] = [a.name for a in m.parameters if a.is_ is Designation.OUT and a.name not in self.keys]
+            self.read[m.name] = [a.name for a in m.parameters if a.is_ is Designation.IN and a.name not in self.keys]
+            self.minted[m.name] = [a.name for a in m.parameters if a.is_ is Designation.OUT and a.name in self.keys]
+        # The home of a produced non-key: the keys of the messages that
+        # produce it.  Key integrity: they all have the same keys, and every
+        # message that mentions the parameter carries them.
+        self.home: dict[str, list[str]] = {}
+        for m in protocol.messages:
+            for p in self.produced[m.name]:
+                keys = self.carried_keys[m.name]
+                if set(self.home.setdefault(p, keys)) != set(keys):
+                    raise ValueError(f"protocol '{protocol.name}' breaks key integrity: '{p}' is produced under two sets of keys")
+        for m in protocol.messages:
+            for a in m.parameters:
+                if a.name in self.home and not set(self.home[a.name]) <= set(self.carried_keys[m.name]):
+                    raise ValueError(
+                        f"protocol '{protocol.name}' breaks key integrity: '{m.name}' mentions '{a.name}' without its keys"
+                    )
+        # Where a non-key is looked for when asking whether it is bound: its
+        # home, or for one no message produces, the keys common to every
+        # message that mentions it.
+        self.place: dict[str, set[str]] = {}
+        for p in protocol.parameters:
+            if p.name in self.keys:
+                continue
+            if p.name in self.home:
+                self.place[p.name] = set(self.home[p.name])
+            else:
+                mentions = [set(self.carried_keys[m.name]) for m in protocol.messages if any(a.name == p.name for a in m.parameters)]
+                self.place[p.name] = set.intersection(*mentions) if mentions else set()
+        self.required = [p.name for p in protocol.parameters if not (p.key or p.private or p.nilable)]
+        # The entry keys: the external keys, and the keys minted by a
+        # message that takes no key.  A line holds one value of each.
+        self.entry = {k for k in self.keys if k in self.external}
+        for m in protocol.messages:
+            if not any(a.name in self.keys and a.is_ is Designation.IN for a in m.parameters):
+                self.entry |= set(self.minted[m.name])
+
+
+def _state(rules: _Rules, state: Any) -> tuple[Mapping[str, Any], list[Mapping[str, Any]]]:
+    """The seed and the slots of *state*, or a ``ValueError`` saying what is
+    wrong with its form.  A state is the caller's to hand in whole; what is
+    wrong with it is not an outcome of a transaction."""
+    if not isinstance(state, Mapping) or set(state) != _STATE:
+        raise ValueError("the state: an object with exactly 'seed' and 'slots' is expected")
+    seed, slots = state["seed"], state["slots"]
+    if not isinstance(seed, Mapping) or set(seed) != rules.external:
+        raise ValueError(f"the state: the seed has a value for each @external parameter and no other: {sorted(rules.external)}")
+    if not isinstance(slots, list):
+        raise ValueError("the state: 'slots' is a list")
+    for slot in slots:
+        if not isinstance(slot, Mapping) or set(slot) != _SLOT:
+            raise ValueError("the state: a slot is an object with exactly 'message', 'keys' and 'out'")
+        name = slot["message"]
+        if not isinstance(name, str) or name not in rules.messages:
+            raise ValueError(f"the state: a slot names {name!r}, which is not a message of the protocol")
+        keys, out = slot["keys"], slot["out"]
+        if not isinstance(keys, Mapping) or set(keys) != set(rules.carried_keys[name]):
+            raise ValueError(f"the state: a slot of '{name}' has a value for each key the message carries and no other")
+        if not isinstance(out, Mapping) or set(out) != set(rules.produced[name]):
+            raise ValueError(f"the state: a slot of '{name}' has a value for each non-key the message produces and no other")
+    return seed, slots
+
+
+def initial_state(protocol: Protocol, seed: Mapping[str, Any]) -> dict[str, Any]:
+    """The state of a line on which nothing has been accepted: *seed*, a
+    value of its declared type for each ``@external`` parameter of
+    *protocol* and for no other name, normalised, and no slot.  A seed that
+    is not that is refused with a ``ValueError`` naming every problem."""
+    rules = _Rules(protocol)
+    problems = _names(seed, rules.external, "the seed", "an @external parameter")
+    if not problems:
+        problems = [f"the seed: {r}" for name in sorted(rules.external)
+                    if (r := type_refusal(seed[name], rules.types[name], f"$.{name}")) is not None]
+    if problems:
+        raise ValueError("; ".join(problems))
+    return {"seed": {name: normalize_value(seed[name], rules.types[name]) for name in seed}, "slots": []}
+
+
+def _names(given: Any, expected: set[str], what: str, kind: str) -> list[str]:
+    if not isinstance(given, Mapping):
+        return [f"{what} is an object, not {given!r}"]
+    missing = [f"{what}: a value for '{name}' is required" for name in sorted(expected - set(given))]
+    extra = [f"{what}: '{name}' is not {kind}" for name in sorted(str(n) for n in set(given) - expected)]
+    return missing + extra
+
+
+def _problems(rules: _Rules, transaction: Any) -> list[str]:
+    """Everything wrong with the form of *transaction*."""
+    if not isinstance(transaction, Mapping):
+        return [f"a transaction is an object, not {transaction!r}"]
+    problems = [f"a transaction has '{name}'" for name in sorted(_SLOT - set(transaction))]
+    problems += [f"a transaction has no '{name}'" for name in sorted(str(n) for n in set(transaction) - _SLOT)]
+    if problems:
+        return problems
+    name = transaction["message"]
+    if not isinstance(name, str) or name not in rules.messages:
+        return [f"{name!r} is not a message of the protocol"]
+    problems = _names(transaction["keys"], set(rules.carried_keys[name]), "keys", f"a key '{name}' carries")
+    problems += _names(transaction["out"], set(rules.produced[name]), "out", f"a non-key '{name}' produces")
+    for member, names in (("keys", rules.carried_keys[name]), ("out", rules.produced[name])):
+        given = transaction[member]
+        for p in names:
+            if isinstance(given, Mapping) and p in given:
+                reason = type_refusal(given[p], rules.types[p], f"$.{member}.{p}")
+                if reason is not None:
+                    problems.append(f"expected type '{describe_type(rules.types[p])}'; {reason}")
+    return problems
+
+
+def _value(rules: _Rules, seed: Mapping[str, Any], slots: list[Mapping[str, Any]], p: str, keys: Mapping[str, Any]) -> tuple[bool, Any]:
+    """Whether the non-key *p* has a value for a message at *keys*, and the
+    value: the seed's for an ``@external`` parameter, otherwise the one
+    produced at the same values of the keys of its home."""
+    if p in rules.external:
+        return True, seed[p]
+    if not all(k in keys for k in rules.home[p]):
+        return False, None      # its home has a key this message has yet to mint
+    for slot in slots:
+        if p in slot["out"] and all(same_value(slot["keys"][k], keys[k]) for k in rules.home[p]):
+            return True, slot["out"][p]
+    return False, None
+
+
+def _row(rules: _Rules, seed: Mapping[str, Any], slots: list[Mapping[str, Any]], slot: Mapping[str, Any]) -> dict[str, Any]:
+    """The row a slot stands for: its keys, what it produced, and what it
+    read.  A value it read is looked up; it is there, since the message was
+    accepted."""
+    row = {**slot["keys"], **slot["out"]}
+    for p in rules.read[slot["message"]]:
+        row[p] = _value(rules, seed, slots, p, slot["keys"])[1]
+    return row
+
+
+def _agrees(rules: _Rules, carried: Mapping[str, Any], m: MessageDefinition, candidate: Mapping[str, Any]) -> bool:
+    """Whether a carried row agrees with a candidate of message *m*: they
+    have the same value for every parameter both carry, leaving out every
+    ``nil`` of *m* and every non-key *m* produces."""
+    for a in m.parameters:
+        p = a.name
+        if p not in carried or a.is_ is Designation.NIL:
+            continue
+        if a.is_ is Designation.OUT and p not in rules.keys:
+            continue
+        if p not in candidate or not same_value(carried[p], candidate[p]):
+            return False
+    return True
+
+
+def _view(rules: _Rules, seed: Mapping[str, Any], slots: list[Mapping[str, Any]], role: str) -> list[Mapping[str, Any]]:
+    """What *role* has seen: the seed, and the rows of the messages it sent
+    or received."""
+    view: list[Mapping[str, Any]] = [seed] if seed else []
+    return view + [
+        _row(rules, seed, slots, slot) for slot in slots
+        if role in (rules.messages[slot["message"]].sender, rules.messages[slot["message"]].receiver)
+    ]
+
+
+def _reasons(rules: _Rules, view: list[Mapping[str, Any]], m: MessageDefinition, candidate: Mapping[str, Any]) -> list[dict[str, str]]:
+    """Every parameter that keeps *candidate* from being sent by the role
+    whose *view* this is, in the order of the message's parameters: an ``in``
+    it does not know, an ``out`` or a ``nil`` it knows."""
+
+    def known(p: str) -> bool:
+        return any(p in carried and _agrees(rules, carried, m, candidate) for carried in view)
+
+    reasons = []
+    for a in m.parameters:
+        if a.is_ is Designation.IN and not known(a.name):
+            reasons.append({"parameter": a.name, "reason": UNKNOWN})
+        elif a.is_ is Designation.OUT and known(a.name):
+            reasons.append({"parameter": a.name, "reason": ALREADY_KNOWN})
+        elif a.is_ is Designation.NIL and known(a.name):
+            reasons.append({"parameter": a.name, "reason": MUST_BE_UNKNOWN})
+    return reasons
+
+
+def _decide(rules: _Rules, state: Any, transaction: Any) -> dict[str, Any]:
+    seed, slots = _state(rules, state)
+    problems = _problems(rules, transaction)
+    if problems:
+        return {"outcome": MALFORMED, "problems": problems}
+
+    name = transaction["message"]
+    m = rules.messages[name]
+    keys = {k: normalize_value(transaction["keys"][k], rules.types[k]) for k in rules.carried_keys[name]}
+    out = {p: normalize_value(transaction["out"][p], rules.types[p]) for p in rules.produced[name]}
+
+    # One enactment on a line: an entry key has one value on it.
+    reasons = []
+    for k in rules.carried_keys[name]:
+        if k in rules.entry:
+            held = [seed[k]] if k in seed else [s["keys"][k] for s in slots if k in s["keys"]]
+            if held and not same_value(held[0], keys[k]):
+                reasons.append({"parameter": k, "reason": ANOTHER_ENACTMENT})
+    if reasons:
+        return {"outcome": REFUSED, "reasons": reasons}
+
+    for slot in slots:
+        if slot["message"] == name and same_value(slot["keys"], keys) and same_value(slot["out"], out):
+            return {"outcome": DUPLICATE}
+
+    # The candidate: the transaction with what it reads looked up.
+    read: dict[str, Any] = {}
+    for p in rules.read[name]:
+        found, value = _value(rules, seed, slots, p, keys)
+        if found:
+            read[p] = value
+    candidate = {**keys, **out, **read}
+
+    reasons = _reasons(rules, _view(rules, seed, slots, m.sender), m, candidate)
+    if reasons:
+        return {"outcome": REFUSED, "reasons": reasons}
+
+    # A second production: of a non-key at its home, or of a key by a
+    # message that mints it and has the same value for every key both carry.
+    collisions = []
+    for slot in slots:
+        other = slot["message"]
+        shared = [k for k in rules.carried_keys[other] if k in keys]
+        if not all(same_value(slot["keys"][k], keys[k]) for k in shared):
+            continue
+        for p in rules.produced[name]:
+            if p in slot["out"]:
+                collisions.append({"parameter": p, "slot": {"message": other, "keys": dict(slot["keys"])}})
+        for k in rules.minted[name]:
+            if k in rules.minted[other]:
+                collisions.append({"parameter": k, "slot": {"message": other, "keys": dict(slot["keys"])}})
+    if collisions:
+        return {"outcome": CONFLICT, "collisions": collisions}
+
+    return {"outcome": ACCEPTED, "message": {"message": name, "keys": keys, "in": read, "out": out}}
+
+
+def decide(protocol: Protocol, state: Any, transaction: Any) -> dict[str, Any]:
+    """The outcome of handing *transaction* to the line whose state is
+    *state* (the module's doc).  A state whose form is wrong, or a protocol
+    that breaks key integrity, is a ``ValueError``: neither is an outcome of
+    a transaction."""
+    return _decide(_Rules(protocol), state, transaction)
+
+
+def apply(state: Mapping[str, Any], outcome: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The state after *outcome*: for ``accepted``, *state* with the slot of
+    the accepted message appended; for any other outcome, *state* as it is.
+    No rule is run and no protocol is needed, so a recorded line of accepted
+    outcomes is replayed by folding this over it."""
+    if outcome["outcome"] != ACCEPTED:
+        return state
+    message = outcome["message"]
+    slot = {"message": message["message"], "keys": dict(message["keys"]), "out": dict(message["out"])}
+    return {"seed": state["seed"], "slots": [*state["slots"], slot]}
+
+
+def step(protocol: Protocol, state: Any, transaction: Any) -> dict[str, Any]:
+    """``apply`` after ``decide``: the outcome, and the state after it."""
+    outcome = decide(protocol, state, transaction)
+    return {"outcome": outcome, "state": apply(state, outcome)}
+
+
+def _enabled(rules: _Rules, state: Any, role: str) -> list[dict[str, Any]]:
+    seed, slots = _state(rules, state)
+    if role not in {r.name for r in rules.protocol.roles}:
+        raise ValueError(f"{role!r} is not a role of protocol '{rules.protocol.name}'")
+    view = _view(rules, seed, slots, role)
+    on_line = set(seed) | {k for slot in slots for k in slot["keys"]}
+    found: list[dict[str, Any]] = []
+    for m in rules.protocol.messages:
+        if m.sender != role:
+            continue
+        name = m.name
+        # One enactment on a line: a message that would mint an entry key
+        # the line already has is not offered.
+        if any(k in rules.entry and k in on_line for k in rules.minted[name]):
+            continue
+        taken = [a.name for a in m.parameters if a.is_ is Designation.IN and a.name in rules.keys]
+        choices = []
+        for k in taken:
+            values: list[Any] = []
+            for carried in view:
+                if k in carried and not among(carried[k], values):
+                    values.append(carried[k])
+            choices.append(values)
+        for chosen in product(*choices):
+            keys = dict(zip(taken, chosen, strict=True))
+            read: dict[str, Any] = {}
+            for p in rules.read[name]:
+                has, value = _value(rules, seed, slots, p, keys)
+                if has:
+                    read[p] = value
+            if len(read) < len(rules.read[name]) or _reasons(rules, view, m, {**keys, **read}):
+                continue
+            supply = [a.name for a in m.parameters if a.is_ is Designation.OUT]
+            found.append({"message": name, "keys": keys, "in": read, "supply": supply})
+    return found
+
+
+def enabled(protocol: Protocol, state: Any, role: str) -> list[dict[str, Any]]:
+    """What *role* may send now, as of *state* (the module's doc): for each
+    message it sends and each choice of the keys the message takes, among
+    the values the role has seen, under which the message is enabled, the
+    message's name, those ``keys``, the values it reads (``in``), and the
+    names it must ``supply``: the keys it mints and the non-keys it produces.
+    In the order of the protocol's messages, then of the role's view."""
+    return _enabled(_Rules(protocol), state, role)
+
+
+def _joins(begun: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """*begun*, and every union of bindings in it that agree pairwise on the
+    keys they share, each once."""
+    grown = list(begun)
+    i = 0
+    while i < len(grown):
+        for j in range(i):
+            a, b = grown[i], grown[j]
+            if all(same_value(a[k], b[k]) for k in a.keys() & b.keys()):
+                joined = {**a, **b}
+                if not among(joined, grown):
+                    grown.append(joined)
+        i += 1
+    return grown
+
+
+def _done(rules: _Rules, state: Any) -> bool:
+    seed, slots = _state(rules, state)
+    carried: list[Mapping[str, Any]] = ([seed] if seed else []) + [_row(rules, seed, slots, slot) for slot in slots]
+    tasks: list[dict[str, Any]] = []
+    for c in carried:
+        if rules.entry <= c.keys():
+            task = {k: c[k] for k in rules.entry}
+            if not among(task, tasks):
+                tasks.append(task)
+    if not tasks:
+        return False
+    for task in tasks:
+        begun: list[dict[str, Any]] = []
+        for c in carried:
+            shared = rules.entry & c.keys()
+            if shared and all(same_value(c[k], task[k]) for k in shared):
+                binding = {k: c[k] for k in rules.keys if k in c}
+                if not among(binding, begun):
+                    begun.append(binding)
+        whole = [g for g in _joins(begun) if g.keys() == rules.keys]
+        if not whole:
+            return False
+        for enactment in whole:
+            for p in rules.required:
+                if not any(p in c and all(same_value(c[k], enactment[k]) for k in rules.place[p] if k in c) for c in carried):
+                    return False
+        for binding in begun:
+            if not any(all(same_value(e[k], v) for k, v in binding.items()) for e in whole):
+                return False
+    return True
+
+
+def done(protocol: Protocol, state: Any) -> bool:
+    """Whether the enactment is done as of *state*: there is at least one
+    binding of the whole key on the line; under each, every required
+    parameter (public, not nilable) has a value; and every binding of keys
+    begun on the line is carried through to a whole one.  A level: it can be
+    true, then false after another message is accepted, then true again."""
+    return _done(_Rules(protocol), state)
+
+
+__all__ = [
+    "ACCEPTED", "ALREADY_KNOWN", "ANOTHER_ENACTMENT", "CONFLICT", "DUPLICATE", "MALFORMED", "MUST_BE_UNKNOWN", "REFUSED",
+    "UNKNOWN", "apply", "decide", "done", "enabled", "initial_state", "step",
+]

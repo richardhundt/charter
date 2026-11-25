@@ -91,6 +91,8 @@ Checked on 2026-11-24 with this repository's own `_venv`:
 | `jsonschema` removed from the package; a value is checked against its type directly | 3,583 passed (55 new; one more since, for `StopAbove`) | same output | 9,964 |
 | equality of values defined and used by the rules (a change, described below) | 3,638 passed (55 new) | same output | 10,034 |
 | a string literal read as a JSON string | 3,665 passed (26 new for strings, 1 for `StarterFiles`) | the five run pass | 10,048 |
+| the engine added: `decide`, `apply`, `step` (not borrowed; described below) | 3,746 passed (81 new) | two rerun, pass; nothing they read changed | 10,377 |
+| the engine's two queries added: `enabled`, `done` | 3,749 passed (3 new tests; the walk now also compares both queries) | not rerun | 10,523 |
 
 What the YAML cut changed in the tests, with no expected result changed:
 
@@ -166,6 +168,8 @@ One thing these tests showed was still in the code with nothing reaching it but 
 ## Added here, not borrowed
 
 **Safety on one line** (`src/spall/line_safety.py`, 2026-11-24; Richard's decisions and direction of that day, in `founding.md`, open point 2). The property is defined once: no second production in any run on one line. `line_safety(protocol, transfer, max_states=...)` says which implemented checks show it: `transfer`, when the borrowed verifier's verdict under LoST is safe; `mutual visibility`, when key integrity holds and every two producers of a parameter have one sender or send to each other; and `exposed pairs`, when the constraints cover the key shape and the borrowed pair solver, asked only about the pairs that are not mutually visible, finishes with no support that can be ordered. It lists those pairs. It is not wired into the borrowed report. For the third check the borrowed solver gained one optional argument, `only`, on `safety` and `series` in `constraints/safety.py`: which pairs to ask about; without it nothing changes. `tests/wire/test_line_safety.py` (125 tests) holds the checks to the property by walking every one-line run of twelve example protocols at a small palette, most of them the proof reader's, and of every charter fixture at one value; and holds the series the third check uses to the verifier's own verdict on every covered fixture.
+
+**The engine** (`src/spall/engine.py`, 2026-11-25; the forms and Richard's decisions are in `founding.md`, "Direction"). `decide(protocol, state, transaction)` gives one of five outcomes, `apply(state, outcome)` appends the slot of an accepted message, `step` is the two together, and `initial_state` makes the first state from a seed. `enabled(protocol, state, role)` answers what a role may send now, and `done(protocol, state)` whether the enactment is done as of the state. It is written from the decided forms and LoST's rules, not copied: it imports the protocol model, the value check and the equality of values, and not the borrowed reference rules. `tests/engine/test_engine.py` (84 tests) holds all of it to those reference rules on every one-line run of every charter fixture at a small palette.
 
 ## Not borrowed yet
 
