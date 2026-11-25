@@ -39,24 +39,17 @@ slot appended, for any other outcome the state as it is.  **step** is
 ``apply`` after ``decide``.
 
 **enabled(protocol, state, role)** answers what *role* may send now: each
-message, the keys already fixed, the values it will read, and the JSON
-Schema of what it must supply (:func:`spall.schema.message_schema`: a value
-of its declared type for each key the message mints and each non-key it
-produces).  The first three are fixed by the state; the schema is all a
-sender has left to fill in, and it is the schema of the transaction's
-``out``: an entry's ``message`` and ``keys`` with a document its ``supply``
-accepts as ``out`` is a transaction.  A message that mints a key is enabled
-for any new value of it, so the answer is a shape to fill in, not a list of
-transactions; the schema cannot say that a minted key must be new, and
-``decide`` stays the judge of that.
+message, the keys already fixed, the values it will read, and the names it
+must supply (each key the message mints and each non-key it produces).  The
+first three are fixed by the state; an entry's ``message`` and ``keys``,
+with a value for each name in ``supply`` as ``out``, is a transaction.  A
+message that mints a key is enabled for any new value of it, so the answer
+is a shape to fill in, not a list of transactions.
 
-**transaction_schema(entries)** gives one JSON Schema for the entries of an
-``enabled`` answer together: ``anyOf`` with one alternative for each entry,
-the schema of that entry's whole transaction, its message and its keys as
-constants and its ``supply`` as ``out``.  The constants say which entry a
-document answers; nothing else tells two rounds of one message apart.  A
-document the schema accepts is a transaction.  It is for a sender that
-chooses and fills in at once, such as a constrained decoder.
+The engine writes no JSON Schema.  The schema of what an entry asks for, and
+one schema for several entries together, are functions of the protocol and
+of the entries alone, not of the state; they are an adapter's
+(``spall.adapters.schemas``), beside the engine and not part of it.
 
 **done(protocol, state)** answers a level: whether the enactment is done as
 of this state.  It is about what is bound, never about what may still be
@@ -74,8 +67,8 @@ checked.  ``tests/engine`` holds this module to the reference rules
 (``spall.history``) on every one-line run of every charter fixture.
 
 This module imports the protocol model, the check of a value against its
-type with the schema that states the same check, and the one equality of
-values.  It does not import the reference rules.
+type, and the one equality of values.  It does not import the reference
+rules, the published schemas or any adapter.
 """
 
 from __future__ import annotations
@@ -85,7 +78,7 @@ from itertools import product
 from typing import Any
 
 from .models import Designation, MessageDefinition, Protocol
-from .schema import JSON_SCHEMA_DIALECT, describe_type, message_schema, normalize_value, type_refusal
+from .schema import describe_type, normalize_value, type_refusal
 from .values import among, same_value
 
 ACCEPTED, DUPLICATE, REFUSED, MALFORMED, CONFLICT = "accepted", "duplicate", "refused", "malformed", "conflict"
@@ -419,7 +412,7 @@ def _enabled(rules: _Rules, state: Any, role: str) -> list[dict[str, Any]]:
                     read[p] = value
             if len(read) < len(rules.read[name]) or _reasons(rules, view, m, {**keys, **read}):
                 continue
-            found.append({"message": name, "keys": keys, "in": read, "supply": message_schema(m, rules.protocol)})
+            found.append({"message": name, "keys": keys, "in": read, "supply": list(rules.supplied[name])})
     return found
 
 
@@ -428,46 +421,10 @@ def enabled(protocol: Protocol, state: Any, role: str) -> list[dict[str, Any]]:
     message it sends and each choice of the keys the message takes, among
     the values the role has seen, under which the message is enabled, the
     message's name, those ``keys``, the values it reads (``in``), and the
-    JSON Schema of what it must ``supply``: an object with a value for each
-    key it mints and each non-key it produces, and no other member.  In the
-    order of the protocol's messages, then of the role's view."""
+    names it must ``supply``: the keys it mints and the non-keys it produces,
+    which are the members of the transaction's ``out``.  In the order of the
+    protocol's messages, then of the role's view."""
     return _enabled(_Rules(protocol), state, role)
-
-
-_ENTRY = {"message", "keys", "in", "supply"}
-
-
-def transaction_schema(entries: Any) -> dict[str, Any]:
-    """One JSON Schema for the transactions the *entries* of an ``enabled``
-    answer stand for (the module's doc): ``anyOf`` with, for each entry in
-    order, the schema of an object with exactly ``message``, the entry's as a
-    constant; ``keys``, an object with exactly the entry's keys, each a
-    constant; and ``out``, the entry's ``supply``.  One entry gives an
-    ``anyOf`` of one.  No entry gives no schema: nothing is enabled, so there
-    is no transaction to describe, and that is a ``ValueError``."""
-    if not isinstance(entries, (list, tuple)) or not all(isinstance(e, Mapping) and set(e) == _ENTRY for e in entries):
-        raise ValueError("the entries: a list of objects with exactly 'message', 'keys', 'in' and 'supply' is expected")
-    if not entries:
-        raise ValueError("no entry: nothing is enabled, so there is no transaction to describe")
-    alternatives = []
-    for entry in entries:
-        keys = entry["keys"]
-        alternatives.append({
-            "type": "object",
-            "properties": {
-                "message": {"const": entry["message"]},
-                "keys": {
-                    "type": "object",
-                    "properties": {k: {"const": keys[k]} for k in keys},
-                    "required": list(keys),
-                    "additionalProperties": False,
-                },
-                "out": {member: value for member, value in entry["supply"].items() if member != "$schema"},
-            },
-            "required": ["message", "keys", "out"],
-            "additionalProperties": False,
-        })
-    return {"$schema": JSON_SCHEMA_DIALECT, "anyOf": alternatives}
 
 
 def _joins(begun: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -529,5 +486,5 @@ def done(protocol: Protocol, state: Any) -> bool:
 
 __all__ = [
     "ACCEPTED", "ALREADY_KNOWN", "ANOTHER_ENACTMENT", "CONFLICT", "DUPLICATE", "MALFORMED", "MUST_BE_UNKNOWN", "REFUSED",
-    "UNKNOWN", "apply", "decide", "done", "enabled", "initial_state", "step", "transaction_schema",
+    "UNKNOWN", "apply", "decide", "done", "enabled", "initial_state", "step",
 ]

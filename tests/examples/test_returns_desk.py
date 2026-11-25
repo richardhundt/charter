@@ -17,6 +17,7 @@ from types import ModuleType
 import pytest
 
 import spall
+from spall.adapters.schemas import supply_schema, transaction_schema
 from tests.support import schema_validator
 
 FOLDER = Path(__file__).parents[2] / "examples" / "returns-desk"
@@ -191,20 +192,14 @@ def test_a_role_sees_only_what_it_sent_or_received(protocol):
     assert offers["Escalate"] == []
     assert offers["Authorize"] == [{
         "message": "Refunded", "keys": {"returnId": "R-5530"},
-        "in": {"amount": "134.50"},
-        "supply": {
-            "$schema": "https://json-schema.org/draft/2020-12/schema",
-            "type": "object",
-            "properties": {"settlement": {"type": "string"}, "transactionId": {"type": "string"}},
-            "required": ["settlement", "transactionId"],
-            "additionalProperties": False,
-        },
+        "in": {"amount": "134.50"}, "supply": ["settlement", "transactionId"],
     }]
 
 
 def test_the_amount_support_supplies_is_described_with_its_places(protocol):
-    # What support is asked to supply for Refund: an amount of at most ten
-    # digits before the point and two after, as the charter declares.
+    # What support is asked to supply for Refund, written as a schema by the
+    # adapter: an amount of at most ten digits before the point and two
+    # after, as the charter declares.
     run = _run(FOLDER / "runs" / "alice-approved-refunded.json")
     state = spall.initial_state(protocol, run["seed"])
     for step in run["steps"]:
@@ -214,11 +209,13 @@ def test_the_amount_support_supplies_is_described_with_its_places(protocol):
     refund = next(e for e in spall.enabled(protocol, state, "support") if e["message"] == "Refund")
     assert refund["keys"] == {"returnId": "R-5521"}
     assert refund["in"] == {"receivedAt": "2026-11-05T15:30:00.000000Z"}
-    assert refund["supply"]["properties"] == {"amount": {
+    assert refund["supply"] == ["amount"]
+    schema = supply_schema(protocol, refund)
+    assert schema["properties"] == {"amount": {
         "type": "string", "pattern": "^-?[0-9]{1,10}(\\.[0-9]{1,2})?$",
         "x-type": "Decimal", "x-precision": 12, "x-scale": 2,
     }}
-    assert refund["supply"]["required"] == ["amount"]
+    assert schema["required"] == ["amount"]
 
 
 def test_an_entry_with_its_schema_filled_in_is_a_transaction(protocol):
@@ -228,12 +225,13 @@ def test_an_entry_with_its_schema_filled_in_is_a_transaction(protocol):
     start = spall.initial_state(protocol, {})
     [entry] = spall.enabled(protocol, start, "customer")
     assert (entry["message"], entry["keys"], entry["in"]) == ("RequestReturn", {}, {})
-    assert entry["supply"]["required"] == ["item", "orderId", "reason", "returnId"]
+    assert entry["supply"] == ["item", "orderId", "reason", "returnId"]
+    form = schema_validator(supply_schema(protocol, entry))
     entered = {"returnId": "R-5521", "orderId": "O-5521", "item": "Trail Runner shoes, size 44", "reason": "Too small"}
-    assert schema_validator(entry["supply"]).is_valid(entered)
+    assert form.is_valid(entered)
     transaction = {"message": entry["message"], "keys": entry["keys"], "out": entered}
     assert spall.decide(protocol, start, transaction)["outcome"] == "accepted"
-    assert not schema_validator(entry["supply"]).is_valid({**entered, "reason": 7})
+    assert not form.is_valid({**entered, "reason": 7})
 
 
 def test_the_union_lets_support_choose_and_fill_in_at_once(protocol):
@@ -246,7 +244,7 @@ def test_the_union_lets_support_choose_and_fill_in_at_once(protocol):
     state = spall.step(protocol, start, request)["state"]
     entries = spall.enabled(protocol, state, "support")
     assert [e["message"] for e in entries] == ["Approve", "Reject"]
-    union = spall.transaction_schema(entries)
+    union = transaction_schema(protocol, entries)
     assert [a["properties"]["message"] for a in union["anyOf"]] == [{"const": "Approve"}, {"const": "Reject"}]
     assert all(a["properties"]["keys"]["properties"] == {"returnId": {"const": "R-5521"}} for a in union["anyOf"])
     accepts = schema_validator(union).is_valid

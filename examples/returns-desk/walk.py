@@ -31,10 +31,10 @@ def load_protocol() -> spall.Protocol:
 def offered(protocol: spall.Protocol, state: dict, role: str, transaction: dict) -> bool:
     """Whether the engine's answer for ``role`` has an entry for this
     transaction: the same message at the same keys, with ``out`` naming
-    exactly what the entry's schema asks the sender to supply."""
+    exactly what the entry asks the sender to supply."""
     for entry in spall.enabled(protocol, state, role):
         if (entry["message"] == transaction["message"] and entry["keys"] == transaction["keys"]
-                and set(entry["supply"]["required"]) == set(transaction["out"])):
+                and set(entry["supply"]) == set(transaction["out"])):
             return True
     return False
 
