@@ -5,6 +5,7 @@ The first workflow run through Spall end to end: a return of goods, from the cus
 ```bash
 python examples/returns-desk/build.py     # the author's side: charter -> verified protocol document
 python examples/returns-desk/walk.py      # the consumer's side: load the document, replay the runs
+python examples/returns-desk/mappers.py   # the same protocol run by a driver and five mappers
 ```
 
 ## What is here
@@ -16,6 +17,7 @@ python examples/returns-desk/walk.py      # the consumer's side: load the docume
 | `runs/*.json` | three returns, step by step, with what the engine answers at each step and the state at the end | written for this port; see below |
 | `build.py` | compiles the charter, verifies it, writes the document | |
 | `walk.py` | loads the document and replays the runs, using the loader and the engine only | |
+| `mappers.py` | a mapper for each of the five roles, run by the driver from an empty record to done | |
 
 ## The two sides
 
