@@ -22,7 +22,10 @@ from spall.errors import InvalidValues
 from spall.identity import canonical_form, canonical_type, content_hash
 from spall.document import protocol_from_body
 from spall.models import ScalarType
-from spall.schema import describe_type, digits_pattern, json_schema, validate_out_values
+from spall.engine import decide, initial_state, step
+from spall.schema import (
+    accepts, describe_type, digits_pattern, json_schema, normalize_value, validate_out_values, with_places,
+)
 
 V: dict[str, Any] = json.loads((Path(__file__).parent / "vectors" / "decimal_digits.json").read_text())
 DIGITS = V["digits"]
@@ -71,6 +74,54 @@ def test_values_within_the_digits_are_bound_normalised_and_others_refused() -> N
     for case in V["refused"]:
         with pytest.raises(InvalidValues, match="expected type 'Decimal\\(12, 2\\)'"):
             validate_out_values(quote, PRICED, {"orderId": "o-1", "amount": case["value"]})
+
+
+def test_a_value_is_kept_with_exactly_the_declared_places() -> None:
+    """Spall, 2026-11-25: the normal form of ``Decimal(p, s)`` has ``s`` digits
+    after the point, and no point when ``s`` is 0.  One number, one spelling."""
+    amount = PRICED.param_defs["amount"].datatype
+    for case in V["accepted"]:
+        assert normalize_value(case["value"], amount) == case["bound"]
+    for case in V["places"]:
+        t = ScalarType(name="Decimal", precision=case["precision"], scale=case["scale"])
+        assert accepts(case["value"], t)
+        assert normalize_value(case["value"], t) == case["bound"]
+
+
+def test_the_normal_form_is_a_value_of_the_type_and_its_own_normal_form() -> None:
+    amount = PRICED.param_defs["amount"].datatype
+    cases = [(amount, c["bound"]) for c in V["accepted"]] + [
+        (ScalarType(name="Decimal", precision=c["precision"], scale=c["scale"]), c["bound"]) for c in V["places"]
+    ]
+    for t, bound in cases:
+        assert accepts(bound, t)
+        assert normalize_value(bound, t) == bound
+
+
+def test_a_plain_decimal_still_drops_its_trailing_zeros() -> None:
+    plain = ScalarType(name="Decimal")
+    assert normalize_value("9.90", plain) == "9.9"
+    assert normalize_value("5.00", plain) == "5"
+
+
+def test_more_places_than_declared_have_no_normal_form() -> None:
+    assert with_places("9.9", 2) == "9.90" and with_places("9", 0) == "9"
+    with pytest.raises(ValueError, match="more than 2 digits after the point"):
+        with_places("9.999", 2)
+
+
+def test_the_engine_keeps_the_places_and_two_spellings_are_one_message() -> None:
+    state = initial_state(PRICED, {})
+    first = step(PRICED, state, {"message": "Quote", "keys": {"orderId": "o-1"}, "out": {"amount": "9.9"}})
+    assert first["outcome"]["outcome"] == "accepted"
+    assert first["outcome"]["message"]["out"] == {"amount": "9.90"}
+    assert first["state"]["slots"] == [{"message": "Quote", "keys": {"orderId": "o-1"}, "out": {"amount": "9.90"}}]
+    again = {"message": "Quote", "keys": {"orderId": "o-1"}, "out": {"amount": "9.90"}}
+    assert decide(PRICED, first["state"], again) == {"outcome": "duplicate"}
+    other = {"message": "Quote", "keys": {"orderId": "o-1"}, "out": {"amount": "9.91"}}
+    assert decide(PRICED, first["state"], other)["outcome"] == "refused"
+    too_many = {"message": "Quote", "keys": {"orderId": "o-2"}, "out": {"amount": "9.900"}}
+    assert decide(PRICED, state, too_many)["outcome"] == "malformed"
 
 
 @pytest.mark.parametrize("case", V["largest"], ids=lambda c: f"Decimal({c['precision']}, {c['scale']})")

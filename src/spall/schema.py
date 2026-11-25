@@ -362,10 +362,27 @@ def accepts(value: Any, t: ParamType) -> bool:
 # -- Normalisation -------------------------------------------------------------
 
 
+def with_places(plain: str, scale: int) -> str:
+    """The normal form of a ``Decimal(p, s)``: the normalised decimal string
+    *plain* written with exactly *scale* digits after the point, and with no
+    point when the scale is 0.  ``9.9`` at two places is ``9.90`` and ``0`` is
+    ``0.00``.  Decided for Spall on 2026-11-25 (``docs/founding.md``, "The
+    language"); Flint's record 0030 keeps ``9.9``.
+
+    *plain* has at most *scale* digits after the point: the check of the
+    type (:func:`type_refusal`) has accepted the value."""
+    whole, _, places = plain.partition(".")
+    if len(places) > scale:
+        raise ValueError(f"{plain!r} has more than {scale} digits after the point")
+    return whole if scale == 0 else f"{whole}.{places.ljust(scale, '0')}"
+
+
 def normalize_value(value: Any, t: ParamType) -> Any:
     """*value*, which the validator accepted for *t*, in the form it is
     stored and hashed in: every ``Decimal`` position as its normalised string
-    (spec 6.1), every ``DateTime`` as its timestamp in UTC and every ``UUID``
+    (spec 6.1), and a ``Decimal(p, s)`` position as that string with exactly
+    ``s`` digits after the point (:func:`with_places`), every ``DateTime`` as
+    its timestamp in UTC and every ``UUID``
     in lower case (record 0029), every ``Float`` position marked
     :class:`CanonicalFloat` so canonical JSON may write it, an integral
     float in an ``Integer`` position as the integer it is.  Anything else is
@@ -383,7 +400,8 @@ def normalize_value(value: Any, t: ParamType) -> Any:
         if t.name == "Decimal":
             if isinstance(value, (float, Decimal)) and not math.isfinite(value):
                 return value
-            return normalize_decimal(value)
+            plain = normalize_decimal(value)
+            return plain if t.scale is None else with_places(plain, t.scale)
         if t.name == "DateTime":
             return normalize_datetime(value)
         if t.name == "UUID":

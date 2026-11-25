@@ -1,5 +1,5 @@
 {
-  "about": "Decimal(p, s) (record 0030, its precision bounded by record 0032): the protocol Priced with amount: Decimal(12, 2) in charter and as a document, its hash beside the same protocol with a plain Decimal, the message schema of Decimal(12, 2), values accepted with the value bound and values refused, patterns of other digits, the declarations at the largest precision with their schemas, and declarations refused with the text each plane gives. Read by tests/wire/test_decimal_digits.py and crates/flint-wire/tests/decimal_digits.rs.",
+  "about": "Decimal(p, s) (record 0030, its precision bounded by record 0032): the protocol Priced with amount: Decimal(12, 2) in charter and as a document, its hash beside the same protocol with a plain Decimal, the message schema of Decimal(12, 2), values accepted with the value bound (in Spall, since 2026-11-25, written with exactly the declared places, where Flint's record 0030 drops trailing zeros) and values refused, the normal form at other digits, patterns of other digits, the declarations at the largest precision with their schemas, and declarations refused with the text each plane gives. Read by tests/wire/test_decimal_digits.py and crates/flint-wire/tests/decimal_digits.rs.",
   "charter": "roleType User\nprotocol Priced {\n  roles { buyer: User; seller: Agent; }\n  bindings { orderId: String @key; amount: AMOUNT; }\n  messages { seller -> buyer.Quote { out orderId; out amount; } }\n}\n",
   "digits": {
     "precision": 12,
@@ -27,11 +27,11 @@
     },
     {
       "value": "9.9",
-      "bound": "9.9"
+      "bound": "9.90"
     },
     {
       "value": "9.90",
-      "bound": "9.9"
+      "bound": "9.90"
     },
     {
       "value": "1234567890.12",
@@ -39,11 +39,83 @@
     },
     {
       "value": "-0.50",
-      "bound": "-0.5"
+      "bound": "-0.50"
     },
     {
       "value": "0",
+      "bound": "0.00"
+    },
+    {
+      "value": "5",
+      "bound": "5.00"
+    },
+    {
+      "value": "007.5",
+      "bound": "7.50"
+    },
+    {
+      "value": "-0.00",
+      "bound": "0.00"
+    },
+    {
+      "value": "-0",
+      "bound": "0.00"
+    }
+  ],
+  "places": [
+    {
+      "precision": 9,
+      "scale": 0,
+      "value": "42",
+      "bound": "42"
+    },
+    {
+      "precision": 9,
+      "scale": 0,
+      "value": "042",
+      "bound": "42"
+    },
+    {
+      "precision": 9,
+      "scale": 0,
+      "value": "-0",
       "bound": "0"
+    },
+    {
+      "precision": 2,
+      "scale": 2,
+      "value": "0.5",
+      "bound": "0.50"
+    },
+    {
+      "precision": 2,
+      "scale": 2,
+      "value": "0",
+      "bound": "0.00"
+    },
+    {
+      "precision": 2,
+      "scale": 2,
+      "value": "-0.05",
+      "bound": "-0.05"
+    },
+    {
+      "precision": 15,
+      "scale": 6,
+      "value": "1.5",
+      "bound": "1.500000"
+    },
+    {
+      "precision": 15,
+      "scale": 6,
+      "value": "123456789.000001",
+      "bound": "123456789.000001"
+    },
+    {
+      "precision": 38,
+      "scale": 38,
+      "value": "0.1",
+      "bound": "0.10000000000000000000000000000000000000"
     }
   ],
   "refused": [

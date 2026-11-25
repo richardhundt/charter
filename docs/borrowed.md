@@ -95,6 +95,7 @@ Checked on 2026-11-24 with this repository's own `_venv`:
 | the engine's two queries added: `enabled`, `done` | 3,749 passed (3 new tests; the walk now also compares both queries) | not rerun | 10,523 |
 | the verdict, verdicts in the head, and the loader added | 3,818 passed (69 new) | not rerun | 10,725 |
 | the returns desk ported as an example (no source changed) | 3,842 passed (24 new) | not rerun | 10,725 |
+| a `Decimal(p, s)` is kept with exactly its declared places | 3,847 passed (5 new) | not rerun | 10,743 |
 
 What the YAML cut changed in the tests, with no expected result changed:
 
@@ -166,6 +167,8 @@ One thing these tests showed was still in the code with nothing reaching it but 
 **Equality of values** (Richard's decision of 2026-11-25, in `founding.md`: "we just make the equality sane"). Flint's rules compare values with Python's equality, under which `True == 1`; the proof reader's fourth answer shows the consequence (`JsonRead`). Here two values are equal when they are of the same JSON type and the same value (`same_value` in `src/spall/values.py`), and `history.py` uses that at every place it compared values: agreement, the insertion check, whether an instance is already held (so `Instance` has its own equality), initial knowledge given again, and the bindings of tasks and enactments. Nothing else in the rules changed. `tests/wire/test_value_equality.py` (55 tests) has the definition case by case and each rule held to it. One copied script, `slot_value_checks.py`, asserted Flint's behaviour in its last case and now asserts this one; `experiments/README.md` says so.
 
 **String literals** (2026-11-25, in `founding.md`). The borrowed grammar read a quoted string through Python's `unicode_escape`; a letter outside ASCII was misread, in enumeration values and role-type bodies. The string token is now a JSON string and is read as one; the printer and the description of a type write letters outside ASCII as they are. `tests/bspl/test_string_literals.py` (26 tests). Flint has the same line.
+
+**The normal form of a `Decimal(p, s)`** (Richard's decision of 2026-11-25, in `founding.md`: "Yes, keep the places"). Flint keeps a decimal with declared digits as the normalised string with trailing zeros dropped (its record 0030: `9.90` is kept as `9.9`). Here it is kept with exactly the declared places: `normalize_value` in `src/spall/schema.py` pads the normalised string through `with_places`. Acceptance, the pattern in the published schema and the plain `Decimal` are unchanged. The borrowed vector `tests/wire/vectors/decimal_digits.json` is changed to match (four of its six bound values, with four accepted cases and a list of other digits added), so it no longer agrees with Flint's copy; `tests/wire/test_decimal_digits.py` has five more tests, one of them through the engine.
 
 ## Added here, not borrowed
 
