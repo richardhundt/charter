@@ -42,16 +42,29 @@ from itertools import product
 from typing import Any
 
 from .models import Designation, MessageDefinition, Protocol
+from .values import among, same_value
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class Instance:
     """A message instance: the message's name and a value for each ``in``
     and ``out`` parameter it carries (R-4.4-2).  A ``nil`` parameter carries
-    no value (R-10.4-1)."""
+    no value (R-10.4-1).
+
+    Two instances are equal when they are of the same message and carry
+    equal values for the same parameters, by the one equality of values
+    (:func:`spall.values.same_value`): ``true`` is not ``1``."""
 
     message: str
     values: Mapping[str, Any]
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Instance):
+            return NotImplemented
+        return self.message == other.message and same_value(self.values, other.values)
+
+    def __hash__(self) -> int:
+        return hash((self.message, frozenset(self.values)))
 
 
 @dataclass(frozen=True)
@@ -195,7 +208,7 @@ def _agrees(protocol: Protocol, carried: Mapping[str, Any], t: Instance) -> bool
             continue  # a non-key out of t (R-11.2-1, reading 1)
         if p not in t.values:
             return False  # a key t mints, new to the sender (R-11.2-2)
-        if carried[p] != t.values[p]:
+        if not same_value(carried[p], t.values[p]):
             return False
     return True
 
@@ -267,7 +280,7 @@ def enabled_candidates(protocol: Protocol, history: History, role: str) -> list[
 def _distinct(values: Iterable[Any]) -> list[Any]:
     out: list[Any] = []
     for v in values:
-        if v not in out:
+        if not among(v, out):
             out.append(v)
     return out
 
@@ -332,7 +345,7 @@ def give(protocol: Protocol, history: History, initial: Mapping[str, Any]) -> Hi
     extra = set(initial) - external
     if extra:
         raise ValueError(f"{protocol.name}: initial knowledge of {sorted(extra)}, which are not @external")
-    if dict(history.initial) == dict(initial):
+    if same_value(history.initial, initial):
         return history
     keys = _keys(protocol)
     relations: dict[str, list[Mapping[str, Any]]] = {}
@@ -351,7 +364,7 @@ def give(protocol: Protocol, history: History, initial: Mapping[str, Any]) -> Hi
 
 
 def _same(a: Mapping[str, Any], b: Mapping[str, Any], parameters: Sequence[str]) -> bool:
-    return all(a[p] == b[p] for p in parameters)
+    return all(same_value(a[p], b[p]) for p in parameters)
 
 
 # -- complete, done -----------------------------------------------------------
@@ -379,7 +392,7 @@ def unbound_parameters(
             continue
         place = _home(protocol, p.name)
         if not any(
-            p.name in c and all(c[k] == enactment[k] for k in place if k in c) for c in carried
+            p.name in c and all(same_value(c[k], enactment[k]) for k in place if k in c) for c in carried
         ):
             missing.append(p.name)
     return missing
@@ -459,7 +472,7 @@ def unextended(
     out: list[dict[str, Any]] = []
     for t in chosen:
         for b in t.begun:
-            if not any(_extends(e, b) for e in t.whole) and b not in out:
+            if not any(_extends(e, b) for e in t.whole) and not among(b, out):
                 out.append(b)
     return out
 
@@ -512,15 +525,15 @@ def _tasks(protocol: Protocol, histories: Mapping[str, History]) -> list[_Task]:
     for c in carried:
         if entry <= c.keys():
             t = {k: c[k] for k in entry}
-            if t not in bindings:
+            if not among(t, bindings):
                 bindings.append(t)
     found: list[_Task] = []
     for t in bindings:
         begun: list[dict[str, Any]] = []
         for c in carried:
-            if entry & c.keys() and all(c[k] == t[k] for k in entry & c.keys()):
+            if entry & c.keys() and all(same_value(c[k], t[k]) for k in entry & c.keys()):
                 b = {k: c[k] for k in keys if k in c}
-                if b not in begun:
+                if not among(b, begun):
                     begun.append(b)
         found.append(_Task(t, begun, [g for g in _joins(begun) if g.keys() == keys]))
     return found
@@ -528,7 +541,7 @@ def _tasks(protocol: Protocol, histories: Mapping[str, History]) -> list[_Task]:
 
 def _task(found: list[_Task], task: Mapping[str, Any]) -> _Task:
     for t in found:
-        if t.binding == task:
+        if same_value(t.binding, task):
             return t
     raise ValueError(f"{dict(task)} is not a task of the vector: its tasks are {[t.binding for t in found]}")
 
@@ -542,13 +555,13 @@ def _joins(begun: list[dict[str, Any]]) -> list[dict[str, Any]]:
     while i < len(grown):
         for j in range(i):
             a, b = grown[i], grown[j]
-            if all(a[k] == b[k] for k in a.keys() & b.keys()):
+            if all(same_value(a[k], b[k]) for k in a.keys() & b.keys()):
                 joined = {**a, **b}
-                if joined not in grown:
+                if not among(joined, grown):
                     grown.append(joined)
         i += 1
     return grown
 
 
 def _extends(e: Mapping[str, Any], b: Mapping[str, Any]) -> bool:
-    return all(k in e and e[k] == v for k, v in b.items())
+    return all(k in e and same_value(e[k], v) for k, v in b.items())

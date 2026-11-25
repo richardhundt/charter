@@ -178,11 +178,15 @@ def test_a_candidate_is_an_instance_of_its_message() -> None:
 
 def test_the_core_reads_the_protocol_model_and_nothing_else() -> None:
     """No engine, tuple space or verifier; no store, transport, signing or
-    clock (record 0010)."""
+    clock (record 0010).  Beside the model it reads the one equality of
+    values (``spall.values``), which itself imports nothing of the package."""
     source = (ROOT / "src/spall/history.py").read_text()
     imports = [line for line in source.splitlines() if line.startswith(("import ", "from "))]
     assert [line for line in imports if line.startswith("from .")] == [
-        "from .models import Designation, MessageDefinition, Protocol"
+        "from .models import Designation, MessageDefinition, Protocol",
+        "from .values import among, same_value",
     ]
-    assert all(line.split()[1] in {"__future__", "collections.abc", "dataclasses", "enum", "itertools", "typing", ".models"}
+    assert all(line.split()[1] in {"__future__", "collections.abc", "dataclasses", "enum", "itertools", "typing", ".models", ".values"}
                for line in imports)
+    values = (ROOT / "src/spall/values.py").read_text()
+    assert not [line for line in values.splitlines() if line.startswith(("from .", "from spall", "import spall"))]
