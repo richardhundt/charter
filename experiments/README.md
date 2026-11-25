@@ -19,7 +19,7 @@ _venv/bin/python -B experiments/binding_fork_checks.py
 _venv/bin/python -B experiments/binding_slot_checks.py
 ```
 
-Each has an internal time limit of at most 50 seconds and a cap on states. All twelve were run here against the copy on 2026-11-24 and gave the results they gave in the Flint checkout.
+Each has an internal time limit of at most 50 seconds and a cap on states. All twelve were run here against the copy on 2026-11-24 and gave the results they gave in the Flint checkout. They were run again on 2026-11-25, after the engine, the verdict, the adapters, the driver and the annotations went in, with the five scripts below that came later: all twelve print what they printed, and the five end without error.
 
 | Script | Checks |
 |---|---|
@@ -42,3 +42,4 @@ Each has an internal time limit of at most 50 seconds and a cap on states. All t
 | `slot_order_checks.py` | the proof reader's: what still depends on the order of arrival (`ReportOrder`, `RoundOrder`), and a repeat that stays enabled (`Echo`) |
 | `slot_value_checks.py` | the proof reader's: a present `null`, two spellings of a `Decimal` and of a `DateTime`, and `true` against `1` in a `JSON` value. Changed here in two ways: it asks the package's own check where the original asked a schema validator, and its last case now asserts that `true` and `1` are two values, which is the rule here since 2026-11-25; the original, in Flint, asserts that Python's equality takes them for one |
 | `slot_locality_checks.py` | the proof reader's: a send taught by a row with fewer keys (`Shorter`), two lines with the same values and key tuples seen and different enablement (`RoundMask`, `RoundCarrier`), and `StopAbove` under a fork |
+| `sealed_value_checks.py` | written here on 2026-11-25, not the proof reader's: on every charter fixture with key integrity, asks the engine the same questions of a state in the clear, of one with every value a role does not know replaced by a token, and of one with every non-key value replaced; for the proof question `docs/theory/sealed-values-proof-question.md` |

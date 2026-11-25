@@ -1,4 +1,11 @@
-"""Flint Wire — BSPL protocol engine for multi-agent coordination."""
+"""Spall: a constrained protocol language, a reference verifier for it, and a
+pure engine that runs it with no data store.
+
+The top level gathers the front end (the charter compiler and printer, the
+protocol document and its loader), the verifier's verdict, and the engine's
+functions.  The adapters and the driver are not here: a caller that wants one
+imports it by name.
+"""
 
 from spall.charter import CharterError, compile_charter, load_charter_file, to_charter
 from spall.engine import apply, decide, done, enabled, fill, initial_state, step

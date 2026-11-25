@@ -1,0 +1,140 @@
+{
+  "body": {
+    "form": "spall.protocol/1",
+    "messages": [
+      {
+        "in": [],
+        "name": "Arrive",
+        "nil": [],
+        "out": [
+          "mailId",
+          "sender",
+          "subject"
+        ],
+        "receiver": "sorter",
+        "sender": "mailer"
+      },
+      {
+        "in": [
+          "mailId",
+          "subject"
+        ],
+        "name": "File",
+        "nil": [],
+        "out": [
+          "folder"
+        ],
+        "receiver": "policy",
+        "sender": "sorter"
+      },
+      {
+        "in": [
+          "folder",
+          "mailId",
+          "subject"
+        ],
+        "name": "Flag",
+        "nil": [],
+        "out": [
+          "urgent"
+        ],
+        "receiver": "sorter",
+        "sender": "policy"
+      }
+    ],
+    "name": "Mail",
+    "parameters": [
+      {
+        "is": "out",
+        "key": false,
+        "name": "folder",
+        "type": {
+          "kind": "scalar",
+          "name": "String"
+        }
+      },
+      {
+        "is": "out",
+        "key": true,
+        "name": "mailId",
+        "type": {
+          "kind": "scalar",
+          "name": "String"
+        }
+      },
+      {
+        "is": "out",
+        "key": false,
+        "name": "sender",
+        "type": {
+          "kind": "scalar",
+          "name": "String"
+        }
+      },
+      {
+        "is": "out",
+        "key": false,
+        "name": "subject",
+        "type": {
+          "kind": "scalar",
+          "name": "String"
+        }
+      },
+      {
+        "is": "out",
+        "key": false,
+        "name": "urgent",
+        "type": {
+          "kind": "scalar",
+          "name": "Boolean"
+        }
+      }
+    ],
+    "roleTypes": [
+      {
+        "extends": "Agent",
+        "name": "Logic"
+      },
+      {
+        "extends": "Agent",
+        "name": "User"
+      }
+    ],
+    "roles": [
+      {
+        "name": "mailer",
+        "type": "User"
+      },
+      {
+        "name": "policy",
+        "type": "Logic"
+      },
+      {
+        "name": "sorter",
+        "type": "User"
+      }
+    ]
+  },
+  "head": {
+    "hash": "sha256:82a4d20b6fc2722f764a9dd688c72aa387b838e03e868b6480116a9a61a0381c",
+    "verdicts": [
+      {
+        "budget": 3000,
+        "completes": {
+          "by": "transfer",
+          "verdict": "proved"
+        },
+        "protocol": "sha256:82a4d20b6fc2722f764a9dd688c72aa387b838e03e868b6480116a9a61a0381c",
+        "safe": {
+          "by": [
+            "transfer",
+            "mutual visibility",
+            "exposed pairs"
+          ],
+          "shown": true
+        },
+        "verifier": "spall-reference/0.1"
+      }
+    ]
+  }
+}

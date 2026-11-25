@@ -46,6 +46,7 @@ enabled(protocol, state, role)  -> messages                # pure
 | `src/spall/` | the borrowed code: charter parser and compiler, the protocol model, LoST's rules, the verifier. Uncut. |
 | `tests/` | the borrowed tests, vectors and fixture protocols |
 | `examples/returns-desk/` | the first workflow run end to end: charter, verified protocol document, three recorded runs |
+| `examples/mailroom/` | the second: a role filled by a rule, written as a pure function and run by the driver |
 | `src/spall/adapters/` | optional conveniences around the core; the first writes what a role may send as JSON Schema |
 | `src/spall/driver.py` | a first driver: holds a record, calls the user's mappers, hands what they return to the engine |
 | `PRINCIPLES.md` | this project's rules |
