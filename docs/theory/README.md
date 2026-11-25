@@ -9,9 +9,10 @@
 | `one_line_safety_proofs.md` | the proof reader's answer to it, the same day |
 | `bindings-state-proof-question.md` | the third question, 2026-11-24: under a strict key rule, is the state of one line its bindings? Nine claims |
 | `one_line_bindings_proofs.md` | the proof reader's answer to it, the same day |
-| `slots-rebuild-proof-question.md` | the fourth question, 2026-11-24, drafted and not yet sent: under key integrity alone, is the line rebuilt from the seed, the values and the slots? Eight claims |
+| `slots-rebuild-proof-question.md` | the fourth question, 2026-11-24: under key integrity alone, is the line rebuilt from the seed, the values and the slots? Eight claims |
+| `slot_rebuild_proofs.md` | the proof reader's answer to it, 2026-11-25 |
 | `key_shapes_proofs.md` | Flint's proofs for the key shapes the verifier covers; borrowed with the code because a test reads it |
 
 The answers are hand proofs by one reader and are not mechanically checked. `../founding.md` says what was run and what was only read.
 
-The four answer files were written inside the Flint platform checkout. Their relative links (`../../packages/…`, `../decisions/…`, `lost_paper.md`, `key_shapes_proofs.md`) point into that checkout, at `/Users/richard/Projects/flint-platform`, and do not resolve here yet.
+The five answer files were written inside the Flint platform checkout. Their relative links (`../../packages/…`, `../decisions/…`, `lost_paper.md`, `key_shapes_proofs.md`) point into that checkout, at `/Users/richard/Projects/flint-platform`, and do not resolve here yet.

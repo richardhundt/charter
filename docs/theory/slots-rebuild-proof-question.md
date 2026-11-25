@@ -1,6 +1,6 @@
 # A question for the proof reader: is the line rebuilt from its slots, under key integrity alone?
 
-Drafted 2026-11-24 by Claude, not yet sent. This is self-contained. The reader can open the Flint platform repository and run Python; paths are relative to its root. The functions named below have the same bodies in Flint at `0e5660f7` and in Spall's copy (`src/spall/history.py`, `src/spall/integrity.py`); that was compared on the day of drafting. Nothing here is to be built by the reader, and nothing in the rules or in the model below is to be changed to make a proof go through: where a claim fails, say so and give the counterexample.
+Drafted 2026-11-24 by Claude and answered on 2026-11-25 in `slot_rebuild_proofs.md`: all eight claims hold to the extent stated there, with three qualifications (equality of values, order of arrival, what carries over to forks). This is self-contained. The reader can open the Flint platform repository and run Python; paths are relative to its root. The functions named below have the same bodies in Flint at `0e5660f7` and in Spall's copy (`src/spall/history.py`, `src/spall/integrity.py`); that was compared on the day of drafting. Nothing here is to be built by the reader, and nothing in the rules or in the model below is to be changed to make a proof go through: where a claim fails, say so and give the counterexample.
 
 ## What is being considered
 

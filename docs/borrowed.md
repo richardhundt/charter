@@ -40,7 +40,7 @@ No runtime string in the package mentioned Flint. What still does, to be dealt w
 | `jsonschema` | `schema.py` |
 | `pyyaml` | `loader.py` |
 
-Two of the four are gone since: `pyyaml` with the YAML form, and `pydantic` (see "What has been cut"). What is left is `parsita`, for the charter grammar, and `jsonschema`, for checking a value against its declared type; whether `jsonschema` stays is not decided.
+Three of the four are gone since: `pyyaml` with the YAML form, `pydantic`, and `jsonschema` (see "What has been cut"). What is left is `parsita`, for the charter grammar. `jsonschema` is a dependency of the tests only.
 
 ## How the copy was checked
 
@@ -69,6 +69,7 @@ The copy as it came is commit `c286486`. Each cut below is checked the same way 
 | The string that names an enactment | `enactment_id.py` (the id `Purchase:ID=order-123` written over the entry keys, and its reader), its nine tests and its vector; the error `MissingKey`, which only it raised. | Richard, 2026-11-24: the string form is out of the specification. One state document is one enactment, and the engine never looks one up by name. | Nothing. `entry_keys` in `history.py` stays: it defines what one enactment is. |
 | A vector nothing read | `tests/wire/vectors/transaction_ids.json`: Flint's vector for transaction ids and the signed envelope, read there by the control plane and here by no test. | A defect of the borrow, found on 2026-11-24. Its charter source was edited twice here (role types, references) and the hash recorded in it was never updated; no test noticed. Signing is an adapter's job. | Nothing. |
 | The dependency `pydantic` | The 14 model classes as its models, their validators, the reading of a parameter's type by its adapter, and the dependency with the three packages it pulls in (6.4 MB installed, one a compiled extension). Its serialization was never used by the source. | Richard, 2026-11-24: "Yeah, remove it." Its default conversion of values made the body reader accept `"key": 1`, `"key": "yes"` and `"private": "no"` with the same hash, so two implementations could disagree on whether a document is valid. | Frozen dataclasses of the standard library, each checking the type of every field with no conversion; the rules of a protocol in `Protocol` as before; `_type` in `document.py` reads a parameter's type by its kind, each kind with exactly its members. A refusal is a `ValueError`. `tests/support.py` goes between the classes and plain dicts for the tests that change one member of a well-formed protocol. |
+| The dependency `jsonschema` | In `schema.py`: the validator built from each published schema, and acceptance of a message's values through it, with the validator's own words in a refusal. | Richard, 2026-11-25: remove it, on the condition that no JSON Schema validator is written in its place. It brought a second compiled extension. | `type_refusal`: a value checked against its declared type directly, one case for each kind of type, saying the place in the value and the reason in this package's words. The schemas are still published. `tests/support.py` keeps a JSON Schema validator for the tests, which hold each published schema to the check on every value they try. |
 
 Checked on 2026-11-24 with this repository's own `_venv`:
 
@@ -87,6 +88,8 @@ Checked on 2026-11-24 with this repository's own `_venv`:
 | safety on one line added (not borrowed; described below) | 3,395 passed (22 new) | same output | 9,681 |
 | the third check, exposed pairs, added (described below) | 3,498 passed (103 new) | same output | 9,783 |
 | `pydantic` removed | 3,527 passed (29 new, for members of the wrong JSON type) | same output | 9,903 |
+| `jsonschema` removed from the package; a value is checked against its type directly | 3,583 passed (55 new; one more since, for `StopAbove`) | same output | 9,964 |
+| equality of values defined and used by the rules (a change, described below) | 3,638 passed (55 new) | same output | 10,034 |
 
 What the YAML cut changed in the tests, with no expected result changed:
 
@@ -154,6 +157,8 @@ What was left out, 41 tests in all:
 - The tests of `RoleBindings`, cut with the runtime lookups, and the test that compared the YAML and charter forms of `Refund`.
 
 One thing these tests showed was still in the code with nothing reaching it but a direct call: the model accepted the older `type` and `format` keys for a parameter and converted them. The YAML form was the only way a protocol arrived with those keys. It is the third cut, in the table above.
+
+**Equality of values** (Richard's decision of 2026-11-25, in `founding.md`: "we just make the equality sane"). Flint's rules compare values with Python's equality, under which `True == 1`; the proof reader's fourth answer shows the consequence (`JsonRead`). Here two values are equal when they are of the same JSON type and the same value (`same_value` in `src/spall/values.py`), and `history.py` uses that at every place it compared values: agreement, the insertion check, whether an instance is already held (so `Instance` has its own equality), initial knowledge given again, and the bindings of tasks and enactments. Nothing else in the rules changed. `tests/wire/test_value_equality.py` (55 tests) has the definition case by case and each rule held to it. One copied script, `slot_value_checks.py`, asserted Flint's behaviour in its last case and now asserts this one; `experiments/README.md` says so.
 
 ## Added here, not borrowed
 
