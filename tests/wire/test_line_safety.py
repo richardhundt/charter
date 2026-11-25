@@ -125,6 +125,21 @@ STOP_ABOVE = """protocol StopAbove {
     a -> b.Stop { in id; out stop; }
   }
 }"""
+# Either side may open, and whoever opened files the result with a third role.
+# The race is on a key (who mints id), and the two filers are not mutually
+# visible.  This is the shape of MixedPairs with the race on a key, and the
+# exposed pairs show it safe; MixedPairs, where the race is on a non-key, they
+# do not.
+STARTER_FILES = """protocol StarterFiles {
+  roles { buyer: Agent; seller: Agent; registry: Agent; }
+  bindings { id: String @key; byBuyer: String @nilable; bySeller: String @nilable; entry: String; }
+  messages {
+    buyer  -> seller.Bid     { out id; out byBuyer; }
+    seller -> buyer.Ask      { out id; out bySeller; }
+    buyer  -> registry.FileB { in id; in byBuyer; out entry; }
+    seller -> registry.FileS { in id; in bySeller; out entry; }
+  }
+}"""
 LOST_HOME = """protocol LostHome {
   roles { a: Agent; b: Agent; }
   bindings { id: String @key @external; r: String @key; q: String; p: String; }
@@ -262,6 +277,7 @@ CASES = [
     ("Refund", lambda: _fixture("tests/bspl/protocols/refund.charter", "Refund"), Verdict.SAFE, None, (T, E), {}, set()),
     ("RaceAndChoice", lambda: _one(RACE_AND_CHOICE), Verdict.UNSAFE, [Exposed("X", "Y", "p")], (E,), {"id": 2}, set()),
     ("Coincident", lambda: _one(COINCIDENT), Verdict.UNSAFE, [Exposed("M2", "P", "p")], (E,), {"r": 2}, set()),
+    ("StarterFiles", lambda: _one(STARTER_FILES), Verdict.UNSAFE, [Exposed("FileB", "FileS", "entry")], (E,), {"id": 2}, set()),
     ("MixedPairs", lambda: _one(MIXED_PAIRS), Verdict.UNSAFE, [Exposed("Qa", "Qb", "q")], (), {"id": 2}, set()),
     ("RaceNoChoice", lambda: _one(RACE_NO_CHOICE), Verdict.UNSAFE, [Exposed("X", "Y", "p")], (), {"id": 2},
      {("X", "Y"), ("Y", "X")}),

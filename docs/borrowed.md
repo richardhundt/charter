@@ -90,6 +90,7 @@ Checked on 2026-11-24 with this repository's own `_venv`:
 | `pydantic` removed | 3,527 passed (29 new, for members of the wrong JSON type) | same output | 9,903 |
 | `jsonschema` removed from the package; a value is checked against its type directly | 3,583 passed (55 new; one more since, for `StopAbove`) | same output | 9,964 |
 | equality of values defined and used by the rules (a change, described below) | 3,638 passed (55 new) | same output | 10,034 |
+| a string literal read as a JSON string | 3,665 passed (26 new for strings, 1 for `StarterFiles`) | the five run pass | 10,048 |
 
 What the YAML cut changed in the tests, with no expected result changed:
 
@@ -159,6 +160,8 @@ What was left out, 41 tests in all:
 One thing these tests showed was still in the code with nothing reaching it but a direct call: the model accepted the older `type` and `format` keys for a parameter and converted them. The YAML form was the only way a protocol arrived with those keys. It is the third cut, in the table above.
 
 **Equality of values** (Richard's decision of 2026-11-25, in `founding.md`: "we just make the equality sane"). Flint's rules compare values with Python's equality, under which `True == 1`; the proof reader's fourth answer shows the consequence (`JsonRead`). Here two values are equal when they are of the same JSON type and the same value (`same_value` in `src/spall/values.py`), and `history.py` uses that at every place it compared values: agreement, the insertion check, whether an instance is already held (so `Instance` has its own equality), initial knowledge given again, and the bindings of tasks and enactments. Nothing else in the rules changed. `tests/wire/test_value_equality.py` (55 tests) has the definition case by case and each rule held to it. One copied script, `slot_value_checks.py`, asserted Flint's behaviour in its last case and now asserts this one; `experiments/README.md` says so.
+
+**String literals** (2026-11-25, in `founding.md`). The borrowed grammar read a quoted string through Python's `unicode_escape`; a letter outside ASCII was misread, in enumeration values and role-type bodies. The string token is now a JSON string and is read as one; the printer and the description of a type write letters outside ASCII as they are. `tests/bspl/test_string_literals.py` (26 tests). Flint has the same line.
 
 ## Added here, not borrowed
 
