@@ -11,7 +11,7 @@ python examples/returns-desk/walk.py      # the consumer's side: load the docume
 
 | File | What | Made by |
 |---|---|---|
-| `refund.charter` | the protocol: five roles, nine messages, two exclusive choices | copied from Flint, with the two role types it uses declared and the amount's places declared |
+| `refund.charter` | the protocol: five roles, nine messages, two exclusive choices | copied from Flint, with three things declared: the two role types it uses, the amount's places, and what `Approve` and `Reject` read |
 | `refund.protocol.json` | the protocol document: the hashed body, and a head holding the verifier's verdict | `build.py --write` |
 | `runs/*.json` | three returns, step by step, with what the engine answers at each step and the state at the end | written for this port; see below |
 | `build.py` | compiles the charter, verifies it, writes the document | |
@@ -22,7 +22,7 @@ python examples/returns-desk/walk.py      # the consumer's side: load the docume
 **The author** runs the verifier once. The verdict for this protocol:
 
 ```json
-{ "protocol": "sha256:68a64b2b…", "verifier": "spall-reference/0.1", "budget": 3000,
+{ "protocol": "sha256:0ba77e59…", "verifier": "spall-reference/0.1", "budget": 3000,
   "safe": { "shown": true, "by": ["transfer", "exposed pairs"] },
   "completes": { "verdict": "proved", "by": "transfer" } }
 ```
@@ -38,25 +38,38 @@ python examples/returns-desk/walk.py      # the consumer's side: load the docume
 
 ## Filling a role
 
-What the engine answers for a role is a list of entries. An entry's message, keys and read values are fixed by the state; `supply` names what the sender writes. For support, after the customer's request:
+What the engine answers for a role is a list of message templates. A template names its protocol, and its message, keys and read values are fixed by the state; `supply` names what the sender writes. For support, after Alice's request:
 
 ```json
-{ "message": "Approve", "keys": { "returnId": "R-5521" }, "in": {}, "supply": ["decision", "label"] }
+{ "protocol": "sha256:0ba77e59…", "message": "Approve", "keys": { "returnId": "R-5521" },
+  "in": { "item": "Trail Runner shoes, size 44", "reason": "A full size too small" },
+  "supply": ["decision", "label"] }
 ```
 
-The entry's `message` and `keys`, with a value for each name in `supply` as `out`, is a transaction:
+`fill(template, values)` makes the transaction: the template's protocol, message and keys as they are, and the values as `out`.
 
 ```json
-{ "message": "Approve", "keys": { "returnId": "R-5521" },
+{ "protocol": "sha256:0ba77e59…", "message": "Approve", "keys": { "returnId": "R-5521" },
   "out": { "decision": "approved", "label": "DHL-RET-0001" } }
 ```
 
-The engine writes no JSON Schema. The schemas adapter (`spall.adapters.schemas`), a convenience beside the engine, writes an entry as one, from the protocol and the entry alone:
+So the code that fills a role writes values and no structure. Its whole contract with the engine:
+
+```python
+templates = spall.enabled(protocol, state, role)            # what may I send?
+template = ...                                              # pick one
+result = spall.step(protocol, state, spall.fill(template, values))
+state = result["state"]                                     # the next state, built whole by the engine
+```
+
+The state names its protocol too, so each state in a run is a self-describing record of the line: `{ "protocol", "seed", "slots" }`.
+
+The engine writes no JSON Schema. The schemas adapter (`spall.adapters.schemas`), a convenience beside the engine, writes a template as one, from the protocol and the template alone:
 
 | Who fills the role | Adapter function | How |
 |---|---|---|
-| A person at a form | `supply_schema(protocol, entry)` | the fixed parts and the `in` values as disabled fields; one input for each member of the schema, typed by it; what is entered is validated against it |
-| A model | `transaction_schema(protocol, entries)` | one constrained decode against an `anyOf` with one alternative for each entry, its message and keys as constants. The decoded document is the transaction; nothing the message reads is copied back |
+| A person at a form | `supply_schema(protocol, template)` | the fixed parts and the `in` values as disabled fields; one input for each member of the schema, typed by it; what is entered is validated against it |
+| A model | `transaction_schema(protocol, templates)` | one constrained decode against an `anyOf` with one alternative for each template, its protocol, message and keys as constants. The decoded document is the transaction; nothing the message reads is copied back |
 
 The customer's opening request mints the return's id, so `returnId` is one of the names to supply and sits under `out` in the transaction. A schema cannot say that the id must be new: a used one passes the schema and the engine refuses it.
 
@@ -74,7 +87,7 @@ A step in a run file:
 
 ```json
 { "role": "support",
-  "transaction": { "message": "Refund", "keys": { "returnId": "R-5521" }, "out": { "amount": "89.90" } },
+  "transaction": { "protocol": "sha256:0ba77e59…", "message": "Refund", "keys": { "returnId": "R-5521" }, "out": { "amount": "89.90" } },
   "offered": false,
   "outcome": { "outcome": "refused", "reasons": [ { "parameter": "receivedAt", "reason": "unknown" } ] },
   "done": false }
@@ -88,11 +101,11 @@ Flint's returns desk is a tenant on a platform. Spall is the part of it that say
 
 | In Flint's example | In Spall |
 |---|---|
-| The charter | here, unchanged but for the role type declarations and the type of `amount` |
+| The charter | here, with the role types declared, the type of `amount`, and what `Approve` and `Reject` read |
 | Whether the protocol is safe and completes | the verdict in the document's head |
 | What a role may send next (the agent's choice among `Approve` and `Reject`) | `enabled`; as a schema for a form or one constrained decode, the schemas adapter |
 | Accepting or refusing a message | `decide` |
-| The enactment's record | the state: the seed and one slot for each accepted message |
+| The enactment's record | the state: the protocol's hash, the seed and one slot for each accepted message |
 | The model provider, the agent's prompt, the stub that answers for the model | outside: whoever fills a role decides what to send |
 | Who may send as which role | outside: a transaction does not say who sent it |
 | The data store, the ontology, the pipeline that reads the emails, grounding | outside |
@@ -103,6 +116,7 @@ Flint's returns desk is a tenant on a platform. Spall is the part of it that say
 1. **The charter came across word for word.** The only addition needed was `roleType User` and `roleType Service`: in Spall `Agent` is the one built-in role type. One line was then changed by choice (Richard, 2026-11-25: "Yes, declare it"): `amount` is `Decimal(12, 2)` where Flint has `Decimal`.
 2. **One line holds one return.** A second `RequestReturn` on a line that has one is refused. Three returns are three states.
 3. **Values are kept in a normal form.** As first ported, with Flint's plain `Decimal`, an amount given as `"89.90"` was kept as `"89.9"`, and declaring digits did not change that. It was decided the same day that a decimal with declared places is kept with exactly those places, and this charter now declares them: `"89.90"` stays `"89.90"`, and `"134.5"` is kept as `"134.50"`. A time is kept as the same instant in UTC, with microseconds.
-4. **A role is offered only what it can know.** After `Escalate`, payments has no entry: it has seen no message of this return. After `Authorize` it has one for `Refunded`, with the amount it will read.
-5. **An entry shows its sender only what the message declares it reads.** Support's entries for `Approve` and `Reject` carry nothing of the item or the reason, because the charter does not say those messages read them; Flint's agents read the role's whole history. Run: with `in item; in reason;` added to `Approve`, its entry carries both and the verdict is unchanged. Whether the ported charters declare what each decision reads is not decided.
-6. **Lists in the engine's answers follow the protocol it was handed.** A protocol read from its document has its parameters in the document's order (sorted by name), not the charter's, so an entry's `supply` reads `["settlement", "transactionId"]` here. Whether such lists are compared in order or as sets is for the specification.
+4. **A role is offered only what it can know.** After `Escalate`, payments has no message template: it has seen no message of this return. After `Authorize` it has one for `Refunded`, with the amount it will read.
+5. **A message template shows its sender only what the message declares it reads.** With Flint's charter, support's templates for `Approve` and `Reject` carried nothing of the item or the reason: the charter did not say those messages read them, because Flint's agents read the role's whole history. Decided the same day (Richard: "Yes, declare them"): both messages now declare `in item; in reason;`, and the templates carry both. The verdict is unchanged.
+6. **What a message reads is also told to its receiver.** An `in` value travels with the message. `Approve` and `Reject` go to the customer, who wrote the item and the reason, so declaring them tells nobody anything new. `Refund` goes to payments and `Escalate` to finance: declaring the item there would tell them the item, which they are not told today. Those two are left as they are.
+7. **Lists in the engine's answers follow the protocol it was handed.** A protocol read from its document has its parameters in the document's order (sorted by name), not the charter's, so a template's `supply` reads `["settlement", "transactionId"]` here. Whether such lists are compared in order or as sets is for the specification.

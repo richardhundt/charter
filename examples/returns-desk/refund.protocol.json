@@ -4,6 +4,8 @@
     "messages": [
       {
         "in": [
+          "item",
+          "reason",
           "returnId"
         ],
         "name": "Approve",
@@ -90,6 +92,8 @@
       },
       {
         "in": [
+          "item",
+          "reason",
           "returnId"
         ],
         "name": "Reject",
@@ -304,7 +308,7 @@
     ]
   },
   "head": {
-    "hash": "sha256:68a64b2b821f3918807c31afedc018a3334483877379f29beacc272b1bcac56f",
+    "hash": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
     "instructions": {
       "RequestReturn": "Open a return for an item on an order."
     },
@@ -315,7 +319,7 @@
           "by": "transfer",
           "verdict": "proved"
         },
-        "protocol": "sha256:68a64b2b821f3918807c31afedc018a3334483877379f29beacc272b1bcac56f",
+        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
         "safe": {
           "by": [
             "transfer",

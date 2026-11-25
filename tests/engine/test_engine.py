@@ -28,7 +28,7 @@ from typing import Any
 import pytest
 
 from spall.charter import compile_charter
-from spall.engine import _decide, _done, _enabled, _Rules, _value, apply, decide, done, enabled, initial_state, step
+from spall.engine import _decide, _done, _enabled, _Rules, _value, apply, decide, done, enabled, fill, initial_state, step
 from spall.history import Block, History, Instance, blockers, enabled_candidates, is_done, is_enabled
 from spall.integrity import check_key_integrity
 from spall.models import Designation, Protocol
@@ -54,6 +54,13 @@ REVIEW = _one("""protocol Review {
   }
 }""")
 SEED = {"id": "PR-482", "spec": "Rate-limit the upload endpoint"}
+H = REVIEW.content_hash
+"""The hash by which a state, a message template and a transaction say they are of ``Review``."""
+
+
+def _t(protocol: Protocol, message: str, keys: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
+    """A transaction of *protocol*."""
+    return {"protocol": protocol.content_hash, "message": message, "keys": keys, "out": out}
 
 
 def _slot(message: str, r: str, **out: Any) -> dict[str, Any]:
@@ -66,14 +73,8 @@ def _tx(message: str, r: str, **out: Any) -> dict[str, Any]:
     ``Submit`` mints the round ``r``, so ``r`` is under ``out``; ``Review``
     reads it, so it is under ``keys``."""
     if message == "Submit":
-        return {"message": message, "keys": {"id": "PR-482"}, "out": {"r": r, **out}}
-    return {"message": message, "keys": {"id": "PR-482", "r": r}, "out": out}
-
-
-def _filled(entry: dict[str, Any], supplied: dict[str, Any]) -> dict[str, Any]:
-    """The transaction a sender makes of *entry* by supplying *supplied*: the
-    entry's message and keys as they are, and what it supplies as ``out``."""
-    return {"message": entry["message"], "keys": entry["keys"], "out": supplied}
+        return {"protocol": H, "message": message, "keys": {"id": "PR-482"}, "out": {"r": r, **out}}
+    return {"protocol": H, "message": message, "keys": {"id": "PR-482", "r": r}, "out": out}
 
 
 _THREE = [
@@ -97,8 +98,8 @@ def _after_three() -> dict[str, Any]:
 
 
 def test_the_state_is_the_seed_and_the_slots_in_the_order_accepted() -> None:
-    assert initial_state(REVIEW, SEED) == {"seed": SEED, "slots": []}
-    assert _after_three() == {"seed": SEED, "slots": SLOTS}
+    assert initial_state(REVIEW, SEED) == {"protocol": H, "seed": SEED, "slots": []}
+    assert _after_three() == {"protocol": H, "seed": SEED, "slots": SLOTS}
 
 
 def test_a_minted_key_is_under_out_in_the_transaction_and_under_keys_in_the_slot() -> None:
@@ -107,7 +108,7 @@ def test_a_minted_key_is_under_out_in_the_transaction_and_under_keys_in_the_slot
     ``enabled`` with its schema filled in is a transaction.  The state is as
     it was: a slot holds every key the message carries."""
     start = initial_state(REVIEW, SEED)
-    transaction = {"message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": "1", "code": "commit 9f3c1e7"}}
+    transaction = {"protocol": H, "message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": "1", "code": "commit 9f3c1e7"}}
     result = step(REVIEW, start, transaction)
     assert result["outcome"] == {
         "outcome": "accepted",
@@ -118,7 +119,7 @@ def test_a_minted_key_is_under_out_in_the_transaction_and_under_keys_in_the_slot
     }
     assert result["state"]["slots"] == [{"message": "Submit", "keys": {"id": "PR-482", "r": "1"}, "out": {"code": "commit 9f3c1e7"}}]
     # the form a slot has is not a transaction: the minted key is in the wrong place
-    assert decide(REVIEW, start, result["state"]["slots"][0]) == {
+    assert decide(REVIEW, start, {"protocol": H, **result["state"]["slots"][0]}) == {
         "outcome": "malformed",
         "problems": ["keys: 'r' is not a key 'Submit' reads", "out: a value for 'r' is required"],
     }
@@ -147,22 +148,22 @@ def test_accepted_carries_the_message_with_what_it_read_filled_in() -> None:
      {"outcome": "refused", "reasons": [{"parameter": "r", "reason": "already known"}, {"parameter": "code", "reason": "already known"}]}),
     (_tx("Review", "1", verdict="approved"),
      {"outcome": "refused", "reasons": [{"parameter": "verdict", "reason": "already known"}]}),
-    ({"message": "Submit", "keys": {"id": "PR-1"}, "out": {"r": "3", "code": "c"}},
+    ({"protocol": H, "message": "Submit", "keys": {"id": "PR-1"}, "out": {"r": "3", "code": "c"}},
      {"outcome": "refused", "reasons": [{"parameter": "id", "reason": "another enactment"}]}),
-    ({"message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": "3"}},
+    ({"protocol": H, "message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": "3"}},
      {"outcome": "malformed", "problems": ["out: a value for 'code' is required"]}),
-    ({"message": "Submit", "keys": {"id": 7}, "out": {"code": 1, "x": 2}},
+    ({"protocol": H, "message": "Submit", "keys": {"id": 7}, "out": {"code": 1, "x": 2}},
      {"outcome": "malformed", "problems": [
          "out: a value for 'r' is required", "out: 'x' is not something 'Submit' produces",
          "expected type 'String'; $.keys.id: 7 is not of type 'String'",
          "expected type 'String'; $.out.code: 1 is not of type 'String'",
      ]}),
-    ({"message": "Review", "keys": {"id": "PR-482"}, "out": {"r": "1", "verdict": "approved"}},
+    ({"protocol": H, "message": "Review", "keys": {"id": "PR-482"}, "out": {"r": "1", "verdict": "approved"}},
      {"outcome": "malformed", "problems": ["keys: a value for 'r' is required", "out: 'r' is not something 'Review' produces"]}),
-    ({"message": "Merge", "keys": {}, "out": {}}, {"outcome": "malformed", "problems": ["'Merge' is not a message of the protocol"]}),
-    ({"message": "Submit", "keys": {"id": "PR-482"}},
+    ({"protocol": H, "message": "Merge", "keys": {}, "out": {}}, {"outcome": "malformed", "problems": ["'Merge' is not a message of the protocol"]}),
+    ({"protocol": H, "message": "Submit", "keys": {"id": "PR-482"}},
      {"outcome": "malformed", "problems": ["a transaction has 'out'"]}),
-    ({"message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": "3", "code": "c"}, "in": {"spec": "x"}, "sender": "author"},
+    ({"protocol": H, "message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": "3", "code": "c"}, "in": {"spec": "x"}, "sender": "author"},
      {"outcome": "malformed", "problems": ["a transaction has no 'in'", "a transaction has no 'sender'"]}),
     ("Submit", {"outcome": "malformed", "problems": ["a transaction is an object, not 'Submit'"]}),
 ], ids=[
@@ -195,12 +196,13 @@ def test_a_line_is_replayed_by_folding_apply_over_its_accepted_outcomes() -> Non
 def test_enabled_answers_what_a_role_may_send_now() -> None:
     start = initial_state(REVIEW, SEED)
     assert enabled(REVIEW, start, "author") == [
-        {"message": "Submit", "keys": {"id": "PR-482"}, "in": {"spec": SEED["spec"]}, "supply": ["r", "code"]},
+        {"protocol": H, "message": "Submit", "keys": {"id": "PR-482"}, "in": {"spec": SEED["spec"]}, "supply": ["r", "code"]},
     ]
     assert enabled(REVIEW, start, "reviewer") == []
     state = _after_three()
     assert enabled(REVIEW, state, "reviewer") == [
-        {"message": "Review", "keys": {"id": "PR-482", "r": "2"}, "in": {"code": "commit 4b8d2a0"}, "supply": ["verdict"]},
+        {"protocol": H, "message": "Review", "keys": {"id": "PR-482", "r": "2"}, "in": {"code": "commit 4b8d2a0"},
+         "supply": ["verdict"]},
     ]
     # a new round is always open to the author: the answer is a shape to fill in
     assert enabled(REVIEW, state, "author") == enabled(REVIEW, start, "author")
@@ -208,23 +210,70 @@ def test_enabled_answers_what_a_role_may_send_now() -> None:
         enabled(REVIEW, state, "auditor")
 
 
-def test_an_entry_with_a_value_for_each_name_it_asks_for_is_a_transaction() -> None:
-    """Decided on 2026-11-25: an entry's ``message`` and ``keys``, with a
-    value for each name in ``supply`` as ``out``, is a transaction, with
-    nothing rearranged and nothing looked up in the protocol.  The engine
-    names what to supply; the schema of it is an adapter's."""
+def test_a_message_template_filled_in_is_a_transaction() -> None:
+    """Decided on 2026-11-25: what ``enabled`` returns is a list of message
+    templates, and ``fill`` makes a transaction of one: the template's
+    protocol, message and keys as they are, and the supplied values as
+    ``out``.  The code that fills a role writes values and no structure."""
     start = initial_state(REVIEW, SEED)
-    [entry] = enabled(REVIEW, start, "author")
-    assert entry["supply"] == ["r", "code"]             # the round it mints, and the code it produces
-    transaction = _filled(entry, {"r": "1", "code": "commit 9f3c1e7"})
-    assert transaction == {"message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": "1", "code": "commit 9f3c1e7"}}
+    [template] = enabled(REVIEW, start, "author")
+    assert template["supply"] == ["r", "code"]          # the round it mints, and the code it produces
+    transaction = fill(template, {"r": "1", "code": "commit 9f3c1e7"})
+    assert transaction == {
+        "protocol": H, "message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": "1", "code": "commit 9f3c1e7"},
+    }
     assert decide(REVIEW, start, transaction)["outcome"] == "accepted"
+    # fill judges nothing: decide names every problem with what was supplied
     for bad in ({"r": "1"}, {"r": "1", "code": 7}, {"r": "1", "code": "c", "spec": "x"}, {"code": "c"}):
-        assert decide(REVIEW, start, _filled(entry, bad))["outcome"] == "malformed"
+        assert decide(REVIEW, start, fill(template, bad))["outcome"] == "malformed"
     # a minted key that is already in use is refused: only the engine can say that
     state = _after_three()
-    [entry] = enabled(REVIEW, state, "author")
-    assert decide(REVIEW, state, _filled(entry, {"r": "1", "code": "another"}))["outcome"] == "refused"
+    [template] = enabled(REVIEW, state, "author")
+    assert decide(REVIEW, state, fill(template, {"r": "1", "code": "another"}))["outcome"] == "refused"
+    # what is filled is a copy: the template is not changed
+    made = fill(template, {"r": "9", "code": "c"})
+    made["keys"]["id"] = "other"
+    assert template["keys"] == {"id": "PR-482"}
+    for wrong in ("Submit", {"message": "Submit"}, {**template, "sender": "author"}, {k: v for k, v in template.items() if k != "protocol"}):
+        with pytest.raises(ValueError, match="a message template: an object with exactly"):
+            fill(wrong, {})
+    with pytest.raises(ValueError, match="the values to supply are an object, not \\['c'\\]"):
+        fill(template, ["c"])
+
+
+def test_a_state_a_template_and_a_transaction_name_their_protocol() -> None:
+    """Decided on 2026-11-25: a transaction means nothing without its
+    protocol, and neither does a state.  Each names the protocol by its
+    content hash, and the engine refuses one that names another."""
+    assert H.startswith("sha256:") and len(H) == 71
+    start = initial_state(REVIEW, SEED)
+    assert start["protocol"] == H
+    [template] = enabled(REVIEW, start, "author")
+    assert template["protocol"] == H
+    result = step(REVIEW, start, fill(template, {"r": "1", "code": "c"}))
+    assert result["outcome"]["outcome"] == "accepted"
+    assert result["state"]["protocol"] == H                 # the engine builds the next state whole
+    # the same charter with one word changed is another protocol
+    other = _one("""protocol Review {
+      roles { author: Agent; reviewer: Agent; }
+      bindings { id: String @key @external; spec: String @external; r: String @key; code: String; verdict: Boolean; }
+      messages {
+        author -> reviewer.Submit { in id; in spec; out r; out code; }
+        reviewer -> author.Review { in id; in r; in code; out verdict; }
+      }
+    }""")
+    assert other.content_hash != H
+    stale = fill(template, {"r": "2", "code": "c"})         # written for the first protocol
+    assert decide(other, initial_state(other, SEED), stale) == {
+        "outcome": "malformed",
+        "problems": [f"the transaction is for protocol '{H}', and this is protocol 'Review' ({other.content_hash})"],
+    }
+    with pytest.raises(ValueError, match="the state is of protocol 'sha256:[0-9a-f]{64}', and this is protocol 'Review'"):
+        decide(other, start, stale)
+    with pytest.raises(ValueError, match="the state is of protocol"):
+        enabled(other, start, "author")
+    with pytest.raises(ValueError, match="the state is of protocol"):
+        done(other, start)
 
 
 def test_the_engine_imports_no_schema_writer_and_no_adapter() -> None:
@@ -253,10 +302,9 @@ def test_the_engine_imports_no_schema_writer_and_no_adapter() -> None:
 
 def test_what_enabled_offers_is_accepted_once_filled_in() -> None:
     state = _after_three()
-    [offer] = enabled(REVIEW, state, "reviewer")
-    transaction = {"message": offer["message"], "keys": offer["keys"], "out": {"verdict": "approved"}}
-    outcome = decide(REVIEW, state, transaction)
-    assert outcome["outcome"] == "accepted" and outcome["message"]["in"] == offer["in"]
+    [template] = enabled(REVIEW, state, "reviewer")
+    outcome = decide(REVIEW, state, fill(template, {"verdict": "approved"}))
+    assert outcome["outcome"] == "accepted" and outcome["message"]["in"] == template["in"]
 
 
 def test_done_is_a_level_that_rises_and_falls() -> None:
@@ -281,10 +329,10 @@ def test_values_are_held_in_their_normal_form() -> None:
       messages { a -> b.Quote { out id; out amount; } }
     }""")
     state = initial_state(priced, {})
-    quote = {"message": "Quote", "keys": {}, "out": {"id": "0F3C7D9E-1B2A-4C5D-8E6F-7A8B9C0D1E2F", "amount": "9.990"}}
+    quote = _t(priced, "Quote", {}, {"id": "0F3C7D9E-1B2A-4C5D-8E6F-7A8B9C0D1E2F", "amount": "9.990"})
     state = step(priced, state, quote)["state"]
     assert state["slots"] == [{"message": "Quote", "keys": {"id": "0f3c7d9e-1b2a-4c5d-8e6f-7a8b9c0d1e2f"}, "out": {"amount": "9.99"}}]
-    again = {"message": "Quote", "keys": {}, "out": {"id": "0f3c7d9e-1b2a-4c5d-8e6f-7a8b9c0d1e2f", "amount": 9.99}}
+    again = _t(priced, "Quote", {}, {"id": "0f3c7d9e-1b2a-4c5d-8e6f-7a8b9c0d1e2f", "amount": 9.99})
     assert decide(priced, state, again) == {"outcome": "duplicate"}
 
 
@@ -300,8 +348,8 @@ def test_a_conflict_is_an_enabled_message_that_would_produce_what_is_produced() 
       bindings { id: String @key @external; p: String; }
       messages { a -> b.X { in id; out p; } c -> b.Y { in id; out p; } }
     }""")
-    state = step(third, initial_state(third, {"id": "I"}), {"message": "X", "keys": {"id": "I"}, "out": {"p": "one"}})["state"]
-    outcome = decide(third, state, {"message": "Y", "keys": {"id": "I"}, "out": {"p": "two"}})
+    state = step(third, initial_state(third, {"id": "I"}), _t(third, "X", {"id": "I"}, {"p": "one"}))["state"]
+    outcome = decide(third, state, _t(third, "Y", {"id": "I"}, {"p": "two"}))
     assert outcome == {"outcome": "conflict", "collisions": [{"parameter": "p", "slot": {"message": "X", "keys": {"id": "I"}}}]}
     assert apply(state, outcome) is state
 
@@ -315,12 +363,12 @@ def test_a_line_holds_one_enactment() -> None:
       bindings { id: String @key; price: String; }
       messages { buyer -> seller.Bid { out id; out price; } seller -> buyer.Ask { out id; out price; } }
     }""")
-    state = step(either, initial_state(either, {}), {"message": "Bid", "keys": {}, "out": {"id": "A", "price": "10"}})["state"]
-    assert decide(either, state, {"message": "Ask", "keys": {}, "out": {"id": "B", "price": "12"}}) == {
+    state = step(either, initial_state(either, {}), _t(either, "Bid", {}, {"id": "A", "price": "10"}))["state"]
+    assert decide(either, state, _t(either, "Ask", {}, {"id": "B", "price": "12"})) == {
         "outcome": "refused", "reasons": [{"parameter": "id", "reason": "another enactment"}],
     }
     # the race on one id: the seller has seen the bid, so its ask is refused, not a conflict
-    assert decide(either, state, {"message": "Ask", "keys": {}, "out": {"id": "A", "price": "12"}}) == {
+    assert decide(either, state, _t(either, "Ask", {}, {"id": "A", "price": "12"})) == {
         "outcome": "refused",
         "reasons": [{"parameter": "id", "reason": "already known"}, {"parameter": "price", "reason": "already known"}],
     }
@@ -334,27 +382,30 @@ def test_true_and_1_are_two_values_and_1_and_1_point_0_are_one() -> None:
     }""")
     state = initial_state(keyed, {"id": "I"})
     for k in (True, 1):
-        result = step(keyed, state, {"message": "Open", "keys": {"id": "I"}, "out": {"k": k, "v": k}})
+        result = step(keyed, state, _t(keyed, "Open", {"id": "I"}, {"k": k, "v": k}))
         assert result["outcome"]["outcome"] == "accepted"
         state = result["state"]
     assert len(state["slots"]) == 2
-    assert decide(keyed, state, {"message": "Open", "keys": {"id": "I"}, "out": {"k": 1.0, "v": 1.0}}) == {"outcome": "duplicate"}
-    assert decide(keyed, state, {"message": "Open", "keys": {"id": "I"}, "out": {"k": 1.0, "v": True}})["outcome"] == "refused"
+    assert decide(keyed, state, _t(keyed, "Open", {"id": "I"}, {"k": 1.0, "v": 1.0})) == {"outcome": "duplicate"}
+    assert decide(keyed, state, _t(keyed, "Open", {"id": "I"}, {"k": 1.0, "v": True}))["outcome"] == "refused"
 
 
 @pytest.mark.parametrize(("state", "sentence"), [
-    ([], "the state: an object with exactly 'seed' and 'slots' is expected"),
-    ({"seed": SEED}, "the state: an object with exactly 'seed' and 'slots' is expected"),
-    ({"seed": {"id": "PR-482"}, "slots": []}, "the state: the seed has a value for each @external parameter and no other"),
-    ({"seed": SEED, "slots": {}}, "the state: 'slots' is a list"),
-    ({"seed": SEED, "slots": [{"message": "Submit", "keys": {"id": "PR-482", "r": "1"}}]},
+    ([], "the state: an object with exactly 'protocol', 'seed' and 'slots' is expected"),
+    ({"protocol": H, "seed": SEED}, "the state: an object with exactly 'protocol', 'seed' and 'slots' is expected"),
+    ({"seed": SEED, "slots": []}, "the state: an object with exactly 'protocol', 'seed' and 'slots' is expected"),
+    ({"protocol": "sha256:" + "0" * 64, "seed": SEED, "slots": []}, "the state is of protocol 'sha256:0{64}', and this is protocol 'Review'"),
+    ({"protocol": H, "seed": {"id": "PR-482"}, "slots": []}, "the state: the seed has a value for each @external parameter and no other"),
+    ({"protocol": H, "seed": SEED, "slots": {}}, "the state: 'slots' is a list"),
+    ({"protocol": H, "seed": SEED, "slots": [{"message": "Submit", "keys": {"id": "PR-482", "r": "1"}}]},
      "the state: a slot is an object with exactly 'message', 'keys' and 'out'"),
-    ({"seed": SEED, "slots": [{"message": "Merge", "keys": {}, "out": {}}]}, "the state: a slot names 'Merge'"),
-    ({"seed": SEED, "slots": [{"message": "Submit", "keys": {"id": "PR-482"}, "out": {"code": "c"}}]},
+    ({"protocol": H, "seed": SEED, "slots": [{"message": "Merge", "keys": {}, "out": {}}]}, "the state: a slot names 'Merge'"),
+    ({"protocol": H, "seed": SEED, "slots": [{"message": "Submit", "keys": {"id": "PR-482"}, "out": {"code": "c"}}]},
      "the state: a slot of 'Submit' has a value for each key the message carries and no other"),
-    ({"seed": SEED, "slots": [{"message": "Submit", "keys": {"id": "PR-482", "r": "1"}, "out": {"code": "c", "spec": "x"}}]},
+    ({"protocol": H, "seed": SEED, "slots": [{"message": "Submit", "keys": {"id": "PR-482", "r": "1"}, "out": {"code": "c", "spec": "x"}}]},
      "the state: a slot of 'Submit' has a value for each non-key the message produces and no other"),
-], ids=["a list", "no slots", "a seed short of a value", "slots not a list", "a slot short of a member",
+], ids=["a list", "no slots", "no protocol", "another protocol", "a seed short of a value", "slots not a list",
+        "a slot short of a member",
         "a slot of an unknown message", "a slot short of a key", "a slot with a value it only read"])
 def test_a_state_whose_form_is_wrong_is_an_error_not_an_outcome(state: Any, sentence: str) -> None:
     with pytest.raises(ValueError, match=sentence):
@@ -377,7 +428,7 @@ def test_a_protocol_that_breaks_key_integrity_is_an_error() -> None:
       messages { a -> b.Mint { in id; out r; out q; } b -> a.Use { in id; in q; out p; } }
     }""")
     with pytest.raises(ValueError, match="breaks key integrity: 'Use' mentions 'q' without its keys"):
-        decide(lost, {"seed": {"id": "I"}, "slots": []}, {"message": "Mint", "keys": {"id": "I"}, "out": {"r": "1", "q": "x"}})
+        decide(lost, {"protocol": "any", "seed": {"id": "I"}, "slots": []}, {"protocol": "any", "message": "Mint", "keys": {"id": "I"}, "out": {"r": "1", "q": "x"}})
 
 
 # -- held to the reference rules ----------------------------------------------------------------
@@ -436,6 +487,7 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
     def handed_in(t: Instance) -> dict[str, Any]:
         """The transaction for a row: the keys it reads, and everything it produces."""
         return {
+            "protocol": rules.hash,
             "message": t.message,
             "keys": {k: t.values[k] for k in rules.taken[t.message]},
             "out": {p: t.values[p] for p in rules.supplied[t.message]},
@@ -463,14 +515,14 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
             role.name: History(tuple(t for t in on_line if role.name in (messages[t.message].sender, messages[t.message].receiver)), seed)
             for role in protocol.roles
         }
-        state = {"seed": seed, "slots": [trimmed(t) for t in on_line]}
+        state = {"protocol": rules.hash, "seed": seed, "slots": [trimmed(t) for t in on_line]}
         # done, and what each role may send, as the reference rules give them
         assert _done(rules, state) is is_done(protocol, views), (protocol.name, state["slots"])
         bound = set(seed) | {k for t in on_line for k in t.values if k in keys}
         for role in protocol.roles:
-            entries = _enabled(rules, state, role.name)
-            assert all(o["supply"] == rules.supplied[o["message"]] for o in entries), (protocol.name, role.name)
-            offered = sorted(json.dumps([o["message"], {**o["keys"], **o["in"]}], sort_keys=True) for o in entries)
+            templates = _enabled(rules, state, role.name)
+            assert all(o["protocol"] == rules.hash and o["supply"] == rules.supplied[o["message"]] for o in templates), protocol.name
+            offered = sorted(json.dumps([o["message"], {**o["keys"], **o["in"]}], sort_keys=True) for o in templates)
             expected = sorted(
                 json.dumps([c.message, dict(c.inputs)], sort_keys=True)
                 for c in enabled_candidates(protocol, views[role.name], role.name)

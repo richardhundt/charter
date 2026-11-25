@@ -29,12 +29,12 @@ def load_protocol() -> spall.Protocol:
 
 
 def offered(protocol: spall.Protocol, state: dict, role: str, transaction: dict) -> bool:
-    """Whether the engine's answer for ``role`` has an entry for this
-    transaction: the same message at the same keys, with ``out`` naming
-    exactly what the entry asks the sender to supply."""
-    for entry in spall.enabled(protocol, state, role):
-        if (entry["message"] == transaction["message"] and entry["keys"] == transaction["keys"]
-                and set(entry["supply"]) == set(transaction["out"])):
+    """Whether the engine's answer for ``role`` has a message template that
+    this transaction fills: the same message at the same keys, with ``out``
+    naming exactly what the template asks the sender to supply."""
+    for template in spall.enabled(protocol, state, role):
+        if (template["message"] == transaction["message"] and template["keys"] == transaction["keys"]
+                and set(template["supply"]) == set(transaction["out"])):
             return True
     return False
 

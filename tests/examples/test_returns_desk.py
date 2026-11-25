@@ -45,16 +45,27 @@ def _run(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def test_the_charter_is_flints_but_for_the_digits_of_the_amount():
+def test_the_charter_is_flints_but_for_what_was_declared_here():
     # The borrowed fixture is Flint's charter with the role types declared.
-    # The example differs from it in one line: the amount declares its places.
+    # The example differs from it in two ways: the amount declares its
+    # places, and Approve and Reject declare what support decides them on.
+    import difflib
+
     fixture = FOLDER.parents[1] / "tests" / "bspl" / "protocols" / "refund.charter"
     theirs = fixture.read_text().splitlines()
     ours = (FOLDER / "refund.charter").read_text().splitlines()
-    assert len(ours) == len(theirs)
-    assert [(a, b) for a, b in zip(theirs, ours, strict=True) if a != b] == [
-        ("    amount: Decimal @private;", "    amount: Decimal(12, 2) @private;"),
+    changes = [line for line in difflib.ndiff(theirs, ours) if line[:1] in "+-"]
+    assert changes == [
+        "-     amount: Decimal @private;",
+        "+     amount: Decimal(12, 2) @private;",
+        "+       in item;",
+        "+       in reason;",
+        "+       in item;",
+        "+       in reason;",
     ]
+    text = (FOLDER / "refund.charter").read_text()
+    for message in ("Approve", "Reject"):
+        assert f"support -> customer.{message} {{\n      in returnId;\n      in item;\n      in reason;\n" in text
 
 
 def test_the_document_is_what_the_tools_produce_today():
@@ -149,6 +160,7 @@ def test_done_first_holds_at_the_message_that_settles(protocol):
 def test_the_state_holds_what_each_message_produced_and_nothing_it_read(protocol):
     state = _run(FOLDER / "runs" / "alice-approved-refunded.json")["state"]
     assert state == {
+        "protocol": protocol.content_hash,
         "seed": {},
         "slots": [
             {"message": "RequestReturn", "keys": {"returnId": "R-5521"},
@@ -179,6 +191,25 @@ def test_an_amount_is_kept_with_its_two_places(protocol):
     assert refunded["outcome"]["message"]["in"] == {"amount": "134.50"}
 
 
+def test_what_a_message_reads_is_also_told_to_its_receiver(protocol):
+    # Declaring that a message reads a value sends the value with it.  For
+    # Approve and Reject the receiver is the customer, who wrote the item
+    # and the reason, so nothing new is told.  Refund goes to payments and
+    # does not declare them: payments is never told the item.
+    run = _run(FOLDER / "runs" / "alice-approved-refunded.json")
+    approve = next(s for s in run["steps"] if s["transaction"]["message"] == "Approve")
+    assert approve["outcome"]["message"]["in"] == {"item": "Trail Runner shoes, size 44", "reason": "A full size too small"}
+    refund = next(s for s in run["steps"] if s["transaction"]["message"] == "Refund" and s["outcome"]["outcome"] == "accepted")
+    assert refund["outcome"]["message"]["in"] == {"receivedAt": "2026-11-05T15:30:00.000000Z"}
+    senders = {m.name: (m.sender, m.receiver) for m in protocol.messages}
+    told_to_payments = set()
+    for step in run["steps"]:
+        outcome = step["outcome"]
+        if outcome["outcome"] == "accepted" and "payments" in senders[outcome["message"]["message"]]:
+            told_to_payments |= set(outcome["message"]["in"]) | set(outcome["message"]["out"])
+    assert told_to_payments == {"receivedAt", "amount", "settlement", "transactionId"}
+
+
 def test_a_role_sees_only_what_it_sent_or_received(protocol):
     # Payments learns of a return when a message reaches it, not before:
     # after Escalate it is offered nothing; after Authorize, Refunded.
@@ -191,7 +222,7 @@ def test_a_role_sees_only_what_it_sent_or_received(protocol):
             offers[step["transaction"]["message"]] = spall.enabled(protocol, state, "payments")
     assert offers["Escalate"] == []
     assert offers["Authorize"] == [{
-        "message": "Refunded", "keys": {"returnId": "R-5530"},
+        "protocol": protocol.content_hash, "message": "Refunded", "keys": {"returnId": "R-5530"},
         "in": {"amount": "134.50"}, "supply": ["settlement", "transactionId"],
     }]
 
@@ -218,18 +249,21 @@ def test_the_amount_support_supplies_is_described_with_its_places(protocol):
     assert schema["required"] == ["amount"]
 
 
-def test_an_entry_with_its_schema_filled_in_is_a_transaction(protocol):
+def test_a_message_template_filled_in_is_a_transaction(protocol):
     # The person at a form: the customer's opening request.  Nothing is
     # fixed yet, and the form has a field for each thing to supply, the
     # return's id among them, since this message mints it.
     start = spall.initial_state(protocol, {})
-    [entry] = spall.enabled(protocol, start, "customer")
-    assert (entry["message"], entry["keys"], entry["in"]) == ("RequestReturn", {}, {})
-    assert entry["supply"] == ["item", "orderId", "reason", "returnId"]
-    form = schema_validator(supply_schema(protocol, entry))
+    [template] = spall.enabled(protocol, start, "customer")
+    assert (template["protocol"], template["message"], template["keys"], template["in"]) == (
+        protocol.content_hash, "RequestReturn", {}, {},
+    )
+    assert template["supply"] == ["item", "orderId", "reason", "returnId"]
+    form = schema_validator(supply_schema(protocol, template))
     entered = {"returnId": "R-5521", "orderId": "O-5521", "item": "Trail Runner shoes, size 44", "reason": "Too small"}
     assert form.is_valid(entered)
-    transaction = {"message": entry["message"], "keys": entry["keys"], "out": entered}
+    transaction = spall.fill(template, entered)
+    assert transaction == {"protocol": protocol.content_hash, "message": "RequestReturn", "keys": {}, "out": entered}
     assert spall.decide(protocol, start, transaction)["outcome"] == "accepted"
     assert not form.is_valid({**entered, "reason": 7})
 
@@ -239,24 +273,51 @@ def test_the_union_lets_support_choose_and_fill_in_at_once(protocol):
     # or reject.  One schema covers both; a document it accepts is a
     # transaction, and it copies back nothing the message reads.
     start = spall.initial_state(protocol, {})
-    request = {"message": "RequestReturn", "keys": {},
-               "out": {"returnId": "R-5521", "orderId": "O-5521", "item": "Headlamp", "reason": "Does not switch on"}}
+    [opening] = spall.enabled(protocol, start, "customer")
+    request = spall.fill(opening, {"returnId": "R-5521", "orderId": "O-5521", "item": "Headlamp", "reason": "Does not switch on"})
     state = spall.step(protocol, start, request)["state"]
-    entries = spall.enabled(protocol, state, "support")
-    assert [e["message"] for e in entries] == ["Approve", "Reject"]
-    union = transaction_schema(protocol, entries)
+    templates = spall.enabled(protocol, state, "support")
+    assert [e["message"] for e in templates] == ["Approve", "Reject"]
+    # what support decides on is in each template, because the charter says the message reads it
+    assert all(e["in"] == {"item": "Headlamp", "reason": "Does not switch on"} for e in templates)
+    union = transaction_schema(protocol, templates)
     assert [a["properties"]["message"] for a in union["anyOf"]] == [{"const": "Approve"}, {"const": "Reject"}]
+    assert all(a["properties"]["protocol"] == {"const": protocol.content_hash} for a in union["anyOf"])
     assert all(a["properties"]["keys"]["properties"] == {"returnId": {"const": "R-5521"}} for a in union["anyOf"])
     accepts = schema_validator(union).is_valid
-    approve = {"message": "Approve", "keys": {"returnId": "R-5521"}, "out": {"decision": "approved", "label": "DHL-RET-0001"}}
-    reject = {"message": "Reject", "keys": {"returnId": "R-5521"},
-              "out": {"decision": "rejected", "rejection": "Out of warranty", "settlement": "none"}}
+    approve = spall.fill(templates[0], {"decision": "approved", "label": "DHL-RET-0001"})
+    reject = spall.fill(templates[1], {"decision": "rejected", "rejection": "Out of warranty", "settlement": "none"})
     for document in (approve, reject):
         assert accepts(document)
         assert spall.decide(protocol, state, document)["outcome"] == "accepted"
     assert not accepts({**approve, "keys": {"returnId": "R-9999"}})          # another return
     assert not accepts({**approve, "out": reject["out"]})                     # Reject's values under Approve
-    assert not accepts({"message": "Refund", "keys": {"returnId": "R-5521"}, "out": {"amount": "1.00"}})   # not enabled
+    assert not accepts({**approve, "message": "Refund", "out": {"amount": "1.00"}})   # not enabled
+    assert not accepts({**approve, "protocol": "sha256:" + "0" * 64})         # another protocol
+
+
+def test_a_run_is_a_chain_of_records_each_built_by_the_engine(protocol):
+    # The mapper's whole contract, on Chen's rejected return: ask what the
+    # role may send, pick a message template, supply its values, and step.
+    # Every state on the way names the protocol and is built by the engine;
+    # the code here writes values and no structure.
+    record = spall.initial_state(protocol, {})
+    supplied = [
+        ("customer", "RequestReturn", {"returnId": "R-5544", "orderId": "O-5544", "item": "Headlamp", "reason": "Does not switch on"}),
+        ("support", "Reject", {"decision": "rejected", "rejection": "Out of warranty", "settlement": "none"}),
+    ]
+    chain = [record]
+    for role, message, values in supplied:
+        template = next(m for m in spall.enabled(protocol, record, role) if m["message"] == message)
+        result = spall.step(protocol, record, spall.fill(template, values))
+        assert result["outcome"]["outcome"] == "accepted"
+        record = result["state"]
+        chain.append(record)
+    assert [len(r["slots"]) for r in chain] == [0, 1, 2]
+    assert all(r["protocol"] == protocol.content_hash for r in chain)
+    assert spall.done(protocol, chain[-1]) and not spall.done(protocol, chain[1])
+    # each record is the one before plus one slot
+    assert all(later["slots"][:-1] == earlier["slots"] for earlier, later in zip(chain, chain[1:], strict=False))
 
 
 def test_the_consumer_script_runs_clean(capsys):

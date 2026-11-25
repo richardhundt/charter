@@ -1,7 +1,7 @@
 """Flint Wire — BSPL protocol engine for multi-agent coordination."""
 
 from spall.charter import CharterError, compile_charter, load_charter_file, to_charter
-from spall.engine import apply, decide, done, enabled, initial_state, step
+from spall.engine import apply, decide, done, enabled, fill, initial_state, step
 from spall.errors import (
     InvalidValues,
     NotEnabled,
@@ -30,6 +30,7 @@ __all__ = [
     "step",
     "initial_state",
     "enabled",
+    "fill",
     "done",
     "WireError",
     "NotEnabled",

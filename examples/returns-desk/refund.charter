@@ -42,6 +42,8 @@ protocol Refund {
 
     support -> customer.Approve {
       in returnId;
+      in item;
+      in reason;
       out decision;
       out label;
       nil rejection;
@@ -49,6 +51,8 @@ protocol Refund {
 
     support -> customer.Reject {
       in returnId;
+      in item;
+      in reason;
       out decision;
       out rejection;
       out settlement;

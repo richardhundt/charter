@@ -5,6 +5,7 @@
     {
       "role": "customer",
       "transaction": {
+        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
         "message": "RequestReturn",
         "keys": {},
         "out": {
@@ -26,6 +27,7 @@
     {
       "role": "customer",
       "transaction": {
+        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
         "message": "RequestReturn",
         "keys": {},
         "out": {
@@ -56,6 +58,7 @@
     {
       "role": "customer",
       "transaction": {
+        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
         "message": "Ship",
         "keys": {
           "returnId": "R-5544"
@@ -80,6 +83,7 @@
     {
       "role": "support",
       "transaction": {
+        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
         "message": "Reject",
         "keys": {
           "returnId": "R-5544"
@@ -98,7 +102,10 @@
           "keys": {
             "returnId": "R-5544"
           },
-          "in": {},
+          "in": {
+            "item": "Headlamp",
+            "reason": "It does not switch on at all, with fresh batteries."
+          },
           "out": {
             "decision": "rejected",
             "rejection": "Covered by the maker's warranty: a replacement is on its way instead of a refund.",
@@ -111,6 +118,7 @@
     {
       "role": "support",
       "transaction": {
+        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
         "message": "Approve",
         "keys": {
           "returnId": "R-5544"
@@ -140,6 +148,7 @@
     {
       "role": "support",
       "transaction": {
+        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
         "message": "Reject",
         "keys": {
           "returnId": "R-5544"
@@ -173,6 +182,7 @@
     }
   ],
   "state": {
+    "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
     "seed": {},
     "slots": [
       {

@@ -408,6 +408,17 @@ class Protocol:
     each with the type it extends, and part of the protocol's identity.
     ``Agent`` is built in and is not listed."""
 
+    @cached_property
+    def content_hash(self) -> str:
+        """The protocol's content hash (:func:`spall.identity.content_hash`),
+        worked out once: the name by which a state, a message template and a
+        transaction say which protocol they are of.  It is the hash in the
+        head of the protocol's document, which the loader checks against the
+        body."""
+        from .identity import content_hash
+
+        return content_hash(self)
+
     def role_type_chain(self, name: str) -> list[str]:
         """``[name, the type it extends, ..., "Agent"]`` for a role type of
         this protocol."""

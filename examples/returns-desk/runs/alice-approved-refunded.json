@@ -5,6 +5,7 @@
     {
       "role": "customer",
       "transaction": {
+        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
         "message": "RequestReturn",
         "keys": {},
         "out": {
@@ -35,6 +36,7 @@
     {
       "role": "support",
       "transaction": {
+        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
         "message": "Approve",
         "keys": {
           "returnId": "R-5521"
@@ -52,7 +54,10 @@
           "keys": {
             "returnId": "R-5521"
           },
-          "in": {},
+          "in": {
+            "item": "Trail Runner shoes, size 44",
+            "reason": "A full size too small"
+          },
           "out": {
             "decision": "approved",
             "label": "DHL-RET-0001"
@@ -64,6 +69,7 @@
     {
       "role": "support",
       "transaction": {
+        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
         "message": "Refund",
         "keys": {
           "returnId": "R-5521"
@@ -88,6 +94,7 @@
     {
       "role": "customer",
       "transaction": {
+        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
         "message": "Ship",
         "keys": {
           "returnId": "R-5521"
@@ -117,6 +124,7 @@
     {
       "role": "carrier",
       "transaction": {
+        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
         "message": "Received",
         "keys": {
           "returnId": "R-5521"
@@ -146,6 +154,7 @@
     {
       "role": "support",
       "transaction": {
+        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
         "message": "Refund",
         "keys": {
           "returnId": "R-5521"
@@ -176,6 +185,7 @@
     {
       "role": "payments",
       "transaction": {
+        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
         "message": "Refunded",
         "keys": {
           "returnId": "R-5521"
@@ -207,6 +217,7 @@
     {
       "role": "payments",
       "transaction": {
+        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
         "message": "Refunded",
         "keys": {
           "returnId": "R-5521"
@@ -226,6 +237,7 @@
     {
       "role": "customer",
       "transaction": {
+        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
         "message": "RequestReturn",
         "keys": {},
         "out": {
@@ -250,6 +262,7 @@
     }
   ],
   "state": {
+    "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
     "seed": {},
     "slots": [
       {

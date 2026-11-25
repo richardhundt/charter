@@ -1,12 +1,12 @@
-"""The schemas adapter: what an entry asks for, as JSON Schema.
+"""The schemas adapter: what a message template asks for, as JSON Schema.
 
 ``spall.adapters.schemas`` is the first adapter: a convenience around the
 core, decided on 2026-11-25 (``docs/founding.md``, "Direction").  The engine
 names what a sender must supply; this writes it as a schema for a form, and
-writes one schema over several entries for a sender that chooses and fills
-in at once.  The tests hold both to the engine: what a schema accepts, put
-in an entry, is a transaction the engine does not call malformed, and what
-the engine accepts is a document the union accepts.
+writes one schema over several message templates for a sender that chooses
+and fills in at once.  The tests hold both to the engine: what a schema
+accepts, filled into a template, is a transaction the engine does not call
+malformed, and what the engine accepts is a document the union accepts.
 
 A JSON Schema validator is used here, in the tests only.  No constrained
 decoder is: none of this is checked against one.
@@ -25,7 +25,7 @@ import pytest
 
 from spall.adapters.schemas import supply_schema, transaction_schema
 from spall.charter import compile_charter
-from spall.engine import decide, enabled, initial_state, step
+from spall.engine import decide, enabled, fill, initial_state, step
 from spall.integrity import check_key_integrity
 from spall.models import Designation, Protocol
 from spall.schema import message_schema, normalize_value
@@ -50,6 +50,7 @@ REVIEW = _one("""protocol Review {
   }
 }""")
 SEED = {"id": "PR-482", "spec": "Rate-limit the upload endpoint"}
+H = REVIEW.content_hash
 
 
 def _object(**properties: dict[str, Any]) -> dict[str, Any]:
@@ -58,72 +59,70 @@ def _object(**properties: dict[str, Any]) -> dict[str, Any]:
 
 
 def _alternative(message: str, keys: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
-    """One alternative of the union: the schema of one entry's whole transaction."""
-    return _object(message={"const": message}, keys=_object(**{k: {"const": v} for k, v in keys.items()}), out=out)
-
-
-def _filled(entry: dict[str, Any], supplied: dict[str, Any]) -> dict[str, Any]:
-    return {"message": entry["message"], "keys": entry["keys"], "out": supplied}
+    """One alternative of the union: the schema of one template's whole transaction."""
+    return _object(
+        protocol={"const": H}, message={"const": message}, keys=_object(**{k: {"const": v} for k, v in keys.items()}), out=out,
+    )
 
 
 def _two_rounds() -> dict[str, Any]:
     state = initial_state(REVIEW, SEED)
     for r in ("1", "2"):
-        submit = {"message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": r, "code": f"commit {r}"}}
+        submit = {"protocol": H, "message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": r, "code": f"commit {r}"}}
         state = step(REVIEW, state, submit)["state"]
     return state
 
 
-# -- what one entry asks for ----------------------------------------------------------------------
+# -- what one template asks for ----------------------------------------------------------------------
 
 
-def test_the_supply_schema_is_the_published_schema_of_the_entrys_message() -> None:
+def test_the_supply_schema_is_the_published_schema_of_the_templates_message() -> None:
     start = initial_state(REVIEW, SEED)
-    [entry] = enabled(REVIEW, start, "author")
-    assert entry["supply"] == ["r", "code"]
-    schema = supply_schema(REVIEW, entry)
+    [template] = enabled(REVIEW, start, "author")
+    assert template["supply"] == ["r", "code"]
+    schema = supply_schema(REVIEW, template)
     assert schema == {"$schema": DIALECT, **_object(r={"type": "string"}, code={"type": "string"})}
     assert schema == message_schema(REVIEW.messages[0], REVIEW)
-    assert schema["required"] == entry["supply"]
+    assert schema["required"] == template["supply"]
 
 
 def test_what_the_supply_schema_accepts_makes_a_transaction_and_what_it_refuses_a_malformed_one() -> None:
-    """A person at a form: the entry's fixed parts are shown, each member of
+    """A person at a form: the template's fixed parts are shown, each member of
     the schema is an input, and what is entered is validated against it."""
     start = initial_state(REVIEW, SEED)
-    [entry] = enabled(REVIEW, start, "author")
-    accepts = schema_validator(supply_schema(REVIEW, entry)).is_valid
+    [template] = enabled(REVIEW, start, "author")
+    accepts = schema_validator(supply_schema(REVIEW, template)).is_valid
     good = {"r": "1", "code": "commit 9f3c1e7"}
     assert accepts(good)
-    assert decide(REVIEW, start, _filled(entry, good))["outcome"] == "accepted"
+    assert decide(REVIEW, start, fill(template, good))["outcome"] == "accepted"
     for bad in ({"r": "1"}, {"r": "1", "code": 7}, {"r": "1", "code": "c", "spec": "x"}, {"code": "c"}):
         assert not accepts(bad)
-        assert decide(REVIEW, start, _filled(entry, bad))["outcome"] == "malformed"
+        assert decide(REVIEW, start, fill(template, bad))["outcome"] == "malformed"
 
 
 def test_a_schema_cannot_say_that_a_minted_key_is_new() -> None:
     state = _two_rounds()
-    [entry] = enabled(REVIEW, state, "author")
+    [template] = enabled(REVIEW, state, "author")
     used = {"r": "1", "code": "another"}
-    assert schema_validator(supply_schema(REVIEW, entry)).is_valid(used)
-    assert schema_validator(transaction_schema(REVIEW, [entry])).is_valid(_filled(entry, used))
-    assert decide(REVIEW, state, _filled(entry, used))["outcome"] == "refused"
+    assert schema_validator(supply_schema(REVIEW, template)).is_valid(used)
+    assert schema_validator(transaction_schema(REVIEW, [template])).is_valid(fill(template, used))
+    assert decide(REVIEW, state, fill(template, used))["outcome"] == "refused"
 
 
-# -- one schema for several entries ------------------------------------------------------------------
+# -- one schema for several message templates ------------------------------------------------------------------
 
 
-def test_the_union_is_one_schema_for_the_entries_together() -> None:
+def test_the_union_is_one_schema_for_the_templates_together() -> None:
     """A model decoding a message: it chooses and fills in at once.  Two
     rounds of one message have the same supply schema; the keys, as
     constants, tell them apart."""
     state = _two_rounds()
-    entries = enabled(REVIEW, state, "reviewer")
-    assert [(e["message"], e["keys"]) for e in entries] == [
+    templates = enabled(REVIEW, state, "reviewer")
+    assert [(e["message"], e["keys"]) for e in templates] == [
         ("Review", {"id": "PR-482", "r": "1"}), ("Review", {"id": "PR-482", "r": "2"}),
     ]
-    assert supply_schema(REVIEW, entries[0]) == supply_schema(REVIEW, entries[1])
-    union = transaction_schema(REVIEW, entries)
+    assert supply_schema(REVIEW, templates[0]) == supply_schema(REVIEW, templates[1])
+    union = transaction_schema(REVIEW, templates)
     verdict = _object(verdict={"type": "string"})
     assert union == {
         "$schema": DIALECT,
@@ -135,43 +134,53 @@ def test_the_union_is_one_schema_for_the_entries_together() -> None:
     whole = schema_validator(union)
     each = [schema_validator(alternative) for alternative in union["anyOf"]]
     for r in ("1", "2"):
-        document = {"message": "Review", "keys": {"id": "PR-482", "r": r}, "out": {"verdict": "approved"}}
+        document = {"protocol": H, "message": "Review", "keys": {"id": "PR-482", "r": r}, "out": {"verdict": "approved"}}
         assert whole.is_valid(document)
         assert [v.is_valid(document) for v in each] == [r == "1", r == "2"]     # exactly one alternative
         assert decide(REVIEW, state, document)["outcome"] == "accepted"         # the document is a transaction
+    good = {"protocol": H, "message": "Review", "keys": {"id": "PR-482", "r": "1"}, "out": {"verdict": "x"}}
+    assert whole.is_valid(good)
     for other in (
-        {"message": "Review", "keys": {"id": "PR-482", "r": "3"}, "out": {"verdict": "approved"}},
-        {"message": "Review", "keys": {"id": "PR-482"}, "out": {"verdict": "approved"}},
-        {"message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": "3", "code": "c"}},
-        {"message": "Review", "keys": {"id": "PR-482", "r": "1"}, "out": {"verdict": 1}},
-        {"message": "Review", "keys": {"id": "PR-482", "r": "1"}, "out": {"verdict": "x"}, "in": {"code": "commit 1"}},
+        {**good, "keys": {"id": "PR-482", "r": "3"}},                       # a round that is not open
+        {**good, "keys": {"id": "PR-482"}},                                 # no round
+        {**good, "message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": "3", "code": "c"}},   # not this role's
+        {**good, "out": {"verdict": 1}},                                    # a value of the wrong type
+        {**good, "in": {"code": "commit 1"}},                               # what the message reads, copied back
+        {**good, "protocol": "sha256:" + "0" * 64},                         # another protocol
+        {k: v for k, v in good.items() if k != "protocol"},                 # no protocol
     ):
         assert not whole.is_valid(other)
 
 
-def test_the_union_of_one_entry_is_anyof_of_one_and_of_none_is_an_error() -> None:
+def test_the_union_of_one_template_is_anyof_of_one_and_of_none_is_an_error() -> None:
     start = initial_state(REVIEW, SEED)
-    entries = enabled(REVIEW, start, "author")
-    assert transaction_schema(REVIEW, entries) == {
+    templates = enabled(REVIEW, start, "author")
+    assert transaction_schema(REVIEW, templates) == {
         "$schema": DIALECT,
         "anyOf": [_alternative("Submit", {"id": "PR-482"}, _object(r={"type": "string"}, code={"type": "string"}))],
     }
     assert enabled(REVIEW, start, "reviewer") == []
-    with pytest.raises(ValueError, match="no entry: nothing is enabled, so there is no transaction to describe"):
+    with pytest.raises(ValueError, match="no message template: nothing is enabled, so there is no transaction to describe"):
         transaction_schema(REVIEW, [])
-    with pytest.raises(ValueError, match="the entries: a list is expected"):
-        transaction_schema(REVIEW, entries[0])
+    with pytest.raises(ValueError, match="the message templates: a list is expected"):
+        transaction_schema(REVIEW, templates[0])
 
 
-def test_an_entry_that_is_not_one_of_this_protocols_is_refused() -> None:
+def test_a_template_that_is_not_one_of_this_protocols_is_refused() -> None:
+    """A template names its protocol by hash and does not carry it, so the
+    adapter is handed the protocol and refuses a template of another."""
     start = initial_state(REVIEW, SEED)
-    [entry] = enabled(REVIEW, start, "author")
+    [template] = enabled(REVIEW, start, "author")
+    form = "a message template: an object with exactly 'protocol', 'message', 'keys', 'in' and 'supply' is expected"
     for wrong, sentence in (
-        ("Submit", "an entry: an object with exactly 'message', 'keys', 'in' and 'supply' is expected"),
-        ({"message": "Submit"}, "an entry: an object with exactly 'message', 'keys', 'in' and 'supply' is expected"),
-        ({**entry, "sender": "author"}, "an entry: an object with exactly 'message', 'keys', 'in' and 'supply' is expected"),
-        ({**entry, "message": "Merge"}, "an entry: 'Merge' is not a message of protocol 'Review'"),
-        ({**entry, "supply": ["code"]}, "an entry: 'Submit' of protocol 'Review' produces \\['r', 'code'\\], and the entry's supply is \\['code'\\]"),
+        ("Submit", form),
+        ({"message": "Submit"}, form),
+        ({**template, "sender": "author"}, form),
+        ({k: v for k, v in template.items() if k != "protocol"}, form),
+        ({**template, "protocol": "sha256:" + "0" * 64}, "a message template: it is of protocol 'sha256:0{64}', and this is protocol 'Review'"),
+        ({**template, "message": "Merge"}, "a message template: 'Merge' is not a message of protocol 'Review'"),
+        ({**template, "supply": ["code"]},
+         "a message template: 'Submit' of protocol 'Review' produces \\['r', 'code'\\], and the template's supply is \\['code'\\]"),
     ):
         with pytest.raises(ValueError, match=sentence):
             supply_schema(REVIEW, wrong)
@@ -184,8 +193,9 @@ def test_an_entry_that_is_not_one_of_this_protocols_is_refused() -> None:
 
 def test_the_adapter_reads_the_core_and_the_core_does_not_read_it() -> None:
     """What the seam is: the adapter takes the protocol model and the
-    published message schema from the core, and the entries as data.  It
-    calls nothing of the engine.  Nothing in the package imports it."""
+    published message schema from the core, and the message templates as
+    data.  It calls nothing of the engine.  Nothing in the package imports
+    it."""
     source = ROOT / "src" / "spall"
     tree = ast.parse((source / "adapters" / "schemas.py").read_text())
     imported = {
@@ -226,9 +236,9 @@ def _fixtures() -> list[Any]:
 def test_on_every_fixture_the_schemas_agree_with_the_engine(protocol: Protocol) -> None:
     """A walk by the engine alone, over at most ``LINES`` lines and
     ``SECONDS`` seconds of each fixture: at every line and for every role,
-    each entry is filled in from a small palette.  Each filled entry is a
-    document its supply schema and the union accept, and never malformed;
-    and one that is accepted extends the walk."""
+    each message template is filled in from a small palette.  Each filled
+    template is a document its supply schema and the union accept, and never
+    malformed; and one that is accepted extends the walk."""
     types = {p.name: p.datatype for p in protocol.parameters}
     keys = {p.name for p in protocol.parameters if p.key}
     external = [p.name for p in protocol.parameters if p.is_ is Designation.IN]
@@ -242,22 +252,23 @@ def test_on_every_fixture_the_schemas_agree_with_the_engine(protocol: Protocol) 
     while queue and time.monotonic() < deadline:
         state = queue.pop()
         for role in protocol.roles:
-            entries = enabled(protocol, state, role.name)
-            if not entries:
+            templates = enabled(protocol, state, role.name)
+            if not templates:
                 continue
-            union = schema_validator(transaction_schema(protocol, entries))
-            for entry in entries:
-                schema = supply_schema(protocol, entry)
-                assert schema == message_schema(by_name[entry["message"]], protocol)
-                assert schema["required"] == entry["supply"]
+            union = schema_validator(transaction_schema(protocol, templates))
+            for template in templates:
+                schema = supply_schema(protocol, template)
+                assert schema == message_schema(by_name[template["message"]], protocol)
+                assert schema["required"] == template["supply"]
                 supply = schema_validator(schema)
                 # two values for a key the message mints, one for anything else
-                choices = [[synthetic_value(types[n], n, i) for i in range(2 if n in keys else 1)] for n in entry["supply"]]
+                choices = [[synthetic_value(types[n], n, i) for i in range(2 if n in keys else 1)] for n in template["supply"]]
                 for chosen in product(*choices):
-                    supplied = dict(zip(entry["supply"], chosen, strict=True))
-                    transaction = _filled(entry, supplied)
+                    supplied = dict(zip(template["supply"], chosen, strict=True))
+                    transaction = fill(template, supplied)
+                    assert transaction["protocol"] == protocol.content_hash
                     filled += 1
-                    assert supply.is_valid(supplied), (protocol.name, entry["message"], supplied)
+                    assert supply.is_valid(supplied), (protocol.name, template["message"], supplied)
                     assert union.is_valid(transaction), (protocol.name, transaction)
                     result = step(protocol, state, transaction)
                     assert result["outcome"]["outcome"] != "malformed", (protocol.name, transaction, result["outcome"])

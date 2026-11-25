@@ -4,7 +4,11 @@ Decided on 2026-11-25 (``docs/founding.md``, "Direction").  Everything here
 is a pure function of what it is handed: no I/O, no clock, nothing kept
 between calls.
 
-**The state** is ``{"seed": {...}, "slots": [...]}``.  The seed is one value
+**The state** is ``{"protocol": ..., "seed": {...}, "slots": [...]}``: the
+record of one line.  ``protocol`` is the content hash of the protocol the
+line is of, so a state says what it means wherever it is kept or sent
+(decided on 2026-11-25; "record" is the working name for a state that
+names its protocol, and this is it).  The seed is one value
 for each ``@external`` parameter, known to every role.  A slot is
 ``{"message": ..., "keys": {...}, "out": {...}}``: a message that was
 accepted, the keys it carries, and the non-key values it produced, each
@@ -12,14 +16,22 @@ once.  It holds nothing else: not the values the message only read, and
 nothing of who sent it or when.  The slots are in the order the messages
 were accepted; no rule here reads that order.
 
-**A transaction** is what a sender hands in: ``{"message": ..., "keys":
-{...}, "out": {...}}``.  ``keys`` has a value for each key the message
+**A transaction** is what a sender hands in: ``{"protocol": ..., "message":
+..., "keys": {...}, "out": {...}}``.  ``protocol`` is the hash of the
+protocol it is written for.  ``keys`` has a value for each key the message
 reads, and ``out`` a value for everything the message produces: each key it
 mints and each non-key it produces.  It carries no value for a non-key it
 only reads.  So a transaction differs from a slot in one place: a key the
 message mints is under ``out`` in the transaction, as BSPL has it (a minted
 key is an ``out`` parameter), and under ``keys`` in the slot, with the other
 keys the message carries (decided on 2026-11-25).
+
+**Which protocol.**  The engine is handed a protocol and reads its hash
+(``Protocol.content_hash``); it computes none.  A state that names another
+protocol is a ``ValueError``, as a state of the wrong form is: the caller
+handed in a line that is not this protocol's.  A transaction that names
+another protocol is ``malformed``, with that as its one problem: nothing
+else in it can be read against this protocol.
 
 **decide(protocol, state, transaction)** gives one outcome:
 
@@ -38,18 +50,25 @@ keys the message carries (decided on 2026-11-25).
 slot appended, for any other outcome the state as it is.  **step** is
 ``apply`` after ``decide``.
 
-**enabled(protocol, state, role)** answers what *role* may send now: each
-message, the keys already fixed, the values it will read, and the names it
-must supply (each key the message mints and each non-key it produces).  The
-first three are fixed by the state; an entry's ``message`` and ``keys``,
-with a value for each name in ``supply`` as ``out``, is a transaction.  A
+**enabled(protocol, state, role)** answers what *role* may send now, as a
+list of message templates: ``{"protocol": ..., "message": ..., "keys":
+{...}, "in": {...}, "supply": [...]}``.  A template has the protocol's hash,
+a message, the keys already fixed, the values the message will read, and
+the names the sender must supply (each key the message mints and each
+non-key it produces).  Everything but ``supply`` is fixed by the state.  A
 message that mints a key is enabled for any new value of it, so the answer
 is a shape to fill in, not a list of transactions.
 
-The engine writes no JSON Schema.  The schema of what an entry asks for, and
-one schema for several entries together, are functions of the protocol and
-of the entries alone, not of the state; they are an adapter's
-(``spall.adapters.schemas``), beside the engine and not part of it.
+**fill(template, values)** makes the transaction: the template's protocol,
+message and keys as they are, and *values* as ``out``.  So the code that
+fills a role writes values and no structure: it picks a template, supplies
+a value for each name in ``supply``, and hands the result to ``step``.
+
+The engine writes no JSON Schema.  The schema of what a template asks for,
+and one schema for several templates together, are functions of the
+protocol and of the templates alone, not of the state; they are an
+adapter's (``spall.adapters.schemas``), beside the engine and not part of
+it.
 
 **done(protocol, state)** answers a level: whether the enactment is done as
 of this state.  It is about what is bound, never about what may still be
@@ -92,8 +111,10 @@ MUST_BE_UNKNOWN = "must be unknown"
 ANOTHER_ENACTMENT = "another enactment"
 """Why an entry key refuses a message: the line holds another value of it."""
 
-_STATE = {"seed", "slots"}
+_STATE = {"protocol", "seed", "slots"}
 _SLOT = {"message", "keys", "out"}
+_TRANSACTION = {"protocol", "message", "keys", "out"}
+_TEMPLATE = {"protocol", "message", "keys", "in", "supply"}
 
 
 class _Rules:
@@ -101,6 +122,7 @@ class _Rules:
 
     def __init__(self, protocol: Protocol) -> None:
         self.protocol = protocol
+        self.hash = protocol.content_hash       # read, not computed here
         self.messages: dict[str, MessageDefinition] = {m.name: m for m in protocol.messages}
         self.types = {p.name: p.datatype for p in protocol.parameters}
         self.keys = {p.name for p in protocol.parameters if p.key}
@@ -160,7 +182,11 @@ def _state(rules: _Rules, state: Any) -> tuple[Mapping[str, Any], list[Mapping[s
     wrong with its form.  A state is the caller's to hand in whole; what is
     wrong with it is not an outcome of a transaction."""
     if not isinstance(state, Mapping) or set(state) != _STATE:
-        raise ValueError("the state: an object with exactly 'seed' and 'slots' is expected")
+        raise ValueError("the state: an object with exactly 'protocol', 'seed' and 'slots' is expected")
+    if state["protocol"] != rules.hash:
+        raise ValueError(
+            f"the state is of protocol {state['protocol']!r}, and this is protocol '{rules.protocol.name}' ({rules.hash})"
+        )
     seed, slots = state["seed"], state["slots"]
     if not isinstance(seed, Mapping) or set(seed) != rules.external:
         raise ValueError(f"the state: the seed has a value for each @external parameter and no other: {sorted(rules.external)}")
@@ -192,7 +218,11 @@ def initial_state(protocol: Protocol, seed: Mapping[str, Any]) -> dict[str, Any]
                     if (r := type_refusal(seed[name], rules.types[name], f"$.{name}")) is not None]
     if problems:
         raise ValueError("; ".join(problems))
-    return {"seed": {name: normalize_value(seed[name], rules.types[name]) for name in seed}, "slots": []}
+    return {
+        "protocol": rules.hash,
+        "seed": {name: normalize_value(seed[name], rules.types[name]) for name in seed},
+        "slots": [],
+    }
 
 
 def _names(given: Any, expected: set[str], what: str, kind: str) -> list[str]:
@@ -207,10 +237,13 @@ def _problems(rules: _Rules, transaction: Any) -> list[str]:
     """Everything wrong with the form of *transaction*."""
     if not isinstance(transaction, Mapping):
         return [f"a transaction is an object, not {transaction!r}"]
-    problems = [f"a transaction has '{name}'" for name in sorted(_SLOT - set(transaction))]
-    problems += [f"a transaction has no '{name}'" for name in sorted(str(n) for n in set(transaction) - _SLOT)]
+    problems = [f"a transaction has '{name}'" for name in sorted(_TRANSACTION - set(transaction))]
+    problems += [f"a transaction has no '{name}'" for name in sorted(str(n) for n in set(transaction) - _TRANSACTION)]
     if problems:
         return problems
+    if transaction["protocol"] != rules.hash:
+        # Nothing else in it can be read against this protocol.
+        return [f"the transaction is for protocol {transaction['protocol']!r}, and this is protocol '{rules.protocol.name}' ({rules.hash})"]
     name = transaction["message"]
     if not isinstance(name, str) or name not in rules.messages:
         return [f"{name!r} is not a message of the protocol"]
@@ -371,7 +404,7 @@ def apply(state: Mapping[str, Any], outcome: Mapping[str, Any]) -> Mapping[str, 
         return state
     message = outcome["message"]
     slot = {"message": message["message"], "keys": dict(message["keys"]), "out": dict(message["out"])}
-    return {"seed": state["seed"], "slots": [*state["slots"], slot]}
+    return {"protocol": state["protocol"], "seed": state["seed"], "slots": [*state["slots"], slot]}
 
 
 def step(protocol: Protocol, state: Any, transaction: Any) -> dict[str, Any]:
@@ -412,19 +445,34 @@ def _enabled(rules: _Rules, state: Any, role: str) -> list[dict[str, Any]]:
                     read[p] = value
             if len(read) < len(rules.read[name]) or _reasons(rules, view, m, {**keys, **read}):
                 continue
-            found.append({"message": name, "keys": keys, "in": read, "supply": list(rules.supplied[name])})
+            found.append({"protocol": rules.hash, "message": name, "keys": keys, "in": read, "supply": list(rules.supplied[name])})
     return found
 
 
 def enabled(protocol: Protocol, state: Any, role: str) -> list[dict[str, Any]]:
-    """What *role* may send now, as of *state* (the module's doc): for each
-    message it sends and each choice of the keys the message takes, among
-    the values the role has seen, under which the message is enabled, the
-    message's name, those ``keys``, the values it reads (``in``), and the
-    names it must ``supply``: the keys it mints and the non-keys it produces,
+    """What *role* may send now, as of *state* (the module's doc): a
+    message template for each message it sends and each choice of the keys
+    the message takes, among the values the role has seen, under which the
+    message is enabled.  A template has the protocol's hash, the message's
+    name, those ``keys``, the values it reads (``in``), and the names the
+    sender must ``supply``: the keys it mints and the non-keys it produces,
     which are the members of the transaction's ``out``.  In the order of the
     protocol's messages, then of the role's view."""
     return _enabled(_Rules(protocol), state, role)
+
+
+def fill(template: Any, values: Any) -> dict[str, Any]:
+    """The transaction made of a message *template* by supplying *values*:
+    the template's protocol, message and keys as they are, and *values* as
+    ``out``.  Nothing is judged here: whether *values* has what the template
+    asks for, of the right types, is ``decide``'s to say, with every
+    problem.  A *template* that is not one of ``enabled``'s, or *values*
+    that is not an object, is a ``ValueError``."""
+    if not isinstance(template, Mapping) or set(template) != _TEMPLATE:
+        raise ValueError("a message template: an object with exactly 'protocol', 'message', 'keys', 'in' and 'supply' is expected")
+    if not isinstance(values, Mapping):
+        raise ValueError(f"the values to supply are an object, not {values!r}")
+    return {"protocol": template["protocol"], "message": template["message"], "keys": dict(template["keys"]), "out": dict(values)}
 
 
 def _joins(begun: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -486,5 +534,5 @@ def done(protocol: Protocol, state: Any) -> bool:
 
 __all__ = [
     "ACCEPTED", "ALREADY_KNOWN", "ANOTHER_ENACTMENT", "CONFLICT", "DUPLICATE", "MALFORMED", "MUST_BE_UNKNOWN", "REFUSED",
-    "UNKNOWN", "apply", "decide", "done", "enabled", "initial_state", "step",
+    "UNKNOWN", "apply", "decide", "done", "enabled", "fill", "initial_state", "step",
 ]
