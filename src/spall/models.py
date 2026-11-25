@@ -292,6 +292,52 @@ def type_digits_refusal(t: ParamType) -> str | None:
     return None
 
 
+BUILTIN_ANNOTATIONS: frozenset[str] = frozenset({"key", "fresh", "external", "role", "private", "nilable", "personal"})
+"""The annotations the language defines.  Any other name a binding carries is
+one the charter declares (``annotation retention;``), passed through as data
+and read by nothing in the core."""
+
+ANNOTATION_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
+"""An annotation's name: an identifier, as the charter grammar reads one."""
+
+
+def personal_refusal(personal: bool, key: bool) -> str | None:
+    """Why ``@personal`` is refused on a parameter, if it is: a key is in
+    the clear in every state, every message template and every transaction,
+    and can never be withheld or erased, so personal data is never a key.
+    The one wording for the compiler and every loader."""
+    if personal and key:
+        return "a key is read by every step and can never be withheld, so it cannot be @personal"
+    return None
+
+
+def annotation_refusal(name: Any, argument: Any) -> str | None:
+    """Why a passed-through annotation is refused, if it is: its name is an
+    identifier and none of the built-in ones, and its argument, when it has
+    one, is a JSON value.  ``None`` stands for no argument."""
+    if not isinstance(name, str) or not ANNOTATION_NAME.fullmatch(name):
+        return f"an annotation's name is an identifier, not {name!r}"
+    if name in BUILTIN_ANNOTATIONS:
+        return f"'@{name}' is a built-in annotation, not one to pass through"
+    if argument is not None and not _is_json(argument):
+        return f"the argument of '@{name}' is a JSON value"
+    return None
+
+
+def _is_json(value: Any) -> bool:
+    if value is None or isinstance(value, (bool, str)):
+        return True
+    if isinstance(value, int):
+        return True
+    if isinstance(value, float):
+        return math.isfinite(value)
+    if isinstance(value, list):
+        return all(_is_json(v) for v in value)
+    if isinstance(value, dict):
+        return all(isinstance(k, str) and _is_json(v) for k, v in value.items())
+    return False
+
+
 def nilable_refusal(nilable: bool, key: bool, private: bool, external: bool) -> str | None:
     """Why ``@nilable`` is refused on a parameter, if it is (spec 0.4
     R-9.11-2 to R-9.11-4): a key, a private and an ``@external`` parameter
@@ -329,6 +375,16 @@ class ParameterDefinition:
     """A *nilable* parameter (spec 0.4 R-9.11-1, record 0016): public and
     not a key, and a complete enactment may leave it unbound.  It changes
     nothing but completion.  Never a key, private or ``@external``."""
+    personal: bool = False
+    """A *personal* parameter (``@personal``, Spall, 2026-11-25): its values
+    are personal data.  Its one effect in the core is that it is never a
+    key; it is part of the protocol's identity.  What a driver, a capsule
+    layer or a mapper does with the mark is theirs."""
+    annotations: dict[str, Any] = field(default_factory=dict)
+    """The annotations the charter declares and this parameter carries, each
+    by name with its JSON argument, ``None`` for one written without.  Passed
+    through as data: read by nothing in the core, and not part of the
+    protocol's identity (they travel in the head of its document)."""
 
     def __post_init__(self) -> None:
         _is(self.name, str, "a parameter", "a name")
@@ -337,6 +393,15 @@ class ParameterDefinition:
         _is(self.key, bool, f"{where}, key", "true or false")
         _is(self.private, bool, f"{where}, private", "true or false")
         _is(self.nilable, bool, f"{where}, nilable", "true or false")
+        _is(self.personal, bool, f"{where}, personal", "true or false")
+        _is(self.annotations, dict, f"{where}, annotations", "an object of annotations by name")
+        for annotation, argument in self.annotations.items():
+            reason = annotation_refusal(annotation, argument)
+            if reason is not None:
+                raise ValueError(f"parameter '{self.name}': {reason}")
+        reason = personal_refusal(self.personal, self.key)
+        if reason is not None:
+            raise ValueError(f"parameter '{self.name}': {reason}")
         _is_type(self.datatype, where)
         if self.role is not None:
             _is(self.role, str, f"{where}, role", "the name of a role")

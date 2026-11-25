@@ -5,7 +5,10 @@ prints with its declared role type, the role types the protocol declares
 print as ``roleType`` declarations ahead of it (``extends Agent`` left
 out), each with its body, the entries in the order of their names.  Message
 instructions become ``///`` doc comments, and the protocol's declared kinds
-``kind`` declarations ahead of it.
+``kind`` declarations ahead of it.  The annotations its parameters carry
+print as ``annotation`` declarations ahead of it, each once, and on each
+binding after the built-in ones, in the order of their names, with the
+argument as compact JSON.
 """
 
 from __future__ import annotations
@@ -16,7 +19,7 @@ import re
 from ..models import AGENT, Designation, MetadataValue, ParameterDefinition, Protocol, RoleTypeDefinition
 from ..schema import describe_type
 from .errors import CharterError
-from .grammar import KIND_KEYWORD
+from .grammar import ANNOTATION_KEYWORD, KIND_KEYWORD
 
 def charter_type(param: ParameterDefinition) -> str:
     """The charter spelling of a parameter's declared type."""
@@ -66,6 +69,7 @@ def to_charter(protocol: Protocol) -> str:
             f"'{dotted[0]}' is a namespaced name from a normalized composition; charter has no declaration syntax for it",
         )
     out: list[str] = [f"{KIND_KEYWORD} {k};" for k in sorted(protocol.kinds)]
+    out += [f"{ANNOTATION_KEYWORD} {name};" for name in sorted({a for p in protocol.parameters for a in p.annotations})]
     out += [_role_type(t) for t in sorted(protocol.role_types, key=lambda t: t.name)]
     if out:
         out.append("")
@@ -85,6 +89,11 @@ def to_charter(protocol: Protocol) -> str:
             annotations += " @private"
         if p.nilable:
             annotations += " @nilable"
+        if p.personal:
+            annotations += " @personal"
+        for name in sorted(p.annotations):
+            argument = p.annotations[name]
+            annotations += f" @{name}" if argument is None else f" @{name}({json.dumps(argument, ensure_ascii=False, sort_keys=True)})"
         out.append(f"    {p.name}: {charter_type(p)}{annotations};")
     out += ["  }", "", "  messages {"]
     for i, m in enumerate(protocol.messages):

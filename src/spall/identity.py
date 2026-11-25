@@ -15,13 +15,14 @@ Spec v0.3, appendix C, is the normative description.  In short:
   types the protocol declares with the type each extends (only when it
   declares any), parameters with
   their adornment, key flag, declared type, participant role and
-  ``"private": true`` when the parameter is private and ``"nilable": true``
-  when it is nilable (each absent otherwise, so a protocol without them keeps
-  its hash), messages
+  ``"private": true`` when the parameter is private, ``"nilable": true``
+  when it is nilable and ``"personal": true`` when it is personal (each
+  absent otherwise, so a protocol without them keeps its hash), messages
   with sender, receiver and adorned parameters, and the kinds the protocol
   declares for its references (only when it declares any).  Message
-  instructions (``///`` doc comments) and the bodies of role type
-  declarations are not part of it: they travel in the head of the protocol
+  instructions (``///`` doc comments), the bodies of role type
+  declarations and the annotations a charter declares and passes through
+  are not part of it: they travel in the head of the protocol
   document (:mod:`spall.document`), and the canonical form is its body.
 * **Order-free.**  Roles, parameters, messages, a message's parameters and
   a record type's fields are sorted by name, so declaration order does
@@ -134,6 +135,8 @@ def canonical_form(protocol: Protocol) -> dict[str, Any]:
             entry["private"] = True
         if p.nilable:
             entry["nilable"] = True
+        if p.personal:
+            entry["personal"] = True
         parameters.append(entry)
 
     messages: list[dict[str, Any]] = []

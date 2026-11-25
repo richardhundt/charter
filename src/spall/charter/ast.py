@@ -77,7 +77,8 @@ TypeExpr = NamedType | OptionalType | ListType | RefType | RecordType | EnumType
 
 @dataclass(frozen=True)
 class Annotation:
-    """``@key`` or ``@role(Name)``: a name and the raw text between its parens."""
+    """``@key``, ``@role(Name)`` or a declared ``@retention({"days": 30})``: a
+    name and the raw text between its parens."""
 
     name: str
     args: str | None = None
@@ -108,6 +109,16 @@ class TypeDecl:
 class KindDecl:
     """``kind Reviewer;``: a kind ``Ref<Reviewer>`` may name (spec 6.10).
     Nominal, without structure."""
+
+    name: str
+    span: Span
+
+
+@dataclass(frozen=True)
+class AnnotationDecl:
+    """``annotation retention;``: a name a binding may then carry as
+    ``@retention`` or ``@retention(<JSON>)``.  Nominal, without structure:
+    the compiler passes the annotation through and reads nothing into it."""
 
     name: str
     span: Span
@@ -242,13 +253,14 @@ class ProtocolDecl:
 
 @dataclass(frozen=True)
 class Module:
-    """One charter source file: type, kind and role-type declarations and
-    protocols."""
+    """One charter source file: type, kind, role-type and annotation
+    declarations and protocols."""
 
     types: tuple[TypeDecl, ...] = field(default=())
     role_types: tuple[RoleTypeDecl, ...] = field(default=())
     protocols: tuple[ProtocolDecl, ...] = field(default=())
     kinds: tuple[KindDecl, ...] = field(default=())
+    annotations: tuple[AnnotationDecl, ...] = field(default=())
     source: str | None = field(default=None, compare=False, repr=False)
 
     def protocol(self, name: str) -> ProtocolDecl:

@@ -3,7 +3,8 @@
 A protocol is written in the charter syntax and compiled.  What travels is
 the compiled protocol as data, a JSON document of two members::
 
-    {"head": {"hash": "sha256:...", "roleTypes": {...}, "instructions": {...}, "verdicts": [...]},
+    {"head": {"hash": "sha256:...", "roleTypes": {...}, "instructions": {...}, "annotations": {...},
+              "verdicts": [...]},
      "body": {"form": "spall.protocol/1", "name": ..., "roles": [...], ...}}
 
 * The **body** is the canonical form of :func:`spall.identity.canonical_form`:
@@ -13,16 +14,19 @@ the compiled protocol as data, a JSON document of two members::
 * The **head** holds what travels with the protocol and is not part of its
   identity: ``hash``, the hash of the body; ``roleTypes``, the body of each
   role type's declaration, by the type's name; ``instructions``, each
-  message's instruction, by the message's name; ``verdicts``, what verifiers
-  have said of the protocol (:mod:`spall.verdict`).  Changing the head does
-  not change the hash.
+  message's instruction, by the message's name; ``annotations``, the
+  annotations a charter declares and a parameter carries, by the parameter's
+  name and then the annotation's, each with its JSON argument or ``null`` for
+  none; ``verdicts``, what verifiers have said of the protocol
+  (:mod:`spall.verdict`).  Changing the head does not change the hash.
 
 The functions:
 
 * :func:`protocol_document` writes the document of a protocol.
 * :func:`protocol_from_document` reads one.  A head whose hash is not the
-  hash of the body is refused, and so is a head that names a role type or a
-  message the body does not have, or holds a verdict about another protocol.
+  hash of the body is refused, and so is a head that names a role type, a
+  message or a parameter the body does not have, or holds a verdict about
+  another protocol.
   :func:`read_document` gives the verdicts as well.
 * :func:`load` is the reference loader: it reads a document and refuses it
   unless a verdict in its head shows the protocol safe.
@@ -81,11 +85,11 @@ _TYPES: dict[str, tuple[set[str], set[str]]] = {
 _FIELD = ({"name", "type"}, set())
 
 _DOCUMENT = ({"head", "body"}, set())
-_HEAD = ({"hash"}, {"roleTypes", "instructions", "verdicts"})
+_HEAD = ({"hash"}, {"roleTypes", "instructions", "annotations", "verdicts"})
 _BODY = ({"form", "name", "roles", "parameters", "messages"}, {"kinds", "roleTypes"})
 _ROLE = ({"name", "type"}, set())
 _ROLE_TYPE = ({"name", "extends"}, set())
-_PARAMETER = ({"name", "is", "key", "type"}, {"role", "private", "nilable"})
+_PARAMETER = ({"name", "is", "key", "type"}, {"role", "private", "nilable", "personal"})
 _MESSAGE = ({"name", "sender", "receiver", "in", "out", "nil"}, set())
 
 
@@ -148,15 +152,19 @@ def protocol_from_body(body: Any) -> Protocol:
     Refused (``ValueError``) when the shape is not the canonical form's, when
     a member has not the JSON type the form gives it (nothing is converted:
     ``1`` is not ``true``), or when the protocol it describes breaks a rule
-    of the model.  The protocol read has no instructions and
-    no role type has a body: those travel in the head.
+    of the model.  The protocol read has no instructions, no role type has a
+    body and no parameter a passed-through annotation: those travel in the
+    head.
     """
-    return _read(body, {}, {})
+    return _read(body, {}, {}, {})
 
 
-def _read(body: Any, bodies: Mapping[str, Any], instructions: Mapping[str, str]) -> Protocol:
-    """The protocol of *body*, each role type with its entry of *bodies* and
-    each message with its entry of *instructions*."""
+def _read(
+    body: Any, bodies: Mapping[str, Any], instructions: Mapping[str, str], annotations: Mapping[str, Mapping[str, Any]],
+) -> Protocol:
+    """The protocol of *body*, each role type with its entry of *bodies*,
+    each message with its entry of *instructions* and each parameter with
+    its entry of *annotations*."""
     doc = _members(body, "the body", _BODY)
     if doc["form"] != FORM:
         raise ValueError(f"the body: the form {doc['form']!r} is not {FORM!r}, the one this reads")
@@ -187,6 +195,8 @@ def _read(body: Any, bodies: Mapping[str, Any], instructions: Mapping[str, str])
             role=role,
             private=p.get("private", False),
             nilable=p.get("nilable", False),
+            personal=p.get("personal", False),
+            annotations=dict(annotations.get(name, {})) if isinstance(name, str) else {},
         ))
 
     messages: list[MessageDefinition] = []
@@ -220,9 +230,10 @@ def _read(body: Any, bodies: Mapping[str, Any], instructions: Mapping[str, str])
 def protocol_document(protocol: Protocol, verdicts: Sequence[Mapping[str, Any]] = ()) -> dict[str, Any]:
     """The document of *protocol*: its canonical form as the body, and a head
     with the hash of that body, the body of each role type that has one, the
-    instruction of each message that has one, and *verdicts* when there are
-    any.  A verdict that is not about this protocol, or whose form is wrong,
-    is refused."""
+    instruction of each message that has one, the passed-through annotations
+    of each parameter that carries any, and *verdicts* when there are any.
+    A verdict that is not about this protocol, or whose form is wrong, is
+    refused."""
     head: dict[str, Any] = {"hash": content_hash(protocol)}
     bodies = {t.name: dict(t.metadata) for t in protocol.role_types if t.metadata}
     if bodies:
@@ -230,6 +241,9 @@ def protocol_document(protocol: Protocol, verdicts: Sequence[Mapping[str, Any]] 
     instructions = {m.name: m.instruction for m in protocol.messages if m.instruction}
     if instructions:
         head["instructions"] = instructions
+    annotations = {p.name: dict(p.annotations) for p in protocol.parameters if p.annotations}
+    if annotations:
+        head["annotations"] = annotations
     if verdicts:
         head["verdicts"] = _verdicts(list(verdicts), head["hash"])
     return {"head": head, "body": canonical_form(protocol)}
@@ -282,8 +296,10 @@ def read_document(document: Any) -> tuple[Protocol, list[dict[str, Any]]]:
     Refused (``ValueError``) when the document is not a head and a body, when
     the body is refused (:func:`protocol_from_body`), when the head's hash is
     not the hash of the body, when the head names a role type the body does
-    not declare or a message it does not have, and when a verdict's form is
-    wrong or it is about another protocol.
+    not declare, or a message or a parameter it does not have, when an
+    annotation in the head is not one (a built-in name, or an argument that
+    is not JSON), and when a verdict's form is wrong or it is about another
+    protocol.
     """
     doc = _members(document, "the document", _DOCUMENT)
     head = _members(doc["head"], "the head", _HEAD)
@@ -294,8 +310,11 @@ def read_document(document: Any) -> tuple[Protocol, list[dict[str, Any]]]:
             raise ValueError(f"the head: the instruction of '{name}' is not a string")
     for name, entries in bodies.items():
         _object(entries, f"the head, the role type '{name}'")
+    annotations = _object(head.get("annotations", {}), "the head, 'annotations'")
+    for name, carried in annotations.items():
+        _object(carried, f"the head, the annotations of '{name}'")
 
-    protocol = _read(doc["body"], bodies, instructions)
+    protocol = _read(doc["body"], bodies, instructions, annotations)
 
     declared = {t.name for t in protocol.role_types}
     unknown = sorted(bodies.keys() - declared)
@@ -304,6 +323,12 @@ def read_document(document: Any) -> tuple[Protocol, list[dict[str, Any]]]:
     unknown = sorted(instructions.keys() - {m.name for m in protocol.messages})
     if unknown:
         raise ValueError(f"the head: the message '{unknown[0]}' is not one the body has")
+    unknown = sorted(annotations.keys() - {p.name for p in protocol.parameters})
+    if unknown:
+        raise ValueError(f"the head: the parameter '{unknown[0]}' is not one the body has")
+    empty = sorted(name for name, carried in annotations.items() if not carried)
+    if empty:
+        raise ValueError(f"the head: '{empty[0]}' is listed under 'annotations' and carries none")
     if head["hash"] != content_hash(protocol):
         raise ValueError(
             f"the head: the hash {head['hash']!r} is not the hash of the body, {content_hash(protocol)!r}"

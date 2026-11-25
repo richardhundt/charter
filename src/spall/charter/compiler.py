@@ -22,6 +22,7 @@ offending declaration.
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -39,8 +40,10 @@ from ..models import (
     RoleDefinition,
     RoleTypeDefinition,
     ScalarName,
+    BUILTIN_ANNOTATIONS,
     digits_refusal,
     nilable_refusal,
+    personal_refusal,
     ref_types,
 )
 from .ast import (
@@ -57,7 +60,7 @@ from .ast import (
     TypeExpr,
 )
 from .errors import CharterError, Span
-from .grammar import KIND_KEYWORD
+from .grammar import ANNOTATION_KEYWORD, KIND_KEYWORD
 
 # The built-in scalars.  ``Text``, which Flint had beside ``String``, is not one.
 BUILTIN_TYPES: frozenset[str] = frozenset(get_args(mt.ScalarName))
@@ -75,10 +78,18 @@ BUILTIN_TYPES: frozenset[str] = frozenset(get_args(mt.ScalarName))
 # bind a private binding ``out`` (BSPL's well-formedness rule).  ``@nilable``
 # marks a public non-key binding a complete enactment may leave unbound (spec
 # 0.4 R-9.11-1); it is refused on a key, a private and an ``@external``
-# binding (R-9.11-2 to R-9.11-4).  Presentation
-# is outside the language (spec 6.7): ``@ui`` is no annotation and is refused
-# like any other unknown one.
-KNOWN_ANNOTATIONS = frozenset({"key", "fresh", "external", "role", "private", "nilable"})
+# binding (R-9.11-2 to R-9.11-4).  ``@personal`` marks a binding whose values
+# are personal data: it is never a key, and that is all the compiler reads
+# into it (Spall, 2026-11-25).
+#
+# Any other annotation is one the charter declares, ``annotation retention;``,
+# and a binding then carries as ``@retention`` or ``@retention(<JSON>)``.  The
+# compiler passes it through as data and reads nothing into it; a name that
+# is neither built in nor declared is refused, so a misspelt ``@privat`` is
+# an error and not a silent tag.  Nothing registers with the compiler and
+# nothing runs inside it: whoever wants to check a protocol by its
+# annotations runs a function of their own over the compiled protocol.
+KNOWN_ANNOTATIONS = BUILTIN_ANNOTATIONS
 
 # The one built-in role type, and the top one: every other is declared
 # (``roleType Human``), and extends Agent when it names no other type.
@@ -105,6 +116,8 @@ class _Param:
     span: Span | None
     private: bool = False  # ``@private``: not part of the public interface (BSPL)
     nilable: bool = False  # ``@nilable``: a complete enactment may leave it unbound (R-9.11-1)
+    personal: bool = False  # ``@personal``: its values are personal data; never a key
+    annotations: tuple[tuple[str, Any], ...] = ()  # declared annotations, passed through: (name, JSON argument or None)
 
 
 @dataclass(frozen=True)
@@ -151,6 +164,7 @@ class Compiler:
         self.allow_extensions = allow_extensions
         self._type_aliases: dict[str, TypeExpr] = {}
         self._kinds: set[str] = set()
+        self._annotations: set[str] = set()
         self._role_type_bases: dict[str, str] = {}
         self._role_type_metadata: dict[str, dict[str, Any]] = {}
         self._flat_cache: dict[str, _Flat] = {}
@@ -195,6 +209,20 @@ class Compiler:
             if k.name in local_kinds:
                 raise self._error("DuplicateDeclaration", f"{KIND_KEYWORD} '{k.name}' is already declared", k.span)
             local_kinds.add(k.name)
+        # Annotations are nominal and have no body, as kinds are: the same
+        # one declared in several modules is one annotation.
+        local_annotations: set[str] = set()
+        for a in self.module.annotations:
+            if a.name in local_annotations:
+                raise self._error("DuplicateDeclaration", f"{ANNOTATION_KEYWORD} '{a.name}' is already declared", a.span)
+            local_annotations.add(a.name)
+        for module in (self.module, *self.library):
+            for a in module.annotations:
+                if a.name in BUILTIN_ANNOTATIONS:
+                    raise self._error(
+                        "DuplicateDeclaration", f"{ANNOTATION_KEYWORD} '{a.name}' is a built-in annotation", a.span, module.source,
+                    )
+                self._annotations.add(a.name)
         for rt in self.module.role_types:
             if rt.name in BUILTIN_ROLE_TYPES or rt.name in self._role_type_bases:
                 raise self._error("DuplicateDeclaration", f"roleType '{rt.name}' is already declared", rt.span)
@@ -424,6 +452,24 @@ class Compiler:
         self._flat_cache[decl.name] = flat
         return flat
 
+    def _annotation_argument(self, binding: str, name: str, raw: str | None, span: Span | None) -> Any:
+        """The argument of a passed-through annotation: nothing, written
+        ``@name``, or one JSON value between the parens.  ``null`` is not an
+        argument: an annotation with none is written without parens."""
+        if raw is None:
+            return None
+        try:
+            argument = json.loads(raw)
+        except ValueError:
+            raise self._error(
+                "InvalidAnnotation", f"binding '{binding}': the argument of '@{name}' is one JSON value, not {raw.strip()!r}", span,
+            ) from None
+        if argument is None:
+            raise self._error(
+                "InvalidAnnotation", f"binding '{binding}': '@{name}(null)' has no argument; write '@{name}'", span,
+            )
+        return argument
+
     def _add_own_declarations(self, decl: ProtocolDecl, flat: _Flat) -> None:
         for r in decl.roles:
             if r.name in flat.roles:
@@ -433,10 +479,30 @@ class Compiler:
         for b in decl.bindings:
             if b.name in flat.params:
                 raise self._error("DuplicateDeclaration", f"binding '{b.name}' is declared twice", b.span)
+            passed: dict[str, Any] = {}
             for a in b.annotations:
-                if a.name not in KNOWN_ANNOTATIONS:
-                    raise self._error("UnknownAnnotation", f"binding '{b.name}': unknown annotation '@{a.name}'", b.span)
+                if a.name in KNOWN_ANNOTATIONS:
+                    continue
+                if a.name not in self._annotations:
+                    raise self._error(
+                        "UnknownAnnotation",
+                        f"binding '{b.name}': unknown annotation '@{a.name}'; "
+                        f"one that is not built in is declared first, as in '{ANNOTATION_KEYWORD} {a.name};'",
+                        b.span,
+                    )
+                if a.name in passed:
+                    raise self._error("InvalidAnnotation", f"binding '{b.name}': '@{a.name}' is written twice", b.span)
+                passed[a.name] = self._annotation_argument(b.name, a.name, a.args, b.span)
             external = any(a.name == "external" for a in b.annotations)
+            personal = False
+            for a in b.annotations:
+                if a.name == "personal":
+                    if a.args is not None:
+                        raise self._error("InvalidAnnotation", f"binding '{b.name}': @personal takes no argument", b.span)
+                    personal = True
+            reason = personal_refusal(personal, b.is_key)
+            if reason is not None:
+                raise self._error("KeyConflict", f"binding '{b.name}': {reason}", b.span)
             private = any(a.name == "private" for a in b.annotations)
             if private and b.is_key:
                 raise self._error("KeyConflict", f"binding '{b.name}': a key is public and cannot be @private", b.span)
@@ -455,7 +521,9 @@ class Compiler:
                     if not a.args or not a.args.strip().isidentifier():
                         raise self._error("InvalidAnnotation", f"binding '{b.name}': @role needs a role name, as in @role(Worker)", b.span)
                     role = a.args.strip()
-            flat.params[b.name] = _Param(b.name, expanded, b.is_key, external, role, b.span, private, nilable)
+            flat.params[b.name] = _Param(
+                b.name, expanded, b.is_key, external, role, b.span, private, nilable, personal, tuple(sorted(passed.items())),
+            )
         for m in decl.messages:
             qualified = m.name
             if any(x.name == qualified for x in flat.messages):
@@ -566,7 +634,7 @@ class Compiler:
             if name not in merged_params:
                 merged_params[name] = _Param(
                     name, param.type, param.key, param.external, param.role, span or param.span,
-                    param.private, param.nilable,
+                    param.private, param.nilable, param.personal, param.annotations,
                 )
                 return
             current = merged_params[name]
@@ -575,6 +643,14 @@ class Compiler:
                 raise self._error("TypeMismatch", f"binding '{name}' aliases incompatible types", span)
             if current.key != param.key:
                 raise self._error("KeyConflict", f"binding '{name}' aliases a key with a non-key", span)
+            # The annotations of both, each once; one name with two arguments is refused.
+            carried = dict(current.annotations)
+            for annotation, argument in param.annotations:
+                if annotation in carried and carried[annotation] != argument:
+                    raise self._error(
+                        "InvalidAnnotation", f"binding '{name}' aliases two arguments of '@{annotation}'", span,
+                    )
+                carried[annotation] = argument
             merged_params[name] = _Param(
                 name, joined, current.key, current.external and param.external,
                 current.role or param.role, span or param.span,
@@ -582,6 +658,9 @@ class Compiler:
                 current.private and param.private,
                 # Nilable only when every member of the class is (R-9.11-6).
                 current.nilable and param.nilable,
+                # Personal when any member of the class is: the data is the same data.
+                current.personal or param.personal,
+                tuple(sorted(carried.items())),
             )
 
         # Aliased classes first, in declaration order: this fixes the
@@ -604,7 +683,7 @@ class Compiler:
             for local, param in component.params.items():
                 renamed = param if param.role is None else _Param(
                     param.name, param.type, param.key, param.external, rename(ns, param.role), param.span,
-                    param.private, param.nilable,
+                    param.private, param.nilable, param.personal, param.annotations,
                 )
                 merge_param(rename(ns, local), renamed, None)
 
@@ -678,6 +757,7 @@ class Compiler:
                 name=p.name,
                 is_=Designation.IN if p.external else Designation.OUT,
                 key=p.key, datatype=self._lower_type(p.type), role=p.role, private=p.private, nilable=p.nilable,
+                personal=p.personal, annotations=dict(p.annotations),
             ))
         messages = [
             MessageDefinition(

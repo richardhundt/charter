@@ -25,6 +25,7 @@ from .ast import (
     AliasDecl,
     AlignDecl,
     Annotation,
+    AnnotationDecl,
     BindingDecl,
     DecimalType,
     ExtensionBlock,
@@ -47,6 +48,11 @@ from .ast import (
     TypeExpr,
 )
 from .errors import CharterError, Span
+
+ANNOTATION_KEYWORD = "annotation"
+"""The keyword of an annotation declaration, ``annotation retention;``.  The
+one place the word is spelled: the compiler's messages and the printer read
+it from here."""
 
 KIND_KEYWORD = "kind"
 """The keyword of a kind declaration, ``kind Reviewer;`` (spec 6.10).  The
@@ -206,6 +212,11 @@ def _kind_decl(r: Any) -> KindDecl:
     return KindDecl(name, span)
 
 
+def _annotation_decl(r: Any) -> AnnotationDecl:
+    span, name = r
+    return AnnotationDecl(name, span)
+
+
 def _role_type_decl(r: Any) -> RoleTypeDecl:
     span, (name, base, body) = r
     meta = tuple((k, v) for k, v in (body[0] if body else []))
@@ -297,7 +308,8 @@ def _module(items: Sequence[tuple[str, Any]]) -> Module:
     role_types = tuple(v for k, v in items if k == "roleType")
     protocols = tuple(v for k, v in items if k == "protocol")
     kinds = tuple(v for k, v in items if k == "kind")
-    return Module(types=types, role_types=role_types, protocols=protocols, kinds=kinds)
+    annotations = tuple(v for k, v in items if k == "annotation")
+    return Module(types=types, role_types=role_types, protocols=protocols, kinds=kinds, annotations=annotations)
 
 
 def _tag(kind: str):
@@ -335,6 +347,9 @@ class CharterGrammar(ParserContext, whitespace=WHITESPACE):  # type: ignore[call
 
     # Section 6.10: kinds a reference may name
     kind_decl = _spanned(rep(doc) >> _kw(KIND_KEYWORD) >> ident << ";") > _kind_decl
+
+    # Annotations a binding may carry beside the built-in ones
+    annotation_decl = _spanned(rep(doc) >> _kw(ANNOTATION_KEYWORD) >> ident << ";") > _annotation_decl
 
     # Section 7: role types
     meta_entry = ident << ":" & literal << ";"
@@ -387,6 +402,7 @@ class CharterGrammar(ParserContext, whitespace=WHITESPACE):  # type: ignore[call
     module_item = (
         (type_decl > _tag("type"))
         | (kind_decl > _tag("kind"))
+        | (annotation_decl > _tag("annotation"))
         | (role_type_decl > _tag("roleType"))
         | (protocol > _tag("protocol"))
     )
@@ -407,7 +423,7 @@ def parse_charter(source: str) -> Module:
         module = result.unwrap()
         return Module(
             types=module.types, role_types=module.role_types, protocols=module.protocols,
-            kinds=module.kinds, source=source,
+            kinds=module.kinds, annotations=module.annotations, source=source,
         )
     assert isinstance(result, Failure), "a parse that did not succeed failed"
     error = result.failure()

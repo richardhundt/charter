@@ -102,6 +102,7 @@ Checked on 2026-11-24 with this repository's own `_venv`:
 | the returns desk's `Approve` and `Reject` declare what they read (example files only) | the example's 29 tests and the adapter's 52 pass; the full suite not rerun, no source or other test changed | not rerun | 10,871 |
 | the forms name their protocol; message templates; `fill`; a mismatch is refused | 3,912 passed (5 more: three in the engine, two in the returns desk) | not rerun | 10,944 |
 | a first driver, with five mappers for the returns desk | 3,931 passed (19 new) | not rerun | 11,083 |
+| declared annotations passed through, and `@personal` | 3,965 passed (34 new) | not rerun | 11,293 |
 
 What the YAML cut changed in the tests, with no expected result changed:
 
@@ -175,6 +176,8 @@ One thing these tests showed was still in the code with nothing reaching it but 
 **String literals** (2026-11-25, in `founding.md`). The borrowed grammar read a quoted string through Python's `unicode_escape`; a letter outside ASCII was misread, in enumeration values and role-type bodies. The string token is now a JSON string and is read as one; the printer and the description of a type write letters outside ASCII as they are. `tests/bspl/test_string_literals.py` (26 tests). Flint has the same line.
 
 **The normal form of a `Decimal(p, s)`** (Richard's decision of 2026-11-25, in `founding.md`: "Yes, keep the places"). Flint keeps a decimal with declared digits as the normalised string with trailing zeros dropped (its record 0030: `9.90` is kept as `9.9`). Here it is kept with exactly the declared places: `normalize_value` in `src/spall/schema.py` pads the normalised string through `with_places`. Acceptance, the pattern in the published schema and the plain `Decimal` are unchanged. The borrowed vector `tests/wire/vectors/decimal_digits.json` is changed to match (four of its six bound values, with four accepted cases and a list of other digits added), so it no longer agrees with Flint's copy; `tests/wire/test_decimal_digits.py` has five more tests, one of them through the engine.
+
+**Annotations and `@personal`** (Richard's decisions of 2026-11-25, in `founding.md`, "The language"). Flint's compiler knew six annotations and refused any other, `@ui` among them (presentation being outside its language). Here a charter may declare annotations of its own (`annotation retention;`), which the compiler passes through with one JSON argument or none and reads nothing into; an annotation that is neither built in nor declared is still refused. `@personal` is a seventh built-in: a personal parameter is never a key. Changed in the copies: `charter/grammar.py` and `charter/ast.py` (the declaration), `charter/compiler.py` (declared annotations, `@personal`, and both through a composition), `models.py` (`personal` and `annotations` on a parameter, with their refusals), `identity.py` (`"personal": true` in the canonical form when it is), `document.py` (`annotations` in the head, `personal` in the body), `charter/printer.py`. No existing hash changes: a protocol without `@personal` has the canonical form it had. `tests/bspl/test_annotations.py` has 34 tests.
 
 ## Added here, not borrowed
 
