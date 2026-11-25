@@ -9,6 +9,8 @@ comments and attach to the message that follows them.
 
 from __future__ import annotations
 
+import json
+
 from typing import Any
 
 from collections.abc import Sequence
@@ -179,7 +181,11 @@ def _literal(text: str) -> str | int | float | bool:
     if text == "false":
         return False
     if text.startswith('"'):
-        return bytes(text[1:-1], "utf-8").decode("unicode_escape")
+        # The token is a JSON string by the grammar, so this reads every
+        # character as it is written and every escape as JSON does.  (It was
+        # read through Python's "unicode_escape", which took the UTF-8 bytes
+        # of a letter outside ASCII for Latin-1 and so misread it.)
+        return json.loads(text)
     try:
         return int(text)
     except ValueError:
@@ -306,7 +312,10 @@ class CharterGrammar(ParserContext, whitespace=WHITESPACE):  # type: ignore[call
     ident = reg(r"[A-Za-z][A-Za-z0-9_]*")
     qname = rep1sep(ident, ".") > ".".join
     doc = reg(r"///[^\n]*")
-    string = reg(r'"(?:[^"\\]|\\.)*"')
+    # A string literal is a JSON string (RFC 8259): any character but a quote,
+    # a backslash or a control character, or one of JSON's escapes.  Another
+    # escape, or a line break inside the quotes, is not a string.
+    string = reg(r'"(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9A-Fa-f]{4}))*"')
     number = reg(r"-?[0-9]+(?:\.[0-9]+)?")
     literal = (string | number | ident) > _literal
 

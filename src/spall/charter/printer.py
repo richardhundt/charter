@@ -33,7 +33,7 @@ def _literal(value: MetadataValue, where: str) -> str:
     if isinstance(value, bool):
         return "true" if value else "false"
     if isinstance(value, str):
-        return json.dumps(value)
+        return json.dumps(value, ensure_ascii=False)
     text = repr(value)
     if not _NUMBER.fullmatch(text):
         raise CharterError("UnsupportedFeature", f"{where}: charter has no way to write the number {text}")

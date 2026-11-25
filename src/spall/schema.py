@@ -497,7 +497,7 @@ def describe_type(t: ParamType) -> str:
     if isinstance(t, RefType):
         return f"Ref<{t.of}>"
     if isinstance(t, EnumType):
-        return " | ".join(json.dumps(v) for v in t.values)
+        return " | ".join(json.dumps(v, ensure_ascii=False) for v in t.values)
     inner = " ".join(f"{f.name}: {describe_type(f.type)};" for f in t.fields)
     return f"{{ {inner} }}"
 
