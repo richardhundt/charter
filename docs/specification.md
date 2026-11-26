@@ -1,8 +1,10 @@
 # Agent Interaction Language: specification
 
-**Status:** draft of 2026-11-26. Sections 1 to 5 only. No rule has a vector yet, because the form of a vector (section 11) is not written. Richard has decided the two points that were proposals; he has not reviewed the text.
+**Status:** draft of 2026-11-26, in two parts. Written: section 1; sections 2 to 5 of Part I; sections 11 to 13 of Part II. No rule has a vector yet, because the form of a vector (section 10) is not written. Richard has not reviewed the text.
 
-## 1. Scope
+## 1. About this document
+
+### 1.1 What it is for
 
 Agent Interaction Language is a language for the coordination of multi-agent systems.
 
@@ -12,30 +14,28 @@ A protocol is the agreement between the agents. In a protocol, an author declare
 
 A protocol is declarative. It contains no order of steps. The order of the messages follows from what each agent knows: an agent can send a message only when the agent knows the values that the message needs.
 
-This document contains the definitions of four things:
+### 1.2 The two parts
 
-- the language in which an author writes a protocol;
-- the protocol document, which is the compiled protocol as JSON, and its hash;
-- the verdict, which is the result that a verifier returns for a protocol;
-- the engine, which is a set of functions that compute the next record from a record and a transaction.
+This document has two parts.
 
-The items that follow are outside this document. The caller is responsible for them.
+| Part | Subject | Reader |
+|---|---|---|
+| I | Flint: the protocol document and the engine | A person who writes an engine, a loader or a verifier |
+| II | The language | A person who writes a protocol or a compiler |
 
-- How a message moves between agents.
-- Where a record is kept.
-- The order in which transactions come to the engine.
-- Who sent a transaction, and whether it was changed.
-- What an agent does after the engine accepts a message.
+Flint is the name of what Part I defines. Agent Interaction Language is the name of what Part II defines.
 
-## 2. How to read this document
+An author writes a protocol in Agent Interaction Language. A compiler makes a protocol document from that text. A Flint engine reads protocol documents. An engine does not read the language.
 
-### 2.1 Key words
+Part I does not depend on Part II, and Part I does not use the terms of Part II. Thus the language can change, and no protocol document and no engine has to change with it.
+
+### 1.3 Key words
 
 The key words MUST and MUST NOT have the meaning that is defined in BCP 14 (RFC 2119, RFC 8174). They have this meaning only when they are in capital letters.
 
 No other key word of BCP 14 is used in this document. A rule with SHOULD has no vector that an implementation can fail. In place of MAY, the accepted inputs are listed.
 
-### 2.2 Rules
+### 1.4 Rules
 
 A rule is a numbered requirement on an implementation or on a document. Each rule has an identifier, which is a topic and a number, for example `ENG-3`. An identifier does not change when a section moves. An identifier is not used again after its rule is removed.
 
@@ -48,7 +48,7 @@ Each rule ends with its source in brackets.
 | `[ours]` | The subject is not in the papers. |
 | `[departs: …]` | The rule differs from the paper at the place that is given. Each such rule is listed in Appendix A. |
 
-### 2.3 Properties
+### 1.5 Properties
 
 A property is a statement that is true of every protocol or of every record. A property is not a requirement on an implementation. Each property has an identifier and a basis.
 
@@ -58,38 +58,53 @@ A property is a statement that is true of every protocol or of every record. A p
 | run | No counterexample was found in a bounded experiment. The experiment and its bounds are given with the property. |
 | argued | There is an argument and no proof. |
 
-### 2.4 Vectors
+### 1.6 Vectors
 
-A vector is a JSON file. It contains an input, the expected answer, and the identifiers of the rules that are tested with it. Each rule has at least one vector. The form of a vector is defined in section 11.
+A vector is a JSON file. It contains an input, the expected answer, and the identifiers of the rules that are tested with it. Each rule has at least one vector. The form of a vector is defined in section 10.
 
-### 2.5 What is normative
+### 1.7 What is normative
 
-The rules, the definitions of section 4 and the grammar are normative. Notes and examples are not normative. A note starts with the word "Note".
+The rules, the definitions of sections 4 and 13 and the grammar are normative. Notes and examples are not normative. A note starts with the word "Note".
 
 This document is a reference. The reasons for a rule are not in this document. They are in the founding note and in the paper.
+
+# Part I. Flint: the protocol document and the engine
+
+## 2. Scope
+
+Part I contains the definitions of three things:
+
+- the protocol document, which is a protocol as JSON, and its hash;
+- the verdict, which is the result that a verifier returns for a protocol;
+- the engine, which is a set of functions that compute the next record from a record and a transaction.
+
+The items that follow are outside this document. The caller is responsible for them.
+
+- How a message moves between agents.
+- Where a record is kept.
+- The order in which transactions come to the engine.
+- Who sent a transaction, and whether it was changed.
+- What an agent does after the engine accepts a message.
 
 ## 3. Conformance
 
 ### 3.1 Classes
 
-Four classes of thing can conform to this document.
+Three classes of thing can conform to Part I.
 
 | Class | What it is |
 |---|---|
-| Protocol document | A JSON document that contains one compiled protocol. |
-| Engine | An implementation of the functions of section 10. |
+| Protocol document | A JSON document that contains one protocol. |
+| Engine | An implementation of the functions of section 9. |
 | Loader | An implementation that accepts or refuses a protocol document before an engine reads it. |
-| Compiler | An implementation that makes a protocol document from charter text. |
 
-**CONF-1.** A protocol document MUST have the form that is defined in section 8. [ours]
+**CONF-1.** A protocol document MUST have the form that is defined in section 7. [ours]
 
 **CONF-2.** For each engine vector, an engine MUST return an answer that is equal to the expected answer. Equality of two JSON values is defined in section 6. [ours]
 
 **CONF-3.** An engine MUST NOT read a clock, a store, a network or a secret. An engine MUST NOT keep data between two calls. [ours]
 
 **CONF-4.** A loader MUST refuse a protocol document that has no safe verdict. A safe verdict is a verdict in the head of the document that has the result "safe" and the hash of the body. [ours]
-
-**CONF-5.** For each compiler vector, a compiler MUST make a protocol document whose body is equal to the expected body. [ours]
 
 ### 3.2 The verifier
 
@@ -101,11 +116,11 @@ Note: a verdict has no signature. The caller decides whether to trust the source
 
 Adapters, drivers and mappers are outside this document. An implementation of them cannot conform or fail to conform.
 
-Constraints and graph projection are not part of the language. A charter has no block for them. A separate specification can define software that reads protocol documents and accepted messages. That software is outside this document.
+A separate specification can define software that reads protocol documents and accepted messages. That software is outside this document.
 
 Note: an engine returns the same answers with and without such software, because CONF-2 applies to every engine.
 
-## 4. Terms
+## 4. Terms of Part I
 
 Each term has one meaning in this document. The full definition is in the section that is given.
 
@@ -120,24 +135,23 @@ Each term has one meaning in this document. The full definition is in the sectio
 | key | A parameter whose value identifies one enactment, or one part of it. | 5 |
 | external parameter | A parameter whose value is given before the first message. | 5 |
 | message | A declaration that has a sender, a receiver and parameters. Each parameter is `in`, `out` or `nil`. | 5 |
-| charter | The text in which an author writes a protocol. | 7 |
-| protocol document | The compiled protocol as JSON. It has a head and a body. | 8 |
-| hash | The SHA-256 hash of the body of a protocol document. It is the identity of the protocol. | 8 |
-| verdict | The result that a verifier returns for one protocol. | 9 |
-| record | The state of one enactment. It contains the hash of its protocol, a seed and slots. | 10 |
-| seed | The values of the external parameters of a record. | 10 |
-| slot | One accepted message in a record. It contains the name of the message, its keys and the non-key values that the sender supplied. | 10 |
-| message template | A message that a role can send now. It contains the values that the sender already knows and the names of the values that the sender supplies. | 10 |
-| transaction | A message template together with the supplied values. | 10 |
-| outcome | The result that the engine returns for one transaction. | 10 |
-| engine | A set of functions. They compute the outcome of a transaction, the next record, the message templates of a role, and whether a record is done. | 10 |
-| caller | The software that calls the engine. | 1 |
+| protocol document | A protocol as JSON. It has a head and a body. | 7 |
+| hash | The SHA-256 hash of the body of a protocol document. It is the identity of the protocol. | 7 |
+| verdict | The result that a verifier returns for one protocol. | 8 |
+| record | The state of one enactment. It contains the hash of its protocol, a seed and slots. | 9 |
+| seed | The values of the external parameters of a record. | 9 |
+| slot | One accepted message in a record. It contains the name of the message, its keys and the non-key values that the sender supplied. | 9 |
+| message template | A message that a role can send now. It contains the values that the sender already knows and the names of the values that the sender supplies. | 9 |
+| transaction | A message template together with the supplied values. | 9 |
+| outcome | The result that the engine returns for one transaction. | 9 |
+| engine | A set of functions. They compute the outcome of a transaction, the next record, the message templates of a role, and whether a record is done. | 9 |
+| caller | The software that calls the engine. | 2 |
 
 ## 5. The model
 
-A protocol is a set of declarations. The charter (section 7) and the protocol document (section 8) are two written forms of one protocol. The rules of this section apply to a protocol in each form.
+A protocol is a set of declarations: roles, parameters and messages. The rules of this section apply to the protocol in a protocol document.
 
-**PRO-1.** A compiler MUST refuse a charter if the protocol in it breaks a rule of this section. A loader MUST refuse a protocol document for the same cause. [ours]
+**PRO-1.** A loader MUST refuse a protocol document if the protocol in it breaks a rule of this section. [ours]
 
 ### 5.1 Protocol
 
@@ -233,17 +247,52 @@ These terms are definitions. They are not rules.
 1. All the messages that have the parameter as an output have the same keys. Thus the parameter has one home.
 2. Each message that has the parameter in its list, with any adornment, has the home among its keys.
 
-Note: key integrity is not a rule of this section. A compiler does not refuse a protocol that has no key integrity. Such a protocol gets no safe verdict (section 9), so a loader refuses it (CONF-4).
+Note: key integrity is not a rule of this section. A protocol that has no key integrity gets no safe verdict (section 8), so a loader refuses it (CONF-4).
 
-## Sections not written
+## Sections of Part I that are not written
 
 | Section | Subject |
 |---|---|
 | 6 | Types, normal forms and equality of values |
-| 7 | The charter syntax: grammar, role types, annotations, composition |
-| 8 | The protocol document: body, hash, head |
-| 9 | Safety, completion, the verdict and the loader |
-| 10 | The engine: record, transaction, outcome and the rules of each function |
-| 11 | The form of a vector |
-| Appendix A | Where Agent Interaction Language departs from BSPL and LoST |
+| 7 | The protocol document: body, hash, head |
+| 8 | Safety, completion, the verdict and the loader |
+| 9 | The engine: record, transaction, outcome and the rules of each function |
+| 10 | The form of a vector |
+| Appendix A | Where the rules depart from BSPL and LoST |
+
+# Part II. Agent Interaction Language
+
+## 11. Scope
+
+Part II contains the definition of the language in which an author writes a protocol. The text that an author writes is a charter. A compiler makes a protocol document from a charter.
+
+Part II uses the terms of Part I.
+
+Constraints and graph projection are not part of the language. A charter has no block for them.
+
+## 12. Conformance
+
+One class of thing can conform to Part II.
+
+| Class | What it is |
+|---|---|
+| Compiler | An implementation that makes a protocol document from a charter. |
+
+**CONF-5.** For each compiler vector, a compiler MUST make a protocol document whose body is equal to the expected body. [ours]
+
+**CONF-6.** A compiler MUST refuse a charter if the protocol in it breaks a rule of section 5. [ours]
+
+## 13. Terms of Part II
+
+| Term | Meaning | Section |
+|---|---|---|
+| charter | The text in which an author writes a protocol. | 14 |
+| compiler | Software that makes a protocol document from a charter. | 12 |
+
+## Sections of Part II that are not written
+
+| Section | Subject |
+|---|---|
+| 14 | The charter syntax: grammar, role types, annotations, composition |
+| 15 | How each construct of a charter becomes part of a protocol document |
 | Appendix B | The grammar in one place |
