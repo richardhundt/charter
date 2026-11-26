@@ -18,7 +18,7 @@ import pytest
 
 from flint.ail import CharterError, compile_charter, library_from_sources, to_charter
 from flint.document import load, protocol_document, protocol_from_body, read_document
-from flint.engine import decide, enabled, fill, initial_state
+from flint.engine import decide, enabled, fill, initial_record
 from flint.model.identity import canonical_form
 from flint.model.models import BUILTIN_ANNOTATIONS, Designation, ParameterDefinition, Protocol
 from flint.verifier.verdict import verdict
@@ -281,7 +281,7 @@ def test_the_engine_answers_the_same_with_and_without_annotations() -> None:
     plain = _signup(CHARTER.replace(" @personal", ""))
     answers = []
     for protocol in (signup, bare, plain):
-        start = initial_state(protocol, {})
+        start = initial_record(protocol, {})
         [template] = enabled(protocol, start, "visitor")
         outcome = decide(protocol, start, fill(template, {"id": "S-1", "email": "ada@example.org", "note": "hello"}))
         answers.append({"supply": template["supply"], "outcome": outcome})

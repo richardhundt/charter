@@ -3,7 +3,7 @@ import signal
 from types import MappingProxyType
 
 from flint.ail import compile_charter
-from flint.engine import apply, decide, enabled, initial_state
+from flint.engine import apply, decide, enabled, initial_record
 from flint.model.integrity import check_key_integrity
 
 SEALED = MappingProxyType({None: None})
@@ -34,7 +34,7 @@ def main():
         assert outcome["outcome"] == "accepted" and len(state["slots"]) < 4
         return apply(state, outcome)
 
-    empty = initial_state(p, root)
+    empty = initial_record(p, root)
     clear = append(empty, tx("X", p=None))
     hidden = {**clear, "slots": [{**clear["slots"][0], "out": {"p": SEALED}}]}
     for state in (clear, hidden):

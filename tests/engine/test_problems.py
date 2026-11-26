@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 
 from flint.ail import compile_charter
-from flint.engine import PROBLEMS, decide, initial_state
+from flint.engine import PROBLEMS, decide, initial_record
 
 ORDER = compile_charter("""protocol Order {
   roles { a: Agent; b: Agent; }
@@ -24,7 +24,7 @@ ORDER = compile_charter("""protocol Order {
   messages { a -> b.Place { out id; out total; out tags; out n; out note; } b -> a.Ack { in id; out done; } }
 }""")["Order"]
 H = ORDER.content_hash
-START = initial_state(ORDER, {})
+START = initial_record(ORDER, {})
 GOOD = {"id": "o-1", "total": {"amount": "9.99", "currency": "EUR"}, "tags": ["a"], "n": 1, "note": None}
 
 

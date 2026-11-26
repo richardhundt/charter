@@ -6,7 +6,7 @@ from copy import deepcopy
 import signal
 
 from flint.ail import compile_charter
-from flint.engine import apply, decide, done, enabled, initial_state
+from flint.engine import apply, decide, done, enabled, initial_record
 from flint.model.integrity import check_key_integrity
 
 
@@ -68,7 +68,7 @@ def send(p, state, name, keys, **out):
 
 def minimal_key():
     p = charter(ECHO)
-    state = initial_state(p, {"id": "I"})
+    state = initial_record(p, {"id": "I"})
     candidate = tx(p, "Echo", {"id": "I"})
     assert decide(p, state, candidate)["outcome"] == "accepted"
     blind = {**state, "seed": {"id": object()}}
@@ -79,7 +79,7 @@ def minimal_key():
 
 def shared_code():
     p = charter(HOMES)
-    state = initial_state(p, {"id": "I", "e": "E"})
+    state = initial_record(p, {"id": "I", "e": "E"})
     root = {"id": "I"}
     first = {"id": "I", "r": "0"}
     second = {"id": "I", "r": "1"}
@@ -116,7 +116,7 @@ def shared_code():
 
 def completion():
     p = charter(TREE)
-    state = initial_state(p, {"id": "I"})
+    state = initial_record(p, {"id": "I"})
     root = {"id": "I"}
     for r in ("0", "1"):
         state = send(p, state, "Round", root, r=r)

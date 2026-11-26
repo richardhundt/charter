@@ -21,7 +21,7 @@ from flint.ail import CharterError, compile_charter, library_from_sources, to_ch
 from flint.model.identity import canonical_form, canonical_type, content_hash
 from flint.document import protocol_from_body
 from flint.model.models import ScalarType
-from flint.engine import decide, initial_state, step
+from flint.engine import decide, initial_record, step
 from flint.ail.printer import describe_type
 from flint.model.schema import (
     digits_pattern,
@@ -115,17 +115,17 @@ def test_more_places_than_declared_have_no_normal_form() -> None:
 
 
 def test_the_engine_keeps_the_places_and_two_spellings_are_one_message() -> None:
-    state = initial_state(PRICED, {})
-    first = step(PRICED, state, {"protocol": PRICED.content_hash, "message": "Quote", "keys": {}, "out": {"orderId": "o-1", "amount": "9.9"}})
+    record = initial_record(PRICED, {})
+    first = step(PRICED, record, {"protocol": PRICED.content_hash, "message": "Quote", "keys": {}, "out": {"orderId": "o-1", "amount": "9.9"}})
     assert first["outcome"]["outcome"] == "accepted"
     assert first["outcome"]["message"]["out"] == {"amount": "9.90"}
-    assert first["state"]["slots"] == [{"message": "Quote", "keys": {"orderId": "o-1"}, "out": {"amount": "9.90"}}]
+    assert first["record"]["slots"] == [{"message": "Quote", "keys": {"orderId": "o-1"}, "out": {"amount": "9.90"}}]
     again = {"protocol": PRICED.content_hash, "message": "Quote", "keys": {}, "out": {"orderId": "o-1", "amount": "9.90"}}
-    assert decide(PRICED, first["state"], again) == {"outcome": "duplicate"}
+    assert decide(PRICED, first["record"], again) == {"outcome": "duplicate"}
     other = {"protocol": PRICED.content_hash, "message": "Quote", "keys": {}, "out": {"orderId": "o-1", "amount": "9.91"}}
-    assert decide(PRICED, first["state"], other)["outcome"] == "refused"
+    assert decide(PRICED, first["record"], other)["outcome"] == "refused"
     too_many = {"protocol": PRICED.content_hash, "message": "Quote", "keys": {}, "out": {"orderId": "o-2", "amount": "9.900"}}
-    assert decide(PRICED, state, too_many)["outcome"] == "malformed"
+    assert decide(PRICED, record, too_many)["outcome"] == "malformed"
 
 
 @pytest.mark.parametrize("case", V["largest"], ids=lambda c: f"Decimal({c['precision']}, {c['scale']})")

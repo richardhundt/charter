@@ -5,7 +5,7 @@ from itertools import combinations
 from types import MappingProxyType
 
 from flint.ail import compile_charter
-from flint.engine import apply, decide, done, enabled, initial_state
+from flint.engine import apply, decide, done, enabled, initial_record
 from flint.model.integrity import check_key_integrity
 from flint.model.values import same_value
 
@@ -57,7 +57,7 @@ ERASURE = """protocol Erasure {
 
 def erasure():
     p = charter(ERASURE)
-    start = initial_state(p, {"id": "I", "session": "S"})
+    start = initial_record(p, {"id": "I", "session": "S"})
     make = tx(p, "Make", keys={"id": "I"}, r="R", p=None)
     changed = tx(p, "Make", keys={"id": "I"}, r="R", p="changed")
     keys = {"id": "I", "r": "R"}
@@ -120,7 +120,7 @@ TOKEN = """protocol JsonToken {
 
 def representations():
     p = charter(SINGLE)
-    start = initial_state(p, {"id": "I"})
+    start = initial_record(p, {"id": "I"})
     event = tx(p, "M", keys={"id": "I"}, p="only")
     state = accepted(p, start, event)
     assert decide(p, state, event)["outcome"] == "duplicate"
@@ -131,7 +131,7 @@ def representations():
     print("Singleton: refused after erasure, yet every different supplied output is malformed")
 
     p = charter(TOKEN)
-    start = initial_state(p, {"id": "I"})
+    start = initial_record(p, {"id": "I"})
     make = tx(p, "M", keys={"id": "I"}, p={"clear": 7})
     state = accepted(p, start, make)
     cut = {(0, "p")}
@@ -163,7 +163,7 @@ DOUBLE = """protocol DoubleRead {
 
 def integrity_only():
     p = charter(DOUBLE)
-    initial = initial_state(p, {"id": "I"})
+    initial = initial_record(p, {"id": "I"})
     x = tx(p, "X", keys={"id": "I"}, p="first")
     y = tx(p, "Y", keys={"id": "I"}, p="second")
     use = tx(p, "Use", keys={"id": "I"})

@@ -5,7 +5,7 @@ list of message templates, each ``{"protocol", "message", "keys", "in",
 "supply"}`` with ``supply`` the names the sender must give.  This adapter
 writes those templates as JSON Schema, for a form, a constrained decoder or
 anything else that reads one.  Both functions are pure, and neither reads
-the state: the schemas follow from the protocol and the templates alone.
+the record: the schemas follow from the protocol and the templates alone.
 That is why they are here and not in the engine (Richard, 2026-11-25: a
 minimal core, and convenience around it), and an engine need not write a
 schema.

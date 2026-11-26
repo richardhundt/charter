@@ -70,19 +70,19 @@ def test_the_document_is_what_the_tools_produce_today_and_says_safe_and_complete
 
 
 def test_a_mail_filed_under_its_subject_is_flagged_and_the_line_is_done(protocol):
-    results = list(run(room.mappers(protocol, "M-1"), flint.engine.initial_state(protocol, {}), limit=10))
+    results = list(run(room.mappers(protocol, "M-1"), flint.engine.initial_record(protocol, {}), limit=10))
     assert _sent(results) == ["Arrive", "File", "Flag"]
     assert results[-1]["outcome"]["message"] == {
         "message": "Flag", "keys": {"mailId": "M-1"},
         "in": {"folder": "invoices", "subject": "invoices"}, "out": {"urgent": True},
     }
-    assert flint.engine.done(protocol, results[-1]["state"])
+    assert flint.engine.done(protocol, results[-1]["record"])
 
 
 def test_for_any_other_mail_the_policy_makes_no_move_and_the_line_stops_not_done(protocol):
-    results = list(run(room.mappers(protocol, "M-2"), flint.engine.initial_state(protocol, {}), limit=10))
+    results = list(run(room.mappers(protocol, "M-2"), flint.engine.initial_record(protocol, {}), limit=10))
     assert _sent(results) == ["Arrive", "File"]
-    record = results[-1]["state"]
+    record = results[-1]["record"]
     assert not flint.engine.done(protocol, record)
     # the policy role may still send: the protocol is not stuck, the role declined
     [template] = flint.engine.enabled(protocol, record, "policy")
@@ -92,21 +92,21 @@ def test_for_any_other_mail_the_policy_makes_no_move_and_the_line_stops_not_done
     settle = lambda templates: flint.engine.fill(templates[0], {"urgent": templates[0]["in"]["folder"] == templates[0]["in"]["subject"]})  # noqa: E731
     after = hop([(protocol, "policy", settle)], record)
     assert after["outcome"]["message"]["out"] == {"urgent": False}
-    assert flint.engine.done(protocol, after["state"])
+    assert flint.engine.done(protocol, after["record"])
 
 
 def test_the_policy_is_shown_the_folder_and_the_subject_and_never_the_sender(protocol):
     mappers = room.mappers(protocol, "M-1")
-    record = flint.engine.initial_state(protocol, {})
+    record = flint.engine.initial_record(protocol, {})
     for _ in range(2):                                    # Arrive, File
-        record = hop(mappers, record)["state"]
+        record = hop(mappers, record)["record"]
     assert flint.engine.enabled(protocol, record, "policy") == [{
         "protocol": protocol.content_hash, "message": "Flag", "keys": {"mailId": "M-1"},
         "in": {"folder": "invoices", "subject": "invoices"}, "supply": ["urgent"],
     }]
     assert "ada@example.org" not in json.dumps(flint.engine.enabled(protocol, record, "policy"))
     # the sorter, who received Arrive, was shown the subject when filing
-    first = hop(mappers, flint.engine.initial_state(protocol, {}))["state"]
+    first = hop(mappers, flint.engine.initial_record(protocol, {}))["record"]
     [filing] = flint.engine.enabled(protocol, first, "sorter")
     assert filing["in"] == {"subject": "invoices"}
 
@@ -116,12 +116,12 @@ def test_with_flints_fixture_as_it_is_the_policy_is_shown_only_the_folder():
     folder and nothing else: the template has no subject, so the rule cannot
     be a function of it."""
     fixture = flint.ail.compile_charter(FIXTURE.read_text())["Mail"]
-    record = flint.engine.initial_state(fixture, {})
+    record = flint.engine.initial_record(fixture, {})
     [arrive] = flint.engine.enabled(fixture, record, "mailer")
-    record = flint.engine.step(fixture, record, flint.engine.fill(arrive, {"mailId": "M-1", "sender": "ada@example.org", "subject": "invoices"}))["state"]
+    record = flint.engine.step(fixture, record, flint.engine.fill(arrive, {"mailId": "M-1", "sender": "ada@example.org", "subject": "invoices"}))["record"]
     [filing] = flint.engine.enabled(fixture, record, "sorter")
     assert filing["in"] == {}
-    record = flint.engine.step(fixture, record, flint.engine.fill(filing, {"folder": "invoices"}))["state"]
+    record = flint.engine.step(fixture, record, flint.engine.fill(filing, {"folder": "invoices"}))["record"]
     [template] = flint.engine.enabled(fixture, record, "policy")
     assert template["in"] == {"folder": "invoices"}
     with pytest.raises(KeyError, match="subject"):

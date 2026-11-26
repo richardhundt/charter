@@ -1,6 +1,6 @@
 """The engine (``flint.engine``): ``decide``, ``apply`` and ``step``.
 
-Decided on 2026-11-25 (``docs/founding.md``, "Direction"): the state is a
+Decided on 2026-11-25 (``docs/founding.md``, "Direction"): the record is a
 seed and slots; a slot is a message's name, the keys it carries and the
 values it produced; ``decide`` gives one of five outcomes; ``apply`` appends
 the slot of an accepted message; ``step`` is ``apply`` after ``decide``.
@@ -11,10 +11,10 @@ Three kinds of test:
 * the engine held to the reference rules (``flint.verifier.history``, LoST's rules on
   role histories): on every one-line run of every charter fixture, at a small
   palette, each transaction gets the outcome the reference rules give, and
-  the engine's state is the line.  That this should hold is
+  the engine's record has one slot for each message of the run.  That this should hold is
   ``docs/theory/slot_rebuild_proofs.md`` (a hand proof); this is the run;
 * each rule of the engine that the reference rules do not have: one
-  enactment on a line, the form of a transaction, the form of a state.
+  enactment on a line, the form of a transaction, the form of a record.
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ from flint.engine import (
     done,
     enabled,
     fill,
-    initial_state,
+    initial_record,
     step,
 )
 from flint.verifier.history import Block, History, Instance, blockers, enabled_candidates, is_done, is_enabled
@@ -70,7 +70,7 @@ REVIEW = _one("""protocol Review {
 }""")
 SEED = {"id": "PR-482", "spec": "Rate-limit the upload endpoint"}
 H = REVIEW.content_hash
-"""The hash by which a state, a message template and a transaction say they are of ``Review``."""
+"""The hash by which a record, a message template and a transaction say they are of ``Review``."""
 
 
 def _t(protocol: Protocol, message: str, keys: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
@@ -79,7 +79,7 @@ def _t(protocol: Protocol, message: str, keys: dict[str, Any], out: dict[str, An
 
 
 def _slot(message: str, r: str, **out: Any) -> dict[str, Any]:
-    """A slot of the state: every key the message carries, and the non-keys it produced."""
+    """A slot of the record: every key the message carries, and the non-keys it produced."""
     return {"message": message, "keys": {"id": "PR-482", "r": r}, "out": out}
 
 
@@ -100,29 +100,29 @@ _THREE = [
 THREE = [_tx(message, r, **out) for message, r, out in _THREE]
 """Three transactions, as they are handed in."""
 SLOTS = [_slot(message, r, **out) for message, r, out in _THREE]
-"""The slots they leave in the state."""
+"""The slots they leave in the record."""
 
 
 def _after_three() -> dict[str, Any]:
-    state = initial_state(REVIEW, SEED)
+    record = initial_record(REVIEW, SEED)
     for transaction in THREE:
-        result = step(REVIEW, state, transaction)
+        result = step(REVIEW, record, transaction)
         assert result["outcome"]["outcome"] == "accepted"
-        state = result["state"]
-    return state
+        record = result["record"]
+    return record
 
 
-def test_the_state_is_the_seed_and_the_slots_in_the_order_accepted() -> None:
-    assert initial_state(REVIEW, SEED) == {"protocol": H, "seed": SEED, "slots": []}
+def test_the_record_is_the_seed_and_the_slots_in_the_order_accepted() -> None:
+    assert initial_record(REVIEW, SEED) == {"protocol": H, "seed": SEED, "slots": []}
     assert _after_three() == {"protocol": H, "seed": SEED, "slots": SLOTS}
 
 
 def test_a_minted_key_is_under_out_in_the_transaction_and_under_keys_in_the_slot() -> None:
     """Decided on 2026-11-25: a transaction's ``out`` is everything the
     message produces, the keys it mints included, so that an entry of
-    ``enabled`` with its schema filled in is a transaction.  The state is as
+    ``enabled`` with its schema filled in is a transaction.  The record is as
     it was: a slot holds every key the message carries."""
-    start = initial_state(REVIEW, SEED)
+    start = initial_record(REVIEW, SEED)
     transaction = {"protocol": H, "message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": "1", "code": "commit 9f3c1e7"}}
     result = step(REVIEW, start, transaction)
     assert result["outcome"] == {
@@ -132,17 +132,17 @@ def test_a_minted_key_is_under_out_in_the_transaction_and_under_keys_in_the_slot
             "in": {"spec": SEED["spec"]}, "out": {"code": "commit 9f3c1e7"},
         },
     }
-    assert result["state"]["slots"] == [{"message": "Submit", "keys": {"id": "PR-482", "r": "1"}, "out": {"code": "commit 9f3c1e7"}}]
+    assert result["record"]["slots"] == [{"message": "Submit", "keys": {"id": "PR-482", "r": "1"}, "out": {"code": "commit 9f3c1e7"}}]
     # the form a slot has is not a transaction: the minted key is in the wrong place
-    assert decide(REVIEW, start, {"protocol": H, **result["state"]["slots"][0]}) == {
+    assert decide(REVIEW, start, {"protocol": H, **result["record"]["slots"][0]}) == {
         "outcome": "malformed",
         "problems": [{"problem": "not expected", "at": ["keys", "r"]}, {"problem": "missing", "at": ["out", "r"]}],
     }
 
 
 def test_accepted_carries_the_message_with_what_it_read_filled_in() -> None:
-    state = _after_three()
-    outcome = decide(REVIEW, state, _tx("Review", "2", verdict="approved"))
+    record = _after_three()
+    outcome = decide(REVIEW, record, _tx("Review", "2", verdict="approved"))
     assert outcome == {
         "outcome": "accepted",
         "message": {
@@ -150,9 +150,9 @@ def test_accepted_carries_the_message_with_what_it_read_filled_in() -> None:
             "in": {"code": "commit 4b8d2a0"}, "out": {"verdict": "approved"},
         },
     }
-    after = apply(state, outcome)
+    after = apply(record, outcome)
     assert after["slots"] == [*SLOTS, _slot("Review", "2", verdict="approved")]
-    assert state["slots"] == SLOTS                      # the state handed in is not changed
+    assert record["slots"] == SLOTS                      # the record handed in is not changed
 
 
 @pytest.mark.parametrize(("transaction", "outcome"), [
@@ -187,42 +187,42 @@ def test_accepted_carries_the_message_with_what_it_read_filled_in() -> None:
     "a member missing",
     "members a transaction does not have", "not an object",
 ])
-def test_every_other_outcome_leaves_the_state_as_it_is(transaction: Any, outcome: dict[str, Any]) -> None:
-    state = _after_three()
-    assert decide(REVIEW, state, transaction) == outcome
-    assert apply(state, outcome) is state
-    assert step(REVIEW, state, transaction) == {"outcome": outcome, "state": state}
+def test_every_other_outcome_leaves_the_record_as_it_is(transaction: Any, outcome: dict[str, Any]) -> None:
+    record = _after_three()
+    assert decide(REVIEW, record, transaction) == outcome
+    assert apply(record, outcome) is record
+    assert step(REVIEW, record, transaction) == {"outcome": outcome, "record": record}
 
 
 def test_a_line_is_replayed_by_folding_apply_over_its_accepted_outcomes() -> None:
     """``apply`` runs no rule and needs no protocol: the outcomes recorded
-    from one run rebuild its state."""
-    state = initial_state(REVIEW, SEED)
+    from one run rebuild its record."""
+    record = initial_record(REVIEW, SEED)
     recorded = []
     for transaction in [*THREE, _tx("Review", "9", verdict="x"), _tx("Review", "2", verdict="approved"), THREE[0]]:
-        result = step(REVIEW, state, transaction)
+        result = step(REVIEW, record, transaction)
         recorded.append(result["outcome"])
-        state = result["state"]
+        record = result["record"]
     assert [o["outcome"] for o in recorded] == ["accepted", "accepted", "accepted", "refused", "accepted", "duplicate"]
-    assert reduce(apply, recorded, initial_state(REVIEW, SEED)) == state
-    assert len(state["slots"]) == 4
+    assert reduce(apply, recorded, initial_record(REVIEW, SEED)) == record
+    assert len(record["slots"]) == 4
 
 
 def test_enabled_answers_what_a_role_may_send_now() -> None:
-    start = initial_state(REVIEW, SEED)
+    start = initial_record(REVIEW, SEED)
     assert enabled(REVIEW, start, "author") == [
         {"protocol": H, "message": "Submit", "keys": {"id": "PR-482"}, "in": {"spec": SEED["spec"]}, "supply": ["code", "r"]},
     ]
     assert enabled(REVIEW, start, "reviewer") == []
-    state = _after_three()
-    assert enabled(REVIEW, state, "reviewer") == [
+    record = _after_three()
+    assert enabled(REVIEW, record, "reviewer") == [
         {"protocol": H, "message": "Review", "keys": {"id": "PR-482", "r": "2"}, "in": {"code": "commit 4b8d2a0"},
          "supply": ["verdict"]},
     ]
     # a new round is always open to the author: the answer is a shape to fill in
-    assert enabled(REVIEW, state, "author") == enabled(REVIEW, start, "author")
+    assert enabled(REVIEW, record, "author") == enabled(REVIEW, start, "author")
     with pytest.raises(ValueError, match="'auditor' is not a role of protocol 'Review'"):
-        enabled(REVIEW, state, "auditor")
+        enabled(REVIEW, record, "auditor")
 
 
 def test_a_message_template_filled_in_is_a_transaction() -> None:
@@ -230,7 +230,7 @@ def test_a_message_template_filled_in_is_a_transaction() -> None:
     templates, and ``fill`` makes a transaction of one: the template's
     protocol, message and keys as they are, and the supplied values as
     ``out``.  The code that fills a role writes values and no structure."""
-    start = initial_state(REVIEW, SEED)
+    start = initial_record(REVIEW, SEED)
     [template] = enabled(REVIEW, start, "author")
     assert template["supply"] == ["code", "r"]          # the code it produces and the round it mints, by name
     transaction = fill(template, {"r": "1", "code": "commit 9f3c1e7"})
@@ -242,9 +242,9 @@ def test_a_message_template_filled_in_is_a_transaction() -> None:
     for bad in ({"r": "1"}, {"r": "1", "code": 7}, {"r": "1", "code": "c", "spec": "x"}, {"code": "c"}):
         assert decide(REVIEW, start, fill(template, bad))["outcome"] == "malformed"
     # a minted key that is already in use is refused: only the engine can say that
-    state = _after_three()
-    [template] = enabled(REVIEW, state, "author")
-    assert decide(REVIEW, state, fill(template, {"r": "1", "code": "another"}))["outcome"] == "refused"
+    record = _after_three()
+    [template] = enabled(REVIEW, record, "author")
+    assert decide(REVIEW, record, fill(template, {"r": "1", "code": "another"}))["outcome"] == "refused"
     # what is filled is a copy: the template is not changed
     made = fill(template, {"r": "9", "code": "c"})
     made["keys"]["id"] = "other"
@@ -256,18 +256,18 @@ def test_a_message_template_filled_in_is_a_transaction() -> None:
         fill(template, ["c"])
 
 
-def test_a_state_a_template_and_a_transaction_name_their_protocol() -> None:
+def test_a_record_a_template_and_a_transaction_name_their_protocol() -> None:
     """Decided on 2026-11-25: a transaction means nothing without its
-    protocol, and neither does a state.  Each names the protocol by its
+    protocol, and neither does a record.  Each names the protocol by its
     content hash, and the engine refuses one that names another."""
     assert H.startswith("sha256:") and len(H) == 71
-    start = initial_state(REVIEW, SEED)
+    start = initial_record(REVIEW, SEED)
     assert start["protocol"] == H
     [template] = enabled(REVIEW, start, "author")
     assert template["protocol"] == H
     result = step(REVIEW, start, fill(template, {"r": "1", "code": "c"}))
     assert result["outcome"]["outcome"] == "accepted"
-    assert result["state"]["protocol"] == H                 # the engine builds the next state whole
+    assert result["record"]["protocol"] == H                 # the engine builds the next record whole
     # the same charter with one word changed is another protocol
     other = _one("""protocol Review {
       roles { author: Agent; reviewer: Agent; }
@@ -279,15 +279,15 @@ def test_a_state_a_template_and_a_transaction_name_their_protocol() -> None:
     }""")
     assert other.content_hash != H
     stale = fill(template, {"r": "2", "code": "c"})         # written for the first protocol
-    assert decide(other, initial_state(other, SEED), stale) == {
+    assert decide(other, initial_record(other, SEED), stale) == {
         "outcome": "malformed",
         "problems": [{"problem": "another protocol", "at": ["protocol"]}],
     }
-    with pytest.raises(ValueError, match="the state is of protocol 'sha256:[0-9a-f]{64}', and this is protocol 'Review'"):
+    with pytest.raises(ValueError, match="the record is of protocol 'sha256:[0-9a-f]{64}', and this is protocol 'Review'"):
         decide(other, start, stale)
-    with pytest.raises(ValueError, match="the state is of protocol"):
+    with pytest.raises(ValueError, match="the record is of protocol"):
         enabled(other, start, "author")
-    with pytest.raises(ValueError, match="the state is of protocol"):
+    with pytest.raises(ValueError, match="the record is of protocol"):
         done(other, start)
 
 
@@ -320,24 +320,24 @@ def test_the_engine_imports_no_schema_writer_and_no_adapter() -> None:
 
 
 def test_what_enabled_offers_is_accepted_once_filled_in() -> None:
-    state = _after_three()
-    [template] = enabled(REVIEW, state, "reviewer")
-    outcome = decide(REVIEW, state, fill(template, {"verdict": "approved"}))
+    record = _after_three()
+    [template] = enabled(REVIEW, record, "reviewer")
+    outcome = decide(REVIEW, record, fill(template, {"verdict": "approved"}))
     assert outcome["outcome"] == "accepted" and outcome["message"]["in"] == template["in"]
 
 
 def test_done_is_a_level_that_rises_and_falls() -> None:
-    """Done is about what is bound, as of a state.  Each round that is
+    """Done is about what is bound, as of a record.  Each round that is
     submitted and not yet reviewed makes it false again; the engine fires no
-    event, and a consumer outside it compares one state with the next."""
-    state = initial_state(REVIEW, SEED)
-    levels = [done(REVIEW, state)]
+    event, and a consumer outside it compares one record with the next."""
+    record = initial_record(REVIEW, SEED)
+    levels = [done(REVIEW, record)]
     for transaction in [*THREE, _tx("Review", "2", verdict="approved"), _tx("Submit", "3", code="commit 77aa")]:
-        state = step(REVIEW, state, transaction)["state"]
-        levels.append(done(REVIEW, state))
+        record = step(REVIEW, record, transaction)["record"]
+        levels.append(done(REVIEW, record))
     assert levels == [False, False, True, False, True, False]
     # and while it is done, the author may still open another round
-    after_four = reduce(lambda st, t: step(REVIEW, st, t)["state"], [*THREE, _tx("Review", "2", verdict="approved")], initial_state(REVIEW, SEED))
+    after_four = reduce(lambda st, t: step(REVIEW, st, t)["record"], [*THREE, _tx("Review", "2", verdict="approved")], initial_record(REVIEW, SEED))
     assert done(REVIEW, after_four) and enabled(REVIEW, after_four, "author")
 
 
@@ -347,12 +347,12 @@ def test_values_are_held_in_their_normal_form() -> None:
       bindings { id: UUID @key; amount: Decimal; }
       messages { a -> b.Quote { out id; out amount; } }
     }""")
-    state = initial_state(priced, {})
+    record = initial_record(priced, {})
     quote = _t(priced, "Quote", {}, {"id": "0F3C7D9E-1B2A-4C5D-8E6F-7A8B9C0D1E2F", "amount": "9.990"})
-    state = step(priced, state, quote)["state"]
-    assert state["slots"] == [{"message": "Quote", "keys": {"id": "0f3c7d9e-1b2a-4c5d-8e6f-7a8b9c0d1e2f"}, "out": {"amount": "9.99"}}]
+    record = step(priced, record, quote)["record"]
+    assert record["slots"] == [{"message": "Quote", "keys": {"id": "0f3c7d9e-1b2a-4c5d-8e6f-7a8b9c0d1e2f"}, "out": {"amount": "9.99"}}]
     again = _t(priced, "Quote", {}, {"id": "0f3c7d9e-1b2a-4c5d-8e6f-7a8b9c0d1e2f", "amount": 9.99})
-    assert decide(priced, state, again) == {"outcome": "duplicate"}
+    assert decide(priced, record, again) == {"outcome": "duplicate"}
 
 
 # -- the engine's own rules ---------------------------------------------------------------------
@@ -367,10 +367,10 @@ def test_a_conflict_is_an_enabled_message_that_would_produce_what_is_produced() 
       bindings { id: String @key @external; p: String; }
       messages { a -> b.X { in id; out p; } c -> b.Y { in id; out p; } }
     }""")
-    state = step(third, initial_state(third, {"id": "I"}), _t(third, "X", {"id": "I"}, {"p": "one"}))["state"]
-    outcome = decide(third, state, _t(third, "Y", {"id": "I"}, {"p": "two"}))
+    record = step(third, initial_record(third, {"id": "I"}), _t(third, "X", {"id": "I"}, {"p": "one"}))["record"]
+    outcome = decide(third, record, _t(third, "Y", {"id": "I"}, {"p": "two"}))
     assert outcome == {"outcome": "conflict", "collisions": [{"parameter": "p", "slot": {"message": "X", "keys": {"id": "I"}}}]}
-    assert apply(state, outcome) is state
+    assert apply(record, outcome) is record
 
 
 def test_a_line_holds_one_enactment() -> None:
@@ -382,12 +382,12 @@ def test_a_line_holds_one_enactment() -> None:
       bindings { id: String @key; price: String; }
       messages { buyer -> seller.Bid { out id; out price; } seller -> buyer.Ask { out id; out price; } }
     }""")
-    state = step(either, initial_state(either, {}), _t(either, "Bid", {}, {"id": "A", "price": "10"}))["state"]
-    assert decide(either, state, _t(either, "Ask", {}, {"id": "B", "price": "12"})) == {
+    record = step(either, initial_record(either, {}), _t(either, "Bid", {}, {"id": "A", "price": "10"}))["record"]
+    assert decide(either, record, _t(either, "Ask", {}, {"id": "B", "price": "12"})) == {
         "outcome": "refused", "reasons": [{"parameter": "id", "reason": "another enactment"}],
     }
     # the race on one id: the seller has seen the bid, so its ask is refused, not a conflict
-    assert decide(either, state, _t(either, "Ask", {}, {"id": "A", "price": "12"})) == {
+    assert decide(either, record, _t(either, "Ask", {}, {"id": "A", "price": "12"})) == {
         "outcome": "refused",
         "reasons": [{"parameter": "id", "reason": "already known"}, {"parameter": "price", "reason": "already known"}],
     }
@@ -399,49 +399,49 @@ def test_true_and_1_are_two_values_and_1_and_1_point_0_are_one() -> None:
       bindings { id: String @key @external; k: JSON @key; v: JSON; }
       messages { a -> b.Open { in id; out k; out v; } }
     }""")
-    state = initial_state(keyed, {"id": "I"})
+    record = initial_record(keyed, {"id": "I"})
     for k in (True, 1):
-        result = step(keyed, state, _t(keyed, "Open", {"id": "I"}, {"k": k, "v": k}))
+        result = step(keyed, record, _t(keyed, "Open", {"id": "I"}, {"k": k, "v": k}))
         assert result["outcome"]["outcome"] == "accepted"
-        state = result["state"]
-    assert len(state["slots"]) == 2
-    assert decide(keyed, state, _t(keyed, "Open", {"id": "I"}, {"k": 1.0, "v": 1.0})) == {"outcome": "duplicate"}
-    assert decide(keyed, state, _t(keyed, "Open", {"id": "I"}, {"k": 1.0, "v": True}))["outcome"] == "refused"
+        record = result["record"]
+    assert len(record["slots"]) == 2
+    assert decide(keyed, record, _t(keyed, "Open", {"id": "I"}, {"k": 1.0, "v": 1.0})) == {"outcome": "duplicate"}
+    assert decide(keyed, record, _t(keyed, "Open", {"id": "I"}, {"k": 1.0, "v": True}))["outcome"] == "refused"
 
 
-@pytest.mark.parametrize(("state", "sentence"), [
-    ([], "the state: an object with exactly 'protocol', 'seed' and 'slots' is expected"),
-    ({"protocol": H, "seed": SEED}, "the state: an object with exactly 'protocol', 'seed' and 'slots' is expected"),
-    ({"seed": SEED, "slots": []}, "the state: an object with exactly 'protocol', 'seed' and 'slots' is expected"),
-    ({"protocol": "sha256:" + "0" * 64, "seed": SEED, "slots": []}, "the state is of protocol 'sha256:0{64}', and this is protocol 'Review'"),
-    ({"protocol": H, "seed": {"id": "PR-482"}, "slots": []}, "the state: the seed has a value for each external parameter and no other"),
-    ({"protocol": H, "seed": SEED, "slots": {}}, "the state: 'slots' is a list"),
+@pytest.mark.parametrize(("record", "sentence"), [
+    ([], "the record: an object with exactly 'protocol', 'seed' and 'slots' is expected"),
+    ({"protocol": H, "seed": SEED}, "the record: an object with exactly 'protocol', 'seed' and 'slots' is expected"),
+    ({"seed": SEED, "slots": []}, "the record: an object with exactly 'protocol', 'seed' and 'slots' is expected"),
+    ({"protocol": "sha256:" + "0" * 64, "seed": SEED, "slots": []}, "the record is of protocol 'sha256:0{64}', and this is protocol 'Review'"),
+    ({"protocol": H, "seed": {"id": "PR-482"}, "slots": []}, "the record: the seed has a value for each external parameter and no other"),
+    ({"protocol": H, "seed": SEED, "slots": {}}, "the record: 'slots' is a list"),
     ({"protocol": H, "seed": SEED, "slots": [{"message": "Submit", "keys": {"id": "PR-482", "r": "1"}}]},
-     "the state: a slot is an object with exactly 'message', 'keys' and 'out'"),
-    ({"protocol": H, "seed": SEED, "slots": [{"message": "Merge", "keys": {}, "out": {}}]}, "the state: a slot names 'Merge'"),
+     "the record: a slot is an object with exactly 'message', 'keys' and 'out'"),
+    ({"protocol": H, "seed": SEED, "slots": [{"message": "Merge", "keys": {}, "out": {}}]}, "the record: a slot names 'Merge'"),
     ({"protocol": H, "seed": SEED, "slots": [{"message": "Submit", "keys": {"id": "PR-482"}, "out": {"code": "c"}}]},
-     "the state: a slot of 'Submit' has a value for each key the message carries and no other"),
+     "the record: a slot of 'Submit' has a value for each key the message carries and no other"),
     ({"protocol": H, "seed": SEED, "slots": [{"message": "Submit", "keys": {"id": "PR-482", "r": "1"}, "out": {"code": "c", "spec": "x"}}]},
-     "the state: a slot of 'Submit' has a value for each non-key the message produces and no other"),
+     "the record: a slot of 'Submit' has a value for each non-key the message produces and no other"),
 ], ids=["a list", "no slots", "no protocol", "another protocol", "a seed short of a value", "slots not a list",
         "a slot short of a member",
         "a slot of an unknown message", "a slot short of a key", "a slot with a value it only read"])
-def test_a_state_whose_form_is_wrong_is_an_error_not_an_outcome(state: Any, sentence: str) -> None:
+def test_a_record_whose_form_is_wrong_is_an_error_not_an_outcome(record: Any, sentence: str) -> None:
     with pytest.raises(ValueError, match=sentence):
-        decide(REVIEW, state, _tx("Submit", "1", code="c"))
+        decide(REVIEW, record, _tx("Submit", "1", code="c"))
 
 
 def test_a_seed_is_a_value_of_its_type_for_each_external_parameter() -> None:
     """A seed that is refused carries every problem as data, each place
     counted from the top of the seed.  The message is for a person."""
     with pytest.raises(InvalidSeed, match="the seed: missing at spec; not expected at r") as refused:
-        initial_state(REVIEW, {"id": "PR-482", "r": "1"})
+        initial_record(REVIEW, {"id": "PR-482", "r": "1"})
     assert refused.value.problems == [{"problem": "missing", "at": ["spec"]}, {"problem": "not expected", "at": ["r"]}]
     with pytest.raises(InvalidSeed) as refused:
-        initial_state(REVIEW, {"id": 7, "spec": "x"})
+        initial_record(REVIEW, {"id": 7, "spec": "x"})
     assert refused.value.problems == [{"problem": "wrong type", "at": ["id"]}]
     with pytest.raises(InvalidSeed, match="the seed: wrong type") as refused:
-        initial_state(REVIEW, ["PR-482"])
+        initial_record(REVIEW, ["PR-482"])
     assert refused.value.problems == [{"problem": "wrong type", "at": []}]
     assert isinstance(refused.value, ValueError)
 
@@ -463,7 +463,7 @@ def test_a_protocol_with_a_value_no_message_produces_never_reaches_the_engine() 
 
 
 def test_a_protocol_that_breaks_key_integrity_is_an_error() -> None:
-    """The state is enough for the rules only under key integrity
+    """The record is enough for the rules only under key integrity
     (``LostHome``: ``Use`` reads ``q`` without carrying its key ``r``)."""
     lost = _one("""protocol LostHome {
       roles { a: Agent; b: Agent; }
@@ -558,12 +558,12 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
             role.name: History(tuple(t for t in on_line if role.name in (messages[t.message].sender, messages[t.message].receiver)), seed)
             for role in protocol.roles
         }
-        state = {"protocol": rules.hash, "seed": seed, "slots": [trimmed(t) for t in on_line]}
+        record = {"protocol": rules.hash, "seed": seed, "slots": [trimmed(t) for t in on_line]}
         # done, and what each role may send, as the reference rules give them
-        assert _done(rules, state) is is_done(protocol, views), (protocol.name, state["slots"])
+        assert _done(rules, record) is is_done(protocol, views), (protocol.name, record["slots"])
         bound = set(seed) | {k for t in on_line for k in t.values if k in keys}
         for role in protocol.roles:
-            templates = _enabled(rules, state, role.name)
+            templates = _enabled(rules, record, role.name)
             assert all(o["protocol"] == rules.hash and o["supply"] == rules.supplied[o["message"]] for o in templates), protocol.name
             offered = sorted(json.dumps([o["message"], {**o["keys"], **o["in"]}], sort_keys=True) for o in templates)
             expected = sorted(
@@ -572,11 +572,11 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
                 # one enactment on a line: the engine does not offer to mint an entry key the line has
                 if not any(k in rules.entry and k in bound for k in rules.minted[c.message])
             )
-            assert offered == expected, (protocol.name, role.name, state["slots"])
+            assert offered == expected, (protocol.name, role.name, record["slots"])
             met["offers"] += len(offered)
         for transaction, completions in groups.values():
             sender = messages[transaction["message"]].sender
-            outcome = _decide(rules, state, transaction)
+            outcome = _decide(rules, record, transaction)
             kind = outcome["outcome"]
             met[kind] += 1
             enabled = [i for i in completions if i not in line and is_enabled(protocol, views[sender], rows[i])]
@@ -586,9 +586,9 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
                 assert kind == "duplicate", (protocol.name, transaction, outcome)
             elif not enabled:
                 assert kind == "refused", (protocol.name, transaction, outcome)
-                # the reasons, where the state has a value for all the transaction reads and
+                # the reasons, where the record has a value for all the transaction reads and
                 # the reference rules can be asked about that same completion
-                read = _reads(rules, state, transaction)
+                read = _reads(rules, record, transaction)
                 if len(read) == len(rules.read[transaction["message"]]):
                     same = Instance(transaction["message"], {**transaction["keys"], **transaction["out"], **read})
                     # the reference rules give the reasons in the message's order; the engine gives them by name
@@ -601,7 +601,7 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
                 [i] = enabled
                 assert kind == "accepted", (protocol.name, transaction, outcome)
                 assert outcome["message"]["in"] == {p: rows[i].values[p] for p in rules.read[transaction["message"]]}
-                assert apply(state, outcome)["slots"] == [*state["slots"], trimmed(rows[i])]
+                assert apply(record, outcome)["slots"] == [*record["slots"], trimmed(rows[i])]
                 longer = frozenset((*line, i))
                 if longer not in seen and len(seen) < CAP:
                     seen.add(longer)
@@ -609,10 +609,10 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
     return len(seen), met
 
 
-def _reads(rules: _Rules, state: dict[str, Any], transaction: dict[str, Any]) -> dict[str, Any]:
-    """The values the state has for what *transaction* reads."""
+def _reads(rules: _Rules, record: dict[str, Any], transaction: dict[str, Any]) -> dict[str, Any]:
+    """The values the record has for what *transaction* reads."""
     keys = {**transaction["keys"], **transaction["out"]}
-    return _read_values(rules, state["seed"], state["slots"], transaction["message"], keys)
+    return _read_values(rules, record["seed"], record["slots"], transaction["message"], keys)
 
 
 @pytest.mark.parametrize(("where", "protocol"), CORPUS, ids=[w for w, _ in CORPUS])
@@ -682,21 +682,21 @@ def test_apply_and_fill_refuse_a_wrong_form_in_words() -> None:
     """Each used to fail with Python's own ``KeyError`` or ``TypeError``,
     which a port has nothing to imitate.  Every entry point of the engine
     refuses a wrong form with a ``ValueError`` that says what is expected."""
-    state = initial_state(REVIEW, {"id": "PR-482", "spec": "x"})
+    record = initial_record(REVIEW, {"id": "PR-482", "spec": "x"})
     with pytest.raises(ValueError, match="an outcome: an object whose 'outcome' is one of accepted, duplicate"):
-        apply(state, {})
+        apply(record, {})
     with pytest.raises(ValueError, match="an outcome: an object whose 'outcome' is one of"):
-        apply(state, {"outcome": "approved"})
-    with pytest.raises(ValueError, match="the state: an object with exactly 'protocol', 'seed' and 'slots'"):
+        apply(record, {"outcome": "approved"})
+    with pytest.raises(ValueError, match="the record: an object with exactly 'protocol', 'seed' and 'slots'"):
         apply({"seed": {}}, {"outcome": "refused", "reasons": []})
     with pytest.raises(ValueError, match="an accepted outcome: its 'message' is an object with exactly"):
-        apply(state, {"outcome": "accepted"})
+        apply(record, {"outcome": "accepted"})
     with pytest.raises(ValueError, match="an accepted outcome: the 'keys' and the 'out' of its message are objects"):
-        apply(state, {"outcome": "accepted", "message": {"message": "Open", "keys": [], "in": {}, "out": {}}})
+        apply(record, {"outcome": "accepted", "message": {"message": "Open", "keys": [], "in": {}, "out": {}}})
     with pytest.raises(ValueError, match="a message template: its 'keys' is an object"):
         fill({"protocol": "p", "message": "Open", "keys": ["a"], "in": {}, "supply": []}, {})
-    # any outcome that is not an acceptance leaves the state as it is
-    assert apply(state, {"outcome": "duplicate"}) is state
+    # any outcome that is not an acceptance leaves the record as it is
+    assert apply(record, {"outcome": "duplicate"}) is record
 
 
 def test_the_choices_of_keys_come_in_one_stated_order() -> None:

@@ -12,7 +12,7 @@ returns to ``step``, and passes on the record the engine built.
     record 0 -> [driver: enabled, mapper, step] -> record 1 -> [...] -> record 2
 
 So a mapper writes values and no structure, and it never holds a record: a
-record is the whole line, and a role may know only part of it.  What a
+record is the whole enactment, and a role may know only part of it.  What a
 mapper sees is its templates, which carry what its role may know.
 
 A mapper is registered as ``(protocol, role, function)``.  The protocols a
@@ -23,7 +23,7 @@ which it is of, by hash, so one stream may carry records of several.
 mappers registered for the record's protocol are asked in the order given,
 each with the templates of its role, and the first to return a transaction
 has it handed to ``step``.  The answer is what ``step`` returns, ``{"outcome":
-..., "state": ...}``, or ``None`` when no mapper moves.
+..., "record": ...}``, or ``None`` when no mapper moves.
 
 **drive(mappers, records)** is ``hop`` over a stream: one step, or none, for
 each record that comes in.  **run(mappers, record, limit=...)** feeds each
@@ -31,7 +31,7 @@ accepted record back in, from one record until no mapper moves, and stops at
 the first outcome that is not ``accepted``.
 
 Nothing here does I/O or keeps anything between calls.  One driver takes
-one step at a time, so the line it extends has one succession; two drivers
+one step at a time, so the record it extends has one succession; two drivers
 extending the same record are the caller's to prevent, as before.
 
 Not part of the core: nothing in the engine, the verifier or the package's
@@ -127,7 +127,7 @@ def run(mappers: Sequence[Registration], record: Any, *, limit: int) -> Iterator
     """From *record*, step after step, each accepted record fed back in:
     what ``step`` returned each time.  It ends when no mapper moves, and
     after the first outcome that is not ``accepted`` (the same mapper would
-    only be asked the same again).  A line still moving after *limit* steps
+    only be asked the same again).  An enactment still moving after *limit* steps
     is a ``RuntimeError``.  The mappers are checked when this is called."""
     protocols, registered = _registered(mappers)
     return _run(protocols, registered, record, limit)
@@ -141,9 +141,9 @@ def _run(protocols: Any, registered: Any, record: Any, limit: int) -> Iterator[d
         yield result
         if result["outcome"]["outcome"] != "accepted":
             return
-        record = result["state"]
+        record = result["record"]
     if _hop(protocols, registered, record) is not None:
-        raise RuntimeError(f"the line has not stopped after {limit} steps")
+        raise RuntimeError(f"the enactment has not stopped after {limit} steps")
 
 
 __all__ = ["Mapper", "drive", "hop", "run"]

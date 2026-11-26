@@ -53,7 +53,7 @@ from types import MappingProxyType
 from typing import Any
 
 from flint.ail import compile_charter
-from flint.engine import decide, done, enabled, fill, initial_state
+from flint.engine import decide, done, enabled, fill, initial_record
 from flint.model.integrity import check_key_integrity
 from flint.model.models import Designation, Protocol
 from flint.model.schema import normalize_value
@@ -153,7 +153,7 @@ def check(where: str, shape: Shape, counts: dict[str, int], deadline: float, one
     protocol = shape.protocol
     external = [p.name for p in protocol.parameters if p.is_ is Designation.IN]
     seed = {n: normalize_value(synthetic_value(shape.types[n], n, 0), shape.types[n]) for n in external}
-    start = initial_state(protocol, seed)
+    start = initial_record(protocol, seed)
     seen = {json.dumps(start, sort_keys=True, default=float)}
     queue = [start]
     while queue and time.monotonic() < deadline:

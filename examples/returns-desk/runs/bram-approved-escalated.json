@@ -313,7 +313,7 @@
       "done": true
     }
   ],
-  "state": {
+  "record": {
     "protocol": "sha256:055053c8bfc6477111aba350f9d2e5cbdc2ef7ec552ec1d33c97d2ce8d08b5e9",
     "seed": {},
     "slots": [

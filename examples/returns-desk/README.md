@@ -14,7 +14,7 @@ python examples/returns-desk/mappers.py   # the same protocol run by a driver an
 |---|---|---|
 | `refund.charter` | the protocol: five roles, nine messages, two exclusive choices | copied from the platform, with three things declared: the two role types it uses, the amount's places, and what `Approve` and `Reject` read |
 | `refund.protocol.json` | the protocol document: the hashed body, and a head holding the verifier's verdict | `build.py --write` |
-| `runs/*.json` | three returns, step by step, with what the engine answers at each step and the state at the end | written for this port; see below |
+| `runs/*.json` | three returns, step by step, with what the engine answers at each step and the record at the end | written for this port; see below |
 | `build.py` | compiles the charter, verifies it, writes the document | |
 | `walk.py` | loads the document and replays the runs, using the loader and the engine only | |
 | `mappers.py` | a mapper for each of the five roles, run by the driver from an empty record to done | |
@@ -33,14 +33,14 @@ python examples/returns-desk/mappers.py   # the same protocol run by a driver an
 
 | Question | Call |
 |---|---|
-| What may this role send now, and what must it supply? | `enabled(protocol, state, role)` |
-| Is this transaction accepted, and if not, why? | `decide(protocol, state, transaction)` |
-| What is the state after that outcome? | `apply(state, outcome)` |
-| Is the return settled? | `done(protocol, state)` |
+| What may this role send now, and what must it supply? | `enabled(protocol, record, role)` |
+| Is this transaction accepted, and if not, why? | `decide(protocol, record, transaction)` |
+| What is the record after that outcome? | `apply(record, outcome)` |
+| Is the return settled? | `done(protocol, record)` |
 
 ## Filling a role
 
-What the engine answers for a role is a list of message templates. A template names its protocol, and its message, keys and read values are fixed by the state; `supply` names what the sender writes. For support, after Alice's request:
+What the engine answers for a role is a list of message templates. A template names its protocol, and its message, keys and read values are fixed by the record; `supply` names what the sender writes. For support, after Alice's request:
 
 ```json
 { "protocol": "sha256:055053c8…", "message": "Approve", "keys": { "returnId": "R-5521" },
@@ -58,13 +58,13 @@ What the engine answers for a role is a list of message templates. A template na
 So the code that fills a role writes values and no structure. Its whole contract with the engine:
 
 ```python
-templates = flint.engine.enabled(protocol, state, role)            # what may I send?
+templates = flint.engine.enabled(protocol, record, role)            # what may I send?
 template = ...                                              # pick one
-result = flint.engine.step(protocol, state, flint.engine.fill(template, values))
-state = result["state"]                                     # the next state, built whole by the engine
+result = flint.engine.step(protocol, record, flint.engine.fill(template, values))
+record = result["record"]                                   # the next record, built whole by the engine
 ```
 
-The state names its protocol too, so each state in a run is a self-describing record of the line: `{ "protocol", "seed", "slots" }`.
+A record names its protocol too, so each record in a run says by itself which protocol it is of: `{ "protocol", "seed", "slots" }`.
 
 The engine writes no JSON Schema. The schemas adapter (`flint.adapters.schemas`), a convenience beside the engine, writes a template as one, from the protocol and the template alone:
 
@@ -95,7 +95,7 @@ A step in a run file:
   "done": false }
 ```
 
-`role`, `transaction` and `note` were written by hand. `offered`, `outcome`, `done` and the final `state` were recorded from the engine and then read against the charter. The form of these files is this example's own; it is not the form of the specification's test vectors, which is not decided.
+`role`, `transaction` and `note` were written by hand. `offered`, `outcome`, `done` and the final `record` were recorded from the engine and then read against the charter. The form of these files is this example's own; it is not the form of the specification's test vectors, which is not decided.
 
 ## What the platform's example has that is not here
 
@@ -107,7 +107,7 @@ The platform's returns desk is a tenant of that platform. Flint is the part of i
 | Whether the protocol is safe and completes | the verdict in the document's head |
 | What a role may send next (the agent's choice among `Approve` and `Reject`) | `enabled`; as a schema for a form or one constrained decode, the schemas adapter |
 | Accepting or refusing a message | `decide` |
-| The enactment's record | the state: the protocol's hash, the seed and one slot for each accepted message |
+| The enactment's record | the record: the protocol's hash, the seed and one slot for each accepted message |
 | The model provider, the agent's prompt, the stub that answers for the model | outside: whoever fills a role decides what to send |
 | Who may send as which role | outside: a transaction does not say who sent it |
 | The data store, the ontology, the pipeline that reads the emails, grounding | outside |

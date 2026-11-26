@@ -25,7 +25,7 @@ import pytest
 
 from flint.adapters.schemas import supply_schema, transaction_schema
 from flint.ail import compile_charter
-from flint.engine import decide, enabled, fill, initial_state, step
+from flint.engine import decide, enabled, fill, initial_record, step
 from flint.model.integrity import check_key_integrity
 from flint.model.models import Designation, Protocol
 from flint.model.schema import message_schema, normalize_value
@@ -66,18 +66,18 @@ def _alternative(message: str, keys: dict[str, Any], out: dict[str, Any]) -> dic
 
 
 def _two_rounds() -> dict[str, Any]:
-    state = initial_state(REVIEW, SEED)
+    record = initial_record(REVIEW, SEED)
     for r in ("1", "2"):
         submit = {"protocol": H, "message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": r, "code": f"commit {r}"}}
-        state = step(REVIEW, state, submit)["state"]
-    return state
+        record = step(REVIEW, record, submit)["record"]
+    return record
 
 
 # -- what one template asks for ----------------------------------------------------------------------
 
 
 def test_the_supply_schema_is_the_published_schema_of_the_templates_message() -> None:
-    start = initial_state(REVIEW, SEED)
+    start = initial_record(REVIEW, SEED)
     [template] = enabled(REVIEW, start, "author")
     assert template["supply"] == ["code", "r"]
     schema = supply_schema(REVIEW, template)
@@ -89,7 +89,7 @@ def test_the_supply_schema_is_the_published_schema_of_the_templates_message() ->
 def test_what_the_supply_schema_accepts_makes_a_transaction_and_what_it_refuses_a_malformed_one() -> None:
     """A person at a form: the template's fixed parts are shown, each member of
     the schema is an input, and what is entered is validated against it."""
-    start = initial_state(REVIEW, SEED)
+    start = initial_record(REVIEW, SEED)
     [template] = enabled(REVIEW, start, "author")
     accepts = schema_validator(supply_schema(REVIEW, template)).is_valid
     good = {"r": "1", "code": "commit 9f3c1e7"}
@@ -101,12 +101,12 @@ def test_what_the_supply_schema_accepts_makes_a_transaction_and_what_it_refuses_
 
 
 def test_a_schema_cannot_say_that_a_minted_key_is_new() -> None:
-    state = _two_rounds()
-    [template] = enabled(REVIEW, state, "author")
+    record = _two_rounds()
+    [template] = enabled(REVIEW, record, "author")
     used = {"r": "1", "code": "another"}
     assert schema_validator(supply_schema(REVIEW, template)).is_valid(used)
     assert schema_validator(transaction_schema(REVIEW, [template])).is_valid(fill(template, used))
-    assert decide(REVIEW, state, fill(template, used))["outcome"] == "refused"
+    assert decide(REVIEW, record, fill(template, used))["outcome"] == "refused"
 
 
 # -- one schema for several message templates ------------------------------------------------------------------
@@ -116,8 +116,8 @@ def test_the_union_is_one_schema_for_the_templates_together() -> None:
     """A model decoding a message: it chooses and fills in at once.  Two
     rounds of one message have the same supply schema; the keys, as
     constants, tell them apart."""
-    state = _two_rounds()
-    templates = enabled(REVIEW, state, "reviewer")
+    record = _two_rounds()
+    templates = enabled(REVIEW, record, "reviewer")
     assert [(e["message"], e["keys"]) for e in templates] == [
         ("Review", {"id": "PR-482", "r": "1"}), ("Review", {"id": "PR-482", "r": "2"}),
     ]
@@ -137,7 +137,7 @@ def test_the_union_is_one_schema_for_the_templates_together() -> None:
         document = {"protocol": H, "message": "Review", "keys": {"id": "PR-482", "r": r}, "out": {"verdict": "approved"}}
         assert whole.is_valid(document)
         assert [v.is_valid(document) for v in each] == [r == "1", r == "2"]     # exactly one alternative
-        assert decide(REVIEW, state, document)["outcome"] == "accepted"         # the document is a transaction
+        assert decide(REVIEW, record, document)["outcome"] == "accepted"         # the document is a transaction
     good = {"protocol": H, "message": "Review", "keys": {"id": "PR-482", "r": "1"}, "out": {"verdict": "x"}}
     assert whole.is_valid(good)
     for other in (
@@ -153,7 +153,7 @@ def test_the_union_is_one_schema_for_the_templates_together() -> None:
 
 
 def test_the_union_of_one_template_is_anyof_of_one_and_of_none_is_an_error() -> None:
-    start = initial_state(REVIEW, SEED)
+    start = initial_record(REVIEW, SEED)
     templates = enabled(REVIEW, start, "author")
     assert transaction_schema(REVIEW, templates) == {
         "$schema": DIALECT,
@@ -169,7 +169,7 @@ def test_the_union_of_one_template_is_anyof_of_one_and_of_none_is_an_error() -> 
 def test_a_template_that_is_not_one_of_this_protocols_is_refused() -> None:
     """A template names its protocol by hash and does not carry it, so the
     adapter is handed the protocol and refuses a template of another."""
-    start = initial_state(REVIEW, SEED)
+    start = initial_record(REVIEW, SEED)
     [template] = enabled(REVIEW, start, "author")
     form = "a message template: an object with exactly 'protocol', 'message', 'keys', 'in' and 'supply' is expected"
     for wrong, sentence in (
@@ -245,15 +245,15 @@ def test_on_every_fixture_the_schemas_agree_with_the_engine(protocol: Protocol) 
     external = [p.name for p in protocol.parameters if p.is_ is Designation.IN]
     seed = {name: normalize_value(synthetic_value(types[name], name, 0), types[name]) for name in external}
     by_name = {m.name: m for m in protocol.messages}
-    start = initial_state(protocol, seed)
+    start = initial_record(protocol, seed)
     seen = {json.dumps(start, sort_keys=True, default=float)}
     queue = [start]
     deadline = time.monotonic() + SECONDS
     filled = accepted = 0
     while queue and time.monotonic() < deadline:
-        state = queue.pop()
+        record = queue.pop()
         for role in protocol.roles:
-            templates = enabled(protocol, state, role.name)
+            templates = enabled(protocol, record, role.name)
             if not templates:
                 continue
             union = schema_validator(transaction_schema(protocol, templates))
@@ -271,13 +271,13 @@ def test_on_every_fixture_the_schemas_agree_with_the_engine(protocol: Protocol) 
                     filled += 1
                     assert supply.is_valid(supplied), (protocol.name, template["message"], supplied)
                     assert union.is_valid(transaction), (protocol.name, transaction)
-                    result = step(protocol, state, transaction)
+                    result = step(protocol, record, transaction)
                     assert result["outcome"]["outcome"] != "malformed", (protocol.name, transaction, result["outcome"])
                     if result["outcome"]["outcome"] == "accepted":
                         accepted += 1
-                        key = json.dumps(result["state"], sort_keys=True, default=float)
+                        key = json.dumps(result["record"], sort_keys=True, default=float)
                         if key not in seen and len(seen) < LINES:
                             seen.add(key)
-                            queue.append(result["state"])
+                            queue.append(result["record"])
     # every fixture's opening message is offered and can be filled in
     assert filled > 0 and accepted > 0, protocol.name

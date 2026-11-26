@@ -27,7 +27,7 @@ import flint.engine
 import flint.model.models
 from flint.ail import compile_charter
 from flint.driver import drive, hop, run
-from flint.engine import done, fill, initial_state
+from flint.engine import done, fill, initial_record
 from flint.model.models import Protocol
 
 ROOT = Path(__file__).parents[2]
@@ -84,10 +84,10 @@ def reviewer(templates: list[dict]) -> dict | None:
 
 
 def test_a_return_runs_from_an_empty_record_to_done() -> None:
-    start = initial_state(REFUND, {})
+    start = initial_record(REFUND, {})
     results = list(run(desk.mappers(REFUND), start, limit=20))
     assert _sent(results) == ["RequestReturn", "Approve", "Ship", "Received", "Refund", "Refunded"]
-    records = [start, *(r["state"] for r in results)]
+    records = [start, *(r["record"] for r in results)]
     # a chain of records: each names the protocol and is the one before plus one slot
     assert all(r["protocol"] == REFUND.content_hash for r in records)
     assert [len(r["slots"]) for r in records] == [0, 1, 2, 3, 4, 5, 6]
@@ -108,10 +108,10 @@ def test_a_mapper_decides_on_what_its_templates_carry() -> None:
         return fill(opening, {"returnId": "R-7", "orderId": "O-7", "item": "Boots", "reason": "Worn twice, too stiff"})
 
     mappers = [(REFUND, "customer", customer), *desk.mappers(REFUND)[1:]]
-    results = list(run(mappers, initial_state(REFUND, {}), limit=20))
+    results = list(run(mappers, initial_record(REFUND, {}), limit=20))
     assert _sent(results) == ["RequestReturn", "Reject"]
     assert results[-1]["outcome"]["message"]["out"]["rejection"] == "The item has been worn."
-    assert done(REFUND, results[-1]["state"])
+    assert done(REFUND, results[-1]["record"])
 
 
 def test_a_mapper_is_handed_templates_and_never_the_record() -> None:
@@ -122,7 +122,7 @@ def test_a_mapper_is_handed_templates_and_never_the_record() -> None:
         return desk.support(templates)
 
     mappers = [(REFUND, "customer", desk.customer), (REFUND, "support", watching), *desk.mappers(REFUND)[2:]]
-    list(run(mappers, initial_state(REFUND, {}), limit=20))
+    list(run(mappers, initial_record(REFUND, {}), limit=20))
     assert seen, "support was asked"
     for templates in seen:
         assert isinstance(templates, list) and templates
@@ -140,15 +140,15 @@ def test_a_mapper_is_handed_templates_and_never_the_record() -> None:
 
 def test_one_stream_carries_records_of_several_protocols() -> None:
     mappers = [*desk.mappers(REFUND), (REVIEW, "author", author_once), (REVIEW, "reviewer", reviewer)]
-    stream = [initial_state(REVIEW, SEED), initial_state(REFUND, {}), initial_state(REVIEW, {**SEED, "id": "PR-483"})]
+    stream = [initial_record(REVIEW, SEED), initial_record(REFUND, {}), initial_record(REVIEW, {**SEED, "id": "PR-483"})]
     results = list(drive(mappers, stream))
     assert _sent(results) == ["Submit", "RequestReturn", "Submit"]
-    assert [r["state"]["protocol"] for r in results] == [REVIEW.content_hash, REFUND.content_hash, REVIEW.content_hash]
+    assert [r["record"]["protocol"] for r in results] == [REVIEW.content_hash, REFUND.content_hash, REVIEW.content_hash]
     # what comes out is a stream of records again: feed it back in, with the reviewer asked first
     second = [*desk.mappers(REFUND), (REVIEW, "reviewer", reviewer), (REVIEW, "author", author_once)]
-    again = list(drive(second, [r["state"] for r in results]))
+    again = list(drive(second, [r["record"] for r in results]))
     assert _sent(again) == ["Review", "Approve", "Review"]
-    assert [r["state"]["seed"].get("id") for r in again] == ["PR-482", None, "PR-483"]
+    assert [r["record"]["seed"].get("id") for r in again] == ["PR-482", None, "PR-483"]
 
 
 def test_a_mapper_that_opens_rounds_cannot_tell_from_its_templates_what_it_has_opened() -> None:
@@ -158,19 +158,19 @@ def test_a_mapper_that_opens_rounds_cannot_tell_from_its_templates_what_it_has_o
     function of its templates sends the same again, and the engine calls it
     a duplicate.  Telling it what its role has already sent needs more than
     the templates carry."""
-    start = initial_state(REVIEW, SEED)
+    start = initial_record(REVIEW, SEED)
     [before] = flint.engine.enabled(REVIEW, start, "author")
     first = hop([(REVIEW, "author", author_once)], start)
     assert first["outcome"]["outcome"] == "accepted"
-    [after] = flint.engine.enabled(REVIEW, first["state"], "author")
+    [after] = flint.engine.enabled(REVIEW, first["record"], "author")
     assert before == after                                  # nothing in the template says round 1 is open
-    again = hop([(REVIEW, "author", author_once), (REVIEW, "reviewer", reviewer)], first["state"])
-    assert again == {"outcome": {"outcome": "duplicate"}, "state": first["state"]}
+    again = hop([(REVIEW, "author", author_once), (REVIEW, "reviewer", reviewer)], first["record"])
+    assert again == {"outcome": {"outcome": "duplicate"}, "record": first["record"]}
 
 
 def test_one_record_in_gives_at_most_one_step() -> None:
     mappers = desk.mappers(REFUND)
-    start = initial_state(REFUND, {})
+    start = initial_record(REFUND, {})
     assert _sent(list(drive(mappers, [start]))) == ["RequestReturn"]
     assert _sent(list(drive(mappers, [start, start]))) == ["RequestReturn", "RequestReturn"]     # two lines from one record
     assert list(drive(mappers, [])) == []
@@ -183,7 +183,7 @@ def test_the_first_mapper_registered_that_moves_takes_the_step() -> None:
     def ask(templates: list[dict]) -> dict | None:
         return fill(templates[0], {"id": "A", "price": "12"})
 
-    start = initial_state(EITHER_OPENS, {})
+    start = initial_record(EITHER_OPENS, {})
     assert _sent(list(run([(EITHER_OPENS, "buyer", bid), (EITHER_OPENS, "seller", ask)], start, limit=5))) == ["Bid"]
     assert _sent(list(run([(EITHER_OPENS, "seller", ask), (EITHER_OPENS, "buyer", bid)], start, limit=5))) == ["Ask"]
     # a mapper that makes no move leaves the step to the next
@@ -197,16 +197,16 @@ def test_what_the_engine_does_not_accept_comes_out_as_its_outcome_and_the_run_en
     def careless(templates: list[dict]) -> dict | None:
         return fill(templates[0], {"r": "1"})               # no code
 
-    start = initial_state(REVIEW, SEED)
+    start = initial_record(REVIEW, SEED)
     results = list(run([(REVIEW, "author", careless), (REVIEW, "reviewer", reviewer)], start, limit=5))
-    assert results == [{"outcome": {"outcome": "malformed", "problems": [{"problem": "missing", "at": ["out", "code"]}]}, "state": start}]
+    assert results == [{"outcome": {"outcome": "malformed", "problems": [{"problem": "missing", "at": ["out", "code"]}]}, "record": start}]
 
     def stale(templates: list[dict]) -> dict | None:
         return fill(templates[0], {"r": "1", "code": "again"})    # round 1, every time
 
     results = list(run([(REVIEW, "author", stale)], start, limit=5))
     assert _sent(results) == ["Submit", "duplicate"]
-    assert results[1]["state"] == results[0]["state"]
+    assert results[1]["record"] == results[0]["record"]
 
     def not_a_transaction(templates: list[dict]) -> Any:
         return "Submit"
@@ -222,16 +222,16 @@ def test_a_line_that_does_not_stop_is_an_error_at_the_limit() -> None:
         return fill(templates[0], {"r": str(next(rounds)), "code": "c"})     # a new round each time
 
     walked = []
-    with pytest.raises(RuntimeError, match="the line has not stopped after 4 steps"):
-        for result in run([(REVIEW, "author", tireless)], initial_state(REVIEW, SEED), limit=4):
+    with pytest.raises(RuntimeError, match="the enactment has not stopped after 4 steps"):
+        for result in run([(REVIEW, "author", tireless)], initial_record(REVIEW, SEED), limit=4):
             walked.append(result)
     assert _sent(walked) == ["Submit"] * 4
     # a line that stops within the limit is not an error, at exactly the limit either
-    assert len(list(run(desk.mappers(REFUND), initial_state(REFUND, {}), limit=6))) == 6
+    assert len(list(run(desk.mappers(REFUND), initial_record(REFUND, {}), limit=6))) == 6
 
 
 def test_nothing_moves_when_no_mapper_has_a_template_or_a_move() -> None:
-    start = initial_state(REVIEW, SEED)
+    start = initial_record(REVIEW, SEED)
     assert hop([(REVIEW, "reviewer", reviewer)], start) is None                  # nothing to review yet
     assert hop([(REVIEW, "author", lambda templates: None)], start) is None     # a mapper that declines
     assert list(run([(REVIEW, "reviewer", reviewer)], start, limit=5)) == []
@@ -242,12 +242,12 @@ def test_nothing_moves_when_no_mapper_has_a_template_or_a_move() -> None:
 
 def test_a_record_of_a_protocol_no_mapper_is_registered_for_is_an_error() -> None:
     with pytest.raises(ValueError, match="a record of protocol 'sha256:[0-9a-f]{64}': no mapper is registered for that protocol"):
-        hop(desk.mappers(REFUND), initial_state(REVIEW, SEED))
+        hop(desk.mappers(REFUND), initial_record(REVIEW, SEED))
     for wrong in ("record", {"seed": {}, "slots": []}, None):
         with pytest.raises(ValueError, match="a record: an object that names its 'protocol' is expected"):
             hop(desk.mappers(REFUND), wrong)
-    # a record that names the protocol and is not a state of it is the engine's to refuse
-    with pytest.raises(ValueError, match="the state: an object with exactly 'protocol', 'seed' and 'slots' is expected"):
+    # an object that names the protocol and is not a record of it is the engine's to refuse
+    with pytest.raises(ValueError, match="the record: an object with exactly 'protocol', 'seed' and 'slots' is expected"):
         hop(desk.mappers(REFUND), {"protocol": REFUND.content_hash})
 
 
@@ -256,9 +256,9 @@ def test_a_mapper_fills_its_own_role() -> None:
         # registered as the reviewer, it writes the author's message
         return {"protocol": REVIEW.content_hash, "message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": "2", "code": "c"}}
 
-    state = next(run([(REVIEW, "author", author_once)], initial_state(REVIEW, SEED), limit=1))["state"]
+    record = next(run([(REVIEW, "author", author_once)], initial_record(REVIEW, SEED), limit=1))["record"]
     with pytest.raises(ValueError, match="the mapper for 'reviewer' of protocol 'Review' returned 'Submit', which 'author' sends"):
-        hop([(REVIEW, "reviewer", impostor)], state)
+        hop([(REVIEW, "reviewer", impostor)], record)
 
 
 @pytest.mark.parametrize(("mappers", "sentence"), [
@@ -270,7 +270,7 @@ def test_a_mapper_fills_its_own_role() -> None:
     ([(REVIEW, "author", "author_once")], "the mapper for 'author' of protocol 'Review' is not a function"),
 ], ids=["not a list", "a dictionary", "two members", "a name for a protocol", "an unknown role", "not a function"])
 def test_a_registration_that_is_not_one_is_an_error(mappers: Any, sentence: str) -> None:
-    start = initial_state(REVIEW, SEED)
+    start = initial_record(REVIEW, SEED)
     with pytest.raises(ValueError, match=sentence):
         hop(mappers, start)
     with pytest.raises(ValueError, match=sentence):

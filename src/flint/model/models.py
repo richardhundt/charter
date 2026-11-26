@@ -353,7 +353,7 @@ by nothing in the core."""
 
 def personal_refusal(personal: bool, key: bool) -> str | None:
     """Why the mark "personal" is refused on a parameter, if it is (PAR-5):
-    a key is in the clear in every state, every message template and every
+    a key is in the clear in every record, every message template and every
     transaction, and can never be withheld or erased, so personal data is
     never a key.  The one wording for every caller."""
     if personal and key:
@@ -538,7 +538,7 @@ class Protocol:
     @cached_property
     def content_hash(self) -> str:
         """The protocol's content hash (:func:`flint.model.identity.content_hash`),
-        worked out once: the name by which a state, a message template and a
+        worked out once: the name by which a record, a message template and a
         transaction say which protocol they are of.  It is the hash in the
         head of the protocol's document, which the loader checks against the
         body."""

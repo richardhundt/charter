@@ -1,11 +1,11 @@
-"""The engine: ``decide`` and ``apply`` over one line.
+"""The engine: ``decide`` and ``apply`` over one record.
 
 Everything here is a pure function of what it is handed: no I/O, no clock,
 nothing kept between calls.
 
-**The state** is ``{"protocol": ..., "seed": {...}, "slots": [...]}``.  It
-is what the specification calls the record of one enactment.  ``protocol``
-is the content hash of the protocol the line is of, so a state says what it
+**The record** is ``{"protocol": ..., "seed": {...}, "slots": [...]}``.  It
+is the state of one enactment of a protocol.  ``protocol`` is the content
+hash of that protocol, so a record says what it
 means wherever it is kept or sent.  The seed is one value for each external
 parameter, known to every role.  A slot is ``{"message": ..., "keys":
 {...}, "out": {...}}``: a message that was accepted, the keys it carries,
@@ -29,19 +29,18 @@ keys the message carries.
 **Which protocol.**  The engine is handed a protocol and asks the model for
 its hash (``Protocol.content_hash``).  The model works the hash out the
 first time it is asked, which can be during a call of the engine; the
-engine has no hashing of its own.  A state that names another
-protocol is a ``ValueError``, as a state of the wrong form is: the caller
-handed in a line that is not this protocol's.  A transaction that names
+engine has no hashing of its own.  A record that names another
+protocol is a ``ValueError``, as a record of the wrong form is: the caller
+handed in a record that is not this protocol's.  A transaction that names
 another protocol is ``malformed``, with that as its one problem: nothing
 else in it can be read against this protocol.
 
-**decide(protocol, state, transaction)** gives one outcome:
+**decide(protocol, record, transaction)** gives one outcome:
 
 * ``accepted``: the message may be sent now and produces nothing already
-  produced.  The outcome carries the completed message, as it stands on the
-  line: every key it carries (read or minted), the non-key values it read,
-  filled in from the state, and the non-key values it produced.
-* ``duplicate``: exactly this is already on the line.
+  produced.  The outcome carries the completed message: every key it carries (read or minted), the non-key values it read,
+  filled in from the record, and the non-key values it produced.
+* ``duplicate``: exactly this is already in the record.
 * ``refused``: the sender may not send it now, with every reason.
 * ``malformed``: the transaction's own form is wrong, with every problem.
   A problem is data: ``{"problem": ..., "at": [...]}``, a kind and the
@@ -53,10 +52,10 @@ else in it can be read against this protocol.
   outside the engine (``flint.adapters.texts``).
 * ``conflict``: the sender may send it, and it would produce something
   already produced.  This cannot arise for a protocol shown safe; it is here
-  so that the line is protected whatever protocol the engine is handed.
+  so that the record is protected whatever protocol the engine is handed.
 
 **The order of a list.**  Every list in an answer has one order, which
-follows from names and from the state and never from the order in which the
+follows from names and from the record and never from the order in which the
 protocol's parts were written or are held.  "By name" is the one order of
 names, the order the canonical form uses
 (``flint.model.identity.sorted_names``).
@@ -71,21 +70,21 @@ names, the order the canonical form uses
   transaction, then with the names under ``keys``, then with those under
   ``out`` (in each, what is missing by name, then what is not expected by
   name); then the values of the wrong type, those under ``keys`` first,
-  each by name.  Inside a record, the fields go by name.
-* The collisions of ``conflict``: by slot, in the order of the state; for
+  each by name.  Inside a value of a record type, the fields go by name.
+* The collisions of ``conflict``: by slot, in the order of the record; for
   one slot, by the name of the parameter.
-* The slots of a state: in the order the messages were accepted.
+* The slots of a record: in the order the messages were accepted.
 
-**apply(state, outcome)** gives a state: for ``accepted`` the state with the
-slot appended, for any other outcome the state as it is.  **step** is
+**apply(record, outcome)** gives a record: for ``accepted`` the record with the
+slot appended, for any other outcome the record as it is.  **step** is
 ``apply`` after ``decide``.
 
-**enabled(protocol, state, role)** answers what *role* may send now, as a
+**enabled(protocol, record, role)** answers what *role* may send now, as a
 list of message templates: ``{"protocol": ..., "message": ..., "keys":
 {...}, "in": {...}, "supply": [...]}``.  A template has the protocol's hash,
 a message, the keys already fixed, the values the message will read, and
 the names the sender must supply (each key the message mints and each
-non-key it produces).  Everything but ``supply`` is fixed by the state.  A
+non-key it produces).  Everything but ``supply`` is fixed by the record.  A
 message that mints a key is enabled for any new value of it, so the answer
 is a shape to fill in, not a list of transactions.
 
@@ -96,23 +95,23 @@ a value for each name in ``supply``, and hands the result to ``step``.
 
 The engine writes no JSON Schema.  The schema of what a template asks for,
 and one schema for several templates together, are functions of the
-protocol and of the templates alone, not of the state; they are an
+protocol and of the templates alone, not of the record; they are an
 adapter's (``flint.adapters.schemas``), beside the engine and not part of
 it.
 
-**done(protocol, state)** answers a level: whether the enactment is done as
-of this state.  It is about what is bound, never about what may still be
+**done(protocol, record)** answers a level: whether the enactment is done as
+of this record.  It is about what is bound, never about what may still be
 sent, and it can stop holding when another message is accepted.  The engine
 fires no event for it: a consumer outside the engine is told the level when
 it attaches and at every change.
 
-The rules are LoST's, evaluated on the state: a role's view is the seed and
+The rules are LoST's, evaluated on the record: a role's view is the seed and
 the slots of the messages it sent or received, each slot read as the row it
 stands for (its keys, what it produced, and what it read, looked up at each
-value's home).  That the state is enough for this, under key integrity, is
+value's home).  That the record is enough for this, under key integrity, is
 ``docs/theory/slot_rebuild_proofs.md``: a hand proof, not mechanically
 checked.  ``tests/engine`` holds this module to the reference rules
-(``flint.verifier.history``) on every one-line run of every charter fixture.
+(``flint.verifier.history``) on every run of one enactment of every charter fixture.
 
 This module imports the protocol model, the check of a value against its
 type, the one equality of values, and the one order of names.  It does not import the reference
@@ -146,7 +145,7 @@ ALREADY_KNOWN = "already known"
 MUST_BE_UNKNOWN = "must be unknown"
 """Why a ``nil`` parameter refuses a message: the sender knows it."""
 ANOTHER_ENACTMENT = "another enactment"
-"""Why an entry key refuses a message: the line holds another value of it."""
+"""Why an entry key refuses a message: the record holds another value of it."""
 REASONS = (UNKNOWN, ALREADY_KNOWN, MUST_BE_UNKNOWN, ANOTHER_ENACTMENT)
 
 # The five kinds of problem in a ``malformed`` outcome.  A closed set:
@@ -159,7 +158,7 @@ UNKNOWN_MESSAGE = "unknown message"
 PROBLEMS = (MISSING, NOT_EXPECTED, WRONG_TYPE, ANOTHER_PROTOCOL, UNKNOWN_MESSAGE)
 
 # The members of each form.  Constants: nothing writes to them.
-_STATE = frozenset({"protocol", "seed", "slots"})
+_RECORD = frozenset({"protocol", "seed", "slots"})
 _SLOT = frozenset({"message", "keys", "out"})
 _TRANSACTION = frozenset({"protocol", "message", "keys", "out"})
 _TEMPLATE = frozenset({"protocol", "message", "keys", "in", "supply"})
@@ -242,7 +241,7 @@ class _Rules:
             self.place[p.name] = common
         self.required = [p.name for p in protocol.parameters if not (p.key or p.private or p.nilable)]
         # The entry keys: the external keys, and the keys minted by a
-        # message that takes no key.  A line holds one value of each.
+        # message that takes no key.  A record holds one value of each.
         self.entry = {k for k in self.keys if k in self.external}
         for m in protocol.messages:
             takes_no_key = len(self.taken[m.name]) == 0
@@ -278,37 +277,37 @@ def _same_at(a: Mapping[str, Any], b: Mapping[str, Any], names: Iterable[str]) -
     return True
 
 
-def _seed_and_slots(rules: _Rules, state: Any) -> tuple[Mapping[str, Any], list[Mapping[str, Any]]]:
-    """The seed and the slots of *state*, or a ``ValueError`` saying what is
-    wrong with its form.  A state is the caller's to hand in whole; what is
+def _seed_and_slots(rules: _Rules, record: Any) -> tuple[Mapping[str, Any], list[Mapping[str, Any]]]:
+    """The seed and the slots of *record*, or a ``ValueError`` saying what is
+    wrong with its form.  A record is the caller's to hand in whole; what is
     wrong with it is not an outcome of a transaction."""
-    if not isinstance(state, Mapping) or set(state) != _STATE:
-        raise ValueError("the state: an object with exactly 'protocol', 'seed' and 'slots' is expected")
-    if state["protocol"] != rules.hash:
+    if not isinstance(record, Mapping) or set(record) != _RECORD:
+        raise ValueError("the record: an object with exactly 'protocol', 'seed' and 'slots' is expected")
+    if record["protocol"] != rules.hash:
         raise ValueError(
-            f"the state is of protocol {state['protocol']!r}, and this is protocol '{rules.protocol.name}' ({rules.hash})"
+            f"the record is of protocol {record['protocol']!r}, and this is protocol '{rules.protocol.name}' ({rules.hash})"
         )
-    seed, slots = state["seed"], state["slots"]
+    seed, slots = record["seed"], record["slots"]
     if not isinstance(seed, Mapping) or set(seed) != rules.external:
-        raise ValueError(f"the state: the seed has a value for each external parameter and no other: {sorted_names(rules.external)}")
+        raise ValueError(f"the record: the seed has a value for each external parameter and no other: {sorted_names(rules.external)}")
     if not isinstance(slots, list):
-        raise ValueError("the state: 'slots' is a list")
+        raise ValueError("the record: 'slots' is a list")
     for slot in slots:
         if not isinstance(slot, Mapping) or set(slot) != _SLOT:
-            raise ValueError("the state: a slot is an object with exactly 'message', 'keys' and 'out'")
+            raise ValueError("the record: a slot is an object with exactly 'message', 'keys' and 'out'")
         name = slot["message"]
         if not isinstance(name, str) or name not in rules.messages:
-            raise ValueError(f"the state: a slot names {name!r}, which is not a message of the protocol")
+            raise ValueError(f"the record: a slot names {name!r}, which is not a message of the protocol")
         keys, out = slot["keys"], slot["out"]
         if not isinstance(keys, Mapping) or set(keys) != set(rules.carried_keys[name]):
-            raise ValueError(f"the state: a slot of '{name}' has a value for each key the message carries and no other")
+            raise ValueError(f"the record: a slot of '{name}' has a value for each key the message carries and no other")
         if not isinstance(out, Mapping) or set(out) != set(rules.produced[name]):
-            raise ValueError(f"the state: a slot of '{name}' has a value for each non-key the message produces and no other")
+            raise ValueError(f"the record: a slot of '{name}' has a value for each non-key the message produces and no other")
     return seed, slots
 
 
 class InvalidSeed(ValueError):
-    """A seed that ``initial_state`` refuses.  ``problems`` lists everything
+    """A seed that ``initial_record`` refuses.  ``problems`` lists everything
     wrong with it, each in the form of a problem of a ``malformed`` outcome,
     with its place counted from the top of the seed.  The message is for a
     person and is not part of any answer that is compared."""
@@ -322,8 +321,8 @@ class InvalidSeed(ValueError):
         self.problems = problems
 
 
-def initial_state(protocol: Protocol, seed: Mapping[str, Any]) -> dict[str, Any]:
-    """The state of a line on which nothing has been accepted: *seed*, a
+def initial_record(protocol: Protocol, seed: Mapping[str, Any]) -> dict[str, Any]:
+    """The record of an enactment in which nothing has been accepted: *seed*, a
     value of its declared type for each external parameter of *protocol*
     and for no other name, normalised, and no slot.  A seed that is not
     that is refused with :class:`InvalidSeed`, which lists every problem."""
@@ -412,8 +411,8 @@ def _read_values(rules: _Rules, seed: Mapping[str, Any], slots: list[Mapping[str
 
 def _row(rules: _Rules, seed: Mapping[str, Any], slots: list[Mapping[str, Any]], slot: Mapping[str, Any]) -> dict[str, Any]:
     """The row a slot stands for: its keys, what it produced, and what it
-    read.  A value it read is looked up.  On a line that the engine made it
-    is found, since the message was accepted.  On a state made some other
+    read.  A value it read is looked up.  In a record that the engine made it
+    is found, since the message was accepted.  In a record made some other
     way it can be missing, and the row then has null for it."""
     row = {**slot["keys"], **slot["out"]}
     for p in rules.read[slot["message"]]:
@@ -477,7 +476,7 @@ def _reasons(rules: _Rules, view: list[Mapping[str, Any]], m: MessageDefinition,
 
 
 def _held(seed: Mapping[str, Any], slots: list[Mapping[str, Any]], key: str) -> _Looked:
-    """The value of the entry key *key* that the line holds, if it holds
+    """The value of the entry key *key* that the record holds, if it holds
     one: the seed's, or that of the first slot that carries the key."""
     if key in seed:
         return _Looked(True, seed[key])
@@ -487,21 +486,21 @@ def _held(seed: Mapping[str, Any], slots: list[Mapping[str, Any]], key: str) -> 
     return _NOT_FOUND
 
 
-def _decide(rules: _Rules, state: Any, transaction: Any) -> dict[str, Any]:
-    seed, slots = _seed_and_slots(rules, state)
+def _decide(rules: _Rules, record: Any, transaction: Any) -> dict[str, Any]:
+    seed, slots = _seed_and_slots(rules, record)
     problems = _problems(rules, transaction)
     if len(problems) > 0:
         return {"outcome": MALFORMED, "problems": problems}
 
     name = transaction["message"]
     m = rules.messages[name]
-    # The message as it would stand on the line: every key it carries, read
+    # The message as its slot would hold it: every key it carries, read
     # or minted, together; and the non-keys it produces.
     given = {**transaction["keys"], **transaction["out"]}
     keys = {k: normalize_value(given[k], rules.types[k]) for k in rules.carried_keys[name]}
     out = {p: normalize_value(given[p], rules.types[p]) for p in rules.produced[name]}
 
-    # One enactment on a line: an entry key has one value on it.
+    # One enactment in a record: an entry key has one value in it.
     reasons = []
     for k in rules.carried_keys[name]:
         if k in rules.entry:
@@ -541,40 +540,39 @@ def _decide(rules: _Rules, state: Any, transaction: Any) -> dict[str, Any]:
     return {"outcome": ACCEPTED, "message": {"message": name, "keys": keys, "in": read, "out": out}}
 
 
-def decide(protocol: Protocol, state: Any, transaction: Any) -> dict[str, Any]:
-    """The outcome of handing *transaction* to the line whose state is
-    *state* (the module's doc).  A state whose form is wrong, or a protocol
+def decide(protocol: Protocol, record: Any, transaction: Any) -> dict[str, Any]:
+    """The outcome of *transaction* as of *record* (the module's doc).  A record whose form is wrong, or a protocol
     that breaks key integrity, is a ``ValueError``: neither is an outcome of
     a transaction."""
-    return _decide(_Rules(protocol), state, transaction)
+    return _decide(_Rules(protocol), record, transaction)
 
 
-def apply(state: Mapping[str, Any], outcome: Mapping[str, Any]) -> Mapping[str, Any]:
-    """The state after *outcome*: for ``accepted``, *state* with the slot of
-    the accepted message appended; for any other outcome, *state* as it is.
-    No rule is run and no protocol is needed, so a recorded line of accepted
-    outcomes is replayed by folding this over it.  A *state* or an *outcome*
+def apply(record: Mapping[str, Any], outcome: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The record after *outcome*: for ``accepted``, *record* with the slot of
+    the accepted message appended; for any other outcome, *record* as it is.
+    No rule is run and no protocol is needed, so a kept list of accepted
+    outcomes is replayed by folding this over it.  A *record* or an *outcome*
     whose form is wrong is a ``ValueError``: the form is checked, member by
     member, and what a member holds is not."""
-    if not isinstance(state, Mapping) or set(state) != _STATE or not isinstance(state["slots"], list):
-        raise ValueError("the state: an object with exactly 'protocol', 'seed' and 'slots', the last a list, is expected")
+    if not isinstance(record, Mapping) or set(record) != _RECORD or not isinstance(record["slots"], list):
+        raise ValueError("the record: an object with exactly 'protocol', 'seed' and 'slots', the last a list, is expected")
     if not isinstance(outcome, Mapping) or outcome.get("outcome") not in OUTCOMES:
         raise ValueError(f"an outcome: an object whose 'outcome' is one of {', '.join(OUTCOMES)} is expected")
     if outcome["outcome"] != ACCEPTED:
-        return state
+        return record
     message = outcome.get("message")
     if not isinstance(message, Mapping) or set(message) != _ACCEPTED_MESSAGE:
         raise ValueError("an accepted outcome: its 'message' is an object with exactly 'message', 'keys', 'in' and 'out'")
     if not isinstance(message["keys"], Mapping) or not isinstance(message["out"], Mapping):
         raise ValueError("an accepted outcome: the 'keys' and the 'out' of its message are objects")
     slot = {"message": message["message"], "keys": dict(message["keys"]), "out": dict(message["out"])}
-    return {"protocol": state["protocol"], "seed": state["seed"], "slots": [*state["slots"], slot]}
+    return {"protocol": record["protocol"], "seed": record["seed"], "slots": [*record["slots"], slot]}
 
 
-def step(protocol: Protocol, state: Any, transaction: Any) -> dict[str, Any]:
-    """``apply`` after ``decide``: the outcome, and the state after it."""
-    outcome = decide(protocol, state, transaction)
-    return {"outcome": outcome, "state": apply(state, outcome)}
+def step(protocol: Protocol, record: Any, transaction: Any) -> dict[str, Any]:
+    """``apply`` after ``decide``: the outcome, and the record after it."""
+    outcome = decide(protocol, record, transaction)
+    return {"outcome": outcome, "record": apply(record, outcome)}
 
 
 def _combinations(choices: list[list[Any]]) -> list[list[Any]]:
@@ -591,8 +589,8 @@ def _combinations(choices: list[list[Any]]) -> list[list[Any]]:
     return found
 
 
-def _enabled(rules: _Rules, state: Any, role: str) -> list[dict[str, Any]]:
-    seed, slots = _seed_and_slots(rules, state)
+def _enabled(rules: _Rules, record: Any, role: str) -> list[dict[str, Any]]:
+    seed, slots = _seed_and_slots(rules, record)
     if role not in {r.name for r in rules.protocol.roles}:
         raise ValueError(f"{role!r} is not a role of protocol '{rules.protocol.name}'")
     view = _view(rules, seed, slots, role)
@@ -604,8 +602,8 @@ def _enabled(rules: _Rules, state: Any, role: str) -> list[dict[str, Any]]:
         m = rules.messages[name]
         if m.sender != role:
             continue
-        # One enactment on a line: a message that would mint an entry key
-        # the line already has is not offered.
+        # One enactment in a record: a message that would mint an entry key
+        # the record already has is not offered.
         mints_a_held_entry_key = False
         for k in rules.minted[name]:
             if k in rules.entry and k in keys_on_line:
@@ -639,8 +637,8 @@ def _enabled(rules: _Rules, state: Any, role: str) -> list[dict[str, Any]]:
     return found
 
 
-def enabled(protocol: Protocol, state: Any, role: str) -> list[dict[str, Any]]:
-    """What *role* may send now, as of *state* (the module's doc): a
+def enabled(protocol: Protocol, record: Any, role: str) -> list[dict[str, Any]]:
+    """What *role* may send now, as of *record* (the module's doc): a
     message template for each message it sends and each choice of the keys
     the message takes, among the values the role has seen, under which the
     message is enabled.  A template has the protocol's hash, the message's
@@ -649,7 +647,7 @@ def enabled(protocol: Protocol, state: Any, role: str) -> list[dict[str, Any]]:
     which are the members of the transaction's ``out``.  The templates are
     by the name of the message, then by the choices of its keys; ``supply``
     is by name (the module's doc, "The order of a list")."""
-    return _enabled(_Rules(protocol), state, role)
+    return _enabled(_Rules(protocol), record, role)
 
 
 def fill(template: Any, values: Any) -> dict[str, Any]:
@@ -720,9 +718,9 @@ def _carried_through(binding: Mapping[str, Any], whole: list[dict[str, Any]]) ->
     return False
 
 
-def _done(rules: _Rules, state: Any) -> bool:
-    seed, slots = _seed_and_slots(rules, state)
-    # Every row on the line: the seed, when there is an external parameter,
+def _done(rules: _Rules, record: Any) -> bool:
+    seed, slots = _seed_and_slots(rules, record)
+    # Every row in the record: the seed, when there is an external parameter,
     # and the row of each slot.
     carried: list[Mapping[str, Any]] = []
     if len(rules.external) > 0:
@@ -760,17 +758,17 @@ def _done(rules: _Rules, state: Any) -> bool:
     return True
 
 
-def done(protocol: Protocol, state: Any) -> bool:
-    """Whether the enactment is done as of *state*: there is at least one
-    binding of the whole key on the line; under each, every required
+def done(protocol: Protocol, record: Any) -> bool:
+    """Whether the enactment is done as of *record*: there is at least one
+    binding of the whole key in the record; under each, every required
     parameter (public, not nilable) has a value; and every binding of keys
-    begun on the line is carried through to a whole one.  A level: it can be
+    begun in the record is carried through to a whole one.  A level: it can be
     true, then false after another message is accepted, then true again."""
-    return _done(_Rules(protocol), state)
+    return _done(_Rules(protocol), record)
 
 
 __all__ = [
     "ACCEPTED", "ALREADY_KNOWN", "ANOTHER_ENACTMENT", "ANOTHER_PROTOCOL", "CONFLICT", "DUPLICATE", "MALFORMED", "MISSING",
     "MUST_BE_UNKNOWN", "NOT_EXPECTED", "OUTCOMES", "PROBLEMS", "REASONS", "REFUSED", "UNKNOWN", "UNKNOWN_MESSAGE", "WRONG_TYPE",
-    "InvalidSeed", "apply", "decide", "done", "enabled", "fill", "initial_state", "step",
+    "InvalidSeed", "apply", "decide", "done", "enabled", "fill", "initial_record", "step",
 ]

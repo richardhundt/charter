@@ -81,9 +81,9 @@ def mappers(protocol: flint.model.models.Protocol) -> list[tuple]:
 
 def main() -> int:
     protocol = flint.document.load(json.loads(DOCUMENT.read_text(encoding="utf-8")))
-    record = flint.engine.initial_state(protocol, {})
+    record = flint.engine.initial_record(protocol, {})
     for result in run(mappers(protocol), record, limit=20):
-        outcome, record = result["outcome"], result["state"]
+        outcome, record = result["outcome"], result["record"]
         sent = outcome["message"]["message"] if outcome["outcome"] == "accepted" else "-"
         print(f"{outcome['outcome']:9} {sent:14} slots: {len(record['slots'])}  done: {flint.engine.done(protocol, record)}")
     return 0 if flint.engine.done(protocol, record) else 1

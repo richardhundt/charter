@@ -18,7 +18,7 @@ import pytest
 
 from flint.ail import compile_charter
 from flint.document import load, protocol_document, read_document
-from flint.engine import done, initial_state, step
+from flint.engine import done, initial_record, step
 from flint.model.identity import content_hash
 from flint.model.models import Protocol
 from flint.verifier.verdict import VERIFIER, forbidden_receipts, verdict, verdict_problem
@@ -140,18 +140,18 @@ def test_with_no_key_below_the_entry_keys_completion_carries_whatever_is_receive
 
 def _reaches_done(protocol: Protocol, seed: dict[str, Any], transactions: list[dict[str, Any]], cap: int = 2_000) -> bool:
     """Whether some line of *protocol* built from *transactions* is done."""
-    start = initial_state(protocol, seed)
+    start = initial_record(protocol, seed)
     seen = {json.dumps(start, sort_keys=True)}
     queue = [start]
     while queue:
-        state = queue.pop()
-        if done(protocol, state):
+        record = queue.pop()
+        if done(protocol, record):
             return True
         for transaction in transactions:
-            result = step(protocol, state, transaction)
+            result = step(protocol, record, transaction)
             if result["outcome"]["outcome"] != "accepted":
                 continue
-            after = result["state"]
+            after = result["record"]
             key = json.dumps({"seed": after["seed"], "slots": sorted(json.dumps(s, sort_keys=True) for s in after["slots"])})
             assert after["protocol"] == protocol.content_hash
             if key not in seen:
@@ -166,9 +166,9 @@ def test_a_protocol_that_completes_under_lost_and_never_on_one_line_is_not_calle
     one round can cross.  On one line whichever is sent first blocks the
     other, so ``Win`` never has both and no line is done.  The condition
     fails, and the verdict does not claim completion."""
-    record = verdict(RETRY_CROSS, max_states=BUDGET)
-    assert record["safe"]["shown"] is True and "transfer" in record["safe"]["by"]
-    assert record["completes"] == {"verdict": "not established"}
+    found = verdict(RETRY_CROSS, max_states=BUDGET)
+    assert found["safe"]["shown"] is True and "transfer" in found["safe"]["by"]
+    assert found["completes"] == {"verdict": "not established"}
 
     H = RETRY_CROSS.content_hash
 
@@ -182,12 +182,12 @@ def test_a_protocol_that_completes_under_lost_and_never_on_one_line_is_not_calle
         start = {"protocol": H, "message": "Start", "keys": {"t": "T"}, "out": {"r": r}}
         palette += [start, tx("E", r, p="P"), tx("F", r, q="Q"), tx("Win", r)]
     # the palette is live: a round can be opened and E or F sent in it, so the walk below is not empty
-    state = initial_state(RETRY_CROSS, {})
+    record = initial_record(RETRY_CROSS, {})
     for transaction in (palette[0], palette[2], palette[3]):
-        result = step(RETRY_CROSS, state, transaction)
+        result = step(RETRY_CROSS, record, transaction)
         assert result["outcome"]["outcome"] == "accepted", transaction
-        state = result["state"]
-    assert step(RETRY_CROSS, state, palette[4])["outcome"]["outcome"] == "refused"      # F after E, same round
+        record = result["record"]
+    assert step(RETRY_CROSS, record, palette[4])["outcome"]["outcome"] == "refused"      # F after E, same round
     assert not _reaches_done(RETRY_CROSS, {}, palette)
     # the walk can find done where there is one
     assert _reaches_done(REVIEW, {"id": "I", "spec": "S"}, [

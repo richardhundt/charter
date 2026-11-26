@@ -94,7 +94,7 @@ def append(p, s, x):
     assert len(s['slots']) < STATE_CAP
     result = engine.step(p, s, x)
     assert result['outcome']['outcome'] == 'accepted', result
-    return result['state']
+    return result['record']
 
 
 def relay():
@@ -104,7 +104,7 @@ def relay():
     secret = transaction(p, 'Secret', i, {'w': 'W'})
     n = transaction(p, 'N', i, {'y': 'Y'})
     o = transaction(p, 'O', i, {'z': 'Z'})
-    before = append(p, append(p, engine.initial_state(p, {}), m), secret)
+    before = append(p, append(p, engine.initial_record(p, {}), m), secret)
     after = append(p, before, n)
     raw_outcome = engine.decide(p, before, n)
     for roles in ({'b'}, {'a', 'b'}):
@@ -139,7 +139,7 @@ def relay():
 
 def already_known():
     p = protocol(EXTERNAL)
-    s = engine.initial_state(p, {'id': 'I', 'p': 'P'})
+    s = engine.initial_record(p, {'id': 'I', 'p': 'P'})
     x = transaction(p, 'Read', {'id': 'I'}, {})
     t = append(p, s, x)
     assert view(p, s, 'b') == [s['seed']]
@@ -150,7 +150,7 @@ def already_known():
 def same_raw_at_two_homes():
     p = protocol(HOMES)
     i = {'id': 'I'}
-    s = engine.initial_state(p, {**i, 'e': 'E'})
+    s = engine.initial_record(p, {**i, 'e': 'E'})
     for r in ('0', '1'):
         s = append(p, s, transaction(p, 'Make', i, {'r': r, 'code': [1]}))
     s = append(p, s, transaction(p, 'Tell', {**i, 'r': '0'}, {}))
@@ -185,7 +185,7 @@ def same_raw_at_two_homes():
 def above():
     p = protocol(STOP_ABOVE)
     i = {'id': 'I'}
-    s = append(p, engine.initial_state(p, {}), transaction(p, 'Open', {}, {**i, 'ask': 'A'}))
+    s = append(p, engine.initial_record(p, {}), transaction(p, 'Open', {}, {**i, 'ask': 'A'}))
     for r in ('0', '1'):
         s = append(p, s, transaction(p, 'Round', i, {'r': r, 'bid': r}))
     t = append(p, s, transaction(p, 'Stop', i, {'stop': 'S'}))

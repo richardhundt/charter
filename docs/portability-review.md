@@ -28,7 +28,7 @@ Richard, 2026-11-26: "Defects first". Of the 17 defects, 13 are fixed, 2 are fix
 | E1 | fixed, on his decision of 2026-11-26 ("Yes, by name"; see the choices below) | the order of the lists the engine returns. Not a plain defect: on 2026-11-25 he settled that sorting is for hashing only, so which order the engine's lists have is still his to decide |
 | M5 | fixed, on his decision of 2026-11-26 ("Yes, as RFC 8785"; see the choices below) | which order names are sorted in for the hash: by code point, as now, or as the RFC that the code cites does |
 
-Richard, 2026-11-26, after the defects: "Yes, start" on the wrong sentences in the engine, the model and the document. Of the 32 there, 30 are done, one is done in part (E12) and one is held (M27); what is left of those two depends on a choice that is his. No answer of the engine changed but for the texts named below. The wrong sentences in the language front end, the adapters, the driver and the verifier (16) are not started.
+Richard, 2026-11-26, after the defects: "Yes, start" on the wrong sentences in the engine, the model and the document. Of the 32 there, 30 were done then, one was done in part (E12) and one was held (M27). E12 is done since his decision of the same day ("Yes, record"; see the choices below), so 31 are done; M27 is held, and what is left of it depends on a choice that is his. No answer of the engine changed but for the texts named below. The wrong sentences in the language front end, the adapters, the driver and the verifier (16) are not started.
 
 | Finding | State | What was done |
 |---|---|---|
@@ -36,7 +36,7 @@ Richard, 2026-11-26, after the defects: "Yes, start" on the wrong sentences in t
 | E7 | done | the choices of keys are made by a named function with a plain loop; its text states the order (the last key varies fastest) and that no key gives one empty choice |
 | E8, E9, E18 | done | each dense expression is a loop or a named function (`_knows`, `_held`, `_is_of`, `_bound`, `_carried_through`, `_has_all`, `_same_at`); no closure; emptiness is asked with a length, and "no external parameter" is asked of the protocol, not of the seed |
 | E10 | done | one function looks up what a message reads; the keys a message takes are worked out in one place. The template's members are still stated a second time in the adapter, which is outside this pass |
-| E12 | held in part | the engine no longer uses the words of the language (`@external` is "external"), also in two refusal texts. The word "state", where the specification says "record", is left: it renames `initial_state` and a member of `step`'s answer, which is his (with E17) |
+| E12 | done, the last part on his decision of 2026-11-26 ("Yes, record") | the engine no longer uses the words of the language (`@external` is "external"), also in two refusal texts. The engine says "record" where it said "state": `initial_record`, the member `record` of `step`'s answer, the argument of each function, the refusal texts. Where it said "line" it says "record" or "enactment" |
 | E13 | done | no dates and no reference to the platform's records |
 | E14 | done | the text says which two orders in the answers follow the order of the slots |
 | E15 | done | "a transaction: 'out' is missing" and "a transaction: 'x' is not one of its members"; the same two texts of a verdict |
@@ -73,6 +73,7 @@ Richard's choices, one at a time, from 2026-11-26:
 | M5 | The order of names is that of RFC 8785: by UTF-16 code units. Built in the one function that orders names; no existing hash changed | "Yes, as RFC 8785" |
 | (new) | One protocol has one body: a body is exactly the canonical form of the protocol it describes. Not a finding of the review; it came up with E1. Built in the document reader | "Yes, exactly" |
 | (new) | What a name is (`PRO-4`): one or more parts joined by single dots, each a letter, then letters, digits and `_`. Not a finding of the review; it came up with M5. Built in the model | "Yes, an identifier", then "Yes, with dots" |
+| E12 | The engine's word for the state of one enactment is "record", the specification's. Built: `initial_record(protocol, seed)`; `step` answers `{"outcome", "record"}`; the texts say "the record: …". The form of a record is unchanged, so no hash and no vector of a record changed. E17 (a member nested under its own name) is not settled by this | "Yes, record" |
 | M10 | Follows from E2, no choice left: the charter spelling of a type left the model for the language's printer; the engine and the model hold nothing of Part II | |
 
 ## 1. Summary

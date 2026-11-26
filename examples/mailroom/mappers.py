@@ -65,10 +65,10 @@ def mappers(protocol: flint.model.models.Protocol, mail: str) -> list[tuple]:
 def main() -> int:
     protocol = flint.document.load(json.loads(DOCUMENT.read_text(encoding="utf-8")))
     for mail in MAILS:
-        record = flint.engine.initial_state(protocol, {})
+        record = flint.engine.initial_record(protocol, {})
         sent = []
         for result in run(mappers(protocol, mail), record, limit=10):
-            record = result["state"]
+            record = result["record"]
             sent.append(result["outcome"]["message"]["message"] if result["outcome"]["outcome"] == "accepted" else result["outcome"]["outcome"])
         print(f"{mail}: {', '.join(sent)}; done: {flint.engine.done(protocol, record)}")
     return 0

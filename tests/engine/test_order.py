@@ -1,7 +1,7 @@
 """The order of every list in an answer of the engine.
 
 Decided on 2026-11-26: each list has one order, which follows from names
-and from the state, and never from the order in which the parts of the
+and from the record, and never from the order in which the parts of the
 protocol were written or are held.  So one protocol gives one answer,
 however it was built: compiled from its charter, read from its document, or
 built by other code that holds its lists in another order.  (A document
@@ -19,7 +19,7 @@ import pytest
 
 from flint.ail import compile_charter
 from flint.document import protocol_document, protocol_from_document
-from flint.engine import decide, enabled, initial_state, step
+from flint.engine import decide, enabled, initial_record, step
 from flint.model.models import Protocol, RecordType
 from flint.model.schema import message_schema
 
@@ -91,9 +91,9 @@ def _transaction(message: str, keys: dict[str, Any], out: dict[str, Any]) -> dic
 
 
 def _answers(protocol: Protocol) -> dict[str, Any]:
-    start = initial_state(protocol, {})
-    opened = step(protocol, start, _transaction("Open", {}, {"id": "r-1", "box": BOX}))["state"]
-    one = step(protocol, opened, _transaction("One", {"id": "r-1"}, {"z": "z1", "m": "m1"}))["state"]
+    start = initial_record(protocol, {})
+    opened = step(protocol, start, _transaction("Open", {}, {"id": "r-1", "box": BOX}))["record"]
+    one = step(protocol, opened, _transaction("One", {"id": "r-1"}, {"z": "z1", "m": "m1"}))["record"]
     return {
         "templates at the start": enabled(protocol, start, "a"),
         "templates after Open": enabled(protocol, opened, "a"),
@@ -150,16 +150,16 @@ def test_the_reasons_of_a_refusal_are_by_name() -> None:
     """``Two`` adorns ``z`` before ``m``; the role that already knows both is
     told ``m`` first."""
     protocol = WRITTEN
-    start = initial_state(protocol, {})
-    opened = step(protocol, start, _transaction("Open", {}, {"id": "r-1", "box": BOX}))["state"]
-    one = step(protocol, opened, _transaction("One", {"id": "r-1"}, {"z": "z1", "m": "m1"}))["state"]
+    start = initial_record(protocol, {})
+    opened = step(protocol, start, _transaction("Open", {}, {"id": "r-1", "box": BOX}))["record"]
+    one = step(protocol, opened, _transaction("One", {"id": "r-1"}, {"z": "z1", "m": "m1"}))["record"]
     again = decide(protocol, one, _transaction("One", {"id": "r-1"}, {"z": "z2", "m": "m2"}))
     assert again == {"outcome": "refused", "reasons": [
         {"parameter": "m", "reason": "already known"}, {"parameter": "z", "reason": "already known"},
     ]}
 
 
-def test_the_choices_of_a_key_follow_the_state_and_not_names() -> None:
+def test_the_choices_of_a_key_follow_the_record_and_not_names() -> None:
     """Two enactments cannot share a line, so the choices of one key are
     shown on a protocol whose key below the entry key takes several values:
     they come in the order in which the role first saw them."""
@@ -169,12 +169,12 @@ def test_the_choices_of_a_key_follow_the_state_and_not_names() -> None:
       messages { a -> b.Ask { out id; } a -> b.Round { in id; out r; out note; } b -> a.Reply { in id; in r; out reply; } }
     }""")["Rounds"]
     h = rounds.content_hash
-    state = initial_state(rounds, {})
+    record = initial_record(rounds, {})
     for message, keys, out in (
         ("Ask", {}, {"id": "t"}), ("Round", {"id": "t"}, {"r": "zz", "note": "first"}), ("Round", {"id": "t"}, {"r": "aa", "note": "second"}),
     ):
-        state = step(rounds, state, {"protocol": h, "message": message, "keys": keys, "out": out})["state"]
-    assert [t["keys"]["r"] for t in enabled(rounds, state, "b")] == ["zz", "aa"]
+        record = step(rounds, record, {"protocol": h, "message": message, "keys": keys, "out": out})["record"]
+    assert [t["keys"]["r"] for t in enabled(rounds, record, "b")] == ["zz", "aa"]
 
 
 def test_by_name_is_by_utf_16_code_units_as_rfc_8785_has_it() -> None:
@@ -184,7 +184,7 @@ def test_by_name_is_by_utf_16_code_units_as_rfc_8785_has_it() -> None:
     transaction can carry any member, and the engine lists what is not
     expected by name."""
     private, astral = "\ue000", "\U00010000"
-    start = initial_state(WRITTEN, {})
+    start = initial_record(WRITTEN, {})
     odd = decide(WRITTEN, start, _transaction("Open", {}, {"id": "r-1", "box": BOX, private: 1, astral: 2, "zz": 3}))
     assert odd == {"outcome": "malformed", "problems": [
         {"problem": "not expected", "at": ["out", "zz"]},
