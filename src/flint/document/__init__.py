@@ -55,6 +55,7 @@ from pathlib import Path
 from typing import Any
 
 from flint.model.identity import FORM, canonical_form, content_hash
+from flint.model.values import parse_json_text
 from flint.verifier.verdict import shows_safe, verdict_problem
 from flint.model.models import (
     Designation,
@@ -106,6 +107,18 @@ def _members(value: Any, what: str, shape: tuple[set[str], set[str]]) -> Mapping
     unknown = sorted(value.keys() - required - optional)
     if unknown:
         raise ValueError(f"{what}: the member '{unknown[0]}' is not one a protocol document has")
+    # A member that may be left out is left out, never written as null: one
+    # protocol has one body, so that it has one hash.
+    absent = sorted(name for name in optional if name in value and value[name] is None)
+    if absent:
+        raise ValueError(f"{what}: the member '{absent[0]}' is null; a member with no value is left out")
+    return value
+
+
+def _name(value: Any, what: str) -> str:
+    """*value* as a name, which is a string, or a refusal naming *what*."""
+    if not isinstance(value, str):
+        raise ValueError(f"{what}: a name is expected, not {value!r}")
     return value
 
 
@@ -178,7 +191,7 @@ def _read(
     parameters: list[ParameterDefinition] = []
     for entry in _list(doc["parameters"], "parameters"):
         p = _members(entry, "a parameter", _PARAMETER)
-        name = p["name"]
+        name = _name(p["name"], "a parameter")
         try:
             datatype = _type(p["type"])
         except ValueError as err:
@@ -197,23 +210,30 @@ def _read(
             private=p.get("private", False),
             nilable=p.get("nilable", False),
             personal=p.get("personal", False),
-            annotations=dict(annotations.get(name, {})) if isinstance(name, str) else {},
+            annotations=dict(annotations.get(name, {})),
         ))
 
     messages: list[MessageDefinition] = []
     for entry in _list(doc["messages"], "messages"):
         m = _members(entry, "a message", _MESSAGE)
+        message_name = _name(m["name"], "a message")
+        carried: list[MessageParameter] = []
+        for adornment in ("in", "out", "nil"):
+            for n in _list(m[adornment], f"message '{message_name}', '{adornment}'"):
+                carried.append(MessageParameter(name=n, is_=Designation(adornment)))
         messages.append(MessageDefinition(
-            name=m["name"],
+            name=message_name,
             sender=m["sender"],
             receiver=m["receiver"],
-            instruction=instructions.get(m["name"], ""),
-            parameters=[
-                MessageParameter(name=n, is_=Designation(adornment))
-                for adornment in ("in", "out", "nil")
-                for n in _list(m[adornment], f"message '{m['name']}', '{adornment}'")
-            ],
+            instruction=instructions.get(message_name, ""),
+            parameters=carried,
         ))
+
+    role_types: list[RoleTypeDefinition] = []
+    for entry in _list(doc.get("roleTypes", []), "roleTypes"):
+        t = _members(entry, "a role type", _ROLE_TYPE)
+        type_name = _name(t["name"], "a role type")
+        role_types.append(RoleTypeDefinition(name=type_name, extends=t["extends"], metadata=bodies.get(type_name, {})))
 
     return Protocol(
         name=doc["name"],
@@ -221,10 +241,7 @@ def _read(
         parameters=parameters,
         messages=messages,
         kinds=list(_list(doc.get("kinds", []), "kinds")),
-        role_types=[
-            RoleTypeDefinition(name=t["name"], extends=t["extends"], metadata=bodies.get(t["name"], {}))
-            for t in (_members(t, "a role type", _ROLE_TYPE) for t in _list(doc.get("roleTypes", []), "roleTypes"))
-        ],
+        role_types=role_types,
     )
 
 
@@ -337,17 +354,17 @@ def read_document(document: Any) -> tuple[Protocol, list[dict[str, Any]]]:
     return protocol, _verdicts(head.get("verdicts", []), head["hash"])
 
 
-def _no_member_twice(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    seen: dict[str, Any] = {}
-    for name, value in pairs:
-        if name in seen:
-            raise ValueError(f"the member '{name}' is written twice in one object")
-        seen[name] = value
-    return seen
-
-
 def load_protocol_document(text: str) -> Protocol:
     """The protocol of a document, a head and a body, given as JSON *text*.
-    A member written twice in one object is refused, naming it."""
-    return protocol_from_document(json.loads(text, object_pairs_hook=_no_member_twice))
+    A member written twice in one object is refused, naming it.  No verdict
+    is asked for: :func:`load_text` is the loader."""
+    return protocol_from_document(parse_json_text(text))
+
+
+def load_text(text: str) -> Protocol:
+    """The reference loader, from the JSON *text* of a protocol document:
+    what :func:`load` does, after refusing what
+    :func:`flint.model.values.parse_json_text` refuses.  This is the one function that does everything the
+    specification asks of a loader (``CONF-4``)."""
+    return load(parse_json_text(text))
 

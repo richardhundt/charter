@@ -392,3 +392,75 @@ protocol Claims {
         assert "roleType RulesEngine extends Logic { deterministic: true; }" in printed
         assert "insurer: Service;" in printed
         assert compile_charter(printed)["Claims"].role_defs["policy"].type == "Logic"
+
+
+class TestWhatTheReviewFound:
+    """Found by the review of 2026-11-26, in the language front end."""
+
+    BASE = """
+        roleType Reviewer {{ {entry} }}
+        protocol P {{
+          roles {{ a: Agent; b: Reviewer; }}
+          bindings {{ id: UUID @key{key_argument}; ok: Boolean; }}
+          messages {{ a -> b.M {{ out id; out ok; }} }}
+        }}
+    """
+
+    def _source(self, entry: str = "weight: 3;", key_argument: str = "") -> str:
+        return self.BASE.format(entry=entry, key_argument=key_argument)
+
+    @pytest.mark.parametrize(("word", "read"), [("inf", "inf"), ("nan", "nan"), ("NaN", "NaN"), ("yes", "yes")])
+    def test_a_bare_word_is_a_string_and_never_a_number(self, word, read):
+        """``inf`` and ``NaN`` were read as numbers, because a token was tried
+        as an integer and then as a float; ``yes`` was a string.  A word is a
+        word."""
+        protocol = compile_charter(self._source(entry=f"weight: {word};"))["P"]
+        assert protocol.role_types[0].metadata == {"weight": read}
+
+    def test_numbers_and_the_two_truth_words_are_read_by_their_kind(self):
+        protocol = compile_charter(self._source(entry="n: 3; f: 2.5; neg: -1; yes: true; no: false;"))["P"]
+        assert protocol.role_types[0].metadata == {"n": 3, "f": 2.5, "neg": -1, "yes": True, "no": False}
+        assert type(protocol.role_types[0].metadata["n"]) is int
+
+    @pytest.mark.parametrize("annotation", ["@key(zzz)", "@key(1)"])
+    def test_a_built_in_annotation_with_no_meaning_for_an_argument_refuses_one(self, annotation):
+        err = _error(self._source(key_argument=annotation.removeprefix("@key")))
+        assert err.code == "InvalidAnnotation" and "@key takes no argument" in err.message
+
+    @pytest.mark.parametrize("name", ["private", "nilable", "external", "fresh"])
+    def test_the_same_for_the_other_marks(self, name):
+        source = self._source().replace("ok: Boolean;", f"ok: Boolean @{name}(1);")
+        err = _error(source)
+        assert err.code == "InvalidAnnotation" and f"@{name} takes no argument" in err.message
+
+    def test_a_role_name_is_an_identifier_of_the_language(self):
+        """Python's own rule for an identifier let ``_x`` through, which the
+        grammar does not read as one."""
+        source = self._source().replace("ok: Boolean;", "ok: String @role(_x);")
+        assert _error(source).code == "InvalidAnnotation"
+
+    @pytest.mark.parametrize(("source", "sentence"), [
+        ("protocol P { roles { a: Agent; } bindings { id: UUID @key @external; } messages { } }", "must have two or more roles"),
+        ("protocol P { roles { a: Agent; b: Agent; } bindings { id: UUID @key @external; } messages { } }",
+         "must have one or more messages"),
+        ("protocol P { roles { a: Agent; b: Agent; } bindings { id: UUID @key; x: String @external; } "
+         "messages { a -> b.M { out id; in x; } } }", "an external value needs an external key"),
+    ])
+    def test_a_rule_that_only_the_model_checks_is_a_charter_error_with_a_place(self, source, sentence):
+        """These came out as a bare ``ValueError`` with no code and no
+        position, so a caller had two kinds of failure to catch."""
+        err = _error(source)
+        assert err.code == "InvalidProtocol" and sentence in err.message
+        assert err.span is not None
+
+    def test_the_argument_of_an_annotation_is_strict_json(self):
+        declared = "annotation r;\n" + self._source().replace("ok: Boolean;", "ok: Boolean @r({argument});")
+        for argument in ('NaN', '{"a": 1, "a": 2}'):
+            err = _error(declared.replace("{argument}", argument))
+            assert err.code == "InvalidAnnotation", argument
+        ok = compile_charter(declared.replace("{argument}", '{"a": 1}'))["P"]
+        assert ok.param_defs["ok"].annotations == {"r": {"a": 1}}
+
+    def test_a_no_break_space_is_not_white_space(self):
+        with_nbsp = self._source().replace("ok: Boolean;", "ok: Boolean;")
+        assert _error(with_nbsp).code == "ParseError"

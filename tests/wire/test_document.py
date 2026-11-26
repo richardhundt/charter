@@ -159,7 +159,7 @@ def test_a_document_that_names_text_as_a_type_is_refused() -> None:
     (lambda d: d["parameters"][2].update(private="no"), "parameter 'v', private: true or false is expected, not 'no'"),
     (lambda d: d["parameters"][2].update(nilable=0), "parameter 'v', nilable: true or false is expected, not 0"),
     (lambda d: d["parameters"][2].update(role=5), "parameter 'v', role: the name of a role is expected, not 5"),
-    (lambda d: d["parameters"][2].update(role=None), "parameter 'v', role: the name of a role is expected, not None"),
+    (lambda d: d["parameters"][2].update(role=None), "a parameter: the member 'role' is null; a member with no value is left out"),
     (lambda d: d["parameters"][2].update({"is": "maybe"}), "parameter 'v': 'is' is 'maybe', not in, out or nil"),
     (lambda d: d["parameters"][2].update({"is": True}), "parameter 'v': 'is' is True, not in, out or nil"),
     (lambda d: d["parameters"][2].update(name=7), "a parameter: a name is expected, not 7"),
@@ -346,3 +346,49 @@ def test_a_file_that_holds_a_body_alone_is_refused(tmp_path: Path) -> None:
     alone.write_text(json.dumps(_good()))
     with pytest.raises(ValueError, match="the document: the member 'body' is missing"):
         load_protocol_file(alone)
+
+
+# -- what the review of 2026-11-26 found: a port that follows the reader must refuse the same -----------
+
+
+@pytest.mark.parametrize("member", ["precision", "scale"])
+def test_a_member_written_as_null_is_refused_and_not_read_as_left_out(member: str) -> None:
+    """``"precision": null`` used to be read as no precision, so one protocol
+    had two bodies and both gave one hash; a reader that tells null from
+    absent would have refused it.  A member with no value is left out."""
+    document = json.loads(json.dumps(_good()))
+    document["parameters"][2]["type"] = {"kind": "scalar", "name": "Decimal", member: None}
+    with pytest.raises(ValueError, match=f"the member '{member}' is null; a member with no value is left out"):
+        protocol_from_body(document)
+
+
+@pytest.mark.parametrize(("where", "sentence"), [
+    (("messages", 0), "a message: a name is expected, not"),
+    (("parameters", 2), "a parameter: a name is expected, not"),
+])
+def test_a_name_that_is_not_a_string_is_refused_in_words(where: tuple[str, int], sentence: str) -> None:
+    """A name that is a list was used to look something up before anything
+    had checked it, which raised Python's own ``TypeError``."""
+    document = json.loads(json.dumps(_good()))
+    document[where[0]][where[1]]["name"] = ["a", "list"]
+    with pytest.raises(ValueError, match=sentence):
+        protocol_from_body(document)
+
+
+def test_the_loader_from_text_refuses_what_a_loader_must() -> None:
+    """``CONF-4`` of the specification, from the text of a document: no safe
+    verdict, a member written twice, and a word that is not JSON are each
+    refused by the one function."""
+    from flint.document import load_text
+    from flint.verifier.verdict import verdict
+
+    protocol = compile_charter(GOOD)["P"]
+    with pytest.raises(ValueError, match="is not shown safe: its document holds no verdict"):
+        load_text(json.dumps(protocol_document(protocol)))
+    safe = json.dumps(protocol_document(protocol, [verdict(protocol, max_states=3_000)]))
+    assert content_hash(load_text(safe)) == content_hash(protocol)
+    with pytest.raises(ValueError, match="the member 'head' is written twice in one object"):
+        load_text(safe.replace('{"head":', '{"head": 1, "head":', 1))
+    for word in ("NaN", "Infinity", "-Infinity"):
+        with pytest.raises(ValueError, match=f"{word} is not a JSON value"):
+            load_protocol_document(f'{{"head": {word}}}')

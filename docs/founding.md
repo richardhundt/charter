@@ -333,6 +333,16 @@ There is no `fork` signal and no predecessor check in the core: to a pure functi
 
 One function serves the verifier's search, simulation and what-if, replay of a recorded line, and a runtime.
 
+## The code as a reference implementation (2026-11-26)
+
+Richard, after the rename: "I want this to serve as a reference implementation. Porting to other languages should be straight forward, if not mechanical. So while I'd like idiomatic Python, I'd like to have very a high maintainability target and clean abstractions which are easily translated to languages which might not support package level variables, closures, lambdas, function currying, and so on. That's not to say that we need to wrap everything in a class and lift out interfaces Java style, but it should be obvious how to transform the patterns. A rule I like to follow while doing this sort of thing, is that it isn't sufficient that the code does the right thing - it has also has to *say* the right thing. Findings first though, perhaps a sub-agent can run off and do that and report, before we make changes."
+
+A review was started the same day in a sub-agent of Claude's, reading only: the engine, the model and the document line by line, the language front end, the adapters and the driver with care, and the verifier by sample. Its findings are to be reported to him before any change is made.
+
+The review came back the same day: [portability-review.md](portability-review.md), 91 findings (17 defects, 48 wrong sentences, 26 real choices), 62 of them in the engine, the model and the document. Its summary: the shape is right for a port (pure functions over JSON-shaped data, the dependencies pointing the right way with one exception, no state in the engine); Python shows in the answers (the order of lists follows the order a protocol happened to be built in, problem texts carry Python's way of writing a value, the number model is Python's, names are sorted by code point where the cited RFC sorts by UTF-16 units); the loader imports the whole verifier to check a verdict's form; the model's mechanisms (checks in `__post_init__`, cached properties, a subclass of `float` as a marker) have no counterpart in other languages; and the text still describes the platform, with about 230 references to its records and rule numbers and none to this specification's rule identifiers. Claude ran eight of its claims and all eight hold.
+
+Acted on the same day, on his word ("Defects first"): of the 17 defects, 13 fixed, 2 fixed in part and 2 left for him, each fix with a test; the table is at the head of the review. Two corrections to what Claude told him when it reported the review. It said that the order of the engine's lists needed no decision, because "keyed by name, else sorted" was decided; that is wrong, since he settled on 2026-11-25 that the rule is for hashing only (see "Direction"), so the order of `supply`, of the templates and of the reasons is open, and today they follow the order in which a protocol happened to be built. And it counted the `keys { }` block and `@fresh` among defects to fix; both are accepted and mean nothing, but removing either changes the language (his `knap` charter uses `@fresh` once), so they wait on him.
+
 ## Adapters
 
 Optional packages that depend on the core. Each states what it gives the caller and under what assumption.

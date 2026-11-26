@@ -43,6 +43,7 @@ from flint.model.identity import (
 from flint.model.models import (
     Designation,
     EnumType,
+    is_json_value,
     ListType,
     MessageDefinition,
     OptionalType,
@@ -275,8 +276,11 @@ def _matches(value: Any, pattern: str) -> bool:
 
 
 def _number(value: Any) -> bool:
-    """A JSON number: never ``true`` or ``false``."""
-    return isinstance(value, Number) and not isinstance(value, bool)
+    """A JSON number: never ``true`` or ``false``, and never infinite or
+    not-a-number, which JSON cannot write."""
+    if isinstance(value, bool) or not isinstance(value, Number):
+        return False
+    return not isinstance(value, float) or math.isfinite(value)
 
 
 def _scalar_refusal(value: Any, t: ScalarType) -> str | None:
@@ -299,8 +303,9 @@ def _scalar_refusal(value: Any, t: ScalarType) -> str | None:
     elif name == "Decimal":
         ok = _number(value) or _matches(value, PLAIN_DECIMAL_PATTERN)
     elif name == "JSON":
-        # Any JSON value but ``null`` (spec 6.1): a null inside one is data.
-        ok = isinstance(value, (str, bool, dict, list)) or _number(value)
+        # Any JSON value but ``null``: a null inside one is data.  A number
+        # inside one is held to the same rule as a number alone.
+        ok = value is not None and is_json_value(value)
     else:
         ok = _matches(value, _STRING_PATTERNS[name])
     return None if ok else f"{value!r} is not of type '{describe_type(t)}'"

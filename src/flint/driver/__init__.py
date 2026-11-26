@@ -109,8 +109,14 @@ def hop(mappers: Sequence[Registration], record: Any) -> dict[str, Any] | None:
 
 def drive(mappers: Sequence[Registration], records: Iterable[Any]) -> Iterator[dict[str, Any]]:
     """``hop`` over *records*: for each one, in order, what ``step`` returned
-    for the step taken from it; nothing for a record no mapper moves on."""
+    for the step taken from it; nothing for a record no mapper moves on.
+    The mappers are checked when this is called, not when the first item is
+    asked for."""
     protocols, registered = _registered(mappers)
+    return _drive(protocols, registered, records)
+
+
+def _drive(protocols: Any, registered: Any, records: Iterable[Any]) -> Iterator[dict[str, Any]]:
     for record in records:
         result = _hop(protocols, registered, record)
         if result is not None:
@@ -122,8 +128,12 @@ def run(mappers: Sequence[Registration], record: Any, *, limit: int) -> Iterator
     what ``step`` returned each time.  It ends when no mapper moves, and
     after the first outcome that is not ``accepted`` (the same mapper would
     only be asked the same again).  A line still moving after *limit* steps
-    is a ``RuntimeError``."""
+    is a ``RuntimeError``.  The mappers are checked when this is called."""
     protocols, registered = _registered(mappers)
+    return _run(protocols, registered, record, limit)
+
+
+def _run(protocols: Any, registered: Any, record: Any, limit: int) -> Iterator[dict[str, Any]]:
     for _ in range(limit):
         result = _hop(protocols, registered, record)
         if result is None:

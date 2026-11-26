@@ -24,6 +24,7 @@ compared as it is held, after it was normalised on the way in
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterable, Mapping
 from numbers import Number
 from typing import Any
@@ -60,3 +61,24 @@ def among(value: Any, values: Iterable[Any]) -> bool:
 
 
 __all__ = ["among", "same_value"]
+
+
+def _no_member_twice(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    seen: dict[str, Any] = {}
+    for name, value in pairs:
+        if name in seen:
+            raise ValueError(f"the member '{name}' is written twice in one object")
+        seen[name] = value
+    return seen
+
+
+def _no_constant(name: str) -> Any:
+    raise ValueError(f"{name} is not a JSON value")
+
+
+def parse_json_text(text: str) -> Any:
+    """The JSON value that *text* writes, or a ``ValueError``.  Two things
+    that many JSON parsers let through are refused here, and a port has to
+    ask the same of its parser: a member written twice in one object, and
+    the words ``NaN``, ``Infinity`` and ``-Infinity``, which are not JSON."""
+    return json.loads(text, object_pairs_hook=_no_member_twice, parse_constant=_no_constant)

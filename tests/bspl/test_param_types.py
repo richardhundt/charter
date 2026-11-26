@@ -168,14 +168,19 @@ class TestValueChecking:
         assert canonical_json({"score": normalize_value(0.1, number)}) == b'{"score":0.1}'
 
     def test_non_finite_numbers_are_not_json(self):
-        """The validator reads JSON values; NaN and the infinities are none,
-        so it has no keyword to refuse them by.  Normalisation leaves them as
-        they are and canonical JSON refuses them where they would be hashed."""
-        for t in (ScalarType(name="Decimal"), ScalarType(name="Float")):
-            for value in (float("nan"), float("inf")):
-                assert accepts(value, t)
-                with pytest.raises((TypeError, ValueError)):
-                    canonical_json({"v": normalize_value(value, t)})
+        """NaN and the infinities are not JSON values, so the check of a
+        value refuses them as a number of any type.  Until 2026-11-26 the
+        check let them through and left canonical JSON to refuse them where
+        they would be hashed, which a state that is never hashed did not
+        reach.  A JSON Schema has no keyword for this; the package's own
+        check does not need one."""
+        from flint.model.schema import type_refusal
+
+        # asked of the package's check alone: the published schema, which the
+        # helper ``accepts`` holds the check to, cannot say this
+        for t in (ScalarType(name="Decimal"), ScalarType(name="Float"), ScalarType(name="JSON")):
+            for value in (float("nan"), float("inf"), float("-inf")):
+                assert type_refusal(value, t, "$") is not None
 
     def test_json_values_are_untyped(self):
         """``JSON`` is any value but ``null``, and a ``null`` inside one is

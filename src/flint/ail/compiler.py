@@ -59,6 +59,7 @@ from flint.ail.ast import (
     TypeExpr,
 )
 from flint.ail.errors import CharterError, Span
+from flint.model.values import parse_json_text
 from flint.ail.grammar import ANNOTATION_KEYWORD, KIND_KEYWORD
 
 # The built-in scalars.  ``Text``, which the platform had beside ``String``, is not one.
@@ -177,7 +178,14 @@ class Compiler:
     def compile(self, name: str) -> Protocol:
         decl = self._find_protocol(name, None)
         flat = self._flatten(decl, ())
-        return self._emit(decl, flat)
+        try:
+            return self._emit(decl, flat)
+        except CharterError:
+            raise
+        except ValueError as refusal:
+            # A rule that only the model checks: the refusal is the model's
+            # sentence, given the code and the place every other error has.
+            raise self._error("InvalidProtocol", str(refusal), decl.span) from None
 
     # -- declarations ------------------------------------------------------
 
@@ -448,7 +456,7 @@ class Compiler:
         if raw is None:
             return None
         try:
-            argument = json.loads(raw)
+            argument = parse_json_text(raw)
         except ValueError:
             raise self._error(
                 "InvalidAnnotation", f"binding '{binding}': the argument of '@{name}' is one JSON value, not {raw.strip()!r}", span,
@@ -482,6 +490,9 @@ class Compiler:
                 if a.name in passed:
                     raise self._error("InvalidAnnotation", f"binding '{b.name}': '@{a.name}' is written twice", b.span)
                 passed[a.name] = self._annotation_argument(b.name, a.name, a.args, b.span)
+            for a in b.annotations:
+                if a.name in ("key", "fresh", "external", "private", "nilable") and a.args is not None:
+                    raise self._error("InvalidAnnotation", f"binding '{b.name}': @{a.name} takes no argument", b.span)
             external = any(a.name == "external" for a in b.annotations)
             personal = False
             for a in b.annotations:
@@ -507,7 +518,7 @@ class Compiler:
             role: str | None = None
             for a in b.annotations:
                 if a.name == "role":
-                    if not a.args or not a.args.strip().isidentifier():
+                    if not a.args or not mt.ANNOTATION_NAME.fullmatch(a.args.strip()):
                         raise self._error("InvalidAnnotation", f"binding '{b.name}': @role needs a role name, as in @role(Worker)", b.span)
                     role = a.args.strip()
             flat.params[b.name] = _Param(

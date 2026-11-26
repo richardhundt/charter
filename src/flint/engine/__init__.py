@@ -115,6 +115,8 @@ _STATE = {"protocol", "seed", "slots"}
 _SLOT = {"message", "keys", "out"}
 _TRANSACTION = {"protocol", "message", "keys", "out"}
 _TEMPLATE = {"protocol", "message", "keys", "in", "supply"}
+_ACCEPTED_MESSAGE = {"message", "keys", "in", "out"}
+_OUTCOMES = (ACCEPTED, DUPLICATE, REFUSED, MALFORMED, CONFLICT)
 
 
 class _Rules:
@@ -399,10 +401,20 @@ def apply(state: Mapping[str, Any], outcome: Mapping[str, Any]) -> Mapping[str, 
     """The state after *outcome*: for ``accepted``, *state* with the slot of
     the accepted message appended; for any other outcome, *state* as it is.
     No rule is run and no protocol is needed, so a recorded line of accepted
-    outcomes is replayed by folding this over it."""
+    outcomes is replayed by folding this over it.  A *state* or an *outcome*
+    whose form is wrong is a ``ValueError``: the form is checked, member by
+    member, and what a member holds is not."""
+    if not isinstance(state, Mapping) or set(state) != _STATE or not isinstance(state["slots"], list):
+        raise ValueError("the state: an object with exactly 'protocol', 'seed' and 'slots', the last a list, is expected")
+    if not isinstance(outcome, Mapping) or outcome.get("outcome") not in _OUTCOMES:
+        raise ValueError(f"an outcome: an object whose 'outcome' is one of {', '.join(_OUTCOMES)} is expected")
     if outcome["outcome"] != ACCEPTED:
         return state
-    message = outcome["message"]
+    message = outcome.get("message")
+    if not isinstance(message, Mapping) or set(message) != _ACCEPTED_MESSAGE:
+        raise ValueError("an accepted outcome: its 'message' is an object with exactly 'message', 'keys', 'in' and 'out'")
+    if not isinstance(message["keys"], Mapping) or not isinstance(message["out"], Mapping):
+        raise ValueError("an accepted outcome: the 'keys' and the 'out' of its message are objects")
     slot = {"message": message["message"], "keys": dict(message["keys"]), "out": dict(message["out"])}
     return {"protocol": state["protocol"], "seed": state["seed"], "slots": [*state["slots"], slot]}
 
@@ -470,6 +482,8 @@ def fill(template: Any, values: Any) -> dict[str, Any]:
     that is not an object, is a ``ValueError``."""
     if not isinstance(template, Mapping) or set(template) != _TEMPLATE:
         raise ValueError("a message template: an object with exactly 'protocol', 'message', 'keys', 'in' and 'supply' is expected")
+    if not isinstance(template["keys"], Mapping):
+        raise ValueError("a message template: its 'keys' is an object")
     if not isinstance(values, Mapping):
         raise ValueError(f"the values to supply are an object, not {values!r}")
     return {"protocol": template["protocol"], "message": template["message"], "keys": dict(template["keys"]), "out": dict(values)}

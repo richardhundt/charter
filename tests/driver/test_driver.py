@@ -298,3 +298,15 @@ def test_the_driver_reads_the_engine_and_the_core_does_not_read_the_driver() -> 
             names = [node.module or ""] if isinstance(node, ast.ImportFrom) else []
             names += [alias.name for alias in node.names] if isinstance(node, (ast.Import, ast.ImportFrom)) else []
             assert not any(name.split(".")[-1] == "driver" for name in names), path
+
+
+def test_the_mappers_are_checked_at_the_call_and_not_at_the_first_item() -> None:
+    """``drive`` and ``run`` were generators, so a registration that is not
+    one was refused only when the first item was asked for.  A port with a
+    loop and a list fails at the call; so does this."""
+    from flint.driver import drive, run
+
+    with pytest.raises(ValueError):
+        drive("nonsense", [])
+    with pytest.raises(ValueError):
+        run("nonsense", {}, limit=3)

@@ -213,3 +213,50 @@ class TestWellFormedAsBsplSaysIt:
             MessageParameter(name="id", is_=Designation.IN), MessageParameter(name="spec", is_=Designation.IN),
             MessageParameter(name="note", is_=Designation.OUT)])
         assert Protocol(name="P", roles=self.TWO, parameters=[key, given, note], messages=[read]).name == "P"
+
+
+class TestWhatTheModelRefusedTooLittleOf:
+    """Found by the review of 2026-11-26: each of these was accepted by the
+    model, though the compiler or the specification refuses it."""
+
+    def test_a_record_type_with_two_fields_of_one_name(self):
+        from flint.model.models import STRING_TYPE, RecordField, RecordType
+
+        with pytest.raises(ValueError, match="a record type: the field 'a' is listed twice"):
+            RecordType(fields=[RecordField("a", STRING_TYPE), RecordField("a", STRING_TYPE)])
+
+    def test_an_enumeration_that_repeats_a_value(self):
+        from flint.model.models import EnumType
+
+        with pytest.raises(ValueError, match="an enumeration: the value 'x' is listed twice"):
+            EnumType(values=["x", "y", "x"])
+
+    def test_a_parameter_of_a_protocol_is_in_or_out_and_never_nil(self):
+        with pytest.raises(ValueError, match="a parameter of a protocol is in or out, not nil"):
+            ParameterDefinition(name="p", is_=Designation.NIL)
+
+    def test_the_annotations_handed_in_are_copied(self):
+        given = {"retention": 30}
+        parameter = ParameterDefinition(name="p", is_=Designation.OUT, annotations=given)
+        given["later"] = True
+        assert parameter.annotations == {"retention": 30}
+
+    @pytest.mark.parametrize("value", [float("inf"), float("-inf"), float("nan")])
+    @pytest.mark.parametrize("name", ["Float", "Decimal", "JSON"])
+    def test_a_number_that_json_cannot_write_is_not_a_value(self, name, value):
+        from flint.model.models import ScalarType
+        from flint.model.schema import type_refusal
+
+        assert type_refusal(value, ScalarType(name=name), "$") is not None
+        if name == "JSON":
+            assert type_refusal({"deep": [1, value]}, ScalarType(name=name), "$") is not None
+
+    def test_a_decimal_string_ends_where_it_ends(self):
+        """Python's ``$`` also matches before a final newline, so ``"1.50\\n"``
+        was normalised to ``"1.5"`` while the type check refused it."""
+        from flint.model.identity import is_normalized_decimal, normalize_decimal
+
+        with pytest.raises(ValueError):
+            normalize_decimal("1.50\n")
+        assert not is_normalized_decimal("1.5\n")
+        assert normalize_decimal("1.50") == "1.5" and is_normalized_decimal("1.5")

@@ -662,3 +662,27 @@ def test_the_engine_gives_what_the_reference_rules_give_on_the_proof_examples(na
     lines, met = _walk(_one(EXAMPLES[name]), 2, values=2)
     assert lines >= 3 and met["accepted"] and met["refused"] and met["duplicate"]
     assert bool(met["conflict"]) is (name == "ThirdProducer")
+
+
+# -- what the review of 2026-11-26 found ------------------------------------------------------------
+
+
+def test_apply_and_fill_refuse_a_wrong_form_in_words() -> None:
+    """Each used to fail with Python's own ``KeyError`` or ``TypeError``,
+    which a port has nothing to imitate.  Every entry point of the engine
+    refuses a wrong form with a ``ValueError`` that says what is expected."""
+    state = initial_state(REVIEW, {"id": "PR-482", "spec": "x"})
+    with pytest.raises(ValueError, match="an outcome: an object whose 'outcome' is one of accepted, duplicate"):
+        apply(state, {})
+    with pytest.raises(ValueError, match="an outcome: an object whose 'outcome' is one of"):
+        apply(state, {"outcome": "approved"})
+    with pytest.raises(ValueError, match="the state: an object with exactly 'protocol', 'seed' and 'slots'"):
+        apply({"seed": {}}, {"outcome": "refused", "reasons": []})
+    with pytest.raises(ValueError, match="an accepted outcome: its 'message' is an object with exactly"):
+        apply(state, {"outcome": "accepted"})
+    with pytest.raises(ValueError, match="an accepted outcome: the 'keys' and the 'out' of its message are objects"):
+        apply(state, {"outcome": "accepted", "message": {"message": "Open", "keys": [], "in": {}, "out": {}}})
+    with pytest.raises(ValueError, match="a message template: its 'keys' is an object"):
+        fill({"protocol": "p", "message": "Open", "keys": ["a"], "in": {}, "supply": []}, {})
+    # any outcome that is not an acceptance leaves the state as it is
+    assert apply(state, {"outcome": "duplicate"}) is state

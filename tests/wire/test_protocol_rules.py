@@ -112,8 +112,10 @@ def test_an_external_parameter_without_an_external_key_is_refused() -> None:
             parameters=_document_parameters(id={"is": "out"}),
             messages=_document_message(**{"in": ["e"], "out": ["id", "v"]}),
         ))
-    with pytest.raises(ValueError, match=NO_EXTERNAL_KEY):
+    # from a charter the same sentence comes with a code and a place (since 2026-11-26)
+    with pytest.raises(CharterError, match=NO_EXTERNAL_KEY) as refused:
         compile_charter(MINTED)
+    assert refused.value.code == "InvalidProtocol" and refused.value.span is not None
 
 
 def test_without_its_external_parameter_the_minted_key_is_accepted() -> None:

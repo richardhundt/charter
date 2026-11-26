@@ -289,7 +289,7 @@ def normalize_decimal(value: int | float | Decimal | str) -> str:
     if isinstance(value, bool):
         raise TypeError("a boolean is not a decimal")
     if isinstance(value, str):
-        if not _PLAIN_DECIMAL_RE.match(value):
+        if not _PLAIN_DECIMAL_RE.fullmatch(value):
             raise ValueError(f"{value!r} is not a decimal string")
         number = Decimal(value)
     elif isinstance(value, int):
@@ -317,7 +317,7 @@ def normalize_decimal(value: int | float | Decimal | str) -> str:
 
 def is_normalized_decimal(value: object) -> bool:
     """Is *value* a decimal string in the normalised form?"""
-    return isinstance(value, str) and _DECIMAL_RE.match(value) is not None
+    return isinstance(value, str) and _DECIMAL_RE.fullmatch(value) is not None
 
 
 def marked(value: Any) -> Any:

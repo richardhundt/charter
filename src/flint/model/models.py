@@ -115,6 +115,11 @@ class RecordType:
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "fields", _list_of(self.fields, RecordField, "a record type", "a record field"))
+        seen: list[str] = []
+        for record_field in self.fields:
+            if record_field.name in seen:
+                raise ValueError(f"a record type: the field '{record_field.name}' is listed twice")
+            seen.append(record_field.name)
 
 
 @dataclass(frozen=True)
@@ -146,6 +151,11 @@ class EnumType:
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "values", _list_of(self.values, str, "an enumeration", "a string"))
+        seen: list[str] = []
+        for value in self.values:
+            if value in seen:
+                raise ValueError(f"an enumeration: the value {value!r} is listed twice")
+            seen.append(value)
 
 
 ParamType = ScalarType | OptionalType | ListType | RecordType | RefType | EnumType
@@ -319,12 +329,15 @@ def annotation_refusal(name: Any, argument: Any) -> str | None:
         return f"an annotation's name is an identifier, not {name!r}"
     if name in BUILTIN_ANNOTATIONS:
         return f"'@{name}' is a built-in annotation, not one to pass through"
-    if argument is not None and not _is_json(argument):
+    if argument is not None and not is_json_value(argument):
         return f"the argument of '@{name}' is a JSON value"
     return None
 
 
-def _is_json(value: Any) -> bool:
+def is_json_value(value: Any) -> bool:
+    """Whether *value* is a JSON value: ``null``, ``true`` or ``false``, a
+    string, a finite number, an array of JSON values, or an object whose
+    member names are strings and whose members are JSON values."""
     if value is None or isinstance(value, (bool, str)):
         return True
     if isinstance(value, int):
@@ -332,9 +345,9 @@ def _is_json(value: Any) -> bool:
     if isinstance(value, float):
         return math.isfinite(value)
     if isinstance(value, list):
-        return all(_is_json(v) for v in value)
+        return all(is_json_value(v) for v in value)
     if isinstance(value, dict):
-        return all(isinstance(k, str) and _is_json(v) for k, v in value.items())
+        return all(isinstance(k, str) and is_json_value(v) for k, v in value.items())
     return False
 
 
@@ -389,12 +402,17 @@ class ParameterDefinition:
     def __post_init__(self) -> None:
         _is(self.name, str, "a parameter", "a name")
         where = f"parameter '{self.name}'"
-        _is(self.is_, Designation, where, "in, out or nil")
+        _is(self.is_, Designation, where, "in or out")
+        if self.is_ is Designation.NIL:
+            # nil is an adornment of a parameter in a message; a parameter of a
+            # protocol is given from outside (in) or produced by a message (out)
+            raise ValueError(f"{where}: a parameter of a protocol is in or out, not nil")
         _is(self.key, bool, f"{where}, key", "true or false")
         _is(self.private, bool, f"{where}, private", "true or false")
         _is(self.nilable, bool, f"{where}, nilable", "true or false")
         _is(self.personal, bool, f"{where}, personal", "true or false")
         _is(self.annotations, dict, f"{where}, annotations", "an object of annotations by name")
+        object.__setattr__(self, "annotations", dict(self.annotations))    # copied, as every list handed in is
         for annotation, argument in self.annotations.items():
             reason = annotation_refusal(annotation, argument)
             if reason is not None:

@@ -61,8 +61,10 @@ one place the word is spelled: the compiler's messages and the printer read
 it from here.  The Studio's highlighter mirrors it in
 ``studio/src/lib/charter-language.ts`` (``KIND_KEYWORD``)."""
 
-# Whitespace: blanks, ``//`` comments (but not ``///``) and block comments.
-WHITESPACE = r"(?:\s+|//(?!/)[^\n]*|/\*[\s\S]*?\*/)*"
+# Whitespace: the space, the tab, the carriage return and the line feed;
+# ``//`` comments (but not ``///``) and block comments.  No other character
+# separates tokens: a no-break space, for one, is not white space.
+WHITESPACE = r"(?:[ \t\r\n]+|//(?!/)[^\n]*|/\*[\s\S]*?\*/)*"
 
 
 # --- Custom terminal parsers -----------------------------------------------
@@ -174,7 +176,7 @@ def _record(fields: Any) -> RecordType:
 
 
 def _enum(values: Any) -> EnumType:
-    return EnumType(tuple(_literal(v) for v in values))  # type: ignore[arg-type]  # string tokens only
+    return EnumType(tuple(_string_literal(v) for v in values))
 
 
 def _annotation(r: Any) -> Annotation:
@@ -182,25 +184,29 @@ def _annotation(r: Any) -> Annotation:
     return Annotation(name, args[0] if args else None)
 
 
-def _literal(text: str) -> str | int | float | bool:
+def _string_literal(text: str) -> str:
+    """The token is a JSON string by the grammar: every character as it is
+    written, every escape as JSON reads it."""
+    value: str = json.loads(text)
+    return value
+
+
+def _number_literal(text: str) -> int | float:
+    """The token is digits, with a point and more digits or without: a whole
+    number without the point, and a number with a fraction with it."""
+    if "." in text:
+        return float(text)
+    return int(text)
+
+
+def _word_literal(text: str) -> str | bool:
+    """A bare word is ``true``, ``false``, or a string of its own letters.
+    No word is a number: ``inf`` and ``nan`` are the strings they spell."""
     if text == "true":
         return True
     if text == "false":
         return False
-    if text.startswith('"'):
-        # The token is a JSON string by the grammar, so this reads every
-        # character as it is written and every escape as JSON does.  (It was
-        # read through Python's "unicode_escape", which took the UTF-8 bytes
-        # of a letter outside ASCII for Latin-1 and so misread it.)
-        return json.loads(text)
-    try:
-        return int(text)
-    except ValueError:
-        pass
-    try:
-        return float(text)
-    except ValueError:
-        return text
+    return text
 
 
 def _type_decl(r: Any) -> TypeDecl:
@@ -319,7 +325,7 @@ class CharterGrammar(ParserContext, whitespace=WHITESPACE):  # type: ignore[call
     # escape, or a line break inside the quotes, is not a string.
     string = reg(r'"(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9A-Fa-f]{4}))*"')
     number = reg(r"-?[0-9]+(?:\.[0-9]+)?")
-    literal = (string | number | ident) > _literal
+    literal = (string > _string_literal) | (number > _number_literal) | (ident > _word_literal)
 
     # Section 6: type expressions (recursive through records)
     type_expr: Parser[str, TypeExpr] = fwd()

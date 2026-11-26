@@ -63,7 +63,7 @@ def load_charter_file(
     returns that one.  Protocols in the same file are available to
     ``include`` without being in *library*.
     """
-    source = Path(path).read_text()
+    source = Path(path).read_text(encoding="utf-8")
     module = parse_charter(source)
     compiler = Compiler(module, library, source=source)
     if name is None:
@@ -84,7 +84,7 @@ def load_protocol_file(path: str | Path) -> Protocol:
     path = Path(path)
     if path.suffix == ".charter":
         return load_charter_file(path)
-    return load_protocol_document(path.read_text())
+    return load_protocol_document(path.read_text(encoding="utf-8"))
 
 
 __all__ = [
