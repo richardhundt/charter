@@ -189,7 +189,7 @@ def test_a_number_the_charter_cannot_write_is_refused_by_the_printer() -> None:
 
 
 @pytest.mark.parametrize(("metadata", "sentence"), [
-    ({"two words": 1}, "the entry name 'two words' is not a letter followed by letters, digits and '_'"),
+    ({"two words": 1}, "the entry name 'two words' is not a letter, then letters, digits and '_'"),
     ({"level": float("inf")}, "the entry 'level' is not a finite number"),
     ({"level": None}, "level"),
     ({"level": [1]}, "level"),

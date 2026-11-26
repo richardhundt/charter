@@ -159,6 +159,12 @@ A protocol is a set of declarations: roles, parameters and messages. The rules o
 
 **PRO-3.** Two roles MUST NOT have the same name. Two parameters MUST NOT have the same name. Two messages MUST NOT have the same name. [ours]
 
+**PRO-4.** A name in a protocol MUST consist of one or more parts. If a name has two or more parts, one `.` MUST be between each two parts, and a name MUST contain no other `.`. Each part MUST begin with a letter (`A` to `Z` or `a` to `z`). After the first letter, a part MUST contain only letters, digits (`0` to `9`) and `_`. The names in a protocol are the name of the protocol and the names of its roles, role types, parameters, messages, kinds and record fields. [ours]
+
+Examples: `Decision` is a name of one part. `review.Decision` is a name of two parts. `unit price`, `9lives` and `a..b` are not names.
+
+Note: BSPL gives no form for a name (BSPL §2 and L₁ to L₄). PRO-4 is the form of a name in a charter. An author declares a name of one part. When a protocol includes another protocol, a name of the included protocol gets a part in front of it.
+
 ### 5.2 Roles
 
 A role is a position in a protocol. In one enactment, one agent takes each role. A role sends and receives messages.

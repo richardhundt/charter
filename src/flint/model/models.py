@@ -25,6 +25,50 @@ def _is(value: Any, kind: type | tuple[type, ...], what: str, expected: str) -> 
         raise ValueError(f"{what}: {expected} is expected, not {value!r}")
 
 
+_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+_DIGITS = "0123456789"
+
+PART_FORM = "a letter, then letters, digits and '_'"
+"""What one part of a name is, in the words a refusal uses."""
+NAME_FORM = "one or more parts joined by '.', each " + PART_FORM
+"""What a name is, in the words a refusal uses."""
+
+
+def is_part(value: Any) -> bool:
+    """Whether *value* is one part of a name: a string that begins with a
+    letter ``A`` to ``Z`` or ``a`` to ``z`` and goes on with such letters,
+    the digits ``0`` to ``9`` and ``_``."""
+    if not isinstance(value, str) or len(value) == 0:
+        return False
+    if value[0] not in _LETTERS:
+        return False
+    for character in value[1:]:
+        if character not in _LETTERS and character not in _DIGITS and character != "_":
+            return False
+    return True
+
+
+def is_name(value: Any) -> bool:
+    """Whether *value* is a name (PRO-4): one or more parts
+    (:func:`is_part`) joined by single dots, ``Decision`` or
+    ``review.Decision``.  A name of one part is what an author declares.  A
+    name of several parts is what composition writes for a name of an
+    included protocol: the alias, a dot, and the name."""
+    if not isinstance(value, str):
+        return False
+    for part in value.split("."):
+        if not is_part(part):
+            return False
+    return True
+
+
+def _name(value: Any, what: str) -> None:
+    """Refuse *value* unless it is a name (:func:`is_name`)."""
+    _is(value, str, what, "a name")
+    if not is_name(value):
+        raise ValueError(f"{what}: the name {value!r} is not {NAME_FORM}")
+
+
 def _list_of(value: Any, kind: type | tuple[type, ...], what: str, expected: str) -> list[Any]:
     """*value*, a list or a tuple whose items are each of *kind*, as a new
     list."""
@@ -98,7 +142,7 @@ class RecordField:
     type: ParamType
 
     def __post_init__(self) -> None:
-        _is(self.name, str, "a record field", "a name")
+        _name(self.name, "a record field")
         _is_type(self.type, f"record field '{self.name}'")
 
 
@@ -187,8 +231,6 @@ identity, and it is there for a system around the engine to route by."""
 MetadataValue = bool | int | float | str
 """A value in a role type's body: true, false, a number or a string."""
 
-_METADATA_KEY = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
-
 
 @dataclass(frozen=True)
 class RoleTypeDefinition:
@@ -207,13 +249,13 @@ class RoleTypeDefinition:
     metadata: dict[str, MetadataValue] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        _is(self.name, str, "a role type", "a name")
+        _name(self.name, "a role type")
         _is(self.extends, str, f"Role type '{self.name}'", "the name of the type it extends")
         if not isinstance(self.metadata, dict):
             raise ValueError(f"Role type '{self.name}': its entries are an object, not {self.metadata!r}")
         for key, value in self.metadata.items():
-            if not isinstance(key, str) or not _METADATA_KEY.fullmatch(key):
-                raise ValueError(f"Role type '{self.name}': the entry name {key!r} is not a letter followed by letters, digits and '_'")
+            if not is_part(key):
+                raise ValueError(f"Role type '{self.name}': the entry name {key!r} is not {PART_FORM}")
             if not isinstance(value, (bool, int, float, str)):
                 raise ValueError(
                     f"Role type '{self.name}': the entry '{key}' is {value!r}, not true, false, a number or a string"
@@ -238,7 +280,7 @@ class RoleDefinition:
     type: str = AGENT
 
     def __post_init__(self) -> None:
-        _is(self.name, str, "a role", "a name")
+        _name(self.name, "a role")
         _is(self.type, str, f"Role '{self.name}'", "the name of a role type")
 
 
@@ -308,9 +350,6 @@ BUILTIN_ANNOTATIONS: frozenset[str] = frozenset({"key", "fresh", "external", "ro
 take.  An annotation of any other name is passed through as data and read
 by nothing in the core."""
 
-ANNOTATION_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
-"""An annotation's name: a letter, then letters, digits and ``_``."""
-
 
 def personal_refusal(personal: bool, key: bool) -> str | None:
     """Why the mark "personal" is refused on a parameter, if it is (PAR-5):
@@ -323,11 +362,12 @@ def personal_refusal(personal: bool, key: bool) -> str | None:
 
 
 def annotation_refusal(name: Any, argument: Any) -> str | None:
-    """Why a passed-through annotation is refused, if it is: its name is an
-    identifier and none of the built-in ones, and its argument, when it has
-    one, is a JSON value.  ``None`` stands for no argument."""
-    if not isinstance(name, str) or not ANNOTATION_NAME.fullmatch(name):
-        return f"an annotation's name is an identifier, not {name!r}"
+    """Why a passed-through annotation is refused, if it is: its name is of
+    one part (:func:`is_part`) and none of the built-in ones, and its
+    argument, when it has one, is a JSON value.  ``None`` stands for no
+    argument."""
+    if not is_part(name):
+        return f"an annotation's name is {PART_FORM}, not {name!r}"
     if name in BUILTIN_ANNOTATIONS:
         return f"'@{name}' is a built-in annotation, not one to pass through"
     if argument is not None and not is_json_value(argument):
@@ -400,7 +440,7 @@ class ParameterDefinition:
     identity (they are in the head of its document)."""
 
     def __post_init__(self) -> None:
-        _is(self.name, str, "a parameter", "a name")
+        _name(self.name, "a parameter")
         where = f"parameter '{self.name}'"
         _is(self.is_, Designation, where, "in or out")
         if self.is_ is Designation.NIL:
@@ -461,7 +501,7 @@ class MessageDefinition:
     instruction: str = ""
 
     def __post_init__(self) -> None:
-        _is(self.name, str, "a message", "a name")
+        _name(self.name, "a message")
         where = f"Message '{self.name}'"
         _is(self.sender, str, f"{where}, sender", "the name of a role")
         _is(self.receiver, str, f"{where}, receiver", "the name of a role")
@@ -476,7 +516,8 @@ class MessageDefinition:
 @dataclass(frozen=True)
 class Protocol:
     """A protocol.  The rules of section 5 of the specification are checked
-    when one is built, whatever form the protocol was written in.  The rules
+    when one is built, whatever form the protocol was written in.  PRO-4,
+    what a name is, is checked by each class for its own name.  The rules
     about one parameter are checked by :class:`ParameterDefinition` and the
     first half of MSG-1 by :class:`MessageDefinition`; the others are in
     ``_check_rules``, each marked with its identifier."""
@@ -515,7 +556,7 @@ class Protocol:
         return chain
 
     def __post_init__(self) -> None:
-        _is(self.name, str, "a protocol", "a name")
+        _name(self.name, "a protocol")
         where = f"Protocol '{self.name}'"
         for name, kind, expected in (
             ("roles", RoleDefinition, "a role"),
@@ -553,8 +594,10 @@ class Protocol:
 
         # A kind is listed once, and a reference names a declared kind (the
         # types are the specification's section 6, which is not written).
+        # PRO-4: the name of a kind is a name.
         declared: set[str] = set()
         for k in self.kinds:
+            _name(k, "a kind")
             if k in declared:
                 raise ValueError(f"Kind '{k}' is listed twice")
             declared.add(k)

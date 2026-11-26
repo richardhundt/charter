@@ -165,7 +165,7 @@ def test_a_passed_through_annotation_is_no_part_of_the_hash_and_travels_in_the_h
     ({"email": {}}, "the head: 'email' is listed under 'annotations' and carries none"),
     ({"email": {"private": None}}, "parameter 'email': '@private' is a built-in annotation, not one to pass through"),
     ({"email": {"personal": None}}, "parameter 'email': '@personal' is a built-in annotation, not one to pass through"),
-    ({"email": {"not a name": 1}}, "parameter 'email': an annotation's name is an identifier, not 'not a name'"),
+    ({"email": {"not a name": 1}}, "parameter 'email': an annotation's name is a letter, then letters, digits and '_', not 'not a name'"),
 ], ids=["not an object", "a parameter's not an object", "an unknown parameter", "none carried", "a built-in name",
         "personal through the head", "not an identifier"])
 def test_a_head_whose_annotations_are_not_annotations_is_refused(annotations: Any, sentence: str) -> None:

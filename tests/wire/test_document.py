@@ -346,7 +346,7 @@ def test_a_head_changed_by_hand_is_read_and_the_hash_stays() -> None:
     (lambda d: d["head"]["roleTypes"].update(Human=[1]), "the head, the role type 'Human': an object is expected, not a list"),
     (lambda d: d["head"]["roleTypes"]["Human"].update(desk=None), "desk"),
     (lambda d: d["head"]["roleTypes"]["Human"].update(desk=["north"]), "desk"),
-    (lambda d: d["head"]["roleTypes"]["Human"].update({"two words": 1}), "the entry name 'two words' is not a letter followed by letters, digits and '_'"),
+    (lambda d: d["head"]["roleTypes"]["Human"].update({"two words": 1}), "the entry name 'two words' is not a letter, then letters, digits and '_'"),
     (lambda d: d["head"].update(instructions=[]), "the head, 'instructions': an object is expected, not a list"),
     (lambda d: d["head"]["instructions"].update(Reject="No."), "the head: the message 'Reject' is not one the body has"),
     (lambda d: d["head"]["instructions"].update(Submit=7), "the head: the instruction of 'Submit' is not a string"),

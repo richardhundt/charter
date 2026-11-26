@@ -518,7 +518,7 @@ class Compiler:
             role: str | None = None
             for a in b.annotations:
                 if a.name == "role":
-                    if not a.args or not mt.ANNOTATION_NAME.fullmatch(a.args.strip()):
+                    if not a.args or not mt.is_part(a.args.strip()):
                         raise self._error("InvalidAnnotation", f"binding '{b.name}': @role needs a role name, as in @role(Worker)", b.span)
                     role = a.args.strip()
             flat.params[b.name] = _Param(

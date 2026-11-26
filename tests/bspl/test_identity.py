@@ -516,36 +516,25 @@ def test_canonical_json_sorts_the_members_of_an_object_as_rfc_8785_does():
     assert canonical_json({PRIVATE: 1, ASTRAL: 2}) == '{"\U00010000":2,"":1}'.encode("utf-8")
 
 
-def test_the_canonical_form_lists_names_in_that_order():
-    body = {
-        "form": FORM, "name": "P",
-        "roles": [{"name": "a", "type": "Agent"}, {"name": "b", "type": "Agent"}],
-        "parameters": [
-            {"name": "id", "is": "out", "key": True, "type": {"kind": "scalar", "name": "String"}},
-            {"name": ASTRAL, "is": "out", "key": False, "type": {"kind": "scalar", "name": "String"}},
-            {"name": PRIVATE, "is": "out", "key": False, "type": {"kind": "scalar", "name": "String"}},
-        ],
-        "messages": [{"name": "M", "sender": "a", "receiver": "b", "in": [], "out": ["id", ASTRAL, PRIVATE], "nil": []}],
-    }
-    protocol = protocol_from_body(body)
-    assert canonical_form(protocol) == body
-    # the order of code points, which Python's own sort gives, is not the canonical form
-    body["parameters"][1], body["parameters"][2] = body["parameters"][2], body["parameters"][1]
-    with pytest.raises(ValueError, match="the body is not the canonical form of protocol 'P': it differs at 'parameters\\[1\\].name'"):
-        protocol_from_body(body)
-
-
-def test_a_name_with_half_a_surrogate_pair_is_refused_in_words():
-    """It used to fail with an encoding error of Python's when the hash was
-    taken.  Now the canonical writer refuses it, and so the reader does."""
-    with pytest.raises(ValueError, match="a string that holds half of a surrogate pair has no canonical JSON"):
-        canonical_json({"name": "\ud800"})
+def test_no_name_of_a_protocol_can_hold_such_a_character():
+    """The names of a protocol are plain (PRO-4), so the two orders agree on
+    them.  The order still matters for canonical JSON and for a name the
+    engine is handed that the protocol does not have
+    (``tests/engine/test_order.py``)."""
     string = {"kind": "scalar", "name": "String"}
     body = {
         "form": FORM, "name": "P", "roles": [{"name": "a", "type": "Agent"}, {"name": "b", "type": "Agent"}],
-        "parameters": [{"name": "id", "is": "out", "key": True, "type": string}, {"name": "\ud800", "is": "out", "key": False, "type": string}],
-        "messages": [{"name": "M", "sender": "a", "receiver": "b", "in": [], "out": ["id", "\ud800"], "nil": []}],
+        "parameters": [{"name": "id", "is": "out", "key": True, "type": string}, {"name": ASTRAL, "is": "out", "key": False, "type": string}],
+        "messages": [{"name": "M", "sender": "a", "receiver": "b", "in": [], "out": ["id", ASTRAL], "nil": []}],
     }
-    with pytest.raises(ValueError, match="half of a surrogate pair") as refused:
-        content_hash(protocol_from_body(body))
+    with pytest.raises(ValueError, match="a parameter: the name .* is not one or more parts joined by"):
+        protocol_from_body(body)
+
+
+def test_half_a_surrogate_pair_is_refused_in_words():
+    """It used to fail with an encoding error of Python's when a hash was
+    taken.  Now the canonical writer refuses it in words; and no name of a
+    protocol can hold one (PRO-4)."""
+    with pytest.raises(ValueError, match="a string that holds half of a surrogate pair has no canonical JSON") as refused:
+        canonical_json({"name": "\ud800"})
     assert not isinstance(refused.value, UnicodeError)
