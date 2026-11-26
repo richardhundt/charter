@@ -4,12 +4,15 @@ Decided on 2026-11-26: each list has one order, which follows from names
 and from the state, and never from the order in which the parts of the
 protocol were written or are held.  So one protocol gives one answer,
 however it was built: compiled from its charter, read from its document, or
-read from a document whose lists are in another order.
+built by other code that holds its lists in another order.  (A document
+whose lists are in another order is not read at all: a body is exactly the
+canonical form, decided the same day.)
 """
 
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -17,7 +20,7 @@ import pytest
 from flint.ail import compile_charter
 from flint.document import protocol_document, protocol_from_body as _from_body, protocol_from_document
 from flint.engine import decide, enabled, initial_state, step
-from flint.model.models import Protocol
+from flint.model.models import Protocol, RecordType
 from flint.model.schema import message_schema
 
 # Declared against the order of names on purpose: messages, parameters and
@@ -34,10 +37,22 @@ WRITTEN = compile_charter("""protocol Race {
 }""")["Race"]
 
 
+def _held_in_reverse(protocol: Protocol) -> Protocol:
+    """*protocol* with every list it holds in the opposite order, as other
+    code could build it.  It is the same protocol: the hash is of the
+    canonical form, which sorts."""
+    parameters = []
+    for p in reversed(protocol.parameters):
+        if isinstance(p.datatype, RecordType):
+            p = replace(p, datatype=RecordType(fields=list(reversed(p.datatype.fields))))
+        parameters.append(p)
+    messages = [replace(m, parameters=list(reversed(m.parameters))) for m in reversed(protocol.messages)]
+    return replace(protocol, roles=list(reversed(protocol.roles)), parameters=parameters, messages=messages)
+
+
 def _reversed_document(protocol: Protocol) -> dict[str, Any]:
     """The document of *protocol* with every list of its body in the
-    opposite order.  It is the same protocol: the hash is of the canonical
-    form, which sorts."""
+    opposite order."""
     document = json.loads(json.dumps(protocol_document(protocol)))
     body = document["body"]
     for member in ("roles", "parameters", "messages"):
@@ -54,7 +69,7 @@ def _reversed_document(protocol: Protocol) -> dict[str, Any]:
 FORMS = {
     "compiled from the charter": WRITTEN,
     "read from its document": protocol_from_document(json.loads(json.dumps(protocol_document(WRITTEN)))),
-    "read from a document with its lists reversed": protocol_from_document(_reversed_document(WRITTEN)),
+    "held with its lists reversed": _held_in_reverse(WRITTEN),
 }
 H = WRITTEN.content_hash
 BOX = {"w": "1", "d": "2"}
@@ -64,6 +79,11 @@ def test_the_three_forms_are_one_protocol_held_in_three_orders() -> None:
     assert {p.content_hash for p in FORMS.values()} == {H}
     orders = {name: [m.name for m in p.messages] for name, p in FORMS.items()}
     assert len({tuple(order) for order in orders.values()}) == 3, orders
+
+
+def test_a_document_with_its_lists_in_another_order_is_not_read() -> None:
+    with pytest.raises(ValueError, match="the body is not the canonical form of protocol 'Race'"):
+        protocol_from_document(_reversed_document(WRITTEN))
 
 
 def _transaction(message: str, keys: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
@@ -168,10 +188,10 @@ def test_by_name_is_by_utf_16_code_units_as_rfc_8785_has_it() -> None:
         "roles": [{"name": "a", "type": "Agent"}, {"name": "b", "type": "Agent"}],
         "parameters": [
             {"name": "id", "is": "out", "key": True, "type": string},
-            {"name": private, "is": "out", "key": False, "type": string},
             {"name": astral, "is": "out", "key": False, "type": string},
+            {"name": private, "is": "out", "key": False, "type": string},
         ],
-        "messages": [{"name": "M", "sender": "a", "receiver": "b", "in": [], "out": [private, "id", astral], "nil": []}],
+        "messages": [{"name": "M", "sender": "a", "receiver": "b", "in": [], "out": ["id", astral, private], "nil": []}],
     })))
     start = initial_state(protocol, {})
     [template] = enabled(protocol, start, "a")

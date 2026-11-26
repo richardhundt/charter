@@ -71,6 +71,7 @@ Richard's choices, one at a time, from 2026-11-26:
 | E2, the form | `{"problem": kind, "at": place}`: five kinds (`missing`, `not expected`, `wrong type`, `another protocol`, `unknown message`), and the place as a list of steps. Built: `malformed` and a refused seed carry problems in this form; a sentence is written outside the engine, by `flint.adapters.texts` | "Yes, build it" |
 | E1 | Every list in an answer of the engine has one stated order, by name; the slots stay in the order of acceptance. Built, with `tests/engine/test_order.py`: one protocol built three ways gives equal answers. The `required` lists of the published schemas are by name too | "Yes, by name" |
 | M5 | The order of names is that of RFC 8785: by UTF-16 code units. Built in the one function that orders names; no existing hash changed | "Yes, as RFC 8785" |
+| (new) | One protocol has one body: a body is exactly the canonical form of the protocol it describes. Not a finding of the review; it came up with E1. Built in the document reader | "Yes, exactly" |
 | M10 | Follows from E2, no choice left: the charter spelling of a type left the model for the language's printer; the engine and the model hold nothing of Part II | |
 
 ## 1. Summary

@@ -325,18 +325,20 @@ def test_private_is_in_the_form_only_when_set():
     assert content_hash(compile_charter(public)["Quote"]) != content_hash(compile_charter(QUOTE)["Quote"])
 
 
-def test_private_false_and_absent_hash_alike():
-    """A protocol document that spells ``private: false`` is the protocol
-    that does not mention it."""
+def test_private_false_is_left_out_of_a_body_and_never_written():
+    """One protocol has one body (decided on 2026-11-26): a mark that is
+    false is left out, and a body that writes ``private: false`` is not the
+    canonical form, so it is not read."""
     document = canonical_form(compile_charter(QUOTE)["Quote"])
     absent = protocol_from_body(document)
-    spelled = protocol_from_body({
+    assert absent.param_defs["item"].private is False
+    assert all("private" not in p for p in document["parameters"] if p["name"] == "item")
+    spelled = {
         **document,
         "parameters": [{**p, "private": False} if p["name"] == "item" else p for p in document["parameters"]],
-    })
-    assert spelled.param_defs["item"].private is False
-    assert content_hash(spelled) == content_hash(absent)
-    assert canonical_bytes(spelled) == canonical_bytes(absent)
+    }
+    with pytest.raises(ValueError, match="'parameters\\[\\d+\\].private' is written, and the canonical form leaves it out"):
+        protocol_from_body(spelled)
 
 
 def test_enumeration_order_is_part_of_the_identity():
@@ -520,15 +522,30 @@ def test_the_canonical_form_lists_names_in_that_order():
         "roles": [{"name": "a", "type": "Agent"}, {"name": "b", "type": "Agent"}],
         "parameters": [
             {"name": "id", "is": "out", "key": True, "type": {"kind": "scalar", "name": "String"}},
-            {"name": PRIVATE, "is": "out", "key": False, "type": {"kind": "scalar", "name": "String"}},
             {"name": ASTRAL, "is": "out", "key": False, "type": {"kind": "scalar", "name": "String"}},
+            {"name": PRIVATE, "is": "out", "key": False, "type": {"kind": "scalar", "name": "String"}},
         ],
-        "messages": [{"name": "M", "sender": "a", "receiver": "b", "in": [], "out": [PRIVATE, "id", ASTRAL], "nil": []}],
+        "messages": [{"name": "M", "sender": "a", "receiver": "b", "in": [], "out": ["id", ASTRAL, PRIVATE], "nil": []}],
     }
     protocol = protocol_from_body(body)
-    form = canonical_form(protocol)
-    assert [p["name"] for p in form["parameters"]] == ["id", ASTRAL, PRIVATE]
-    assert form["messages"][0]["out"] == ["id", ASTRAL, PRIVATE]
-    body["parameters"].reverse()
-    body["messages"][0]["out"].reverse()
-    assert content_hash(protocol_from_body(body)) == content_hash(protocol)
+    assert canonical_form(protocol) == body
+    # the order of code points, which Python's own sort gives, is not the canonical form
+    body["parameters"][1], body["parameters"][2] = body["parameters"][2], body["parameters"][1]
+    with pytest.raises(ValueError, match="the body is not the canonical form of protocol 'P': it differs at 'parameters\\[1\\].name'"):
+        protocol_from_body(body)
+
+
+def test_a_name_with_half_a_surrogate_pair_is_refused_in_words():
+    """It used to fail with an encoding error of Python's when the hash was
+    taken.  Now the canonical writer refuses it, and so the reader does."""
+    with pytest.raises(ValueError, match="a string that holds half of a surrogate pair has no canonical JSON"):
+        canonical_json({"name": "\ud800"})
+    string = {"kind": "scalar", "name": "String"}
+    body = {
+        "form": FORM, "name": "P", "roles": [{"name": "a", "type": "Agent"}, {"name": "b", "type": "Agent"}],
+        "parameters": [{"name": "id", "is": "out", "key": True, "type": string}, {"name": "\ud800", "is": "out", "key": False, "type": string}],
+        "messages": [{"name": "M", "sender": "a", "receiver": "b", "in": [], "out": ["id", "\ud800"], "nil": []}],
+    }
+    with pytest.raises(ValueError, match="half of a surrogate pair") as refused:
+        content_hash(protocol_from_body(body))
+    assert not isinstance(refused.value, UnicodeError)

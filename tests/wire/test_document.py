@@ -80,16 +80,46 @@ def test_a_protocol_reads_back_from_its_canonical_form(where: str, protocol: Pro
     assert {t.name: t.metadata for t in from_text.role_types} == {t.name: t.metadata for t in protocol.role_types}
 
 
-def test_the_order_of_the_entries_does_not_change_the_protocol_read() -> None:
-    document = _good()
-    reversed_document = {
-        **document,
-        "roles": document["roles"][::-1],
-        "parameters": document["parameters"][::-1],
-        "messages": [{**m, "in": m["in"][::-1]} for m in document["messages"]],
-    }
-    assert reversed_document != document
-    assert content_hash(protocol_from_body(reversed_document)) == content_hash(protocol_from_body(document))
+# -- one protocol has one body: a body is exactly the canonical form (decided on 2026-11-26) ---------
+
+
+def _other_bodies() -> list[tuple[str, dict, str]]:
+    """Bodies that describe the protocol of ``_good()`` and are not its
+    canonical form, each with the first place where it differs."""
+    good = _good()
+    v = next(i for i, p in enumerate(good["parameters"]) if p["name"] == "v")
+    def with_parameter(**members):
+        changed = json.loads(json.dumps(good))
+        changed["parameters"][v].update(members)
+        return changed
+    return [
+        ("the roles in another order", {**good, "roles": good["roles"][::-1]}, "it differs at 'roles[0].name'"),
+        ("the parameters in another order", {**good, "parameters": good["parameters"][::-1]}, "it differs at 'parameters[0]"),
+        ("the parameters of a message in another order", {**good, "messages": [{**m, "in": m["in"][::-1]} for m in good["messages"]]},
+         "it differs at 'messages[0].in[0]'"),
+        ("a mark written as false", with_parameter(private=False), f"'parameters[{v}].private' is written, and the canonical form leaves it out"),
+        ("another mark written as false", with_parameter(nilable=False), f"'parameters[{v}].nilable' is written, and the canonical form leaves it out"),
+        ("no kind, written as an empty list", {**good, "kinds": []}, "'kinds' is written, and the canonical form leaves it out"),
+        ("no role type, written as an empty list", {**good, "roleTypes": []}, "'roleTypes' is written, and the canonical form leaves it out"),
+    ]
+
+
+@pytest.mark.parametrize("case", range(7))
+def test_a_body_that_is_not_the_canonical_form_is_not_read(case: int) -> None:
+    name, body, difference = _other_bodies()[case]
+    assert body != _good(), name
+    with pytest.raises(ValueError) as refused:
+        protocol_from_body(body)
+    assert str(refused.value).startswith("the body is not the canonical form of protocol 'P': "), name
+    assert difference in str(refused.value), name
+    with pytest.raises(ValueError, match="the body is not the canonical form of protocol 'P'"):
+        protocol_from_document({"head": {"hash": content_hash(protocol_from_body(_good()))}, "body": body})
+
+
+def test_the_canonical_form_of_a_protocol_is_read_and_is_its_own_canonical_form() -> None:
+    protocol = protocol_from_body(_good())
+    assert canonical_form(protocol) == _good()
+    assert protocol_document(protocol)["body"] == _good()
 
 
 def test_a_file_is_read_as_a_charter_or_as_a_document(tmp_path: Path) -> None:
@@ -212,7 +242,8 @@ def test_true_and_false_are_read_as_written() -> None:
     assert [p["name"] for p in document["parameters"]] == ["e", "id", "v"]
     document["parameters"][2].update(private=True)
     assert protocol_from_body(document).param_defs["v"].private is True
-    document["parameters"][2].update(private=False, nilable=True)
+    del document["parameters"][2]["private"]            # false is left out, never written
+    document["parameters"][2].update(nilable=True)
     read = protocol_from_body(document).param_defs["v"]
     assert (read.private, read.nilable) == (False, True)
 

@@ -285,10 +285,13 @@ def string_text(value: str) -> str:
     ``\\b``, ``\\t``, ``\\n``, ``\\f`` and ``\\r``; every other
     character below U+0020 as ``\\u00`` and its two hexadecimal digits in
     lower case; every other character as it is.  ``/``, U+007F and U+2028
-    are not escaped."""
+    are not escaped.  Half of a surrogate pair that stands alone is refused
+    (``ValueError``): it is no character, and UTF-8 cannot write it."""
     out = ['"']
     for character in value:
         code = ord(character)
+        if 0xD800 <= code <= 0xDFFF:
+            raise ValueError("a string that holds half of a surrogate pair has no canonical JSON")
         if character in _TWO_CHARACTER_ESCAPES:
             out.append(_TWO_CHARACTER_ESCAPES[character])
         elif code < 0x20:

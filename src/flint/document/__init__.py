@@ -43,9 +43,13 @@ A function named ``load`` asks for a safe verdict; a function named
 
 This module reads documents only.  It imports nothing of the language.
 
-The entries of the body need not be sorted: the hash is taken of the
-canonical form of the protocol that was read, which sorts them.  A message's
-parameters are read in the order ``in``, ``out``, ``nil``, each as listed.
+**One protocol has one body.**  A body is accepted only when it is exactly
+the canonical form of the protocol it describes, as a JSON value: each list
+in the order of names (the values of an enumeration in their own order), and
+a member that is false or empty left out.  A body that describes a protocol
+in any other way is refused, with the first place where it differs.  So two
+documents of one protocol have equal bodies, and the hash in the head is the
+hash of the body as it is written.
 """
 
 from __future__ import annotations
@@ -55,7 +59,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from flint.model.identity import FORM, canonical_form, sorted_names
-from flint.model.values import kind_of, parse_json_text
+from flint.model.values import kind_of, parse_json_text, same_value
 from flint.verifier.verdict import shows_safe, verdict_problem
 from flint.model.models import (
     Designation,
@@ -248,7 +252,7 @@ def _read(
         type_name = _name(t["name"], "a role type")
         role_types.append(RoleTypeDefinition(name=type_name, extends=t["extends"], metadata=bodies.get(type_name, {})))
 
-    return Protocol(
+    protocol = Protocol(
         name=doc["name"],
         roles=roles,
         parameters=parameters,
@@ -256,6 +260,47 @@ def _read(
         kinds=list(_list(doc.get("kinds", []), "kinds")),
         role_types=role_types,
     )
+    # One protocol has one body (the module's doc).
+    difference = _difference(canonical_form(protocol), doc, "")
+    if difference is not None:
+        raise ValueError(
+            f"the body is not the canonical form of protocol '{protocol.name}': {difference}.  In the canonical form "
+            f"each list is in the order of names, and a member that is false or empty is left out"
+        )
+    return protocol
+
+
+def _difference(canonical: Any, given: Any, at: str) -> str | None:
+    """The first place where *given*, a part of a body, differs from
+    *canonical*, the same part of the canonical form, in words; ``None``
+    when the two are equal.  *at* is the place of the part, for the words:
+    ``parameters[0].name``.  The members of an object are looked at in the
+    order of names, the entries of a list in their order."""
+    if isinstance(canonical, Mapping) and isinstance(given, Mapping):
+        names = set(canonical)
+        for name in given:
+            names.add(name)
+        for name in sorted_names(names):
+            place = name if at == "" else f"{at}.{name}"
+            if name not in given:
+                return f"'{place}' is not written"
+            if name not in canonical:
+                return f"'{place}' is written, and the canonical form leaves it out"
+            found = _difference(canonical[name], given[name], place)
+            if found is not None:
+                return found
+        return None
+    if isinstance(canonical, list) and isinstance(given, list):
+        if len(canonical) != len(given):
+            return f"'{at}' has {len(given)} entries, and the canonical form has {len(canonical)}"
+        for i in range(len(canonical)):
+            found = _difference(canonical[i], given[i], f"{at}[{i}]")
+            if found is not None:
+                return found
+        return None
+    if same_value(canonical, given):
+        return None
+    return f"it differs at '{at}'"
 
 
 def protocol_document(protocol: Protocol, verdicts: Sequence[Mapping[str, Any]] = ()) -> dict[str, Any]:
