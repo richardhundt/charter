@@ -55,6 +55,27 @@ else in it can be read against this protocol.
   already produced.  This cannot arise for a protocol shown safe; it is here
   so that the line is protected whatever protocol the engine is handed.
 
+**The order of a list.**  Every list in an answer has one order, which
+follows from names and from the state and never from the order in which the
+protocol's parts were written or are held.  "By name" is the one order of
+names, the order the canonical form uses
+(``flint.model.identity.sorted_names``).
+
+* The message templates of ``enabled``: by the name of the message; for one
+  message, by the choices of its keys, the keys taken by name and the last
+  one varying fastest, the values of a key in the order in which the role
+  first saw them.
+* ``supply`` in a template: by name.
+* The reasons of ``refused``: by the name of the parameter.
+* The problems of ``malformed``: what is wrong with the members of the
+  transaction, then with the names under ``keys``, then with those under
+  ``out`` (in each, what is missing by name, then what is not expected by
+  name); then the values of the wrong type, those under ``keys`` first,
+  each by name.  Inside a record, the fields go by name.
+* The collisions of ``conflict``: by slot, in the order of the state; for
+  one slot, by the name of the parameter.
+* The slots of a state: in the order the messages were accepted.
+
 **apply(state, outcome)** gives a state: for ``accepted`` the state with the
 slot appended, for any other outcome the state as it is.  **step** is
 ``apply`` after ``decide``.
@@ -94,7 +115,7 @@ checked.  ``tests/engine`` holds this module to the reference rules
 (``flint.verifier.history``) on every one-line run of every charter fixture.
 
 This module imports the protocol model, the check of a value against its
-type, and the one equality of values.  It does not import the reference
+type, the one equality of values, and the one order of names.  It does not import the reference
 rules, the published schemas or any adapter.
 """
 
@@ -104,7 +125,8 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from flint.model.models import Designation, MessageDefinition, Protocol
+from flint.model.identity import sorted_names
+from flint.model.models import Designation, MessageDefinition, MessageParameter, Protocol
 from flint.model.schema import MISSING, NOT_EXPECTED, WRONG_TYPE, normalize_value, problem, type_problem
 from flint.model.values import among, same_value
 
@@ -152,6 +174,14 @@ class _Rules:
         self.protocol = protocol
         self.hash = protocol.content_hash       # the model's to work out (the module's doc)
         self.messages: dict[str, MessageDefinition] = {m.name: m for m in protocol.messages}
+        # The names of the messages, and for each message its parameters,
+        # by name: the order of every list in an answer (the module's doc).
+        # The order in which the protocol holds its parts is not read.
+        self.message_names: list[str] = sorted_names(self.messages)
+        self.parameters: dict[str, list[MessageParameter]] = {}
+        for m in protocol.messages:
+            by_name = {a.name: a for a in m.parameters}
+            self.parameters[m.name] = [by_name[name] for name in sorted_names(by_name)]
         self.types = {p.name: p.datatype for p in protocol.parameters}
         self.keys = {p.name for p in protocol.parameters if p.key}
         self.external = {p.name for p in protocol.parameters if p.is_ is Designation.IN}
@@ -163,12 +193,14 @@ class _Rules:
         self.supplied: dict[str, list[str]] = {}
         for m in protocol.messages:
             # A key is read or minted, never nil (the model refuses that).
-            self.taken[m.name] = [a.name for a in m.parameters if a.is_ is Designation.IN and a.name in self.keys]
-            self.supplied[m.name] = [a.name for a in m.parameters if a.is_ is Designation.OUT]
-            self.carried_keys[m.name] = [a.name for a in m.parameters if a.name in self.keys]
-            self.produced[m.name] = [a.name for a in m.parameters if a.is_ is Designation.OUT and a.name not in self.keys]
-            self.read[m.name] = [a.name for a in m.parameters if a.is_ is Designation.IN and a.name not in self.keys]
-            self.minted[m.name] = [a.name for a in m.parameters if a.is_ is Designation.OUT and a.name in self.keys]
+            # Each list is by name.
+            adorned = self.parameters[m.name]
+            self.taken[m.name] = [a.name for a in adorned if a.is_ is Designation.IN and a.name in self.keys]
+            self.supplied[m.name] = [a.name for a in adorned if a.is_ is Designation.OUT]
+            self.carried_keys[m.name] = [a.name for a in adorned if a.name in self.keys]
+            self.produced[m.name] = [a.name for a in adorned if a.is_ is Designation.OUT and a.name not in self.keys]
+            self.read[m.name] = [a.name for a in adorned if a.is_ is Designation.IN and a.name not in self.keys]
+            self.minted[m.name] = [a.name for a in adorned if a.is_ is Designation.OUT and a.name in self.keys]
         # The home of a produced non-key: the keys of the messages that
         # produce it.  Key integrity: they all have the same keys, and every
         # message that mentions the parameter carries them.
@@ -258,7 +290,7 @@ def _seed_and_slots(rules: _Rules, state: Any) -> tuple[Mapping[str, Any], list[
         )
     seed, slots = state["seed"], state["slots"]
     if not isinstance(seed, Mapping) or set(seed) != rules.external:
-        raise ValueError(f"the state: the seed has a value for each external parameter and no other: {sorted(rules.external)}")
+        raise ValueError(f"the state: the seed has a value for each external parameter and no other: {sorted_names(rules.external)}")
     if not isinstance(slots, list):
         raise ValueError("the state: 'slots' is a list")
     for slot in slots:
@@ -298,7 +330,7 @@ def initial_state(protocol: Protocol, seed: Mapping[str, Any]) -> dict[str, Any]
     rules = _Rules(protocol)
     problems = _member_problems(seed, rules.external, [])
     if len(problems) == 0:
-        for name in sorted(rules.external):
+        for name in sorted_names(rules.external):
             found = type_problem(seed[name], rules.types[name], [name])
             if found is not None:
                 problems.append(found)
@@ -320,8 +352,8 @@ def _member_problems(given: Any, expected: Iterable[str], at: list[Any]) -> list
     if not isinstance(given, Mapping):
         return [problem(WRONG_TYPE, at)]
     expected = set(expected)
-    missing = [problem(MISSING, [*at, name]) for name in sorted(expected - set(given))]
-    extra = [problem(NOT_EXPECTED, [*at, name]) for name in sorted(str(n) for n in set(given) - expected)]
+    missing = [problem(MISSING, [*at, name]) for name in sorted_names(expected - set(given))]
+    extra = [problem(NOT_EXPECTED, [*at, name]) for name in sorted_names(str(n) for n in set(given) - expected)]
     return missing + extra
 
 
@@ -430,10 +462,10 @@ def _knows(rules: _Rules, view: list[Mapping[str, Any]], m: MessageDefinition, c
 
 def _reasons(rules: _Rules, view: list[Mapping[str, Any]], m: MessageDefinition, candidate: Mapping[str, Any]) -> list[dict[str, str]]:
     """Every parameter that keeps *candidate* from being sent by the role
-    whose *view* this is, in the order of the message's parameters: an ``in``
-    it does not know, an ``out`` or a ``nil`` it knows."""
+    whose *view* this is, by the name of the parameter: an ``in`` it does
+    not know, an ``out`` or a ``nil`` it knows."""
     reasons = []
-    for a in m.parameters:
+    for a in rules.parameters[m.name]:
         known = _knows(rules, view, m, candidate, a.name)
         if a.is_ is Designation.IN and not known:
             reasons.append({"parameter": a.name, "reason": UNKNOWN})
@@ -499,12 +531,10 @@ def _decide(rules: _Rules, state: Any, transaction: Any) -> dict[str, Any]:
         shared = [k for k in rules.carried_keys[other] if k in keys]
         if not _same_at(slot["keys"], keys, shared):
             continue
-        for p in rules.produced[name]:
-            if p in slot["out"]:
-                collisions.append({"parameter": p, "slot": {"message": other, "keys": dict(slot["keys"])}})
-        for k in rules.minted[name]:
-            if k in rules.minted[other]:
-                collisions.append({"parameter": k, "slot": {"message": other, "keys": dict(slot["keys"])}})
+        collided = [p for p in rules.produced[name] if p in slot["out"]]
+        collided += [k for k in rules.minted[name] if k in rules.minted[other]]
+        for p in sorted_names(collided):
+            collisions.append({"parameter": p, "slot": {"message": other, "keys": dict(slot["keys"])}})
     if len(collisions) > 0:
         return {"outcome": CONFLICT, "collisions": collisions}
 
@@ -570,10 +600,10 @@ def _enabled(rules: _Rules, state: Any, role: str) -> list[dict[str, Any]]:
     for slot in slots:
         keys_on_line |= set(slot["keys"])
     found: list[dict[str, Any]] = []
-    for m in rules.protocol.messages:
+    for name in rules.message_names:
+        m = rules.messages[name]
         if m.sender != role:
             continue
-        name = m.name
         # One enactment on a line: a message that would mint an entry key
         # the line already has is not offered.
         mints_a_held_entry_key = False
@@ -582,8 +612,8 @@ def _enabled(rules: _Rules, state: Any, role: str) -> list[dict[str, Any]]:
                 mints_a_held_entry_key = True
         if mints_a_held_entry_key:
             continue
-        # For each key the message takes, the values of it that the role
-        # has seen, each once, in the order of the role's view.
+        # For each key the message takes (by name), the values of it that
+        # the role has seen, each once, in the order of the role's view.
         taken = rules.taken[name]
         choices = []
         for k in taken:
@@ -616,8 +646,9 @@ def enabled(protocol: Protocol, state: Any, role: str) -> list[dict[str, Any]]:
     message is enabled.  A template has the protocol's hash, the message's
     name, those ``keys``, the values it reads (``in``), and the names the
     sender must ``supply``: the keys it mints and the non-keys it produces,
-    which are the members of the transaction's ``out``.  In the order of the
-    protocol's messages, then of the role's view."""
+    which are the members of the transaction's ``out``.  The templates are
+    by the name of the message, then by the choices of its keys; ``supply``
+    is by name (the module's doc, "The order of a list")."""
     return _enabled(_Rules(protocol), state, role)
 
 

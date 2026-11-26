@@ -105,7 +105,7 @@ def shared_code():
         assert decide(p, line, tx(p, "MintPart", root, r="0"))["reasons"] == [
             {"parameter": "r", "reason": "already known"}]
         assert decide(p, line, tx(p, "MintPart", root, r="1"))["reasons"] == [
-            {"parameter": "r", "reason": "already known"}, {"parameter": "code", "reason": "unknown"}]
+            {"parameter": "code", "reason": "unknown"}, {"parameter": "r", "reason": "already known"}]
         assert decide(p, line, tx(p, "MintPart", root, r="2"))["reasons"] == [
             {"parameter": "code", "reason": "unknown"}]
         templates = enabled(p, line, "c")

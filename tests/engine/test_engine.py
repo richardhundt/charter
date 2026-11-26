@@ -46,6 +46,7 @@ from flint.engine import (
 from flint.verifier.history import Block, History, Instance, blockers, enabled_candidates, is_done, is_enabled
 from flint.model.integrity import check_key_integrity
 from flint.model.models import Designation, Protocol
+from flint.model.identity import sorted_names
 from flint.model.schema import normalize_value
 from flint.model.synthetic import synthetic_value
 
@@ -157,9 +158,9 @@ def test_accepted_carries_the_message_with_what_it_read_filled_in() -> None:
 @pytest.mark.parametrize(("transaction", "outcome"), [
     (_tx("Submit", "1", code="commit 9f3c1e7"), {"outcome": "duplicate"}),
     (_tx("Review", "3", verdict="approved"),
-     {"outcome": "refused", "reasons": [{"parameter": "r", "reason": "unknown"}, {"parameter": "code", "reason": "unknown"}]}),
+     {"outcome": "refused", "reasons": [{"parameter": "code", "reason": "unknown"}, {"parameter": "r", "reason": "unknown"}]}),
     (_tx("Submit", "1", code="other"),
-     {"outcome": "refused", "reasons": [{"parameter": "r", "reason": "already known"}, {"parameter": "code", "reason": "already known"}]}),
+     {"outcome": "refused", "reasons": [{"parameter": "code", "reason": "already known"}, {"parameter": "r", "reason": "already known"}]}),
     (_tx("Review", "1", verdict="approved"),
      {"outcome": "refused", "reasons": [{"parameter": "verdict", "reason": "already known"}]}),
     ({"protocol": H, "message": "Submit", "keys": {"id": "PR-1"}, "out": {"r": "3", "code": "c"}},
@@ -210,7 +211,7 @@ def test_a_line_is_replayed_by_folding_apply_over_its_accepted_outcomes() -> Non
 def test_enabled_answers_what_a_role_may_send_now() -> None:
     start = initial_state(REVIEW, SEED)
     assert enabled(REVIEW, start, "author") == [
-        {"protocol": H, "message": "Submit", "keys": {"id": "PR-482"}, "in": {"spec": SEED["spec"]}, "supply": ["r", "code"]},
+        {"protocol": H, "message": "Submit", "keys": {"id": "PR-482"}, "in": {"spec": SEED["spec"]}, "supply": ["code", "r"]},
     ]
     assert enabled(REVIEW, start, "reviewer") == []
     state = _after_three()
@@ -231,7 +232,7 @@ def test_a_message_template_filled_in_is_a_transaction() -> None:
     ``out``.  The code that fills a role writes values and no structure."""
     start = initial_state(REVIEW, SEED)
     [template] = enabled(REVIEW, start, "author")
-    assert template["supply"] == ["r", "code"]          # the round it mints, and the code it produces
+    assert template["supply"] == ["code", "r"]          # the code it produces and the round it mints, by name
     transaction = fill(template, {"r": "1", "code": "commit 9f3c1e7"})
     assert transaction == {
         "protocol": H, "message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": "1", "code": "commit 9f3c1e7"},
@@ -301,7 +302,9 @@ def test_the_engine_imports_no_schema_writer_and_no_adapter() -> None:
     assert not [node for node in froms if node.level], "the engine names what it imports in full"
     imported = {(node.module, alias.name) for node in froms if node.module.startswith("flint") for alias in node.names}
     assert imported == {
-        ("flint.model.models", "Designation"), ("flint.model.models", "MessageDefinition"), ("flint.model.models", "Protocol"),
+        ("flint.model.identity", "sorted_names"),
+        ("flint.model.models", "Designation"), ("flint.model.models", "MessageDefinition"),
+        ("flint.model.models", "MessageParameter"), ("flint.model.models", "Protocol"),
         ("flint.model.schema", "MISSING"), ("flint.model.schema", "NOT_EXPECTED"), ("flint.model.schema", "WRONG_TYPE"),
         ("flint.model.schema", "normalize_value"), ("flint.model.schema", "problem"), ("flint.model.schema", "type_problem"),
         ("flint.model.values", "among"), ("flint.model.values", "same_value"),
@@ -588,7 +591,9 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
                 read = _reads(rules, state, transaction)
                 if len(read) == len(rules.read[transaction["message"]]):
                     same = Instance(transaction["message"], {**transaction["keys"], **transaction["out"], **read})
-                    expected = [{"parameter": b.parameter, "reason": _WHY[b.reason]} for b in blockers(protocol, views[sender], same)]
+                    # the reference rules give the reasons in the message's order; the engine gives them by name
+                    why = {b.parameter: _WHY[b.reason] for b in blockers(protocol, views[sender], same)}
+                    expected = [{"parameter": p, "reason": why[p]} for p in sorted_names(why)]
                     assert outcome["reasons"] == expected, (protocol.name, transaction)
             elif doubles(line, enabled[0]):
                 assert kind == "conflict", (protocol.name, transaction, outcome)

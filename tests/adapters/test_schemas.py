@@ -79,9 +79,9 @@ def _two_rounds() -> dict[str, Any]:
 def test_the_supply_schema_is_the_published_schema_of_the_templates_message() -> None:
     start = initial_state(REVIEW, SEED)
     [template] = enabled(REVIEW, start, "author")
-    assert template["supply"] == ["r", "code"]
+    assert template["supply"] == ["code", "r"]
     schema = supply_schema(REVIEW, template)
-    assert schema == {"$schema": DIALECT, **_object(r={"type": "string"}, code={"type": "string"})}
+    assert schema == {"$schema": DIALECT, **_object(code={"type": "string"}, r={"type": "string"})}
     assert schema == message_schema(REVIEW.messages[0], REVIEW)
     assert schema["required"] == template["supply"]
 
@@ -157,7 +157,7 @@ def test_the_union_of_one_template_is_anyof_of_one_and_of_none_is_an_error() -> 
     templates = enabled(REVIEW, start, "author")
     assert transaction_schema(REVIEW, templates) == {
         "$schema": DIALECT,
-        "anyOf": [_alternative("Submit", {"id": "PR-482"}, _object(r={"type": "string"}, code={"type": "string"}))],
+        "anyOf": [_alternative("Submit", {"id": "PR-482"}, _object(code={"type": "string"}, r={"type": "string"}))],
     }
     assert enabled(REVIEW, start, "reviewer") == []
     with pytest.raises(ValueError, match="no message template: nothing is enabled, so there is no transaction to describe"):
@@ -180,7 +180,7 @@ def test_a_template_that_is_not_one_of_this_protocols_is_refused() -> None:
         ({**template, "protocol": "sha256:" + "0" * 64}, "a message template: it is of protocol 'sha256:0{64}', and this is protocol 'Review'"),
         ({**template, "message": "Merge"}, "a message template: 'Merge' is not a message of protocol 'Review'"),
         ({**template, "supply": ["code"]},
-         "a message template: 'Submit' of protocol 'Review' produces \\['r', 'code'\\], and the template's supply is \\['code'\\]"),
+         "a message template: 'Submit' of protocol 'Review' produces \\['code', 'r'\\], and the template's supply is \\['code'\\]"),
     ):
         with pytest.raises(ValueError, match=sentence):
             supply_schema(REVIEW, wrong)
@@ -204,6 +204,7 @@ def test_the_adapter_reads_the_core_and_the_core_does_not_read_it() -> None:
         for alias in node.names
     }
     assert imported == {
+        ("flint.model.identity", "sorted_names"),
         ("flint.model.models", "Designation"), ("flint.model.models", "MessageDefinition"), ("flint.model.models", "Protocol"),
         ("flint.model.schema", "JSON_SCHEMA_DIALECT"), ("flint.model.schema", "message_schema"),
     }

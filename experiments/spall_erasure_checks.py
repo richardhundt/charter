@@ -87,8 +87,8 @@ def erasure():
                     assert clear["outcome"] == "duplicate"
                     assert observed == decide(p, state, changed) == {
                         "outcome": "refused", "reasons": [
-                            {"parameter": "r", "reason": "already known"},
                             {"parameter": "p", "reason": "already known"},
+                            {"parameter": "r", "reason": "already known"},
                             {"parameter": "z", "reason": "must be unknown"}]}
                 elif event is close and (1, "z") in cut:
                     assert clear["outcome"] == "duplicate" and observed == {

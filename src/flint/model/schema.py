@@ -37,6 +37,7 @@ from flint.model.identity import (
     CanonicalFloat,
     normalize_datetime,
     normalize_decimal,
+    sorted_names,
 )
 from flint.model.models import (
     Designation,
@@ -211,7 +212,7 @@ def json_schema(t: ParamType) -> dict[str, Any]:
     return {
         "type": "object",
         "properties": {f.name: json_schema(f.type) for f in t.fields},
-        "required": [f.name for f in t.fields],
+        "required": sorted_names(f.name for f in t.fields),
         "additionalProperties": False,
     }
 
@@ -379,9 +380,10 @@ def _is_scalar_value(value: Any, t: ScalarType) -> bool:
 def type_problem(value: Any, t: ParamType, at: list[Any]) -> dict[str, Any] | None:
     """What keeps *value* from being a value of the declared type *t*, as a
     problem (:func:`problem`) whose place starts with *at*; ``None`` when
-    nothing does.  The first problem is the answer: the fields of a record
-    in their declared order, then a member that is no field (the first in
-    sorted order), then inside each field; the items of a list in order.
+    nothing does.  The first problem is the answer: for a record, the first
+    field by name that is missing, then the first member by name that is no
+    field, then inside each field, by name; for a list, its items in order.
+    The order in which a record's fields were declared is not read.
 
     ``T?`` admits ``null``; a list is a JSON array of its item's type; a
     record is an object with exactly its fields; an enumeration is one of
@@ -411,15 +413,16 @@ def type_problem(value: Any, t: ParamType, at: list[Any]) -> dict[str, Any] | No
     # What is left is a record type.
     if not isinstance(value, dict):
         return problem(WRONG_TYPE, at)
-    for f in t.fields:
-        if f.name not in value:
-            return problem(MISSING, [*at, f.name])
-    fields = {f.name for f in t.fields}
-    extra = sorted(str(k) for k in value if k not in fields)
+    types = {f.name: f.type for f in t.fields}
+    names = sorted_names(types)
+    for name in names:
+        if name not in value:
+            return problem(MISSING, [*at, name])
+    extra = sorted_names(str(k) for k in value if k not in types)
     if len(extra) > 0:
         return problem(NOT_EXPECTED, [*at, extra[0]])
-    for f in t.fields:
-        inner = type_problem(value[f.name], f.type, [*at, f.name])
+    for name in names:
+        inner = type_problem(value[name], types[name], [*at, name])
         if inner is not None:
             return inner
     return None
@@ -495,7 +498,9 @@ def message_schema(message: MessageDefinition, protocol: Protocol) -> dict[str, 
     to the ``out`` of a transaction, written as a schema.
 
     A key the message mints is among them: the sender makes its value.  The
-    schema is a function of the protocol and the message alone;
+    ``required`` is by name, as the ``required`` of a record is, so the
+    schema is a function of the protocol and the message alone, whatever
+    order the protocol's parts were written in;
     ``tests/wire/vectors/message_schemas.json`` holds it for every
     implementation.
     """
@@ -508,6 +513,7 @@ def message_schema(message: MessageDefinition, protocol: Protocol) -> dict[str, 
             continue
         properties[mp.name] = json_schema(param_defs[mp.name].datatype)
         required.append(mp.name)
+    required = sorted_names(required)
 
     return {
         "$schema": JSON_SCHEMA_DIALECT,

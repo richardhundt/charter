@@ -43,6 +43,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from flint.model.identity import sorted_names
 from flint.model.models import Designation, MessageDefinition, Protocol
 from flint.model.schema import JSON_SCHEMA_DIALECT, message_schema
 
@@ -62,7 +63,8 @@ def _message(protocol: Protocol, template: Any) -> MessageDefinition:
     message = next((m for m in protocol.messages if m.name == template["message"]), None)
     if message is None:
         raise ValueError(f"a message template: {template['message']!r} is not a message of protocol '{protocol.name}'")
-    produced = [a.name for a in message.parameters if a.is_ is Designation.OUT]
+    # by name, as the engine lists them in a template
+    produced = sorted_names(a.name for a in message.parameters if a.is_ is Designation.OUT)
     if list(template["supply"]) != produced:
         raise ValueError(
             f"a message template: '{message.name}' of protocol '{protocol.name}' produces {produced}, "

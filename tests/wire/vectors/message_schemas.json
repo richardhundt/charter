@@ -48,10 +48,10 @@
               }
             },
             "required": [
-              "returnId",
-              "orderId",
               "item",
-              "reason"
+              "orderId",
+              "reason",
+              "returnId"
             ],
             "additionalProperties": false
           }
@@ -184,8 +184,8 @@
               }
             },
             "required": [
-              "escalation",
-              "amount"
+              "amount",
+              "escalation"
             ],
             "additionalProperties": false
           }
@@ -220,8 +220,8 @@
               }
             },
             "required": [
-              "transactionId",
-              "settlement"
+              "settlement",
+              "transactionId"
             ],
             "additionalProperties": false
           }
@@ -307,9 +307,9 @@
               }
             },
             "required": [
-              "submissionId",
+              "assignee",
               "manuscript",
-              "assignee"
+              "submissionId"
             ],
             "additionalProperties": false
           }
@@ -431,19 +431,19 @@
               }
             },
             "required": [
-              "id",
-              "text",
-              "flag",
-              "count",
               "amount",
-              "score",
-              "day",
               "at",
-              "span",
-              "link",
-              "uuid",
               "bytes",
-              "data"
+              "count",
+              "data",
+              "day",
+              "flag",
+              "id",
+              "link",
+              "score",
+              "span",
+              "text",
+              "uuid"
             ],
             "additionalProperties": false
           }
@@ -576,23 +576,23 @@
                     }
                   },
                   "required": [
-                    "sku",
+                    "price",
                     "qty",
-                    "price"
+                    "sku"
                   ],
                   "additionalProperties": false
                 }
               }
             },
             "required": [
-              "note",
+              "lines",
               "maybeAmount",
               "maybeData",
+              "note",
               "priority",
               "size",
-              "total",
               "tags",
-              "lines"
+              "total"
             ],
             "additionalProperties": false
           }
@@ -646,13 +646,13 @@
               }
             },
             "required": [
-              "document",
+              "attachments",
               "blob",
+              "cover",
+              "document",
               "entity",
               "protocolRef",
-              "trail",
-              "attachments",
-              "cover"
+              "trail"
             ],
             "additionalProperties": false
           }
