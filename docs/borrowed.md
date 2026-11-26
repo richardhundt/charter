@@ -104,6 +104,7 @@ Checked on 2026-11-24 with this repository's own `_venv`:
 | a first driver, with five mappers for the returns desk | 3,931 passed (19 new) | not rerun | 11,083 |
 | declared annotations passed through, and `@personal` | 3,965 passed (34 new) | not rerun | 11,293 |
 | the mailroom example; the sealed-value experiment; the package's description corrected | 3,972 passed (7 new) | all rerun: the twelve as on 2026-11-24, the five later ones without error; the six slow tests pass | 11,300 |
+| the fifth answer copied in with its four scripts; the engine no longer raises on a value no message produces | 3,973 passed (1 new) | the four new scripts and the sealed-value experiment run, without error | 11,302 |
 
 What the YAML cut changed in the tests, with no expected result changed:
 

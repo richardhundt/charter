@@ -31,8 +31,12 @@ Expected, and asserted:
   produced.  Neither changes the line.  A repeat of a message that produces
   only keys is still ``duplicate``: keys are in the clear.
 
+The walk is made twice: once with each sealed value its own token, and once
+with every sealed value the same token, which would let two different sealed
+values pass for equal if any rule compared them.
+
 Bounded: at most ``LINES`` lines for each protocol and ``SECONDS`` seconds
-in all.  Run from the repository root:
+for each pass.  Run from the repository root:
 
     _venv/bin/python -B experiments/sealed_value_checks.py
 """
@@ -45,6 +49,7 @@ import sys
 import time
 from itertools import product
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 from spall.charter import compile_charter
@@ -56,8 +61,9 @@ from spall.synthetic import synthetic_value
 
 ROOT = Path(__file__).resolve().parents[1]
 LINES = 40
-SECONDS = 45.0
-signal.alarm(int(SECONDS) + 15)       # a hard stop behind the soft one
+SECONDS = 40.0
+"""For each of the two passes."""
+signal.alarm(2 * int(SECONDS) + 20)   # a hard stop behind the soft ones
 
 
 def corpus() -> list[tuple[str, Protocol]]:
@@ -99,26 +105,43 @@ class Shape:
                 return True
         return False
 
-    def sealed(self, state: dict[str, Any], role: str | None) -> dict[str, Any]:
+    def sealed(self, state: dict[str, Any], role: str | None, one_token: bool) -> dict[str, Any]:
         """*state* with every non-key value replaced by a token: all of them
         when *role* is ``None``, otherwise those *role* does not know.  The
-        seed is known to every role."""
+        seed is known to every role.  The tokens are all one when
+        *one_token*, and otherwise each its own."""
         counter = iter(range(1, 1_000_000))
+        token = (lambda: ONE) if one_token else (lambda: MappingProxyType({None: next(counter)}))
         seed = dict(state["seed"])
         if role is None:
-            seed = {k: (v if k in self.keys else {"sealed": next(counter)}) for k, v in seed.items()}
+            seed = {k: (v if k in self.keys else token()) for k, v in seed.items()}
         slots = []
         for slot in state["slots"]:
             out = {
-                p: (v if role is not None and self.knows(state, role, p, slot) else {"sealed": next(counter)})
+                p: (v if role is not None and self.knows(state, role, p, slot) else token())
                 for p, v in slot["out"].items()
             }
             slots.append({"message": slot["message"], "keys": slot["keys"], "out": out})
         return {"protocol": state["protocol"], "seed": seed, "slots": slots}
 
 
+ONE = MappingProxyType({None: None})
+"""The one token.  A token is a mapping with a member name that is not a
+string, so it is no JSON value: no transaction can supply it, the engine's
+equality finds it equal to itself and to nothing else, and two tokens with
+different contents are unequal.  This is the proof reader's, taken on
+2026-11-25 in place of a ``{"sealed": n}`` object, which is a legal ``JSON``
+value: a transaction supplying it could have been taken for an exact repeat."""
+
+
 def has_token(value: Any) -> bool:
-    return '{"sealed":' in json.dumps(value, separators=(",", ":"), default=float)
+    if isinstance(value, MappingProxyType):
+        return True
+    if isinstance(value, dict):
+        return any(has_token(v) for v in value.values())
+    if isinstance(value, (list, tuple)):
+        return any(has_token(v) for v in value)
+    return False
 
 
 def without_reads(template_or_message: dict[str, Any]) -> dict[str, Any]:
@@ -126,7 +149,7 @@ def without_reads(template_or_message: dict[str, Any]) -> dict[str, Any]:
     return {**template_or_message, "in": sorted(template_or_message["in"])}
 
 
-def check(where: str, shape: Shape, counts: dict[str, int], deadline: float) -> None:
+def check(where: str, shape: Shape, counts: dict[str, int], deadline: float, one_token: bool) -> None:
     protocol = shape.protocol
     external = [p.name for p in protocol.parameters if p.is_ is Designation.IN]
     seed = {n: normalize_value(synthetic_value(shape.types[n], n, 0), shape.types[n]) for n in external}
@@ -136,7 +159,7 @@ def check(where: str, shape: Shape, counts: dict[str, int], deadline: float) -> 
     while queue and time.monotonic() < deadline:
         state = queue.pop()
         counts["lines"] += 1
-        for_all = shape.sealed(state, None)
+        for_all = shape.sealed(state, None, one_token)
         assert done(protocol, for_all) is done(protocol, state), (where, "done, sealed for all")
         # the values of each key seen on the line, for transactions that are not offered
         seen_keys: dict[str, list[Any]] = {}
@@ -145,7 +168,7 @@ def check(where: str, shape: Shape, counts: dict[str, int], deadline: float) -> 
                 if k in shape.keys and v not in seen_keys.setdefault(k, []):
                     seen_keys[k].append(v)
         for role in protocol.roles:
-            for_role = shape.sealed(state, role.name)
+            for_role = shape.sealed(state, role.name, one_token)
             assert done(protocol, for_role) is done(protocol, state), (where, role.name, "done, sealed for the role")
             clear = enabled(protocol, state, role.name)
             # sealed for the role: identical, and nothing sealed is shown
@@ -209,22 +232,25 @@ def check(where: str, shape: Shape, counts: dict[str, int], deadline: float) -> 
 
 
 def main() -> int:
-    deadline = time.monotonic() + SECONDS
-    counts = dict.fromkeys(
-        ("protocols", "lines", "templates", "accepted", "duplicate", "refused", "malformed", "conflict",
-         "duplicate seen as refused", "duplicate told by keys alone", "repeat refused as a changed one is"), 0,
-    )
-    unfinished = []
-    for where, protocol in corpus():
-        if time.monotonic() >= deadline:
-            unfinished.append(where)
-            continue
-        check(where, Shape(protocol), counts, deadline)
-        counts["protocols"] += 1
-    for name, n in counts.items():
-        print(f"{name}: {n}")
-    if unfinished:
-        print(f"not reached within {SECONDS:.0f} seconds: {len(unfinished)} protocols: {', '.join(unfinished)}")
+    protocols = corpus()
+    for one_token in (False, True):
+        deadline = time.monotonic() + SECONDS
+        counts = dict.fromkeys(
+            ("protocols", "lines", "templates", "accepted", "duplicate", "refused", "malformed", "conflict",
+             "duplicate seen as refused", "duplicate told by keys alone", "repeat refused as a changed one is"), 0,
+        )
+        unfinished = []
+        for where, protocol in protocols:
+            if time.monotonic() >= deadline:
+                unfinished.append(where)
+                continue
+            check(where, Shape(protocol), counts, deadline, one_token)
+            counts["protocols"] += 1
+        print("every sealed value the one token:" if one_token else "each sealed value its own token:")
+        for name, n in counts.items():
+            print(f"  {name}: {n}")
+        if unfinished:
+            print(f"  not reached within {SECONDS:.0f} seconds: {len(unfinished)} protocols: {', '.join(unfinished)}")
     print("sealed for the role: every answer identical to the clear one, no token shown")
     print("sealed for all: every answer the same but for the values read, and a repeat refused where the clear state says duplicate")
     return 0

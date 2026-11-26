@@ -265,6 +265,8 @@ def _value(rules: _Rules, seed: Mapping[str, Any], slots: list[Mapping[str, Any]
     produced at the same values of the keys of its home."""
     if p in rules.external:
         return True, seed[p]
+    if p not in rules.home:
+        return False, None      # no message produces it, so it never has a value
     if not all(k in keys for k in rules.home[p]):
         return False, None      # its home has a key this message has yet to mint
     for slot in slots:

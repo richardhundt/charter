@@ -1,6 +1,6 @@
 # A question for the proof reader: what does a step need in the clear?
 
-Drafted 2026-11-25 by Claude. Not answered. This is self-contained: every rule asked about is written out below. The rules are those of Spall's engine, `src/spall/engine.py` at commit `fdc099a`; if the reader can open that file, the code is what is asked about, and a place where this text differs from it should be named. Nothing here is to be built by the reader, and nothing in the rules or the model is to be changed to make a proof go through: where a claim fails, say so and give the counterexample.
+Drafted 2026-11-25 by Claude and answered the same day in `sealed_values_proofs.md`: the claim holds on reached lines, with corrections to claims 3, 4 and 6, a qualification on the token's equality, and one defect found in the engine, since fixed. The numbers under "What was run" are as they were when the question was asked. This is self-contained: every rule asked about is written out below. The rules are those of Spall's engine, `src/spall/engine.py` at commit `fdc099a`; if the reader can open that file, the code is what is asked about, and a place where this text differs from it should be named. Nothing here is to be built by the reader, and nothing in the rules or the model is to be changed to make a proof go through: where a claim fails, say so and give the counterexample.
 
 ## What is being considered
 
