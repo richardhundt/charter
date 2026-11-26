@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 
 from flint.ail import compile_charter
-from flint.document import protocol_document, protocol_from_document
+from flint.document import protocol_document, protocol_from_body as _from_body, protocol_from_document
 from flint.engine import decide, enabled, initial_state, step
 from flint.model.models import Protocol
 from flint.model.schema import message_schema
@@ -155,3 +155,27 @@ def test_the_choices_of_a_key_follow_the_state_and_not_names() -> None:
     ):
         state = step(rounds, state, {"protocol": h, "message": message, "keys": keys, "out": out})["state"]
     assert [t["keys"]["r"] for t in enabled(rounds, state, "b")] == ["zz", "aa"]
+
+
+def test_by_name_is_by_utf_16_code_units_as_rfc_8785_has_it() -> None:
+    """Decided on 2026-11-26.  A name with a character above U+FFFF comes
+    before one with U+E000, which Python's own order of strings puts first.
+    A charter cannot write such names; a document can."""
+    private, astral = "", "\U00010000"
+    string = {"kind": "scalar", "name": "String"}
+    protocol = protocol_from_document(protocol_document(_from_body({
+        "form": "flint.protocol/1", "name": "P",
+        "roles": [{"name": "a", "type": "Agent"}, {"name": "b", "type": "Agent"}],
+        "parameters": [
+            {"name": "id", "is": "out", "key": True, "type": string},
+            {"name": private, "is": "out", "key": False, "type": string},
+            {"name": astral, "is": "out", "key": False, "type": string},
+        ],
+        "messages": [{"name": "M", "sender": "a", "receiver": "b", "in": [], "out": [private, "id", astral], "nil": []}],
+    })))
+    start = initial_state(protocol, {})
+    [template] = enabled(protocol, start, "a")
+    assert template["supply"] == ["id", astral, private]
+    assert sorted(template["supply"]) == ["id", private, astral] != template["supply"]
+    empty = decide(protocol, start, {"protocol": protocol.content_hash, "message": "M", "keys": {}, "out": {}})
+    assert [problem["at"][1] for problem in empty["problems"]] == ["id", astral, private]

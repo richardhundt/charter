@@ -33,16 +33,18 @@ not written yet, so for now this text is the description.  In short:
   in its flattened form, so two parties that hold the same expansion agree
   on it however the composition was written.
 * **Canonical JSON.**  One canonical JSON for everything that is hashed:
-  objects, arrays, strings, booleans, ``null``, integers within
-  ±(2^53 − 1) and ``Float``-typed values marked :class:`CanonicalFloat`;
-  no whitespace, UTF-8.  Strings and numbers are written as RFC 8785 writes
-  them (sections 3.2.2.2 and 3.2.2.3).  The members of an object are sorted
-  by code point (:func:`sorted_names`).  RFC 8785 sorts them by UTF-16
-  code unit (section 3.2.3), which gives another order when a name with a
-  character from U+E000 to U+FFFF meets one with a character above U+FFFF;
-  so this is not RFC 8785 for such names.  Which of the two orders the form
-  has is not decided (``docs/portability-review.md``, M5).  A protocol's
-  form holds no numbers at all.
+  RFC 8785, for the values it is handed.  Those are objects, arrays,
+  strings, booleans, ``null``, integers within ±(2^53 − 1) and
+  ``Float``-typed values marked :class:`CanonicalFloat`; any other value is
+  refused.  No whitespace, UTF-8.  Strings and numbers are written as RFC
+  8785 writes them (sections 3.2.2.2 and 3.2.2.3).  The members of an
+  object are sorted as RFC 8785 sorts them (section 3.2.3): by the UTF-16
+  code units of their names (:func:`sorted_names`).  A protocol's form
+  holds no numbers at all.
+* **One order of names.**  The lists of the canonical form (roles,
+  parameters, messages, the fields of a record, kinds, role types) are
+  sorted by name in that same order, and so is every list that the engine
+  returns by name.
 * **Versioned form.**  The document carries ``"form": "flint.protocol/1"``.
   A later canonical form has another name, so its hashes are distinct.
 
@@ -76,22 +78,36 @@ normalised form."""
 _PLAIN_DECIMAL_RE = re.compile(PLAIN_DECIMAL_PATTERN)
 
 
+def code_units(name: str) -> bytes:
+    """The UTF-16 code units of *name*, as bytes that compare as the code
+    units do: two bytes for each unit, the high byte first.  A character
+    above U+FFFF is two units, a surrogate pair.  Half of a pair that stands
+    alone is kept as the one unit it is, so that every string has a place in
+    the order.
+
+    Where strings are held as UTF-16 (JavaScript, Java, C#), this is the
+    language's own comparison of two strings and no function is needed.
+    Python compares strings by code point, which differs when a character
+    above U+FFFF meets one from U+E000 to U+FFFF."""
+    return name.encode("utf-16-be", "surrogatepass")
+
+
 def sorted_names(names: Iterable[str]) -> list[str]:
-    """*names* in the one order of the canonical form: by code point, the
-    shorter first when one name begins the other.  Every sort of names in
-    the canonical form and in canonical JSON is this one (the module's doc
-    says how it differs from RFC 8785)."""
-    return sorted(names)
+    """*names* in the one order of names: by UTF-16 code units, as RFC 8785
+    orders the members of an object (section 3.2.3); the shorter first when
+    one name begins the other.  Every sort of names in the canonical form,
+    in canonical JSON and in the answers of the engine is this one."""
+    return sorted(names, key=code_units)
 
 
-def _name_of(item: Any) -> str:
-    return item.name
+def _units_of_name(item: Any) -> bytes:
+    return code_units(item.name)
 
 
 def _sorted_by_name(items: Iterable[Any]) -> list[Any]:
     """*items*, each of which has a ``name``, in the order of
     :func:`sorted_names`.  No two have one name (the model refuses that)."""
-    return sorted(items, key=_name_of)
+    return sorted(items, key=_units_of_name)
 
 
 def canonical_type(t: ParamType) -> dict[str, Any]:
@@ -517,6 +533,7 @@ __all__ = [
     "canonical_form",
     "canonical_json",
     "canonical_type",
+    "code_units",
     "content_hash",
     "float_text",
     "marked",

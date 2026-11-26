@@ -484,3 +484,51 @@ def test_a_decimal_is_normalised_as_text(value, normal):
     from flint.model.identity import normalize_decimal
 
     assert normalize_decimal(value) == normal
+
+
+# -- the one order of names: by UTF-16 code units, as RFC 8785 has it (section 3.2.3) ---------------------
+
+PRIVATE = ""          # one code unit, E000
+ASTRAL = "\U00010000"       # two code units, D800 DC00: before E000 by code unit, after it by code point
+
+
+def test_names_are_ordered_by_utf_16_code_units():
+    from flint.model.identity import code_units, sorted_names
+
+    assert sorted([PRIVATE, ASTRAL]) == [PRIVATE, ASTRAL]                  # Python's own order, by code point
+    assert sorted_names([PRIVATE, ASTRAL]) == [ASTRAL, PRIVATE]            # the order of names
+    assert code_units(ASTRAL) == b"\xd8\x00\xdc\x00" and code_units(PRIVATE) == b"\xe0\x00"
+    plain = ["id", "Item", "größe", "naïve", "数量", "z", "_x", "Ω", "item2", "", "it", "item"]
+    assert sorted_names(plain) == sorted(plain)                            # the two orders agree on such names
+    assert sorted_names(["ab", "a", ""]) == ["", "a", "ab"]                # the shorter first
+    assert sorted_names(["\ud800", "", "퟿"]) == ["퟿", "\ud800", ""]   # half a pair has a place
+
+
+def test_canonical_json_sorts_the_members_of_an_object_as_rfc_8785_does():
+    """The example of RFC 8785, section 3.2.3: the names sort by code unit,
+    so the one with a character above U+FFFF comes before U+FB33."""
+    document = {"€": "Euro Sign", "\r": "Carriage Return", "דּ": "Hebrew Letter Dalet With Dagesh", "1": "One",
+                "\U0001F600": "Emoji: Grinning Face", "\u0080": "Control", "ö": "Latin Small Letter O With Diaeresis"}
+    written = json.loads(canonical_json(document))
+    assert list(written) == ["\r", "1", "\u0080", "ö", "€", "\U0001F600", "דּ"]
+    assert canonical_json({PRIVATE: 1, ASTRAL: 2}) == '{"\U00010000":2,"":1}'.encode("utf-8")
+
+
+def test_the_canonical_form_lists_names_in_that_order():
+    body = {
+        "form": FORM, "name": "P",
+        "roles": [{"name": "a", "type": "Agent"}, {"name": "b", "type": "Agent"}],
+        "parameters": [
+            {"name": "id", "is": "out", "key": True, "type": {"kind": "scalar", "name": "String"}},
+            {"name": PRIVATE, "is": "out", "key": False, "type": {"kind": "scalar", "name": "String"}},
+            {"name": ASTRAL, "is": "out", "key": False, "type": {"kind": "scalar", "name": "String"}},
+        ],
+        "messages": [{"name": "M", "sender": "a", "receiver": "b", "in": [], "out": [PRIVATE, "id", ASTRAL], "nil": []}],
+    }
+    protocol = protocol_from_body(body)
+    form = canonical_form(protocol)
+    assert [p["name"] for p in form["parameters"]] == ["id", ASTRAL, PRIVATE]
+    assert form["messages"][0]["out"] == ["id", ASTRAL, PRIVATE]
+    body["parameters"].reverse()
+    body["messages"][0]["out"].reverse()
+    assert content_hash(protocol_from_body(body)) == content_hash(protocol)

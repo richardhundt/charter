@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
 
+from flint.model.identity import sorted_names
 from flint.model.models import Designation, Protocol
 
 
@@ -51,7 +52,7 @@ def check_key_integrity(protocol: Protocol) -> list[Violation]:
     """
     key_names = {p.name for p in protocol.key_params}
     carried = {
-        msg.name: sorted(mp.name for mp in msg.parameters if mp.name in key_names and mp.is_ != Designation.NIL)
+        msg.name: sorted_names(mp.name for mp in msg.parameters if mp.name in key_names and mp.is_ != Designation.NIL)
         for msg in protocol.messages
     }
     violations: list[Violation] = []

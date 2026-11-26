@@ -26,7 +26,7 @@ Richard, 2026-11-26: "Defects first". Of the 17 defects, 13 are fixed, 2 are fix
 | A3 | in part | `@key`, `@fresh`, `@external`, `@private` and `@nilable` refuse an argument. The `keys { }` block and `@fresh` itself are still accepted and still mean nothing: removing either is a change to the language, and his |
 | A16 | in part | white space is the space, the tab, the carriage return and the line feed; the argument of an annotation is strict JSON. The word boundary after a key word is left as it is |
 | E1 | fixed, on his decision of 2026-11-26 ("Yes, by name"; see the choices below) | the order of the lists the engine returns. Not a plain defect: on 2026-11-25 he settled that sorting is for hashing only, so which order the engine's lists have is still his to decide |
-| M5 | waits | which order names are sorted in for the hash: by code point, as now, or as the RFC that the code cites does |
+| M5 | fixed, on his decision of 2026-11-26 ("Yes, as RFC 8785"; see the choices below) | which order names are sorted in for the hash: by code point, as now, or as the RFC that the code cites does |
 
 Richard, 2026-11-26, after the defects: "Yes, start" on the wrong sentences in the engine, the model and the document. Of the 32 there, 30 are done, one is done in part (E12) and one is held (M27); what is left of those two depends on a choice that is his. No answer of the engine changed but for the texts named below. The wrong sentences in the language front end, the adapters, the driver and the verifier (16) are not started.
 
@@ -70,6 +70,7 @@ Richard's choices, one at a time, from 2026-11-26:
 | E2 | A problem is data; its text is not part of an answer that is compared | "Yes, data only" |
 | E2, the form | `{"problem": kind, "at": place}`: five kinds (`missing`, `not expected`, `wrong type`, `another protocol`, `unknown message`), and the place as a list of steps. Built: `malformed` and a refused seed carry problems in this form; a sentence is written outside the engine, by `flint.adapters.texts` | "Yes, build it" |
 | E1 | Every list in an answer of the engine has one stated order, by name; the slots stay in the order of acceptance. Built, with `tests/engine/test_order.py`: one protocol built three ways gives equal answers. The `required` lists of the published schemas are by name too | "Yes, by name" |
+| M5 | The order of names is that of RFC 8785: by UTF-16 code units. Built in the one function that orders names; no existing hash changed | "Yes, as RFC 8785" |
 | M10 | Follows from E2, no choice left: the charter spelling of a type left the model for the language's printer; the engine and the model hold nothing of Part II | |
 
 ## 1. Summary
