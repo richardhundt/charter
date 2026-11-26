@@ -47,8 +47,8 @@ from flint.model.models import (
     RefType,
     ScalarType,
 )
-from flint.model.schema import JSON_SCHEMA_DIALECT, X_TYPE_SCALARS, message_schema, validate_out_values
-from tests.support import schema_validator
+from flint.model.schema import JSON_SCHEMA_DIALECT, X_TYPE_SCALARS, message_schema
+from tests.support import schema_validator, validate_out_values
 
 ROOT = Path(__file__).resolve().parents[2]
 VECTORS_PATH = Path(__file__).parent / "vectors" / "message_schemas.json"

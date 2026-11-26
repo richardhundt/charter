@@ -43,6 +43,13 @@ def _error(source: str) -> CharterError:
     return info.value
 
 
+
+def _role(protocol: Protocol, name: str):
+    """The role of *protocol* that has this name."""
+    [role] = [r for r in protocol.roles if r.name == name]
+    return role
+
+
 class TestRefund:
     @pytest.fixture
     def refund(self) -> Protocol:
@@ -92,8 +99,8 @@ class TestCanonicalExamples:
         assert protocols["Purchase"].param_defs["orderId"].is_ is Designation.OUT
 
     def test_a_role_keeps_its_declared_type(self, protocols: dict[str, Protocol]):
-        assert protocols["Purchase"].role_defs["bank"].type == "Service"
-        assert protocols["Review"].role_defs["reviewer"].type == "User"
+        assert _role(protocols["Purchase"], "bank").type == "Service"
+        assert _role(protocols["Review"], "reviewer").type == "User"
 
     def test_multi_protocol_file_needs_a_name(self):
         with pytest.raises(CharterError, match="pass name="):
@@ -123,7 +130,7 @@ class TestComposition:
         assert composite.param_defs["itemId"].key is True
 
     def test_a_declared_role_type_keeps_its_name_and_its_chain(self, composite: Protocol):
-        assert composite.role_defs["reviewer"].type == "Reviewer"
+        assert _role(composite, "reviewer").type == "Reviewer"
         assert composite.role_type_chain("Reviewer") == ["Reviewer", "User", "Agent"]
 
     def test_composite_verifies_clean(self, composite: Protocol):
@@ -391,7 +398,7 @@ protocol Claims {
         # the declaration prints with its body, which travels outside the hash
         assert "roleType RulesEngine extends Logic { deterministic: true; }" in printed
         assert "insurer: Service;" in printed
-        assert compile_charter(printed)["Claims"].role_defs["policy"].type == "Logic"
+        assert _role(compile_charter(printed)["Claims"], "policy").type == "Logic"
 
 
 class TestWhatTheReviewFound:

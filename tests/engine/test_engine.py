@@ -32,8 +32,8 @@ from flint.engine import (
     _decide,
     _done,
     _enabled,
+    _read_values,
     _Rules,
-    _value,
     apply,
     decide,
     done,
@@ -175,9 +175,9 @@ def test_accepted_carries_the_message_with_what_it_read_filled_in() -> None:
      {"outcome": "malformed", "problems": ["keys: a value for 'r' is required", "out: 'r' is not something 'Review' produces"]}),
     ({"protocol": H, "message": "Merge", "keys": {}, "out": {}}, {"outcome": "malformed", "problems": ["'Merge' is not a message of the protocol"]}),
     ({"protocol": H, "message": "Submit", "keys": {"id": "PR-482"}},
-     {"outcome": "malformed", "problems": ["a transaction has 'out'"]}),
+     {"outcome": "malformed", "problems": ["a transaction: 'out' is missing"]}),
     ({"protocol": H, "message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": "3", "code": "c"}, "in": {"spec": "x"}, "sender": "author"},
-     {"outcome": "malformed", "problems": ["a transaction has no 'in'", "a transaction has no 'sender'"]}),
+     {"outcome": "malformed", "problems": ["a transaction: 'in' is not one of its members", "a transaction: 'sender' is not one of its members"]}),
     ("Submit", {"outcome": "malformed", "problems": ["a transaction is an object, not 'Submit'"]}),
 ], ids=[
     "exactly this again", "a round never submitted", "the same round with other code", "a second verdict",
@@ -305,7 +305,7 @@ def test_the_engine_imports_no_schema_writer_and_no_adapter() -> None:
         ("flint.model.values", "among"), ("flint.model.values", "same_value"),
     }
     others = {node.module for node in froms if not node.module.startswith("flint")}
-    assert others <= {"__future__", "collections.abc", "itertools", "typing"}
+    assert others <= {"__future__", "collections.abc", "dataclasses", "typing"}
     # of this project, the engine imports the model and nothing else
     assert {module.rsplit(".", 1)[0] for module, _ in imported} == {"flint.model"}
     assert not [node for node in ast.walk(tree) if isinstance(node, ast.Import) and any(a.name.startswith("flint") for a in node.names)]
@@ -409,7 +409,7 @@ def test_true_and_1_are_two_values_and_1_and_1_point_0_are_one() -> None:
     ({"protocol": H, "seed": SEED}, "the state: an object with exactly 'protocol', 'seed' and 'slots' is expected"),
     ({"seed": SEED, "slots": []}, "the state: an object with exactly 'protocol', 'seed' and 'slots' is expected"),
     ({"protocol": "sha256:" + "0" * 64, "seed": SEED, "slots": []}, "the state is of protocol 'sha256:0{64}', and this is protocol 'Review'"),
-    ({"protocol": H, "seed": {"id": "PR-482"}, "slots": []}, "the state: the seed has a value for each @external parameter and no other"),
+    ({"protocol": H, "seed": {"id": "PR-482"}, "slots": []}, "the state: the seed has a value for each external parameter and no other"),
     ({"protocol": H, "seed": SEED, "slots": {}}, "the state: 'slots' is a list"),
     ({"protocol": H, "seed": SEED, "slots": [{"message": "Submit", "keys": {"id": "PR-482", "r": "1"}}]},
      "the state: a slot is an object with exactly 'message', 'keys' and 'out'"),
@@ -427,7 +427,7 @@ def test_a_state_whose_form_is_wrong_is_an_error_not_an_outcome(state: Any, sent
 
 
 def test_a_seed_is_a_value_of_its_type_for_each_external_parameter() -> None:
-    with pytest.raises(ValueError, match="the seed: a value for 'spec' is required; the seed: 'r' is not an @external parameter"):
+    with pytest.raises(ValueError, match="the seed: a value for 'spec' is required; the seed: 'r' is not an external parameter"):
         initial_state(REVIEW, {"id": "PR-482", "r": "1"})
     with pytest.raises(ValueError, match=r"the seed: \$\.id: 7 is not of type 'String'"):
         initial_state(REVIEW, {"id": 7, "spec": "x"})
@@ -596,12 +596,8 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
 
 def _reads(rules: _Rules, state: dict[str, Any], transaction: dict[str, Any]) -> dict[str, Any]:
     """The values the state has for what *transaction* reads."""
-    found = {}
-    for p in rules.read[transaction["message"]]:
-        has, value = _value(rules, state["seed"], state["slots"], p, {**transaction["keys"], **transaction["out"]})
-        if has:
-            found[p] = value
-    return found
+    keys = {**transaction["keys"], **transaction["out"]}
+    return _read_values(rules, state["seed"], state["slots"], transaction["message"], keys)
 
 
 @pytest.mark.parametrize(("where", "protocol"), CORPUS, ids=[w for w, _ in CORPUS])
@@ -686,3 +682,21 @@ def test_apply_and_fill_refuse_a_wrong_form_in_words() -> None:
         fill({"protocol": "p", "message": "Open", "keys": ["a"], "in": {}, "supply": []}, {})
     # any outcome that is not an acceptance leaves the state as it is
     assert apply(state, {"outcome": "duplicate"}) is state
+
+
+def test_the_choices_of_keys_come_in_one_stated_order() -> None:
+    """One value from each list, the last list varying fastest.  With no list
+    there is one way, the empty one: a message that takes no key is still
+    offered.  With an empty list there is no way."""
+    from flint.engine import _combinations
+
+    assert _combinations([["a", "b"], [1, 2]]) == [["a", 1], ["a", 2], ["b", 1], ["b", 2]]
+    assert _combinations([]) == [[]]
+    assert _combinations([["a"], []]) == []
+
+
+def test_the_outcomes_and_the_reasons_are_two_closed_sets() -> None:
+    from flint.engine import OUTCOMES, REASONS
+
+    assert OUTCOMES == ("accepted", "duplicate", "refused", "malformed", "conflict")
+    assert REASONS == ("unknown", "already known", "must be unknown", "another enactment")

@@ -77,7 +77,7 @@ def test_the_nearest_well_formed_protocol_is_accepted_in_every_form() -> None:
 
 @pytest.mark.parametrize("adornment", ["out", "nil"])
 def test_an_external_parameter_adorned_other_than_in_is_refused(adornment: str) -> None:
-    sentence = f"Message 'Open': @external parameter 'e' must not be adorned {adornment}"
+    sentence = f"Message 'Open': external parameter 'e' must not be adorned {adornment}"
     with pytest.raises(ValueError, match=sentence):
         _model(messages=_adorned(adornment))
     adorned: dict[str, list[str]] = {"in": ["id"], "out": ["v"], "nil": []}
@@ -98,7 +98,7 @@ MINTED = GOOD.replace("id: String @key @external;", "id: String @key;").replace(
 name the enactment ``e`` is for."""
 
 NO_EXTERNAL_KEY = (
-    "Parameter 'e' is @external and no key is: an external value needs an external key; declare the key @external"
+    "Parameter 'e' is external and no key is: an external value needs an external key"
 )
 
 
@@ -281,7 +281,7 @@ def test_a_parameter_no_message_binds_out_is_refused_in_every_form() -> None:
         assert refused.value.code == "UnproducedBinding"
     [m] = _dump()["messages"]
     for private in (True, False):
-        with pytest.raises(ValueError, match="Parameter 'v' is not @external and no message adorns it out"):
+        with pytest.raises(ValueError, match="Parameter 'v' is not external and no message adorns it out"):
             _model(
                 parameters=_parameters(v={"private": private}),
                 messages=[{**m, "parameters": [p for p in m["parameters"] if p["name"] != "v"]}],

@@ -18,20 +18,18 @@ from typing import Any
 import pytest
 
 from flint.ail import CharterError, compile_charter, library_from_sources, to_charter
-from flint.model.errors import InvalidValues
 from flint.model.identity import canonical_form, canonical_type, content_hash
 from flint.document import protocol_from_body
 from flint.model.models import ScalarType
 from flint.engine import decide, initial_state, step
 from flint.model.schema import (
-    accepts,
     describe_type,
     digits_pattern,
     json_schema,
     normalize_value,
-    validate_out_values,
     with_places,
 )
+from tests.support import accepts, validate_out_values
 
 V: dict[str, Any] = json.loads((Path(__file__).parent / "vectors" / "decimal_digits.json").read_text())
 DIGITS = V["digits"]
@@ -78,7 +76,7 @@ def test_values_within_the_digits_are_bound_normalised_and_others_refused() -> N
     for case in V["accepted"]:
         assert validate_out_values(quote, PRICED, {"orderId": "o-1", "amount": case["value"]})["amount"] == case["bound"]
     for case in V["refused"]:
-        with pytest.raises(InvalidValues, match="expected type 'Decimal\\(12, 2\\)'"):
+        with pytest.raises(ValueError, match="expected type 'Decimal\\(12, 2\\)'"):
             validate_out_values(quote, PRICED, {"orderId": "o-1", "amount": case["value"]})
 
 
@@ -178,3 +176,21 @@ def test_a_scaled_decimal_aliases_only_the_same_digits() -> None:
         with pytest.raises(CharterError) as info:
             compile_charter(both, library_from_sources(composed(left, right)))
         assert info.value.code == "TypeMismatch", (left, right)
+
+
+def test_counting_the_digits_says_what_the_pattern_says() -> None:
+    """``has_digits`` is the check of a ``Decimal(p, s)`` and ``digits_pattern``
+    is what the published schema carries: the two accept the same strings."""
+    import re
+
+    from flint.model.schema import has_digits
+
+    texts = ["0", "-0", "1", "12", "123", "1234", "0.1", "0.12", "0.123", "1.0", "12.34", "123.4", "1.234", "-1.5", "00", "01.5",
+             "1.", ".5", "", "-", "1e3", "+1", "1.5\n", " 1", "0.0", "0.00", "9999", "99.99", "0.99", "1.00", 1, 1.5, None, True]
+    for precision in range(1, 6):
+        for scale in range(0, precision + 1):
+            pattern = digits_pattern(precision, scale)
+            anchored = re.compile(pattern[:-1] + r"\Z")
+            for text in texts:
+                by_pattern = isinstance(text, str) and anchored.search(text) is not None
+                assert has_digits(text, precision, scale) == by_pattern, (precision, scale, text)

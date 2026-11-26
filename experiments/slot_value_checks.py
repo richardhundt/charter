@@ -6,7 +6,12 @@ from flint.ail import compile_charter
 from flint.verifier.history import History, Instance, _home, blockers, insert, is_enabled, known_for
 from flint.model.identity import canonical_json
 from flint.model.integrity import check_key_integrity
-from flint.model.schema import accepts, normalize_value
+from flint.model.schema import normalize_value, type_refusal
+
+
+def accepts(value, t):
+    """Whether *value* is a value of the declared type *t*."""
+    return type_refusal(value, t) is None
 
 
 EXTERNAL_JSON = """protocol JsonRead {

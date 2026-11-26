@@ -175,7 +175,7 @@ def _observe(case: dict[str, Any]) -> dict[str, Any]:
         try:
             protocol = protocol_from_body(case["document"])
         except ValueError as err:
-            reason = next(line for line in str(err).splitlines() if "@nilable" in line)
+            reason = next(line for line in str(err).splitlines() if "cannot be nilable" in line)
             return {"refused": {"reason": reason.split("parameter ", 1)[1].split(" [", 1)[0]}}
         return {"refused": None, "parameters": _parameters(protocol)}
     source = case["charter"]
@@ -226,7 +226,7 @@ def test_the_vectors_say_what_the_rules_say() -> None:
     assert by_id["refused-on-a-private"]["refused"]["code"] == "InvalidAnnotation"
     assert by_id["refused-on-an-external"]["refused"]["code"] == "InvalidAnnotation"
     for case_id in ("document-refuses-a-key", "document-refuses-a-private", "document-refuses-an-external"):
-        assert "cannot be @nilable" in by_id[case_id]["refused"]["reason"]
+        assert "cannot be nilable" in by_id[case_id]["refused"]["reason"]
     assert _qty("document-accepts").get("nilable") is True
     assert _qty("composed-all-nilable").get("nilable") is True
     assert "nilable" not in _qty("composed-one-required")

@@ -118,7 +118,7 @@
         ]
       },
       "refused": {
-        "message": "Parameter 'note' is not @external and no message adorns it out, so it can never have a value"
+        "message": "Parameter 'note' is not external and no message adorns it out, so it can never have a value"
       }
     },
     {

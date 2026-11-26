@@ -32,8 +32,8 @@ from flint.verifier.history import (
     tasks,
 )
 from flint.model.models import Protocol
-from flint.model.schema import validate_out_values
 from flint.model.values import among, same_value
+from tests.support import validate_out_values
 
 
 @pytest.mark.parametrize(("a", "b", "equal"), [
@@ -179,3 +179,12 @@ def test_values_accepted_for_a_message_are_compared_as_they_are_stored() -> None
     one = validate_out_values(m, typed, {"id": "i", "flag": True, "count": 1, "any": 1})
     other = validate_out_values(m, typed, {"id": "i", "flag": True, "count": 1.0, "any": True})
     assert same_value(one["count"], other["count"]) and not same_value(one["any"], other["any"])
+
+
+def test_a_refusal_names_a_json_kind_and_never_a_type_of_the_host() -> None:
+    from flint.model.values import kind_of
+
+    kinds = [(None, "null"), (True, "a boolean"), (0, "a number"), (1.5, "a number"), ("", "a string"), ([], "a list"), ({}, "an object")]
+    for value, kind in kinds:
+        assert kind_of(value) == kind
+    assert kind_of(object()) == "a value that is not JSON"

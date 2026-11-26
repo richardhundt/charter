@@ -29,8 +29,8 @@ from flint.model.schema import (
     json_schema,
     message_schema,
     normalize_value,
-    validate_out_values,
 )
+from tests.support import validate_out_values
 
 UUID = ScalarType(name="UUID")
 MONEY = RecordType(fields=[RecordField(name="amount", type=ScalarType(name="Decimal")),

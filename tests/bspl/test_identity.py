@@ -26,8 +26,6 @@ from flint.model.identity import (
     canonical_form,
     canonical_json,
     content_hash,
-    is_content_hash,
-    short_hash,
 )
 from flint.ail import load_protocol_file
 from flint.document import protocol_from_body
@@ -104,10 +102,6 @@ def test_hash_is_sha256_of_the_canonical_bytes():
     protocol = _review()
     digest = hashlib.sha256(canonical_bytes(protocol)).hexdigest()
     assert content_hash(protocol) == f"sha256:{digest}"
-    assert is_content_hash(content_hash(protocol))
-    assert not is_content_hash("sha256:nope")
-    assert not is_content_hash(digest)
-    assert short_hash(content_hash(protocol)) == digest[:12]
 
 
 def test_canonical_json_is_rfc8785_shaped():
@@ -425,3 +419,68 @@ if __name__ == "__main__":
     VECTORS_PATH.parent.mkdir(exist_ok=True)
     VECTORS_PATH.write_text(json.dumps(build_vectors(), indent=2, ensure_ascii=False) + "\n")
     print(f"wrote {VECTORS_PATH}")
+
+
+# -- the writers of canonical JSON, each as its own algorithm ---------------------------------------------
+
+
+def test_a_string_is_written_with_the_escapes_of_rfc_8785_and_no_other():
+    """Section 3.2.2.2: ``"`` and ``\\`` after a ``\\``; five two-character
+    escapes; every other character below U+0020 as ``\\u00xx`` in lower case;
+    everything else as it is."""
+    from flint.model.identity import string_text
+
+    assert string_text('a"b\\c') == '"a\\"b\\\\c"'
+    assert string_text("\b\t\n\f\r") == '"\\b\\t\\n\\f\\r"'
+    assert string_text("\x00\x0b\x1f") == '"\\u0000\\u000b\\u001f"'
+    assert string_text("/ \x7f   é \U0001F600") == '"/ \x7f   é \U0001F600"'
+    for code in range(0x20):
+        assert string_text(chr(code)) == json.dumps(chr(code)), code
+
+
+def test_half_of_a_surrogate_pair_is_not_written():
+    with pytest.raises(ValueError):
+        canonical_json("\ud800")
+
+
+@pytest.mark.parametrize(("value", "digits", "point"), [
+    (1500.0, "15", 4), (1.5, "15", 1), (0.001, "1", -2), (1e22, "1", 23), (1.5e-07, "15", -6),
+    (123456789.0, "123456789", 9), (5e-324, "5", -323), (0.1, "1", 0),
+])
+def test_the_shortest_digits_of_a_double(value, digits, point):
+    from flint.model.identity import shortest_digits
+
+    assert shortest_digits(value) == (digits, point)
+
+
+@pytest.mark.parametrize(("value", "normal"), [
+    ("2026-11-04T09:30:00Z", "2026-11-04T09:30:00.000000Z"),
+    ("2026-11-04T09:30:00.25+00:00", "2026-11-04T09:30:00.250000Z"),
+    ("2026-11-04T09:30:00.1234560000Z", "2026-11-04T09:30:00.123456Z"),
+    ("2026-11-04T00:30:00+01:00", "2026-11-03T23:30:00.000000Z"),
+    ("2026-11-04T23:30:00-01:00", "2026-11-05T00:30:00.000000Z"),
+    ("2024-03-01T00:30:00+01:00", "2024-02-29T23:30:00.000000Z"),
+    ("2023-03-01T00:30:00+01:00", "2023-02-28T23:30:00.000000Z"),
+    ("1900-03-01T00:00:00+00:01", "1900-02-28T23:59:00.000000Z"),
+    ("2000-03-01T00:00:00+00:01", "2000-02-29T23:59:00.000000Z"),
+    ("2026-12-31T23:59:59-00:01", "2027-01-01T00:00:59.000000Z"),
+    ("2027-01-01T00:00:00+00:01", "2026-12-31T23:59:00.000000Z"),
+    ("0002-01-01T00:00:00+23:59", "0001-12-31T00:01:00.000000Z"),
+    ("9998-12-31T23:59:59-23:59", "9999-01-01T23:58:59.000000Z"),
+], ids=["no fraction", "a short fraction", "zeros past the sixth digit", "back over midnight", "on over midnight",
+        "back into a leap day", "back into February of a common year", "1900 is no leap year", "2000 is a leap year",
+        "on over the end of a year", "back over the start of a year", "the first year", "the last year"])
+def test_a_datetime_is_written_in_utc_by_the_stated_steps(value, normal):
+    from flint.model.identity import normalize_datetime
+
+    assert normalize_datetime(value) == normal
+
+
+@pytest.mark.parametrize(("value", "normal"), [
+    ("007.50", "7.5"), ("-0.0", "0"), ("000", "0"), ("-00.0100", "-0.01"), ("10", "10"), ("100.00", "100"),
+    (9.99, "9.99"), (1e22, "10000000000000000000000"), (1e-7, "0.0000001"), (-0.0, "0"), (-12, "-12"), (2.5e-3, "0.0025"),
+])
+def test_a_decimal_is_normalised_as_text(value, normal):
+    from flint.model.identity import normalize_decimal
+
+    assert normalize_decimal(value) == normal

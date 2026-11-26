@@ -148,12 +148,6 @@ class TestProtocolValidation:
         assert "ID" in defs
         assert defs["ID"].key is True
 
-    def test_role_defs_property(self):
-        proto = _make_purchase_protocol()
-        defs = proto.role_defs
-        assert defs["B"].type == "Agent"
-        assert defs["S"].type == "Agent"
-
 
 class TestDesignation:
     def test_values(self):
@@ -190,17 +184,17 @@ class TestWellFormedAsBsplSaysIt:
             MessageParameter(name="id", is_=Designation.IN), MessageParameter(name="x", is_=Designation.IN)])
         clear = MessageDefinition(name="Clear", sender="b", receiver="a", parameters=[
             MessageParameter(name="id", is_=Designation.IN), MessageParameter(name="x", is_=Designation.NIL)])
-        with pytest.raises(ValueError, match="Parameter 'x' is not @external and no message adorns it out"):
+        with pytest.raises(ValueError, match="Parameter 'x' is not external and no message adorns it out"):
             Protocol(name="P", roles=self.TWO, parameters=[self.KEY, ParameterDefinition(name="x", is_=Designation.OUT)],
                      messages=[self.OPEN, use, clear])
 
     def test_a_key_that_no_message_adorns_out_is_refused(self):
-        with pytest.raises(ValueError, match="Parameter 'round' is not @external and no message adorns it out"):
+        with pytest.raises(ValueError, match="Parameter 'round' is not external and no message adorns it out"):
             Protocol(name="P", roles=self.TWO,
                      parameters=[self.KEY, ParameterDefinition(name="round", is_=Designation.OUT, key=True)], messages=[self.OPEN])
 
     def test_a_parameter_that_no_message_mentions_is_refused_for_the_same_cause(self):
-        with pytest.raises(ValueError, match="Parameter 'spare' is not @external and no message adorns it out"):
+        with pytest.raises(ValueError, match="Parameter 'spare' is not external and no message adorns it out"):
             Protocol(name="P", roles=self.TWO, parameters=[self.KEY, ParameterDefinition(name="spare", is_=Designation.OUT)],
                      messages=[self.OPEN])
 
@@ -254,9 +248,8 @@ class TestWhatTheModelRefusedTooLittleOf:
     def test_a_decimal_string_ends_where_it_ends(self):
         """Python's ``$`` also matches before a final newline, so ``"1.50\\n"``
         was normalised to ``"1.5"`` while the type check refused it."""
-        from flint.model.identity import is_normalized_decimal, normalize_decimal
+        from flint.model.identity import normalize_decimal
 
         with pytest.raises(ValueError):
             normalize_decimal("1.50\n")
-        assert not is_normalized_decimal("1.5\n")
-        assert normalize_decimal("1.50") == "1.5" and is_normalized_decimal("1.5")
+        assert normalize_decimal("1.50") == "1.5"

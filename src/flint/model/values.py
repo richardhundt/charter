@@ -2,9 +2,9 @@
 
 The rules compare values in many places: a key of a candidate against a key
 of a row, a value read against the value produced, an instance against the
-instances already held.  This is the one meaning of "equal" for all of them,
-decided on 2026-11-25 (``docs/founding.md``): two values are equal when they
-are of the same JSON type and are the same value.
+instances already held.  This is the one meaning of "equal" for all of
+them: two values are equal when they are of the same JSON type and are the
+same value.
 
 * ``true`` and ``false`` are equal only to themselves; ``true`` is not ``1``.
 * Two numbers are equal when they are the same number: ``1`` and ``1.0`` are.
@@ -34,8 +34,10 @@ def same_value(a: Any, b: Any) -> bool:
     """Whether *a* and *b* are equal as JSON values (the module's doc)."""
     kind = type(a)
     if kind is type(b) and (kind is str or kind is int or kind is float):
-        # The common case, decided at once: two strings, or two numbers of
-        # one plain type.  ``True`` is of type ``bool``, so it is not here.
+        # A shortcut, for speed only: two strings, or two numbers of one plain
+        # type.  ``True`` is of type ``bool``, so it is not here.  It decides
+        # nothing that the cases below would decide another way, and a port
+        # can leave it out.
         return a == b
     if isinstance(a, bool) or isinstance(b, bool):
         return isinstance(a, bool) and isinstance(b, bool) and a is b
@@ -55,12 +57,29 @@ def same_value(a: Any, b: Any) -> bool:
     raise TypeError(f"{a!r} and {b!r} are not both JSON values")
 
 
+def kind_of(value: Any) -> str:
+    """The JSON kind of *value*, in the words a refusal uses: ``null``, ``a
+    boolean``, ``a number``, ``a string``, ``a list`` or ``an object``.  A
+    refusal names the kind this way and never by the host's name for a
+    type."""
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "a boolean"
+    if isinstance(value, Number):
+        return "a number"
+    if isinstance(value, str):
+        return "a string"
+    if isinstance(value, (list, tuple)):
+        return "a list"
+    if isinstance(value, Mapping):
+        return "an object"
+    return "a value that is not JSON"
+
+
 def among(value: Any, values: Iterable[Any]) -> bool:
     """Whether *value* is equal (:func:`same_value`) to one of *values*."""
     return any(same_value(value, v) for v in values)
-
-
-__all__ = ["among", "same_value"]
 
 
 def _no_member_twice(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -82,3 +101,6 @@ def parse_json_text(text: str) -> Any:
     ask the same of its parser: a member written twice in one object, and
     the words ``NaN``, ``Infinity`` and ``-Infinity``, which are not JSON."""
     return json.loads(text, object_pairs_hook=_no_member_twice, parse_constant=_no_constant)
+
+
+__all__ = ["among", "kind_of", "parse_json_text", "same_value"]

@@ -28,6 +28,41 @@ Richard, 2026-11-26: "Defects first". Of the 17 defects, 13 are fixed, 2 are fix
 | E1 | waits | the order of the lists the engine returns. Not a plain defect: on 2026-11-25 he settled that sorting is for hashing only, so which order the engine's lists have is still his to decide |
 | M5 | waits | which order names are sorted in for the hash: by code point, as now, or as the RFC that the code cites does |
 
+Richard, 2026-11-26, after the defects: "Yes, start" on the wrong sentences in the engine, the model and the document. Of the 32 there, 30 are done, one is done in part (E12) and one is held (M27); what is left of those two depends on a choice that is his. No answer of the engine changed but for the texts named below. The wrong sentences in the language front end, the adapters, the driver and the verifier (16) are not started.
+
+| Finding | State | What was done |
+|---|---|---|
+| E4 | done | the engine's text says that the model works the hash out, the first time it is asked, which can be during a call of the engine |
+| E7 | done | the choices of keys are made by a named function with a plain loop; its text states the order (the last key varies fastest) and that no key gives one empty choice |
+| E8, E9, E18 | done | each dense expression is a loop or a named function (`_knows`, `_held`, `_is_of`, `_bound`, `_carried_through`, `_has_all`, `_same_at`); no closure; emptiness is asked with a length, and "no external parameter" is asked of the protocol, not of the seed |
+| E10 | done | one function looks up what a message reads; the keys a message takes are worked out in one place. The template's members are still stated a second time in the adapter, which is outside this pass |
+| E12 | held in part | the engine no longer uses the words of the language (`@external` is "external"), also in two refusal texts. The word "state", where the specification says "record", is left: it renames `initial_state` and a member of `step`'s answer, which is his (with E17) |
+| E13 | done | no dates and no reference to the platform's records |
+| E14 | done | the text says which two orders in the answers follow the order of the slots |
+| E15 | done | "a transaction: 'out' is missing" and "a transaction: 'x' is not one of its members"; the same two texts of a verdict |
+| E16 | done | `_member_problems`, `_seed_and_slots`; a lookup returns a named pair (`found`, `value`) |
+| E19 | done | one constant to a line, and two tuples, `OUTCOMES` and `REASONS`, that list the two closed sets. The values stay plain strings, since an outcome is a JSON value; a port makes each set an enumeration |
+| E20 | done | the place of an external non-key is worked out by a loop, and the text says that "place" is the engine's word, not the specification's |
+| M11, M12 | done | removed from the package: `flint.model.errors`, `JsonType`, `role_defs`, `visible_params`, `normalize_values`, `is_normalized_decimal`, `DECIMAL_PATTERN`, `is_content_hash`, `short_hash`, `canonical_timestamp`. `validate_out_values` and `accepts`, which only tests called, are now helpers in `tests/support.py` |
+| M14 | done | no cache: the eight fixed patterns are compiled into named constants, and the digits of a `Decimal(p, s)` are counted (`has_digits`), held to the pattern by a test |
+| M16 | done | a number, a decimal and a date-time are written by the steps their texts describe. One thing is asked of the host: the shortest digits that read back as a double (`shortest_digits`). Held to the old functions on 600,000 values before the old ones were removed. A host `Decimal` is still accepted, until the number model is decided (M3) |
+| M17 | done | `string_text` writes a string with its escapes listed. Checked against RFC 8785, section 3.2.2.2, which a sub-agent read from the RFC's text on 2026-11-26 |
+| M18 | done | the schema of `T?` is chosen from `T` by a stated rule of three shapes; the published schemas are unchanged |
+| M19, M20 | done | no generator, no assignment inside an expression, no table of lambdas, no dictionary keyed by a tuple; padding is by a named function; the text says where an integer of more than 64 bits is needed |
+| M21 | done | in the model, the engine and the document: no reference to the platform's records, rule numbers, Rust twin or old sections. The model's rules cite `PRO-`, `ROL-`, `PAR-` and `MSG-` identifiers |
+| M25 | done | the model's refusal texts say "external", "nilable" and "personal", not the annotations of the language. Two vector files changed in these texts only (`nilable.json`, `private_production.json`) |
+| M27 | held | one form for every refusal text. It waits on E2: whether texts are part of the answers that are compared |
+| M29 | done | `type_refusal` answers in one style; the texts of `normalize_value` and `message_schema` say what the functions do |
+| M30 | done | an integer is written by a named function that says why it converts first; the shortcut in `same_value` says that a port can leave it out |
+| D6 | done | each comprehension over a checking generator is a loop |
+| D7 | done | a refusal names a JSON kind ("not a list", "not null") by one function, `kind_of`, and never a type of Python |
+| D8 | done | a verdict is called a verdict, in the reader and in the form check |
+| D9 | done | the hash is spelled one way, `protocol.content_hash`, and read once in each function |
+| D10 | done | one helper reports the first name at fault; `read_document` returns a named pair; `load_protocol_document` is `read_text` (a function named `load` asks for a safe verdict, one named `read` does not) |
+| D11 | done | the unused imports are gone; the module's first sentence is about the document |
+
+M5, since the table above: the factual part is now read, not remembered. RFC 8785, section 3.2.3, sorts member names by UTF-16 code units (read by a sub-agent from the RFC's text, 2026-11-26). The code sorts by code point, in one named function (`sorted_names`), and the module's text now says that this is not RFC 8785 for names with a character above U+FFFF next to one from U+E000 to U+FFFF. Which order the form has is still his to decide.
+
 ## 1. Summary
 
 1. The shape is right for a port: the engine is 540 lines of pure functions over JSON-shaped data, the dependency directions hold with one exception, and there is no module state in the engine. The work is in what the code *says*, and in a few places where Python's own behaviour is part of the result.

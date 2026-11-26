@@ -13,7 +13,8 @@ from flint.model.models import (
     Protocol,
     RoleDefinition,
 )
-from flint.model.schema import UUID_PATTERN, message_schema, validate_out_values
+from flint.model.schema import UUID_PATTERN, message_schema
+from tests.support import validate_out_values
 
 
 def _purchase_protocol() -> Protocol:
@@ -105,23 +106,11 @@ class TestValidateOutValues:
         result = validate_out_values(msg, proto, {"ID": "00000000-0000-0000-0000-000000616263", "item": "widget"})
         assert result == {"ID": "00000000-0000-0000-0000-000000616263", "item": "widget"}
 
-    def test_missing_param_raises(self):
-        proto = _purchase_protocol()
-        msg = proto.messages[0]  # Request
-        with pytest.raises(ValueError, match="Message 'Request': a value for 'item' is required"):
-            validate_out_values(msg, proto, {"ID": "00000000-0000-0000-0000-000000616263"})
-
     def test_wrong_type_raises(self):
         proto = _purchase_protocol()
         msg = proto.messages[1]  # Offer (price: number)
         with pytest.raises(ValueError, match="expected type 'Decimal'"):
             validate_out_values(msg, proto, {"price": "not a number"})
-
-    def test_extra_param_raises(self):
-        proto = _purchase_protocol()
-        msg = proto.messages[0]  # Request
-        with pytest.raises(ValueError, match="Message 'Request': 'extra' is not a parameter the message produces"):
-            validate_out_values(msg, proto, {"ID": "00000000-0000-0000-0000-000000616263", "item": "w", "extra": 1})
 
     def test_decimal_ingests_int_float_and_string_as_the_normalised_string(self):
         proto = _purchase_protocol()

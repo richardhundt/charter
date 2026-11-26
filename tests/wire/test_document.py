@@ -28,7 +28,7 @@ from typing import Any
 import pytest
 
 from flint.ail import compile_charter
-from flint.document import load_protocol_document, protocol_document, protocol_from_body, protocol_from_document
+from flint.document import read_text, protocol_document, protocol_from_body, protocol_from_document
 from flint.ail import load_protocol_file
 from flint.model.identity import FORM, canonical_form, content_hash
 from flint.model.models import Protocol
@@ -73,7 +73,7 @@ def test_a_protocol_reads_back_from_its_canonical_form(where: str, protocol: Pro
     whole = protocol_document(protocol)
     assert whole["body"] == document
     assert whole["head"]["hash"] == content_hash(protocol)
-    from_text = load_protocol_document(json.dumps(whole))
+    from_text = read_text(json.dumps(whole))
     assert content_hash(from_text) == content_hash(protocol)
     # what the head carries comes back with the protocol
     assert {m.name: m.instruction for m in from_text.messages} == {m.name: m.instruction for m in protocol.messages}
@@ -104,21 +104,21 @@ def test_a_member_written_twice_in_the_text_is_refused() -> None:
     text = json.dumps(protocol_document(compile_charter(GOOD)["P"])).replace('"name": "P"', '"name": "P", "name": "Q"')
     assert text.count('"name": "Q"') == 1
     with pytest.raises(ValueError, match="the member 'name' is written twice in one object"):
-        load_protocol_document(text)
+        read_text(text)
 
 
 @pytest.mark.parametrize(("change", "sentence"), [
     (lambda d: d.pop("messages"), "the body: the member 'messages' is missing"),
     (lambda d: d.update(note="x"), "the body: the member 'note' is not one a protocol document has"),
     (lambda d: d.update(form="another/1"), f"the body: the form 'another/1' is not '{FORM}', the one this reads"),
-    (lambda d: d.update(roles={"a": "agent"}), "roles: a list is expected, not dict"),
+    (lambda d: d.update(roles={"a": "agent"}), "roles: a list is expected, not an object"),
     (lambda d: d["roles"][0].pop("type"), "a role: the member 'type' is missing"),
     (lambda d: d["parameters"][0].update(datatype={}), "a parameter: the member 'datatype' is not one a protocol document has"),
     (lambda d: d["parameters"][0].pop("key"), "a parameter: the member 'key' is missing"),
     (lambda d: d["parameters"][0].update(type={"kind": "nothing"}), "parameter 'e': invalid datatype"),
     (lambda d: d["messages"][0].pop("nil"), "a message: the member 'nil' is missing"),
     (lambda d: d["messages"][0].update(instruction="x"), "a message: the member 'instruction' is not one a protocol document has"),
-    (lambda d: d["messages"][0].update(out="v"), "message 'Open', 'out': a list is expected, not str"),
+    (lambda d: d["messages"][0].update(out="v"), "message 'Open', 'out': a list is expected, not a string"),
 ], ids=[
     "a missing member", "an unknown member", "another form", "roles not a list", "a role without its type",
     "the legacy member of a parameter", "a parameter without its key flag", "an unknown type",
@@ -133,7 +133,7 @@ def test_the_shape_of_the_document_is_checked(change: Any, sentence: str) -> Non
 
 
 def test_what_is_not_an_object_is_refused() -> None:
-    with pytest.raises(ValueError, match="the body: an object is expected, not list"):
+    with pytest.raises(ValueError, match="the body: an object is expected, not a list"):
         protocol_from_body([])
 
 
@@ -170,8 +170,8 @@ def test_a_document_that_names_text_as_a_type_is_refused() -> None:
     (lambda d: d["messages"][0].update(sender=1), "Message 'Open', sender: the name of a role is expected, not 1"),
     (lambda d: d["messages"][0].update(out=[1]), "a message's parameter: a name is expected, not 1"),
     (lambda d: d.update(kinds=[1]), "Protocol 'P', kinds: the name of a kind is expected, not 1"),
-    (lambda d: d.update(kinds="Document"), "kinds: a list is expected, not str"),
-    (lambda d: d["parameters"][2].update(type="String"), "parameter 'v': invalid datatype: a type: an object is expected, not str"),
+    (lambda d: d.update(kinds="Document"), "kinds: a list is expected, not a string"),
+    (lambda d: d["parameters"][2].update(type="String"), "parameter 'v': invalid datatype: a type: an object is expected, not a string"),
     (lambda d: d["parameters"][2].update(type={"kind": 7}), "parameter 'v': invalid datatype: a type: the kind 7 is not one a type has"),
     (lambda d: d["parameters"][2].update(type={"kind": "scalar", "name": 7}), "parameter 'v': invalid datatype: a scalar type: 7 is not the name of a scalar"),
     (lambda d: d["parameters"][2].update(type={"kind": "scalar", "name": "String", "of": "x"}),
@@ -181,7 +181,7 @@ def test_a_document_that_names_text_as_a_type_is_refused() -> None:
     (lambda d: d["parameters"][2].update(type={"kind": "enum", "values": ["a", 1]}),
      "parameter 'v': invalid datatype: an enumeration: a string is expected, not 1"),
     (lambda d: d["parameters"][2].update(type={"kind": "enum", "values": "ab"}),
-     "parameter 'v': invalid datatype: an enumeration's values: a list is expected, not str"),
+     "parameter 'v': invalid datatype: an enumeration's values: a list is expected, not a string"),
     (lambda d: d["parameters"][2].update(type={"kind": "optional"}),
      "parameter 'v': invalid datatype: a type of kind 'optional': the member 'inner' is missing"),
     (lambda d: d["parameters"][2].update(type={"kind": "record", "fields": [{"name": "n"}]}),
@@ -304,19 +304,19 @@ def test_a_head_changed_by_hand_is_read_and_the_hash_stays() -> None:
     (lambda d: d.pop("head"), "the document: the member 'head' is missing"),
     (lambda d: d.pop("body"), "the document: the member 'body' is missing"),
     (lambda d: d.update(verdict={}), "the document: the member 'verdict' is not one a protocol document has"),
-    (lambda d: d.update(head=[]), "the head: an object is expected, not list"),
+    (lambda d: d.update(head=[]), "the head: an object is expected, not a list"),
     (lambda d: d["head"].pop("hash"), "the head: the member 'hash' is missing"),
     (lambda d: d["head"].update(note="x"), "the head: the member 'note' is not one a protocol document has"),
     (lambda d: d["head"].update(hash="sha256:" + "0" * 64), "is not the hash of the body"),
     (lambda d: d["body"].update(name="Audit"), "is not the hash of the body"),
-    (lambda d: d["head"].update(roleTypes=[]), "the head, 'roleTypes': an object is expected, not list"),
+    (lambda d: d["head"].update(roleTypes=[]), "the head, 'roleTypes': an object is expected, not a list"),
     (lambda d: d["head"]["roleTypes"].update(Robot={"fast": True}), "the head: the role type 'Robot' is not one the body declares"),
     (lambda d: d["head"]["roleTypes"].update(Agent={"fast": True}), "the head: the role type 'Agent' is not one the body declares"),
-    (lambda d: d["head"]["roleTypes"].update(Human=[1]), "the head, the role type 'Human': an object is expected, not list"),
+    (lambda d: d["head"]["roleTypes"].update(Human=[1]), "the head, the role type 'Human': an object is expected, not a list"),
     (lambda d: d["head"]["roleTypes"]["Human"].update(desk=None), "desk"),
     (lambda d: d["head"]["roleTypes"]["Human"].update(desk=["north"]), "desk"),
-    (lambda d: d["head"]["roleTypes"]["Human"].update({"two words": 1}), "the entry name 'two words' is not a name a charter can write"),
-    (lambda d: d["head"].update(instructions=[]), "the head, 'instructions': an object is expected, not list"),
+    (lambda d: d["head"]["roleTypes"]["Human"].update({"two words": 1}), "the entry name 'two words' is not a letter followed by letters, digits and '_'"),
+    (lambda d: d["head"].update(instructions=[]), "the head, 'instructions': an object is expected, not a list"),
     (lambda d: d["head"]["instructions"].update(Reject="No."), "the head: the message 'Reject' is not one the body has"),
     (lambda d: d["head"]["instructions"].update(Submit=7), "the head: the instruction of 'Submit' is not a string"),
 ], ids=[
@@ -391,4 +391,4 @@ def test_the_loader_from_text_refuses_what_a_loader_must() -> None:
         load_text(safe.replace('{"head":', '{"head": 1, "head":', 1))
     for word in ("NaN", "Infinity", "-Infinity"):
         with pytest.raises(ValueError, match=f"{word} is not a JSON value"):
-            load_protocol_document(f'{{"head": {word}}}')
+            read_text(f'{{"head": {word}}}')

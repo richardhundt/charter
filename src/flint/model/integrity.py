@@ -1,8 +1,9 @@
-"""Record 0013, key integrity: messages that share a non-key parameter share
-its key.  The verifier reports it (:mod:`flint.verifier.verify`), and the safety
-verdicts under LoST (:func:`flint.verifier.search.verdicts`) check it first, since
-the number of rounds assumes it.  It reads the model only.  The Rust plane has
-the same module (``flint_wire::integrity``).
+"""Key integrity: messages that share a non-key parameter share its key
+(the specification's section 5.5; LoST III-C).  The verifier reports it
+(:mod:`flint.verifier.verify`), and the safety verdicts under LoST
+(:func:`flint.verifier.search.verdicts`) check it first, since the number of
+rounds assumes it.  It reads the model only.  The engine has its own check
+and does not use this one.
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ class Violation:
 
 
 def check_key_integrity(protocol: Protocol) -> list[Violation]:
-    """Messages that share a non-key parameter share its key (record 0013).
+    """Messages that share a non-key parameter share its key.
 
     LoST, section III-C: "if two constituent message schemas (or protocols)
     of a protocol share a nonkey parameter, the constituent schemas also
@@ -43,9 +44,9 @@ def check_key_integrity(protocol: Protocol) -> list[Violation]:
     - **Home carried.** Every message that mentions the parameter (``in``,
       ``out`` or ``nil``) carries its home among its keys.
 
-    The reading is the permissive one the record states: a message with
-    more keys may mention a parameter whose home is fewer, so a round's
-    message reads a task-level fact.  A parameter no message binds ``out``
+    This is the permissive reading: a message with more keys may mention a
+    parameter whose home has fewer, so a message of one round can read a
+    value that belongs to the whole task.  A parameter no message binds ``out``
     has no home, and nothing is checked for it.
     """
     key_names = {p.name for p in protocol.key_params}
@@ -61,12 +62,20 @@ def check_key_integrity(protocol: Protocol) -> list[Violation]:
             (msg.name, mp.is_) for msg in protocol.messages for mp in msg.parameters if mp.name == param.name
         ]
         producers = [name for name, adornment in mentions if adornment == Designation.OUT]
-        homes: dict[tuple[str, ...], list[str]] = {}
+        # Each set of keys that a producer carries, with the producers that
+        # carry it: in the order of the protocol's messages.
+        homes: list[tuple[list[str], list[str]]] = []
         for name in producers:
-            homes.setdefault(tuple(carried[name]), []).append(name)
+            placed = False
+            for keys, messages in homes:
+                if keys == carried[name]:
+                    messages.append(name)
+                    placed = True
+            if not placed:
+                homes.append((carried[name], [name]))
         if len(homes) > 1:
             listed = " and ".join(
-                f"by {', '.join(repr(m) for m in messages)} under {list(keys)}" for keys, messages in homes.items()
+                f"by {', '.join(repr(m) for m in messages)} under {list(keys)}" for keys, messages in homes
             )
             violations.append(Violation(
                 check="safety:key_integrity",
@@ -74,15 +83,20 @@ def check_key_integrity(protocol: Protocol) -> list[Violation]:
                 message=f"Parameter '{param.name}' is bound out under more than one key: {listed}",
                 context={
                     "parameter": param.name,
-                    "homes": [{"keys": list(keys), "messages": messages} for keys, messages in homes.items()],
+                    "homes": [{"keys": list(keys), "messages": messages} for keys, messages in homes],
                 },
             ))
             continue
-        if not homes:
+        if len(homes) == 0:
             continue
-        [(home, home_messages)] = homes.items()
+        # Exactly one home is left.
+        home, home_messages = homes[0]
         for name, adornment in mentions:
-            if set(home) <= set(carried[name]):
+            carries_home = True
+            for key in home:
+                if key not in carried[name]:
+                    carries_home = False
+            if carries_home:
                 continue
             violations.append(Violation(
                 check="safety:key_integrity",

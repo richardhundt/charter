@@ -21,7 +21,7 @@ from jsonschema import Draft202012Validator, ValidationError, validators
 from jsonschema.protocols import Validator
 
 from flint.document import _type
-from flint.model.schema import _ecma_regex, accepts, json_schema
+from flint.model.schema import _ecma_regex, describe_type, json_schema, normalize_value, type_refusal
 from flint.model.models import (
     Designation,
     EnumType,
@@ -135,3 +135,35 @@ def both_accept(value: Any, t: Any) -> bool:
     by_schema = schema_validator(json_schema(t)).is_valid(value)
     assert by_schema is direct, f"the check says {direct} and the published schema {by_schema}: {value!r} as {t!r}"
     return direct
+
+
+def accepts(value: Any, t: Any) -> bool:
+    """Whether *value* is a value of the declared type *t*: the check of the
+    types has no refusal for it."""
+    return type_refusal(value, t) is None
+
+
+def validate_out_values(message: MessageDefinition, protocol: Protocol, values: Any) -> dict[str, Any]:
+    """The tests' way to hand values to the check of the types through one
+    message, with no state: a value for each parameter the message adorns
+    ``out`` and no other name, each of its declared type
+    (``flint.model.schema.type_refusal``), and the accepted values in their
+    normal form (``normalize_value``).  The first thing wrong is a
+    ``ValueError``.  The engine applies the same rule to the ``out`` of a
+    transaction and reports every problem (``flint.engine.decide``); this
+    helper is not part of the reference."""
+    if not isinstance(values, dict):
+        raise ValueError(f"Message '{message.name}': the values are an object, not {values!r}")
+    outs = [mp.name for mp in message.parameters if mp.is_ is Designation.OUT]
+    for name in outs:
+        if name not in values:
+            raise ValueError(f"Message '{message.name}': a value for '{name}' is required")
+    extra = sorted(str(name) for name in values if name not in outs)
+    if extra:
+        raise ValueError(f"Message '{message.name}': '{extra[0]}' is not a parameter the message produces")
+    for name in outs:
+        declared = protocol.param_defs[name].datatype
+        reason = type_refusal(values[name], declared, f"$.{name}")
+        if reason is not None:
+            raise ValueError(f"Parameter '{name}': expected type '{describe_type(declared)}'; {reason}")
+    return {name: normalize_value(value, protocol.param_defs[name].datatype) for name, value in values.items()}

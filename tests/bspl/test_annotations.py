@@ -149,8 +149,9 @@ def test_a_passed_through_annotation_is_no_part_of_the_hash_and_travels_in_the_h
         },
     }
     assert "annotations" not in protocol_document(bare)["head"]
-    read, verdicts = read_document(document)
-    assert verdicts == []
+    whole = read_document(document)
+    read = whole.protocol
+    assert whole.verdicts == []
     assert {p.name: p.annotations for p in read.parameters} == {p.name: p.annotations for p in signup.parameters}
     assert protocol_document(read) == document
     # the body alone has none of it
@@ -199,7 +200,7 @@ def test_personal_is_on_the_parameter_and_part_of_the_hash() -> None:
 
 
 def test_a_personal_parameter_is_never_a_key() -> None:
-    sentence = "a key is read by every step and can never be withheld, so it cannot be @personal"
+    sentence = "a key is read by every step and can never be withheld, so it cannot be personal"
     assert _refused(CHARTER.replace("id: String @key;", "id: String @key @personal;")) == f"KeyConflict: binding 'id': {sentence}"
     with pytest.raises(ValueError, match=f"parameter 'id': {sentence}"):
         ParameterDefinition(name="id", is_=Designation.OUT, key=True, personal=True)

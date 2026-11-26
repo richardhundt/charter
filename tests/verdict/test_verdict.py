@@ -205,15 +205,15 @@ def test_a_verdict_travels_in_the_head_and_changes_no_hash() -> None:
     assert "verdicts" not in without["head"]
     assert with_one["head"]["verdicts"] == [record]
     assert with_one["body"] == without["body"] and with_one["head"]["hash"] == without["head"]["hash"]
-    protocol, verdicts = read_document(json.loads(json.dumps(with_one)))
-    assert content_hash(protocol) == content_hash(REVIEW) and verdicts == [record]
-    assert read_document(without)[1] == []
+    read = read_document(json.loads(json.dumps(with_one)))
+    assert content_hash(read.protocol) == content_hash(REVIEW) and read.verdicts == [record]
+    assert read_document(without).verdicts == []
 
 
 @pytest.mark.parametrize(("change", "sentence"), [
     (lambda v: v.update(protocol="sha256:" + "0" * 64), "the head: a verdict is about 'sha256:0000"),
-    (lambda v: v.pop("safe"), "the head: a verdict has 'safe'"),
-    (lambda v: v.update(signature="x"), "the head: a verdict has no 'signature'"),
+    (lambda v: v.pop("safe"), "the head: a verdict: 'safe' is missing"),
+    (lambda v: v.update(signature="x"), "the head: a verdict: 'signature' is not one of its members"),
     (lambda v: v.update(budget="many"), "the head: a verdict's budget is a whole number"),
     (lambda v: v.update(safe={"shown": "yes"}), "the head: a verdict's 'safe' is an object whose 'shown' is true or false"),
     (lambda v: v.update(safe={"shown": True}), "the head: a verdict that shows a protocol safe names the checks that show it"),

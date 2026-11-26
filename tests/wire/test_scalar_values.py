@@ -19,10 +19,9 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from flint.ail import compile_charter
-from flint.model.errors import InvalidValues
 from flint.model.models import ScalarType
-from flint.model.schema import json_schema, normalize_value, normalize_values, validate_out_values
-from tests.support import both_accept
+from flint.model.schema import json_schema, normalize_value
+from tests.support import both_accept, validate_out_values
 
 VECTORS: dict[str, Any] = json.loads((Path(__file__).parent / "vectors" / "scalars.json").read_text())["types"]
 
@@ -76,7 +75,7 @@ protocol Keyed {{
     [open_] = [m for m in protocol.messages if m.name == "Open"]
     for case in VECTORS[name]["accepted"]:
         bound = validate_out_values(open_, protocol, {"k": case["value"]})
-        assert bound == normalize_values(protocol, {"k": case["value"]}) == {"k": case["normalised"]}, case["reason"]
+        assert bound == {"k": normalize_value(case["value"], protocol.param_defs["k"].datatype)} == {"k": case["normalised"]}, case["reason"]
 
 
 PROTOCOL = compile_charter("""
@@ -91,6 +90,6 @@ protocol Stamp {
 
 def test_a_refused_value_names_the_parameter_and_its_type() -> None:
     [message] = PROTOCOL.messages
-    with pytest.raises(InvalidValues) as refused:
+    with pytest.raises(ValueError) as refused:
         validate_out_values(message, PROTOCOL, {"id": "s-1", "at": "2026-11-04T09:30:00"})
     assert str(refused.value) == "Parameter 'at': expected type 'DateTime'; $.at: '2026-11-04T09:30:00' is not of type 'DateTime'"

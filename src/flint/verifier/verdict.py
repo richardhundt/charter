@@ -1,8 +1,7 @@
-"""The verdict: what the verifier says of one protocol, as a record.
+"""The verdict: what the verifier says of one protocol, as a JSON object.
 
-Decided on 2026-11-25 (``docs/founding.md``, "The language").  A verdict is
-made by the reference verifier and travels in the head of the protocol
-document.  It is unsigned: that it is genuine is the caller's claim.
+A verdict is made by the reference verifier and travels in the head of the
+protocol document.  It is unsigned: that it is genuine is the caller's claim.
 
 .. code-block:: json
 
@@ -116,23 +115,23 @@ def verdict(protocol: Protocol, *, max_states: int) -> dict[str, Any]:
     }
 
 
-def verdict_problem(record: Any) -> str | None:
-    """What is wrong with the form of a verdict *record*, or ``None``.  The
-    members ``safe`` may hold beside ``shown``, and ``by``, are a verifier's
-    own; only what a loader reads is checked."""
-    if not isinstance(record, Mapping):
-        return f"a verdict is an object, not {record!r}"
-    missing = sorted(_MEMBERS - set(record))
+def verdict_problem(verdict: Any) -> str | None:
+    """What is wrong with the form of *verdict*, or ``None``.  The members
+    ``safe`` may hold beside ``shown``, and ``by``, are a verifier's own;
+    only what a loader reads is checked."""
+    if not isinstance(verdict, Mapping):
+        return f"a verdict is an object, not {verdict!r}"
+    missing = sorted(_MEMBERS - set(verdict))
     if missing:
-        return f"a verdict has '{missing[0]}'"
-    extra = sorted(str(name) for name in set(record) - _MEMBERS)
+        return f"a verdict: '{missing[0]}' is missing"
+    extra = sorted(str(name) for name in set(verdict) - _MEMBERS)
     if extra:
-        return f"a verdict has no '{extra[0]}'"
-    if not isinstance(record["protocol"], str) or not isinstance(record["verifier"], str):
+        return f"a verdict: '{extra[0]}' is not one of its members"
+    if not isinstance(verdict["protocol"], str) or not isinstance(verdict["verifier"], str):
         return "a verdict names its protocol and its verifier, each a string"
-    if isinstance(record["budget"], bool) or not isinstance(record["budget"], int):
+    if isinstance(verdict["budget"], bool) or not isinstance(verdict["budget"], int):
         return "a verdict's budget is a whole number"
-    safe, done = record["safe"], record["completes"]
+    safe, done = verdict["safe"], verdict["completes"]
     if not isinstance(safe, Mapping) or not isinstance(safe.get("shown"), bool):
         return "a verdict's 'safe' is an object whose 'shown' is true or false"
     if safe["shown"] and not (isinstance(safe.get("by"), list) and safe["by"] and all(isinstance(c, str) for c in safe["by"])):
@@ -142,10 +141,10 @@ def verdict_problem(record: Any) -> str | None:
     return None
 
 
-def shows_safe(record: Mapping[str, Any], protocol_hash: str) -> bool:
-    """Whether the verdict *record* is about the protocol of *protocol_hash*
-    and shows it safe."""
-    return record["protocol"] == protocol_hash and record["safe"]["shown"] is True
+def shows_safe(verdict: Mapping[str, Any], protocol_hash: str) -> bool:
+    """Whether *verdict* is about the protocol of *protocol_hash* and shows
+    it safe."""
+    return verdict["protocol"] == protocol_hash and verdict["safe"]["shown"] is True
 
 
 __all__ = [

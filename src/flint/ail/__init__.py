@@ -18,7 +18,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
-from flint.document import load_protocol_document
+from flint.document import read_text
 from flint.model.models import Protocol
 from flint.ail.ast import Module, ProtocolDecl
 from flint.ail.compiler import Compiler
@@ -84,7 +84,7 @@ def load_protocol_file(path: str | Path) -> Protocol:
     path = Path(path)
     if path.suffix == ".charter":
         return load_charter_file(path)
-    return load_protocol_document(path.read_text(encoding="utf-8"))
+    return read_text(path.read_text(encoding="utf-8"))
 
 
 __all__ = [

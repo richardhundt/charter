@@ -184,7 +184,7 @@ class TestSafetyChecks:
         """A key that no message adorns out is refused by the model (BSPL
         section 3.3), so the verifier never sees one.  Until 2026-11-26 the
         verifier reported it as ``safety:key_completeness``."""
-        with pytest.raises(ValueError, match="Parameter 'ID' is not @external and no message adorns it out"):
+        with pytest.raises(ValueError, match="Parameter 'ID' is not external and no message adorns it out"):
             Protocol(
                 name="Bad",
                 roles=[
@@ -217,7 +217,7 @@ class TestCompletenessChecks:
         """A parameter that no message mentions is refused by the model for
         the same cause.  Until 2026-11-26 the verifier reported it as
         ``completeness:parameter_coverage``."""
-        with pytest.raises(ValueError, match="Parameter 'orphan' is not @external and no message adorns it out"):
+        with pytest.raises(ValueError, match="Parameter 'orphan' is not external and no message adorns it out"):
             Protocol(
                 name="Bad",
                 roles=[

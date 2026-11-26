@@ -146,7 +146,7 @@ def test_the_vectors_cover_each_situation() -> None:
     assert "note: String @private;" in by_id["charter-unproduced"]["charter"].splitlines()[refused["line"] - 1]
     assert by_id["charter-nil-only"]["refused"]["code"] == "UnproducedBinding"
     assert by_id["charter-produced"]["refused"] is None
-    assert "Parameter 'note' is not @external and no message adorns it out" in by_id["document-unproduced"]["refused"]["message"]
+    assert "Parameter 'note' is not external and no message adorns it out" in by_id["document-unproduced"]["refused"]["message"]
     assert by_id["document-produced"]["refused"] is None
 
 
