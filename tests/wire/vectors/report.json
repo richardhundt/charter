@@ -85,7 +85,7 @@
   "KindWithRounds": {
    "vector": "liveness.json"
   },
-  "NeverMinted": {
+  "ThreeKinds": {
    "vector": "chain_safety.json"
   },
   "Listing14": {
@@ -879,13 +879,14 @@
   },
   {
    "name": "ArguedNumber",
-   "protocol": "NeverMinted",
+   "protocol": "ThreeKinds",
    "max_states": 20000,
-   "why": "A task key nothing binds: the basis stays argued, so the search's verdicts are bounded, argued number, beside the structural findings that refuse it.",
+   "why": "Three kinds of round under one task, neither a chain nor two kinds: the basis stays argued, so the search's verdicts are bounded, argued number.",
    "expect": {
     "round_keys": [
      "r",
-     "q"
+     "q",
+     "s"
     ],
     "safety": [
      "bounded",
@@ -896,18 +897,10 @@
      null,
      "argued number"
     ],
-    "refusals": [
-     "Key parameter 't' is never produced (out) by any message",
-     "Parameter 't' is declared out at protocol level but never appears as out or nil in any message",
-     "Message 'Round': sender 'a' requires in-param 't' but never receives or produces it",
-     "Message 'Step': sender 'a' requires in-param 't' but never receives or produces it",
-     "Message 'Step': sender 'a' requires in-param 'r' but never receives or produces it",
-     "Message 'Round' is unreachable — missing in-params: ['t']; missing role bindings: []",
-     "Message 'Step' is unreachable — missing in-params: ['r', 't']; missing role bindings: []"
-    ],
+    "refusals": [],
     "warnings": [
-     "Safety: bounded (argued number): nothing found in 3 of r and 3 of q under each parent, a number the study argues and does not prove",
-     "Liveness: bounded (argued number): nothing found in 5 of r and 5 of q under each parent, a number the study argues and does not prove"
+     "Safety: bounded (argued number): nothing found in 2 of r, 2 of q and 2 of s under each parent, a number the study argues and does not prove",
+     "Liveness: bounded (argued number): nothing found in 3 of r, 3 of q and 3 of s under each parent, a number the study argues and does not prove"
     ]
    }
   },

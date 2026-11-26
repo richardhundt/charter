@@ -27,7 +27,7 @@ from typing import Any
 
 import pytest
 
-from spall.charter import compile_charter
+from spall.charter import CharterError, compile_charter
 from spall.engine import _decide, _done, _enabled, _Rules, _value, apply, decide, done, enabled, fill, initial_state, step
 from spall.history import Block, History, Instance, blockers, enabled_candidates, is_done, is_enabled
 from spall.integrity import check_key_integrity
@@ -419,29 +419,20 @@ def test_a_seed_is_a_value_of_its_type_for_each_external_parameter() -> None:
         initial_state(REVIEW, {"id": 7, "spec": "x"})
 
 
-def test_a_value_no_message_produces_is_unknown_and_not_an_error() -> None:
+def test_a_protocol_with_a_value_no_message_produces_never_reaches_the_engine() -> None:
     """Found by the proof reader (2026-11-25, ``docs/theory/sealed_values_proofs.md``).
-    ``Never`` compiles and has key integrity: ``p`` is public, not external,
-    and no message produces it.  A message that reads it is never enabled.
-    The engine used to raise ``KeyError`` here, on ``decide`` and on
-    ``enabled``; the rule says the input is unknown, and a transaction that
-    may not be sent is an outcome, never an exception."""
-    never = _one("""protocol Never {
-      roles { a: Agent; b: Agent; }
-      bindings { id: String @key @external; p: String; }
-      messages { a -> b.Use { in id; in p; } b -> a.Clear { in id; nil p; } }
-    }""")
-    assert not check_key_integrity(never)
-    state = initial_state(never, {"id": "I"})
-    assert decide(never, state, _t(never, "Use", {"id": "I"}, {})) == {
-        "outcome": "refused", "reasons": [{"parameter": "p", "reason": "unknown"}],
-    }
-    assert enabled(never, state, "a") == []
-    assert [template["message"] for template in enabled(never, state, "b")] == ["Clear"]
-    after = step(never, state, _t(never, "Clear", {"id": "I"}, {}))
-    assert after["outcome"]["outcome"] == "accepted"
-    # p is required and can never be produced, so the line is never done
-    assert not done(never, state) and not done(never, after["state"])
+    In ``Never``, ``p`` is public, not external, and no message produces it,
+    so ``Use``, which reads it, can never be sent.  The engine used to raise
+    ``KeyError`` on it.  Since 2026-11-26 such a protocol is not a protocol
+    (``MSG-7`` of the specification, from BSPL section 3.3): the compiler
+    refuses the charter and the model refuses the protocol in any other
+    form, so the engine is never handed one."""
+    with pytest.raises(CharterError, match="binding 'p' is not @external and no message binds it out"):
+        _one("""protocol Never {
+          roles { a: Agent; b: Agent; }
+          bindings { id: String @key @external; p: String; }
+          messages { a -> b.Use { in id; in p; } b -> a.Clear { in id; nil p; } }
+        }""")
 
 
 def test_a_protocol_that_breaks_key_integrity_is_an_error() -> None:

@@ -44,6 +44,14 @@ def _make_purchase_protocol(**overrides):
                     MessageParameter(name="price", is_=Designation.OUT),
                 ],
             ),
+            MessageDefinition(
+                name="Accept", sender="B", receiver="S",
+                parameters=[
+                    MessageParameter(name="ID", is_=Designation.IN),
+                    MessageParameter(name="price", is_=Designation.IN),
+                    MessageParameter(name="accepted", is_=Designation.OUT),
+                ],
+            ),
         ],
     )
     defaults.update(overrides)
@@ -152,3 +160,56 @@ class TestDesignation:
         assert Designation.IN == "in"
         assert Designation.OUT == "out"
         assert Designation.NIL == "nil"
+
+
+class TestWellFormedAsBsplSaysIt:
+    """Two requirements of the BSPL paper that the model did not hold until
+    2026-11-26 (Richard: "Yes, refuse both"): ``PRO-2`` and ``MSG-7`` of the
+    specification."""
+
+    KEY = ParameterDefinition(name="id", is_=Designation.OUT, key=True)
+    OPEN = MessageDefinition(name="Open", sender="a", receiver="b", parameters=[MessageParameter(name="id", is_=Designation.OUT)])
+    TWO = [RoleDefinition(name="a"), RoleDefinition(name="b")]
+
+    @pytest.mark.parametrize("roles", [[], [RoleDefinition(name="a")]], ids=["no role", "one role"])
+    def test_fewer_than_two_roles_is_refused(self, roles):
+        """BSPL L1: "two or more roles"."""
+        with pytest.raises(ValueError, match="Protocol 'P' must have two or more roles"):
+            Protocol(name="P", roles=roles, parameters=[self.KEY], messages=[])
+
+    def test_no_message_is_refused(self):
+        """BSPL L1: "one or more references to constituent protocols or messages"."""
+        with pytest.raises(ValueError, match="Protocol 'P' must have one or more messages"):
+            Protocol(name="P", roles=self.TWO, parameters=[self.KEY], messages=[])
+
+    def test_a_non_key_that_no_message_adorns_out_is_refused(self):
+        """BSPL section 3.3: "a parameter that is adorned out in the
+        declaration must be out in at least one reference".  ``x`` is read
+        and tested for, and never produced."""
+        use = MessageDefinition(name="Use", sender="b", receiver="a", parameters=[
+            MessageParameter(name="id", is_=Designation.IN), MessageParameter(name="x", is_=Designation.IN)])
+        clear = MessageDefinition(name="Clear", sender="b", receiver="a", parameters=[
+            MessageParameter(name="id", is_=Designation.IN), MessageParameter(name="x", is_=Designation.NIL)])
+        with pytest.raises(ValueError, match="Parameter 'x' is not @external and no message adorns it out"):
+            Protocol(name="P", roles=self.TWO, parameters=[self.KEY, ParameterDefinition(name="x", is_=Designation.OUT)],
+                     messages=[self.OPEN, use, clear])
+
+    def test_a_key_that_no_message_adorns_out_is_refused(self):
+        with pytest.raises(ValueError, match="Parameter 'round' is not @external and no message adorns it out"):
+            Protocol(name="P", roles=self.TWO,
+                     parameters=[self.KEY, ParameterDefinition(name="round", is_=Designation.OUT, key=True)], messages=[self.OPEN])
+
+    def test_a_parameter_that_no_message_mentions_is_refused_for_the_same_cause(self):
+        with pytest.raises(ValueError, match="Parameter 'spare' is not @external and no message adorns it out"):
+            Protocol(name="P", roles=self.TWO, parameters=[self.KEY, ParameterDefinition(name="spare", is_=Designation.OUT)],
+                     messages=[self.OPEN])
+
+    def test_an_external_parameter_needs_no_producer(self):
+        """Its value is in the seed; a message may only adorn it in."""
+        key = ParameterDefinition(name="id", is_=Designation.IN, key=True)
+        given = ParameterDefinition(name="spec", is_=Designation.IN)
+        note = ParameterDefinition(name="note", is_=Designation.OUT)
+        read = MessageDefinition(name="Read", sender="a", receiver="b", parameters=[
+            MessageParameter(name="id", is_=Designation.IN), MessageParameter(name="spec", is_=Designation.IN),
+            MessageParameter(name="note", is_=Designation.OUT)])
+        assert Protocol(name="P", roles=self.TWO, parameters=[key, given, note], messages=[read]).name == "P"

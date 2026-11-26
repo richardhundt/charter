@@ -100,7 +100,7 @@ class TestDeclarations:
         """).protocols
         assert p.name == "P"
 
-    def test_composition_and_extension_blocks(self):
+    def test_composition_blocks(self):
         [p] = parse_charter("""
             protocol Composite {
               include Collection as collect;
@@ -108,17 +108,12 @@ class TestDeclarations:
               aliases { itemId: collect.itemId | review.itemId; }
               align { collect.collector == review.requester; }
               keys { Item(itemId); }
-              constraints { approved is false implies rationale is bound; }
-              project for reviewer into Knowledge { review: Review(itemId) require; }
             }
         """).protocols
         assert [(i.protocol, i.alias) for i in p.includes] == [("Collection", "collect"), ("Review", "review")]
         assert p.aliases[0].members == ("collect.itemId", "review.itemId")
         assert (p.aligns[0].left, p.aligns[0].right) == ("collect.collector", "review.requester")
         assert p.keys[0].params == ("itemId",)
-        kinds = [(e.kind, e.header) for e in p.extensions]
-        assert kinds == [("constraints", ""), ("project", "for reviewer into Knowledge")]
-        assert "implies" in p.extensions[0].body
 
 
 class TestParseErrors:

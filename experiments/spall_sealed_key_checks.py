@@ -129,19 +129,19 @@ def completion():
 
 
 def missing_producer():
-    p = charter(NEVER)
-    state = initial_state(p, {"id": "I"})
-    root = {"id": "I"}
-    assert decide(p, state, tx(p, "Clear", root))["outcome"] == "accepted"
-    assert [t["message"] for t in enabled(p, state, "b")] == ["Clear"]
-    assert not done(p, state)
-    # Changed in Spall's copy on 2026-11-25.  As the proof reader wrote it, this asserted that
-    # both calls raise KeyError('p'), which was the defect it reports at fdc099a.  The engine
-    # is fixed to do what the written rule says, and the check asserts that.
-    assert decide(p, state, tx(p, "Use", root)) == {
-        "outcome": "refused", "reasons": [{"parameter": "p", "reason": "unknown"}]}
-    assert enabled(p, state, "a") == []
-    print("Never: public producerless input compiles and passes integrity. decide refuses it as unknown and enabled offers nothing; nil works.")
+    # Changed in Spall's copy, twice.  As the proof reader wrote it, this compiled Never and
+    # asserted that decide and enabled raise KeyError('p'), the defect it reports at fdc099a.
+    # On 2026-11-25 the engine was fixed and the check asserted a refusal with p unknown.
+    # On 2026-11-26 Richard decided that a parameter no message adorns out is refused when
+    # the protocol is made (BSPL section 3.3), so Never no longer compiles, and the check
+    # asserts that.
+    try:
+        charter(NEVER)
+    except Exception as refusal:
+        assert "binding 'p' is not @external and no message binds it out" in str(refusal)
+    else:
+        raise AssertionError("Never compiled")
+    print("Never: a public input that no message produces is refused when the protocol is made.")
 
 
 if __name__ == "__main__":

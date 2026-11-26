@@ -235,14 +235,16 @@
     "}"
    ]
   },
-  "NeverMinted": {
+  "ThreeKinds": {
    "charter": [
-    "protocol NeverMinted {",
+    "protocol ThreeKinds {",
     "  roles { a: Agent; b: Agent; }",
-    "  bindings { t: String @key; r: String @key; q: String @key; }",
+    "  bindings { t: String @key; r: String @key; q: String @key; s: String @key; }",
     "  messages {",
-    "    a -> b.Round { in t; out r; }",
-    "    a -> b.Step { in t; in r; out q; }",
+    "    a -> b.Open { out t; }",
+    "    a -> b.R { in t; out r; }",
+    "    a -> b.Q { in t; out q; }",
+    "    a -> b.S { in t; out s; }",
     "  }",
     "}"
    ]
@@ -440,7 +442,7 @@
    "r",
    "s"
   ],
-  "NeverMinted": [],
+  "ThreeKinds": [],
   "SiblingKeys": [],
   "Listing14": [],
   "SiblingGate": [],
@@ -503,7 +505,7 @@
    "s"
   ],
   "NullRelay": [],
-  "NeverMinted": [],
+  "ThreeKinds": [],
   "SiblingKeys": [
    "qID",
    "aID"
@@ -587,7 +589,7 @@
    2
   ],
   "NullRelay": [],
-  "NeverMinted": [],
+  "ThreeKinds": [],
   "SiblingKeys": [
    2,
    2

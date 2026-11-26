@@ -1,5 +1,7 @@
-"""Parsita grammar for the charter language (spec v0.3, sections 5 to 10
-and 16, plus the extension blocks of sections 9.6, 18 and 20 as raw text).
+"""Parsita grammar for the charter language (Flint's spec v0.3, sections 5 to
+10 and 16).  There are no extension blocks: ``constraints`` and ``project``
+are not part of the language (Richard, 2026-11-26), so a charter that has
+one does not parse.
 
 The grammar produces the syntax tree in :mod:`spall.charter.ast`.  It
 is deliberately close to the spec's own EBNF so the two can be read side by
@@ -28,7 +30,6 @@ from .ast import (
     AnnotationDecl,
     BindingDecl,
     DecimalType,
-    ExtensionBlock,
     IncludeDecl,
     KindDecl,
     KeyView,
@@ -89,8 +90,8 @@ class _Balanced(Parser[str, str]):
     """``open`` ... matching ``close``; yields the raw text in between.
 
     Nesting is honoured and double-quoted strings are skipped, so an
-    annotation's ``({ label: "a (b)" })`` and extension blocks parse
-    without the grammar knowing their contents.
+    annotation's ``({ label: "a (b)" })`` parses without the grammar
+    knowing its contents.
     """
 
     def __init__(self, open_: str, close: str, whitespace: Parser[str, object] | None) -> None:
@@ -267,16 +268,6 @@ def _align(r: Any) -> AlignDecl:
     return AlignDecl(left, right, span)
 
 
-def _constraints(r: Any) -> ExtensionBlock:
-    span, body = r
-    return ExtensionBlock("constraints", "", body, span)
-
-
-def _project(r: Any) -> ExtensionBlock:
-    span, (header, body) = r
-    return ExtensionBlock("project", header.strip(), body, span)
-
-
 def _protocol(r: Any) -> ProtocolDecl:
     span, (doc, name, items) = r
     roles: list[RoleDecl] = []
@@ -286,20 +277,19 @@ def _protocol(r: Any) -> ProtocolDecl:
     includes: list[IncludeDecl] = []
     aliases: list[AliasDecl] = []
     aligns: list[AlignDecl] = []
-    extensions: list[ExtensionBlock] = []
     buckets: dict[str, list[Any]] = {
         "roles": roles, "bindings": bindings, "keys": keys, "messages": messages,
-        "include": includes, "aliases": aliases, "align": aligns, "extension": extensions,
+        "include": includes, "aliases": aliases, "align": aligns,
     }
     for kind, value in items:
-        if kind == "include" or kind == "extension":
+        if kind == "include":
             buckets[kind].append(value)
         else:
             buckets[kind].extend(value)
     return ProtocolDecl(
         name=name, span=span, doc=_doc_text(doc), roles=tuple(roles), bindings=tuple(bindings),
         keys=tuple(keys), messages=tuple(messages), includes=tuple(includes),
-        aliases=tuple(aliases), aligns=tuple(aligns), extensions=tuple(extensions),
+        aliases=tuple(aliases), aligns=tuple(aligns),
     )
 
 
@@ -385,15 +375,10 @@ class CharterGrammar(ParserContext, whitespace=WHITESPACE):  # type: ignore[call
     align = _spanned(qname << "==" & qname << ";") > _align
     align_block = (_kw("align") >> "{" >> rep(align) << "}") > _tag("align")
 
-    # Sections 18 and 20: extensions, kept as raw text
-    constraints_block = _spanned(_kw("constraints") >> _balanced("{", "}")) > _constraints
-    project_block = _spanned(_kw("project") >> reg(r"[^{]*") & _balanced("{", "}")) > _project
-    extension_item = (constraints_block | project_block) > _tag("extension")
-
     # Section 8: protocol
     body_item = (
         roles_block | bindings_block | keys_block | messages_block
-        | include_item | aliases_block | align_block | extension_item
+        | include_item | aliases_block | align_block
     )
     protocol = _spanned(
         rep(doc) & _kw("protocol") >> ident << "{" & rep(body_item) << "}"

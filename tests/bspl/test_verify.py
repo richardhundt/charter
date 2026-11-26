@@ -181,31 +181,30 @@ class TestSafetyChecks:
         assert verify(proto) == []
 
     def test_key_not_produced(self):
-        """Key parameter never appears as out."""
-        proto = Protocol(
-            name="Bad",
-            roles=[
-                RoleDefinition(name="A", type="Agent"),
-                RoleDefinition(name="B", type="Agent"),
-            ],
-            parameters=[
-                from_dict(ParameterDefinition, {"name": "ID", "is": "out", "key": True}),
-                ParameterDefinition(name="x", is_=Designation.OUT),
-            ],
-            messages=[
-                MessageDefinition(
-                    name="M1", sender="A", receiver="B",
-                    parameters=[
-                        MessageParameter(name="ID", is_=Designation.IN),
-                        MessageParameter(name="x", is_=Designation.OUT),
-                    ],
-                ),
-            ],
-        )
-        violations = check_safety(proto)
-        key_errors = [v for v in violations if v.check == "safety:key_completeness"]
-        assert len(key_errors) == 1
-        assert "ID" in key_errors[0].message
+        """A key that no message adorns out is refused by the model (BSPL
+        section 3.3), so the verifier never sees one.  Until 2026-11-26 the
+        verifier reported it as ``safety:key_completeness``."""
+        with pytest.raises(ValueError, match="Parameter 'ID' is not @external and no message adorns it out"):
+            Protocol(
+                name="Bad",
+                roles=[
+                    RoleDefinition(name="A", type="Agent"),
+                    RoleDefinition(name="B", type="Agent"),
+                ],
+                parameters=[
+                    from_dict(ParameterDefinition, {"name": "ID", "is": "out", "key": True}),
+                    ParameterDefinition(name="x", is_=Designation.OUT),
+                ],
+                messages=[
+                    MessageDefinition(
+                        name="M1", sender="A", receiver="B",
+                        parameters=[
+                            MessageParameter(name="ID", is_=Designation.IN),
+                            MessageParameter(name="x", is_=Designation.OUT),
+                        ],
+                    ),
+                ],
+            )
 
 
 # ---------------------------------------------------------------------------
@@ -215,34 +214,31 @@ class TestSafetyChecks:
 
 class TestCompletenessChecks:
     def test_uncovered_parameter(self):
-        """Protocol-level out param not in any message."""
-        proto = Protocol(
-            name="Bad",
-            roles=[
-                RoleDefinition(name="A", type="Agent"),
-                RoleDefinition(name="B", type="Agent"),
-            ],
-            parameters=[
-                from_dict(ParameterDefinition, {"name": "ID", "is": "out", "key": True}),
-                ParameterDefinition(name="x", is_=Designation.OUT),
-                ParameterDefinition(name="orphan", is_=Designation.OUT),
-            ],
-            messages=[
-                MessageDefinition(
-                    name="M1", sender="A", receiver="B",
-                    parameters=[
-                        MessageParameter(name="ID", is_=Designation.OUT),
-                        MessageParameter(name="x", is_=Designation.OUT),
-                    ],
-                ),
-            ],
-        )
-        violations = check_completeness(proto)
-        coverage_errors = [
-            v for v in violations if v.check == "completeness:parameter_coverage"
-        ]
-        assert len(coverage_errors) == 1
-        assert "orphan" in coverage_errors[0].message
+        """A parameter that no message mentions is refused by the model for
+        the same cause.  Until 2026-11-26 the verifier reported it as
+        ``completeness:parameter_coverage``."""
+        with pytest.raises(ValueError, match="Parameter 'orphan' is not @external and no message adorns it out"):
+            Protocol(
+                name="Bad",
+                roles=[
+                    RoleDefinition(name="A", type="Agent"),
+                    RoleDefinition(name="B", type="Agent"),
+                ],
+                parameters=[
+                    from_dict(ParameterDefinition, {"name": "ID", "is": "out", "key": True}),
+                    ParameterDefinition(name="x", is_=Designation.OUT),
+                    ParameterDefinition(name="orphan", is_=Designation.OUT),
+                ],
+                messages=[
+                    MessageDefinition(
+                        name="M1", sender="A", receiver="B",
+                        parameters=[
+                            MessageParameter(name="ID", is_=Designation.OUT),
+                            MessageParameter(name="x", is_=Designation.OUT),
+                        ],
+                    ),
+                ],
+            )
 
     def test_unused_role(self):
         """Role declared but not used in any message."""
@@ -366,6 +362,15 @@ class TestEnactabilityChecks:
                         MessageParameter(name="result", is_=Designation.OUT),
                     ],
                 ),
+                # the binding of Worker comes only after Worker has sent
+                MessageDefinition(
+                    name="Assign", sender="Manager", receiver="Worker",
+                    parameters=[
+                        MessageParameter(name="taskId", is_=Designation.IN),
+                        MessageParameter(name="result", is_=Designation.IN),
+                        MessageParameter(name="assignee", is_=Designation.OUT),
+                    ],
+                ),
             ],
         )
         violations = check_enactability(proto)
@@ -420,7 +425,7 @@ class TestEnactabilityChecks:
 
 class TestLivenessChecks:
     def test_unreachable_message(self):
-        """Message whose in-params are never produced."""
+        """Messages whose in-params can never be known: each waits for the other."""
         proto = Protocol(
             name="Bad",
             roles=[
@@ -439,7 +444,8 @@ class TestLivenessChecks:
                         MessageParameter(name="ID", is_=Designation.OUT),
                     ],
                 ),
-                # Unreachable: requires phantom which is never produced
+                # Unreachable: it requires phantom, which only Later produces,
+                # and Later requires result, which only Unreachable produces
                 MessageDefinition(
                     name="Unreachable", sender="A", receiver="B",
                     parameters=[
@@ -448,14 +454,21 @@ class TestLivenessChecks:
                         MessageParameter(name="result", is_=Designation.OUT),
                     ],
                 ),
+                MessageDefinition(
+                    name="Later", sender="B", receiver="A",
+                    parameters=[
+                        MessageParameter(name="ID", is_=Designation.IN),
+                        MessageParameter(name="result", is_=Designation.IN),
+                        MessageParameter(name="phantom", is_=Designation.OUT),
+                    ],
+                ),
             ],
         )
         violations = check_liveness(proto)
         reach_errors = [
             v for v in violations if v.check == "liveness:reachability"
         ]
-        assert len(reach_errors) == 1
-        assert "Unreachable" in reach_errors[0].message
+        assert sorted(v.message.split("'")[1] for v in reach_errors) == ["Later", "Unreachable"]
 
     def test_guarded_choice_branch_cannot_omit_required_output(self):
         """A guarded-choice branch must not strand protocol-level outputs."""

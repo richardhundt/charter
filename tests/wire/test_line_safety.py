@@ -231,7 +231,7 @@ def doubles_on_one_line(
 
 PAIR = """protocol Pair {{
   roles {{ a: Agent; b: Agent; c: Agent; }}
-  bindings {{ id: String @key @external; p: String; q: String; }}
+  bindings {{ id: String @key @external; p: String;{q} }}
   messages {{ {first} {second} }}
 }}"""
 
@@ -251,7 +251,9 @@ PAIR = """protocol Pair {{
     "one produces what the other reads", "two parameters in common",
 ])
 def test_which_pairs_of_producers_are_exposed(first: str, second: str, exposed: list[Exposed]) -> None:
-    assert list(exposed_pairs(_one(PAIR.format(first=first, second=second)))) == exposed
+    # q is declared where a message produces it: a parameter that no message produces is refused
+    q = " q: String;" if "out q;" in first + second else ""
+    assert list(exposed_pairs(_one(PAIR.format(first=first, second=second, q=q)))) == exposed
 
 
 def test_two_minters_of_a_key_are_a_pair_of_producers() -> None:

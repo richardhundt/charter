@@ -262,4 +262,6 @@ def test_the_search_finishes_on_most() -> None:
     seeds = [c["seed"] for c in CASES]
     assert [s for s in seeds if not _safety_against_the_search(s)] == [100, 830]
     assert [s for s in seeds if _liveness_against_the_search(s) is False] == [2, 7, 37, 68, 100, 830]
-    assert len([s for s in seeds if _liveness_against_the_search(s) is not None]) == 60
+    # 60 until 2026-11-26, when seed 54 left the vector: its protocol reads a value that no
+    # message produces, which the model now refuses
+    assert len([s for s in seeds if _liveness_against_the_search(s) is not None]) == 59

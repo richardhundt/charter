@@ -1,0 +1,249 @@
+# Agent Interaction Language: specification
+
+**Status:** draft of 2026-11-26. Sections 1 to 5 only. No rule has a vector yet, because the form of a vector (section 11) is not written. Richard has decided the two points that were proposals; he has not reviewed the text.
+
+## 1. Scope
+
+Agent Interaction Language is a language for the coordination of multi-agent systems.
+
+A multi-agent system is a set of agents that work together by the exchange of messages. An agent is a person, a program, a language model or a service. Each agent decides for itself what to send.
+
+A protocol is the agreement between the agents. In a protocol, an author declares roles and the messages that each role can send. For each message, the author declares the values that the sender already knows and the values that the sender supplies. In one enactment of a protocol, one agent takes each role.
+
+A protocol is declarative. It contains no order of steps. The order of the messages follows from what each agent knows: an agent can send a message only when the agent knows the values that the message needs.
+
+This document contains the definitions of four things:
+
+- the language in which an author writes a protocol;
+- the protocol document, which is the compiled protocol as JSON, and its hash;
+- the verdict, which is the result that a verifier returns for a protocol;
+- the engine, which is a set of functions that compute the next record from a record and a transaction.
+
+The items that follow are outside this document. The caller is responsible for them.
+
+- How a message moves between agents.
+- Where a record is kept.
+- The order in which transactions come to the engine.
+- Who sent a transaction, and whether it was changed.
+- What an agent does after the engine accepts a message.
+
+## 2. How to read this document
+
+### 2.1 Key words
+
+The key words MUST and MUST NOT have the meaning that is defined in BCP 14 (RFC 2119, RFC 8174). They have this meaning only when they are in capital letters.
+
+No other key word of BCP 14 is used in this document. A rule with SHOULD has no vector that an implementation can fail. In place of MAY, the accepted inputs are listed.
+
+### 2.2 Rules
+
+A rule is a numbered requirement on an implementation or on a document. Each rule has an identifier, which is a topic and a number, for example `ENG-3`. An identifier does not change when a section moves. An identifier is not used again after its rule is removed.
+
+Each rule ends with its source in brackets.
+
+| Mark | Meaning |
+|---|---|
+| `[BSPL …]` | The rule is from the BSPL paper, at the section, rule or listing that is given. |
+| `[LoST …]` | The rule is from the LoST paper, at the section, algorithm or line that is given. |
+| `[ours]` | The subject is not in the papers. |
+| `[departs: …]` | The rule differs from the paper at the place that is given. Each such rule is listed in Appendix A. |
+
+### 2.3 Properties
+
+A property is a statement that is true of every protocol or of every record. A property is not a requirement on an implementation. Each property has an identifier and a basis.
+
+| Basis | Meaning |
+|---|---|
+| proved | A proof exists. The author of the proof and the method of checking are given with the property. |
+| run | No counterexample was found in a bounded experiment. The experiment and its bounds are given with the property. |
+| argued | There is an argument and no proof. |
+
+### 2.4 Vectors
+
+A vector is a JSON file. It contains an input, the expected answer, and the identifiers of the rules that are tested with it. Each rule has at least one vector. The form of a vector is defined in section 11.
+
+### 2.5 What is normative
+
+The rules, the definitions of section 4 and the grammar are normative. Notes and examples are not normative. A note starts with the word "Note".
+
+This document is a reference. The reasons for a rule are not in this document. They are in the founding note and in the paper.
+
+## 3. Conformance
+
+### 3.1 Classes
+
+Four classes of thing can conform to this document.
+
+| Class | What it is |
+|---|---|
+| Protocol document | A JSON document that contains one compiled protocol. |
+| Engine | An implementation of the functions of section 10. |
+| Loader | An implementation that accepts or refuses a protocol document before an engine reads it. |
+| Compiler | An implementation that makes a protocol document from charter text. |
+
+**CONF-1.** A protocol document MUST have the form that is defined in section 8. [ours]
+
+**CONF-2.** For each engine vector, an engine MUST return an answer that is equal to the expected answer. Equality of two JSON values is defined in section 6. [ours]
+
+**CONF-3.** An engine MUST NOT read a clock, a store, a network or a secret. An engine MUST NOT keep data between two calls. [ours]
+
+**CONF-4.** A loader MUST refuse a protocol document that has no safe verdict. A safe verdict is a verdict in the head of the document that has the result "safe" and the hash of the body. [ours]
+
+**CONF-5.** For each compiler vector, a compiler MUST make a protocol document whose body is equal to the expected body. [ours]
+
+### 3.2 The verifier
+
+There is no conformance class for a verifier. There is one reference verifier. A verdict contains the name of the verifier that made it and the hash of the protocol that it applies to.
+
+Note: a verdict has no signature. The caller decides whether to trust the source of a protocol document.
+
+### 3.3 What is outside
+
+Adapters, drivers and mappers are outside this document. An implementation of them cannot conform or fail to conform.
+
+Constraints and graph projection are not part of the language. A charter has no block for them. A separate specification can define software that reads protocol documents and accepted messages. That software is outside this document.
+
+Note: an engine returns the same answers with and without such software, because CONF-2 applies to every engine.
+
+## 4. Terms
+
+Each term has one meaning in this document. The full definition is in the section that is given.
+
+| Term | Meaning | Section |
+|---|---|---|
+| agent | A person, a program, a language model or a service that sends and receives messages. | 1 |
+| multi-agent system | A set of agents that work together by the exchange of messages. | 1 |
+| protocol | The agreement between the agents: a set of roles, parameters and messages. | 5 |
+| enactment | One use of a protocol by a set of agents, from the first message. | 5 |
+| role | A position in a protocol. In one enactment, one agent takes each role. | 5 |
+| parameter | A named value in a protocol. A parameter is a key or a non-key. | 5 |
+| key | A parameter whose value identifies one enactment, or one part of it. | 5 |
+| external parameter | A parameter whose value is given before the first message. | 5 |
+| message | A declaration that has a sender, a receiver and parameters. Each parameter is `in`, `out` or `nil`. | 5 |
+| charter | The text in which an author writes a protocol. | 7 |
+| protocol document | The compiled protocol as JSON. It has a head and a body. | 8 |
+| hash | The SHA-256 hash of the body of a protocol document. It is the identity of the protocol. | 8 |
+| verdict | The result that a verifier returns for one protocol. | 9 |
+| record | The state of one enactment. It contains the hash of its protocol, a seed and slots. | 10 |
+| seed | The values of the external parameters of a record. | 10 |
+| slot | One accepted message in a record. It contains the name of the message, its keys and the non-key values that the sender supplied. | 10 |
+| message template | A message that a role can send now. It contains the values that the sender already knows and the names of the values that the sender supplies. | 10 |
+| transaction | A message template together with the supplied values. | 10 |
+| outcome | The result that the engine returns for one transaction. | 10 |
+| engine | A set of functions. They compute the outcome of a transaction, the next record, the message templates of a role, and whether a record is done. | 10 |
+| caller | The software that calls the engine. | 1 |
+
+## 5. The model
+
+A protocol is a set of declarations. The charter (section 7) and the protocol document (section 8) are two written forms of one protocol. The rules of this section apply to a protocol in each form.
+
+**PRO-1.** A compiler MUST refuse a charter if the protocol in it breaks a rule of this section. A loader MUST refuse a protocol document for the same cause. [ours]
+
+### 5.1 Protocol
+
+**PRO-2.** A protocol MUST have one name, two or more roles, one or more parameters and one or more messages. [BSPL L₁]
+
+**PRO-3.** Two roles MUST NOT have the same name. Two parameters MUST NOT have the same name. Two messages MUST NOT have the same name. [ours]
+
+### 5.2 Roles
+
+A role is a position in a protocol. In one enactment, one agent takes each role. A role sends and receives messages.
+
+Each role has a role type. `Agent` is the only role type that is built in. A protocol can declare more role types. Each declared role type extends one other role type.
+
+**ROL-1.** The role type of a role MUST be `Agent` or a role type that the protocol declares. [ours]
+
+**ROL-2.** A protocol MUST NOT declare a role type that has the name `Agent`. A protocol MUST NOT declare two role types that have the same name. [ours]
+
+**ROL-3.** A declared role type MUST extend `Agent` or another declared role type. A role type MUST NOT extend itself, directly or through other role types. [ours]
+
+Note: the engine and the verifier do not read role types. A caller can read them to decide which kind of agent takes a role.
+
+### 5.3 Parameters
+
+A parameter is a named value. Each parameter has a type (section 6). A parameter can have the marks that follow.
+
+| Mark | Meaning |
+|---|---|
+| key | The value identifies one enactment, or one part of an enactment. A parameter without this mark is a non-key. |
+| external | The value is given before the first message. It is in the seed of the record. |
+| private | The parameter is not part of the result of the protocol. A record can be done while the parameter has no value. |
+| nilable | The parameter is part of the result, but a record can be done while the parameter has no value. |
+| personal | The values are personal data. |
+| role *R* | The value identifies the agent that takes the role *R*. |
+
+**PAR-1.** A protocol MUST have at least one key. [BSPL §2, "Uniqueness"; BSPL L₃]
+
+**PAR-2.** A key MUST NOT be private. [BSPL §3.4.3]
+
+**PAR-3.** A key MUST NOT be nilable. [BSPL L₁]
+
+**PAR-4.** A key MUST NOT have an optional type. [ours]
+
+**PAR-5.** A key MUST NOT be personal. [ours]
+
+**PAR-6.** A nilable parameter MUST NOT be private. A nilable parameter MUST NOT be external. [ours]
+
+**PAR-7.** If a protocol has an external parameter, then at least one key of the protocol MUST be external. [ours]
+
+**PAR-8.** If a parameter has the mark "role *R*", then *R* MUST be a role of the protocol. [ours]
+
+Note: the engine and the verifier do not read the marks "personal" and "role *R*".
+
+### 5.4 Messages
+
+A message has a name, a sender, a receiver and a list of parameters. The sender and the receiver are roles. Each parameter in the list has one adornment.
+
+| Adornment | Meaning | Source |
+|---|---|---|
+| `in` | The sender already knows the value. | LoST III-A |
+| `out` | The sender does not know a value. The sender supplies the value in this message. | LoST III-A |
+| `nil` | The sender does not know a value, and the sender supplies none. | BSPL L₅; LoST III-A |
+
+**MSG-1.** The sender and the receiver of a message MUST be roles of the protocol. The sender and the receiver MUST NOT be the same role. [BSPL L₃]
+
+**MSG-2.** Each parameter of a message MUST be a parameter of the protocol. A message MUST NOT have the same parameter twice. [ours]
+
+**MSG-3.** Each parameter of a message MUST have exactly one adornment, which is `in`, `out` or `nil`. [departs: BSPL L₄, where the adornment is optional]
+
+**MSG-4.** A message MUST have at least one key among its parameters. [BSPL L₃]
+
+**MSG-5.** A message MUST NOT adorn a key with `nil`. [LoST III-C]
+
+**MSG-6.** A message MUST NOT adorn an external parameter with `out` or with `nil`. [BSPL §3.3]
+
+**MSG-7.** For each parameter that is not external, at least one message MUST adorn the parameter with `out`. [BSPL §3.3]
+
+### 5.5 Terms that the later sections use
+
+These terms are definitions. They are not rules.
+
+| Term | Definition | Source |
+|---|---|---|
+| input of a message | A parameter that the message adorns with `in`. | ours |
+| output of a message | A parameter that the message adorns with `out`. | ours |
+| keys of a message | The keys among the inputs and the outputs of the message. | LoST III-C |
+| minted key | A key that is an output of a message. | ours |
+| home of a parameter | For a non-key that is not external: the keys of a message that has the parameter as an output. | LoST III-C |
+| entry key | An external key, or a key that is an output of a message that has no key among its inputs. | ours |
+| required parameter | A non-key that is not private and not nilable. | BSPL §2, "Integrity" |
+
+**Key integrity.** A protocol has key integrity when the two conditions that follow are true for each non-key that is not external. [LoST III-C]
+
+1. All the messages that have the parameter as an output have the same keys. Thus the parameter has one home.
+2. Each message that has the parameter in its list, with any adornment, has the home among its keys.
+
+Note: key integrity is not a rule of this section. A compiler does not refuse a protocol that has no key integrity. Such a protocol gets no safe verdict (section 9), so a loader refuses it (CONF-4).
+
+## Sections not written
+
+| Section | Subject |
+|---|---|
+| 6 | Types, normal forms and equality of values |
+| 7 | The charter syntax: grammar, role types, annotations, composition |
+| 8 | The protocol document: body, hash, head |
+| 9 | Safety, completion, the verdict and the loader |
+| 10 | The engine: record, transaction, outcome and the rules of each function |
+| 11 | The form of a vector |
+| Appendix A | Where Agent Interaction Language departs from BSPL and LoST |
+| Appendix B | The grammar in one place |

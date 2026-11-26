@@ -1,16 +1,16 @@
-"""A private parameter must be produced (issue 51, BSPL follow-ups).
+"""A parameter must be produced, a private one included (Flint's issue 51).
 
-BSPL's well-formedness rule (Singh, "BSPL, the Blindingly Simple Protocol
-Language", April 2011, slide 24): a private parameter must be adorned
-``out`` in at least one reference.  The charter compiler refuses a
-``@private`` binding no message binds ``out`` at its declaration
-(``InvalidAnnotation``); the verifier reports the same as
-``completeness:private_production`` for a protocol document, which reaches
-it without passing the compiler.
+BSPL, section 3.3: "a parameter that is adorned out in the declaration must
+be out in at least one reference".  Flint held this for a private parameter
+only, the compiler refusing it and the verifier reporting it for a protocol
+document.  Since 2026-11-26 it holds here for every parameter that is not
+``@external`` (``MSG-7`` of the specification): the charter compiler refuses
+the binding at its declaration (``UnproducedBinding``), and the model
+refuses a protocol document that declares one, so nothing is left for a
+verifier to report.
 
-``vectors/private_production.json`` holds the cases; the Rust plane reads
-the same file (``crates/flint-wire/tests/private_production.rs``).
-Regenerate with::
+``vectors/private_production.json`` holds the cases, which keep their
+private note.  Regenerate with::
 
     python tests/wire/test_private_production.py --write
 """
@@ -28,8 +28,6 @@ from spall import compile_charter
 from spall.charter import CharterError
 from spall.document import protocol_from_body
 from spall.identity import canonical_form
-from spall.models import Protocol
-from spall.verify import verify
 
 VECTORS_PATH = Path(__file__).parent / "vectors" / "private_production.json"
 
@@ -94,44 +92,40 @@ def _cases() -> list[dict[str, Any]]:
         },
         {
             "id": "document-unproduced",
-            "note": "a protocol document declaring a private note nothing binds: the verifier reports it",
+            "note": "a protocol document declaring a private note nothing binds: the model refuses it",
             "document": _document(produced=False),
         },
         {
             "id": "document-produced",
-            "note": "the same document with Answer binding note out: nothing to report",
+            "note": "the same document with Answer binding note out: well-formed",
             "document": _document(produced=True),
         },
     ]
 
 
-def _private_production(protocol: Protocol) -> list[dict[str, Any]]:
-    return [
-        {"message": v.message, "context": v.context}
-        for v in verify(protocol)
-        if v.check == "completeness:private_production"
-    ]
-
-
 def _observe(case: dict[str, Any]) -> dict[str, Any]:
+    """Whether the case is refused, and how: a charter by the compiler, with
+    its code and place; a document by the model, with its sentence."""
     if "document" in case:
-        return {"refused": None, "private_production": _private_production(protocol_from_body(case["document"]))}
+        try:
+            protocol_from_body(case["document"])
+        except ValueError as err:
+            return {"refused": {"message": str(err)}}
+        return {"refused": None}
     source = case["charter"]
     try:
-        protocol = compile_charter(source)["Quote"]
+        compile_charter(source)
     except CharterError as err:
         line, column = err.span.line_col(source) if err.span else (0, 0)
-        return {
-            "refused": {"code": err.code, "message": err.message, "line": line, "column": column},
-            "private_production": None,
-        }
-    return {"refused": None, "private_production": _private_production(protocol)}
+        return {"refused": {"code": err.code, "message": err.message, "line": line, "column": column}}
+    return {"refused": None}
 
 
 def build_vectors() -> dict[str, Any]:
     return {
-        "spec": "BSPL well-formedness: a private parameter must be out in at least one message; the charter "
-                "compiler refuses it at the declaration, the verifier reports completeness:private_production",
+        "spec": "BSPL section 3.3: a parameter that is not @external must be out in at least one message, a "
+                "private one included; the charter compiler refuses it at the declaration, and the model refuses "
+                "a protocol document that declares one",
         "cases": [{**case, **_observe(case)} for case in _cases()],
     }
 
@@ -147,22 +141,25 @@ def test_vectors_are_current() -> None:
 def test_the_vectors_cover_each_situation() -> None:
     by_id = {c["id"]: c for c in _vectors()}
     refused = by_id["charter-unproduced"]["refused"]
-    assert refused["code"] == "InvalidAnnotation"
-    assert refused["message"] == "binding 'note' is private and no message binds it"
+    assert refused["code"] == "UnproducedBinding"
+    assert refused["message"] == "binding 'note' is not @external and no message binds it out"
     assert "note: String @private;" in by_id["charter-unproduced"]["charter"].splitlines()[refused["line"] - 1]
-    assert by_id["charter-nil-only"]["refused"]["code"] == "InvalidAnnotation"
-    assert by_id["charter-produced"] == {**by_id["charter-produced"], "refused": None, "private_production": []}
-    assert by_id["document-unproduced"]["private_production"] == [
-        {"message": "Parameter 'note' is private and no message binds it", "context": {"parameter": "note"}},
-    ]
-    assert by_id["document-produced"]["private_production"] == []
+    assert by_id["charter-nil-only"]["refused"]["code"] == "UnproducedBinding"
+    assert by_id["charter-produced"]["refused"] is None
+    assert "Parameter 'note' is not @external and no message adorns it out" in by_id["document-unproduced"]["refused"]["message"]
+    assert by_id["document-produced"]["refused"] is None
 
 
 @pytest.mark.parametrize("case_id", [c["id"] for c in _cases()])
 def test_case(case_id: str) -> None:
     case = next(c for c in _vectors() if c["id"] == case_id)
-    observed = _observe(case)
-    assert observed == {k: case[k] for k in ("refused", "private_production")}
+    assert _observe(case) == {"refused": case["refused"]}
+
+
+def test_a_binding_that_is_not_private_is_held_to_the_same() -> None:
+    source = QUOTE.format(note="").replace("note: String @private;", "note: String;")
+    with pytest.raises(CharterError, match="binding 'note' is not @external and no message binds it out"):
+        compile_charter(source)
 
 
 def test_a_private_binding_an_included_protocol_produces_is_produced() -> None:

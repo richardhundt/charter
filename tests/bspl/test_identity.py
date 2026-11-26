@@ -197,7 +197,13 @@ def test_a_printed_charter_has_the_identity_of_its_protocol():
     pytest.param(("subject: String;", "subject: URI;"), id="parameter-type"),
     pytest.param(("subject: String;", "subject: String?;"), id="optionality"),
     pytest.param(("subject: String;", "subject: String @role(requester);"), id="participant-role"),
-    pytest.param(("approved: Boolean;", "approved: Boolean;\n    note: String;"), id="added-parameter"),
+    # a parameter comes with a message that produces it: one that no message produces is refused
+    pytest.param(
+        ("    approved: Boolean;\n  }\n\n  messages {\n    requester -> reviewer.Request {\n      out reviewId;\n",
+         "    approved: Boolean;\n    note: String;\n  }\n\n  messages {\n    requester -> reviewer.Request {\n"
+         "      out reviewId;\n      out note;\n"),
+        id="added-parameter",
+    ),
     pytest.param(("reviewer -> requester.Decision", "reviewer -> requester.Verdict"), id="message-name"),
     pytest.param(("      out subject;\n", "      out subject;\n      nil approved;\n"), id="added-nil"),
 ])

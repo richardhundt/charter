@@ -1,8 +1,7 @@
 """Lower a charter :class:`Module` to :class:`spall.models.Protocol`.
 
-The compiler is the test of the spec's promise that charter is sugar and
-extensions over BSPL: every core construct lowers to the protocol model the
-engine already runs, and anything that cannot is refused as an extension.
+The compiler is the test of the promise that charter is sugar over BSPL:
+every construct lowers to the protocol model the engine already runs.
 
 Lowering, per protocol:
 
@@ -156,12 +155,10 @@ class Compiler:
         library: Sequence[Module] | None = None,
         *,
         source: str | None = None,
-        allow_extensions: bool = False,
     ) -> None:
         self.module = module
         self.library = list(library or [])
         self.source = source if source is not None else module.source
-        self.allow_extensions = allow_extensions
         self._type_aliases: dict[str, TypeExpr] = {}
         self._kinds: set[str] = set()
         self._annotations: set[str] = set()
@@ -433,14 +430,6 @@ class Compiler:
     def _flatten_in_source(self, decl: ProtocolDecl, stack: tuple[str, ...]) -> _Flat:
         if decl.name in stack:
             raise self._error("CyclicInclude", f"protocol '{decl.name}' includes itself via {' -> '.join(stack)}", decl.span)
-
-        for ext in decl.extensions:
-            if not self.allow_extensions:
-                raise self._error(
-                    "UnsupportedExtension",
-                    f"'{ext.kind}' blocks are an extension this compiler does not implement",
-                    ext.span,
-                )
 
         flat = _Flat()
         self._add_own_declarations(decl, flat)
@@ -726,10 +715,14 @@ class Compiler:
         for p in flat.params.values():
             if p.role is not None and p.role not in flat.roles:
                 raise self._error("UnknownRole", f"binding '{p.name}': @role names unknown role '{p.role}'", p.span)
-            # BSPL well-formedness: a private parameter must be out in at
-            # least one reference (Singh, BSPL talk, April 2011, slide 24).
-            if p.private and p.name not in produced:
-                raise self._error("InvalidAnnotation", f"binding '{p.name}' is private and no message binds it", p.span)
+            # BSPL section 3.3: "a parameter that is adorned out in the
+            # declaration must be out in at least one reference".  A binding
+            # that is not @external and that no message binds out never has
+            # a value.  The model refuses the same in any form.
+            if not p.external and p.name not in produced:
+                raise self._error(
+                    "UnproducedBinding", f"binding '{p.name}' is not @external and no message binds it out", p.span,
+                )
         if not any(p.key for p in flat.params.values()):
             raise self._error("KeyConflict", f"protocol '{decl.name}' declares no @key binding", decl.span)
         # Every message carries a key (R-11.1-2, BSPL L3; record 0020).

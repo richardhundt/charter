@@ -312,21 +312,28 @@ class TestErrors:
         err = _error("type A = B; type B = A; " + MINIMAL.format(bindings="id: A @key;", messages="a -> b.M { out id; }"))
         assert err.code == "UnknownType" and "itself" in err.message
 
-    def test_extensions_are_refused_unless_allowed(self):
-        source = """
+    @pytest.mark.parametrize("block", [
+        "constraints { ok is true; }",
+        "project for b into Knowledge { ok: Fact(id) require; }",
+    ])
+    def test_a_constraints_or_project_block_is_not_in_the_language(self, block):
+        """Flint's two extensions are left out (Richard, 2026-11-26): there
+        is no block for them and no flag that lets one through, so a charter
+        that has one does not parse, and the error is at the block."""
+        source = f"""
             roleType User
-            protocol P {
-              roles { a: Agent; b: User; }
-              bindings { id: UUID @key; ok: Boolean; }
-              messages { a -> b.M { out id; out ok; } }
-              constraints { ok is true; }
-            }
+            protocol P {{
+              roles {{ a: Agent; b: User; }}
+              bindings {{ id: UUID @key; ok: Boolean; }}
+              messages {{ a -> b.M {{ out id; out ok; }} }}
+              {block}
+            }}
         """
         err = _error(source)
-        assert err.code == "UnsupportedExtension"
+        assert err.code == "ParseError"
         line, _ = err.span.line_col(source) if err.span else (0, 0)
-        assert "constraints" in source.splitlines()[line - 1]
-        assert compile_charter(source, allow_extensions=True)["P"].name == "P"
+        assert block.split()[0] in source.splitlines()[line - 1]
+        assert compile_charter(source.replace(block, ""))["P"].name == "P"
 
     def test_error_string_has_position(self):
         source = MINIMAL.format(bindings="id: UUID @key;", messages="a -> b.M { out id; out x; }")

@@ -55,7 +55,6 @@ def check_safety(protocol: Protocol) -> list[Violation]:
     """Check the structural safety properties of the protocol."""
     violations: list[Violation] = []
     violations.extend(_check_nil_consistency(protocol))
-    violations.extend(_check_key_completeness(protocol))
     violations.extend(check_key_integrity(protocol))
     return violations
 
@@ -136,32 +135,6 @@ def _check_nil_consistency(protocol: Protocol) -> list[Violation]:
     return violations
 
 
-def _check_key_completeness(protocol: Protocol) -> list[Violation]:
-    """Every key parameter must be either externally provided (is: in) or
-    produced (out) by at least one message."""
-    violations: list[Violation] = []
-    # Protocol-level `is: in` keys are externally seeded — they need not appear
-    # as `out` in any message.
-    external_keys = {p.name for p in protocol.key_params if p.is_ == Designation.IN}
-    internal_keys = {p.name for p in protocol.key_params if p.is_ != Designation.IN}
-
-    out_keys: set[str] = set()
-    for msg in protocol.messages:
-        for mp in msg.parameters:
-            if mp.is_ == Designation.OUT and mp.name in internal_keys:
-                out_keys.add(mp.name)
-
-    for k in internal_keys - out_keys:
-        violations.append(Violation(
-            check="safety:key_completeness",
-            severity=Severity.ERROR,
-            message=f"Key parameter '{k}' is never produced (out) by any message",
-            context={"parameter": k},
-        ))
-
-    return violations
-
-
 # ---------------------------------------------------------------------------
 # Completeness checks
 # ---------------------------------------------------------------------------
@@ -170,56 +143,8 @@ def _check_key_completeness(protocol: Protocol) -> list[Violation]:
 def check_completeness(protocol: Protocol) -> list[Violation]:
     """Check completeness properties."""
     violations: list[Violation] = []
-    violations.extend(_check_parameter_coverage(protocol))
-    violations.extend(_check_private_production(protocol))
     violations.extend(_check_role_participation(protocol))
     return violations
-
-
-def _check_parameter_coverage(protocol: Protocol) -> list[Violation]:
-    """Every protocol-level out parameter appears as out or nil in a message."""
-    violations: list[Violation] = []
-    covered: set[str] = set()
-
-    for msg in protocol.messages:
-        for mp in msg.parameters:
-            if mp.is_ in (Designation.OUT, Designation.NIL):
-                covered.add(mp.name)
-
-    for p in protocol.parameters:
-        if p.is_ == Designation.OUT and p.name not in covered:
-            violations.append(Violation(
-                check="completeness:parameter_coverage",
-                severity=Severity.ERROR,
-                message=(
-                    f"Parameter '{p.name}' is declared out at protocol level "
-                    f"but never appears as out or nil in any message"
-                ),
-                context={"parameter": p.name},
-            ))
-
-    return violations
-
-
-def _check_private_production(protocol: Protocol) -> list[Violation]:
-    """Every private parameter is out in at least one message.
-
-    BSPL's well-formedness rule (Singh, BSPL talk, April 2011, slide 24):
-    "A private parameter must be out in at least one reference".  The charter
-    compiler refuses such a binding at its declaration; this reports it for a
-    protocol document, which reaches the verifier without passing the compiler.
-    """
-    produced = {mp.name for msg in protocol.messages for mp in msg.parameters if mp.is_ == Designation.OUT}
-    return [
-        Violation(
-            check="completeness:private_production",
-            severity=Severity.ERROR,
-            message=f"Parameter '{p.name}' is private and no message binds it",
-            context={"parameter": p.name},
-        )
-        for p in protocol.parameters
-        if p.private and p.name not in produced
-    ]
 
 
 def _check_role_participation(protocol: Protocol) -> list[Violation]:

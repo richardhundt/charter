@@ -122,7 +122,7 @@ def test_what_the_chains_are() -> None:
     assert [c.key for c in rounds(_protocol("OutOfOrder")).keys] == ["q", "r"]
     assert chains["OutOfOrder"] == ["r", "q"]
     assert rounds(_protocol("TwoKinds")).basis is Basis.PROVED and chains["TwoKinds"] == []
-    assert rounds(_protocol("NeverMinted")).basis is Basis.ARGUED and chains["NeverMinted"] == []
+    assert rounds(_protocol("ThreeKinds")).basis is Basis.ARGUED and chains["ThreeKinds"] == []
 
 
 @pytest.mark.parametrize("name", list(CHAIN_SAFETY_PROTOCOLS))
@@ -146,7 +146,7 @@ def test_the_kinds_rounds_names(name: str) -> None:
 
 def test_what_the_kinds_are() -> None:
     """The protocols of two kinds are ``TwoKinds`` and those named for
-    record 0025; ``NeverMinted``, whose task key nothing binds, is not one,
+    record 0025; ``ThreeKinds``, with three kinds under one task, is not one,
     nor any protocol of ``rounds.json``."""
     assert [n for n, keys in VECTORS["kinds"].items() if keys] == [
         "TwoKinds", "SiblingKeys", "Listing14", "SiblingGate", "RelayRows", "RelayStop", "AliasTeacher", "AliasBlocker",
@@ -383,7 +383,7 @@ def test_the_budget_ends_the_series() -> None:
 def test_a_chain_or_two_kinds_is_needed() -> None:
     """Replaces the test that two kinds make no series: they now have one."""
     with pytest.raises(ValueError, match="form neither a chain nor two kinds of round"):
-        series(_protocol("NeverMinted"), max_states=CHAIN_SAFETY_BUDGET)
+        series(_protocol("ThreeKinds"), max_states=CHAIN_SAFETY_BUDGET)
 
 
 def test_two_kinds_are_raised_together() -> None:

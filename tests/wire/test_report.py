@@ -55,7 +55,7 @@ PROTOCOLS: dict[str, dict[str, str]] = {
     "TwoEntries": {"vector": "rounds.json"},
     "SiblingKeys": {"vector": "history.json"},
     "KindWithRounds": {"vector": "liveness.json"},
-    "NeverMinted": {"vector": "chain_safety.json"},
+    "ThreeKinds": {"vector": "chain_safety.json"},
     "Listing14": {"vector": "chains.json"},
     "RowBlocks": {"vector": "chain_liveness.json"},
     "DoneStuck": {"vector": "liveness.json"},
@@ -146,9 +146,9 @@ CASES: list[dict[str, Any]] = [
     {"name": "RowBlocks", "protocol": "RowBlocks", "max_states": 20_000,
      "why": "Two kinds of round, one able to block the other for good (record 0025): not live by the bound, decided "
             "by the series, refused with its run and each kind's count."},
-    {"name": "ArguedNumber", "protocol": "NeverMinted", "max_states": 20_000,
-     "why": "A task key nothing binds: the basis stays argued, so the search's verdicts are bounded, argued number, "
-            "beside the structural findings that refuse it."},
+    {"name": "ArguedNumber", "protocol": "ThreeKinds", "max_states": 20_000,
+     "why": "Three kinds of round under one task, neither a chain nor two kinds: the basis stays argued, so the "
+            "search's verdicts are bounded, argued number."},
     {"name": "ThreeLevels", "protocol": "ThreeLevels", "max_states": 20_000,
      "why": "A chain (record 0024), covered: unsafe from one round with two steps, refused with its run; liveness not "
             "asked."},

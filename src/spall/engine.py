@@ -157,8 +157,8 @@ class _Rules:
                         f"protocol '{protocol.name}' breaks key integrity: '{m.name}' mentions '{a.name}' without its keys"
                     )
         # Where a non-key is looked for when asking whether it is bound: its
-        # home, or for one no message produces, the keys common to every
-        # message that mentions it.
+        # home, or for an @external one, which no message produces, the keys
+        # common to every message that mentions it.
         self.place: dict[str, set[str]] = {}
         for p in protocol.parameters:
             if p.name in self.keys:
@@ -265,8 +265,6 @@ def _value(rules: _Rules, seed: Mapping[str, Any], slots: list[Mapping[str, Any]
     produced at the same values of the keys of its home."""
     if p in rules.external:
         return True, seed[p]
-    if p not in rules.home:
-        return False, None      # no message produces it, so it never has a value
     if not all(k in keys for k in rules.home[p]):
         return False, None      # its home has a key this message has yet to mint
     for slot in slots:

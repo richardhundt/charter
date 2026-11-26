@@ -223,20 +223,6 @@ class AlignDecl:
 
 
 @dataclass(frozen=True)
-class ExtensionBlock:
-    """A ``constraints`` or ``project`` block, kept as raw text.
-
-    The core compiler refuses protocols that carry one; the text is kept
-    so a tool that implements the extension can pick it up.
-    """
-
-    kind: str
-    header: str
-    body: str
-    span: Span
-
-
-@dataclass(frozen=True)
 class ProtocolDecl:
     name: str
     span: Span
@@ -248,7 +234,6 @@ class ProtocolDecl:
     includes: tuple[IncludeDecl, ...] = ()
     aliases: tuple[AliasDecl, ...] = ()
     aligns: tuple[AlignDecl, ...] = ()
-    extensions: tuple[ExtensionBlock, ...] = ()
 
 
 @dataclass(frozen=True)

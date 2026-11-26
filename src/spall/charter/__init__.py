@@ -23,12 +23,10 @@ from .printer import to_charter
 def compile_charter(
     source: str,
     library: Sequence[Module] | None = None,
-    *,
-    allow_extensions: bool = False,
 ) -> dict[str, Protocol]:
     """Parse and compile every protocol declared in *source*, by name."""
     module = parse_charter(source)
-    compiler = Compiler(module, library, source=source, allow_extensions=allow_extensions)
+    compiler = Compiler(module, library, source=source)
     return compiler.compile_all()
 
 
@@ -37,10 +35,9 @@ def compile_module(
     library: Sequence[Module] | None = None,
     *,
     source: str | None = None,
-    allow_extensions: bool = False,
 ) -> dict[str, Protocol]:
     """Compile an already parsed module."""
-    return Compiler(module, library, source=source, allow_extensions=allow_extensions).compile_all()
+    return Compiler(module, library, source=source).compile_all()
 
 
 def library_from_sources(*sources: str) -> list[Module]:

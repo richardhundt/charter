@@ -266,15 +266,21 @@ def test_the_model_refuses_what_the_compiler_refuses(name: str, code: str, text:
         _model(**changes)
 
 
-def test_the_one_known_exception_is_a_private_parameter_no_message_binds() -> None:
-    """The compiler refuses a private parameter that no message binds
-    ``out``; the model does not, and the verifier reports it (record 0026
-    leaves it there)."""
-    with pytest.raises(CharterError, match="binding 'v' is private and no message binds it") as refused:
-        compile_charter(GOOD.replace("v: String;", "v: String @private;").replace(" out v;", ""))
-    assert refused.value.code == "InvalidAnnotation"
+def test_a_parameter_no_message_binds_out_is_refused_in_every_form() -> None:
+    """Until 2026-11-26 this was the one known exception: the compiler
+    refused a private parameter that no message binds ``out``, the model did
+    not, and the verifier reported it.  Now the compiler and the model both
+    refuse any parameter that is not ``@external`` and that no message binds
+    ``out`` (``MSG-7`` of the specification, BSPL section 3.3), private or
+    not."""
+    for binding in ("v: String @private;", "v: String;"):
+        with pytest.raises(CharterError, match="binding 'v' is not @external and no message binds it out") as refused:
+            compile_charter(GOOD.replace("v: String;", binding).replace(" out v;", ""))
+        assert refused.value.code == "UnproducedBinding"
     [m] = _dump()["messages"]
-    _model(
-        parameters=_parameters(v={"private": True}),
-        messages=[{**m, "parameters": [p for p in m["parameters"] if p["name"] != "v"]}],
-    )
+    for private in (True, False):
+        with pytest.raises(ValueError, match="Parameter 'v' is not @external and no message adorns it out"):
+            _model(
+                parameters=_parameters(v={"private": private}),
+                messages=[{**m, "parameters": [p for p in m["parameters"] if p["name"] != "v"]}],
+            )

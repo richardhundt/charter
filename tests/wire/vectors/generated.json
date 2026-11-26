@@ -1333,33 +1333,6 @@
    }
   },
   {
-   "seed": 54,
-   "protocol": {
-    "charter": [
-     "protocol G {",
-     "  roles { a: Agent; b: Agent; c: Agent; }",
-     "  bindings { id: String @key; r: \"v1\" | \"v2\" @key; o0: String; i0: String; }",
-     "  messages {",
-     "    a -> c.Open0 { out id; }",
-     "    c -> b.Start0 { in id; out r; out i0; }",
-     "    b -> c.R2 { in id; in r; nil i0; }",
-     "    a -> b.R3 { in id; in r; in o0; }",
-     "  }",
-     "}"
-    ]
-   },
-   "safety": {
-    "verdict": "safe",
-    "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "not live",
-    "rests": "exact",
-    "reason": null,
-    "by": "one round"
-   }
-  },
-  {
    "seed": 55,
    "protocol": {
     "charter": [

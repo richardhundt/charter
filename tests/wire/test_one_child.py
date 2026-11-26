@@ -100,7 +100,9 @@ def test_the_file_holds_the_cases() -> None:
     assert [(c["name"], c["protocol"], c["max_states"], c["why"]) for c in CASES] == list(ONE_CHILD_CASES)
     assert [d["seed"] for d in DRAWN] == list(_drawn())
     assert [d["name"] for d in DEPTH_ONE] == list(_depth_one())
-    assert (len(DEPTH_ONE), sum(d["expect"] is not None for d in DEPTH_ONE)) == (140, 80)
+    # (140, 80) until 2026-11-26, when generated.json's seed 54 left: its protocol reads a value
+    # that no message produces, which the model now refuses
+    assert (len(DEPTH_ONE), sum(d["expect"] is not None for d in DEPTH_ONE)) == (139, 79)
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
@@ -141,7 +143,7 @@ def test_every_run_replays() -> None:
             w = _found(d["name"], VECTORS["depth_one_budget"]).witness
             assert w is not None
             found.append((_resolve(d["name"]), w))
-    assert len(found) == 47
+    assert len(found) == 46   # 47 with generated.json's seed 54, which left on 2026-11-26
     for protocol, w in found:
         witness_replays(protocol, w)
 

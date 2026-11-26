@@ -27,8 +27,7 @@ class CharterError(Exception):
     """A charter source could not be parsed or compiled.
 
     ``code`` is one of the error names in spec section 27 (``ParseError``,
-    ``UnknownRole`` and so on) or ``UnsupportedExtension`` for an extension
-    block a core compiler does not implement.
+    ``UnknownRole`` and so on).
     """
 
     def __init__(

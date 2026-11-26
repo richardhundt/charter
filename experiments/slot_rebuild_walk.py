@@ -217,7 +217,10 @@ def walk(trial):
 
 
 def lost_home():
-    for source in (LOST_HOME, LOST_HOME.replace('in q; out p;', 'in q;')):
+    # Changed in Spall's copy on 2026-11-26: the second variant also drops the declaration of p.
+    # As the proof reader wrote it, p stayed declared with no message producing it, which the
+    # compiler now refuses (BSPL section 3.3).  The check itself is unchanged.
+    for source in (LOST_HOME, LOST_HOME.replace('in q; out p;', 'in q;').replace(' p: String;', '')):
         p, = compile_charter(source).values()
         assert [(x.context['message'], x.context['parameter']) for x in check_key_integrity(p)] == [('Use', 'q')]
         producer = Instance('Mint', {'id': 'I', 'r': 'R0', 'q': 'A'})

@@ -62,7 +62,7 @@ BUDGET = 20_000
 
 SEEDS: tuple[int, ...] = (
     1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 27, 28, 29,
-    31, 33, 34, 35, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57,
+    31, 33, 34, 35, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 55, 56, 57,
     58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 70, 71, 72, 74, 75, 76, 77, 80, 82, 89, 98, 99,
     100, 112, 207, 250, 268, 518, 830, 1297,
 )
@@ -810,14 +810,16 @@ CHAIN_SAFETY_PROTOCOLS: dict[str, dict[str, Any]] = {
             "}",
         ]
     },
-    "NeverMinted": {
+    "ThreeKinds": {
         "charter": [
-            "protocol NeverMinted {",
+            "protocol ThreeKinds {",
             "  roles { a: Agent; b: Agent; }",
-            "  bindings { t: String @key; r: String @key; q: String @key; }",
+            "  bindings { t: String @key; r: String @key; q: String @key; s: String @key; }",
             "  messages {",
-            "    a -> b.Round { in t; out r; }",
-            "    a -> b.Step { in t; in r; out q; }",
+            "    a -> b.Open { out t; }",
+            "    a -> b.R { in t; out r; }",
+            "    a -> b.Q { in t; out q; }",
+            "    a -> b.S { in t; out s; }",
             "  }",
             "}",
         ]
@@ -884,8 +886,10 @@ CHAIN_SAFETY_PROTOCOLS: dict[str, dict[str, Any]] = {
 the shape: keys bound in another order than the chain's (``OutOfOrder``, and
 ``GivenDeepValue``, the same with its task key ``@external`` and an
 ``@external`` value read at its deepest level, record 0042), two
-kinds of round under one task (``TwoKinds``, not a chain) and a first key
-neither minted nor ``@external`` (``NeverMinted``, not a chain); and
+kinds of round under one task (``TwoKinds``, not a chain) and three kinds
+under one task (``ThreeKinds``, neither a chain nor two kinds; until
+2026-11-26 this place was ``NeverMinted``, a first key neither minted nor
+``@external``, which the model now refuses); and
 ``NullRelay``, a null input value relayed to a conflict (issue 114).  Then
 the protocols of two kinds of round under one task of record 0025 (issue 135
 step 2): ``SiblingKeys``, BSPL's Listing 14 with its ``id`` supplied,

@@ -551,6 +551,12 @@ class Protocol:
                     raise ValueError(f"{what} '{n}' is declared twice")
                 seen.add(n)
 
+        # Two or more roles and one or more messages (BSPL L1).
+        if len(self.roles) < 2:
+            raise ValueError(f"Protocol '{self.name}' must have two or more roles")
+        if not self.messages:
+            raise ValueError(f"Protocol '{self.name}' must have one or more messages")
+
         role_names = {r.name for r in self.roles}
         param_names = {p.name for p in self.parameters}
         key_params = {p.name for p in self.parameters if p.key}
@@ -601,6 +607,17 @@ class Protocol:
             # Every message carries a key (R-11.1-2, BSPL L3; record 0020).
             if not any(mp.name in key_params for mp in msg.parameters):
                 raise ValueError(f"Message '{msg.name}' carries no key parameter")
+
+        # A parameter that is not @external is adorned out by at least one
+        # message (BSPL section 3.3: "a parameter that is adorned out in the
+        # declaration must be out in at least one reference").  Without one
+        # it never has a value.
+        produced = {mp.name for msg in self.messages for mp in msg.parameters if mp.is_ is Designation.OUT}
+        for p in self.parameters:
+            if p.is_ is not Designation.IN and p.name not in produced:
+                raise ValueError(
+                    f"Parameter '{p.name}' is not @external and no message adorns it out, so it can never have a value"
+                )
 
         for p in self.parameters:
             if p.role is not None and p.role not in role_names:

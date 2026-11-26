@@ -1,40 +1,37 @@
 {
-  "spec": "BSPL well-formedness: a private parameter must be out in at least one message; the charter compiler refuses it at the declaration, the verifier reports completeness:private_production",
+  "spec": "BSPL section 3.3: a parameter that is not @external must be out in at least one message, a private one included; the charter compiler refuses it at the declaration, and the model refuses a protocol document that declares one",
   "cases": [
     {
       "id": "charter-unproduced",
       "note": "no message mentions the private note: refused at its declaration",
       "charter": "roleType User\nprotocol Quote {\n  roles {\n    buyer: User;\n    seller: Agent;\n  }\n\n  bindings {\n    quoteId: String @key;\n    item: String;\n    outcome: String;\n    note: String @private;\n  }\n\n  messages {\n    buyer -> seller.Ask {\n      out quoteId;\n      out item;\n    }\n\n    seller -> buyer.Answer {\n      in quoteId;\n      in item;\n      out outcome;\n\n    }\n  }\n}\n",
       "refused": {
-        "code": "InvalidAnnotation",
-        "message": "binding 'note' is private and no message binds it",
+        "code": "UnproducedBinding",
+        "message": "binding 'note' is not @external and no message binds it out",
         "line": 12,
         "column": 5
-      },
-      "private_production": null
+      }
     },
     {
       "id": "charter-nil-only",
       "note": "nil binds nothing, so a private note only ever nilled is not produced",
       "charter": "roleType User\nprotocol Quote {\n  roles {\n    buyer: User;\n    seller: Agent;\n  }\n\n  bindings {\n    quoteId: String @key;\n    item: String;\n    outcome: String;\n    note: String @private;\n  }\n\n  messages {\n    buyer -> seller.Ask {\n      out quoteId;\n      out item;\n    }\n\n    seller -> buyer.Answer {\n      in quoteId;\n      in item;\n      out outcome;\n      nil note;\n    }\n  }\n}\n",
       "refused": {
-        "code": "InvalidAnnotation",
-        "message": "binding 'note' is private and no message binds it",
+        "code": "UnproducedBinding",
+        "message": "binding 'note' is not @external and no message binds it out",
         "line": 12,
         "column": 5
-      },
-      "private_production": null
+      }
     },
     {
       "id": "charter-produced",
       "note": "Answer binds the private note out: well-formed",
       "charter": "roleType User\nprotocol Quote {\n  roles {\n    buyer: User;\n    seller: Agent;\n  }\n\n  bindings {\n    quoteId: String @key;\n    item: String;\n    outcome: String;\n    note: String @private;\n  }\n\n  messages {\n    buyer -> seller.Ask {\n      out quoteId;\n      out item;\n    }\n\n    seller -> buyer.Answer {\n      in quoteId;\n      in item;\n      out outcome;\n      out note;\n    }\n  }\n}\n",
-      "refused": null,
-      "private_production": []
+      "refused": null
     },
     {
       "id": "document-unproduced",
-      "note": "a protocol document declaring a private note nothing binds: the verifier reports it",
+      "note": "a protocol document declaring a private note nothing binds: the model refuses it",
       "document": {
         "form": "spall.protocol/1",
         "name": "Quote",
@@ -120,19 +117,13 @@
           }
         ]
       },
-      "refused": null,
-      "private_production": [
-        {
-          "message": "Parameter 'note' is private and no message binds it",
-          "context": {
-            "parameter": "note"
-          }
-        }
-      ]
+      "refused": {
+        "message": "Parameter 'note' is not @external and no message adorns it out, so it can never have a value"
+      }
     },
     {
       "id": "document-produced",
-      "note": "the same document with Answer binding note out: nothing to report",
+      "note": "the same document with Answer binding note out: well-formed",
       "document": {
         "form": "spall.protocol/1",
         "name": "Quote",
@@ -219,8 +210,7 @@
           }
         ]
       },
-      "refused": null,
-      "private_production": []
+      "refused": null
     }
   ]
 }
