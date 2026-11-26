@@ -18,10 +18,10 @@ from typing import Any
 import pytest
 from jsonschema import Draft202012Validator
 
-from spall.charter import compile_charter
-from spall.errors import InvalidValues
-from spall.models import ScalarType
-from spall.schema import json_schema, normalize_value, normalize_values, validate_out_values
+from flint.ail import compile_charter
+from flint.model.errors import InvalidValues
+from flint.model.models import ScalarType
+from flint.model.schema import json_schema, normalize_value, normalize_values, validate_out_values
 from tests.support import both_accept
 
 VECTORS: dict[str, Any] = json.loads((Path(__file__).parent / "vectors" / "scalars.json").read_text())["types"]

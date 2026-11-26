@@ -3,10 +3,10 @@ requires = ["setuptools >= 76.0.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "spall"
+name = "flint"
 version = "0.0.0"
 requires-python = ">=3.13"
-description = "A small protocol language for multi-party workflows, a verifier for it, and a pure engine"
+description = "Flint: protocol documents for multi-agent systems, a pure engine that runs them, a reference verifier, and Agent Interaction Language, which compiles to them"
 # No licence yet: see README.md. One dependency is left of the four the
 # borrowed code came with: parsita, for the charter grammar.
 dependencies = [

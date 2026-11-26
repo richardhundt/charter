@@ -52,12 +52,12 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
-from spall.charter import compile_charter
-from spall.engine import decide, done, enabled, fill, initial_state
-from spall.integrity import check_key_integrity
-from spall.models import Designation, Protocol
-from spall.schema import normalize_value
-from spall.synthetic import synthetic_value
+from flint.ail import compile_charter
+from flint.engine import decide, done, enabled, fill, initial_state
+from flint.model.integrity import check_key_integrity
+from flint.model.models import Designation, Protocol
+from flint.model.schema import normalize_value
+from flint.model.synthetic import synthetic_value
 
 ROOT = Path(__file__).resolve().parents[1]
 LINES = 40

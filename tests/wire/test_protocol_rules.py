@@ -3,7 +3,7 @@
 
 Each rule of the record is refused by the ``Protocol`` model built
 directly, by the charter compiler and by the reader of a protocol document
-(the canonical form, ``spall.document``), with the message or the parameter
+(the canonical form, ``flint.document``), with the message or the parameter
 named, and the nearest well-formed protocol is accepted.
 A protocol with an ``@external`` parameter and no ``@external`` key is
 refused in every form (record 0042).
@@ -19,11 +19,11 @@ from typing import Any
 import pytest
 
 from tests.support import as_dict, from_dict
-from spall import compile_charter
-from spall.charter import CharterError
-from spall.document import protocol_from_body
-from spall.identity import canonical_form, content_hash
-from spall.models import Protocol
+from flint.ail import compile_charter
+from flint.ail import CharterError
+from flint.document import protocol_from_body
+from flint.model.identity import canonical_form, content_hash
+from flint.model.models import Protocol
 
 GOOD = """protocol P {
   roles { a: Agent; b: Agent; }
@@ -255,7 +255,7 @@ _rule("a message with no key", "KeyConflict", "a -> b.Open { in id;", "a -> b.Op
 
 @pytest.mark.parametrize(("name", "code", "text", "changes"), COMPILER_RULES, ids=[r[0] for r in COMPILER_RULES])
 def test_the_model_refuses_what_the_compiler_refuses(name: str, code: str, text: str, changes: dict[str, Any]) -> None:
-    """Of the compiler's refusals (``spall.charter.compiler``), those
+    """Of the compiler's refusals (``flint.ail.compiler``), those
     that are rules about a protocol, not about its text (names, types,
     aliases, includes, annotations, positions): the model refuses each."""
     assert len(COMPILER_RULES) == 19

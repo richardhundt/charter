@@ -1,11 +1,11 @@
 {
-  "about": "Chen's headlamp: rejected, which ends the return at once. The request is from the Flint example's email; the rejection is written for this port.",
+  "about": "Chen's headlamp: rejected, which ends the return at once. The request is from the platform example's email; the rejection is written for this port.",
   "seed": {},
   "steps": [
     {
       "role": "customer",
       "transaction": {
-        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
+        "protocol": "sha256:055053c8bfc6477111aba350f9d2e5cbdc2ef7ec552ec1d33c97d2ce8d08b5e9",
         "message": "RequestReturn",
         "keys": {},
         "out": {
@@ -27,7 +27,7 @@
     {
       "role": "customer",
       "transaction": {
-        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
+        "protocol": "sha256:055053c8bfc6477111aba350f9d2e5cbdc2ef7ec552ec1d33c97d2ce8d08b5e9",
         "message": "RequestReturn",
         "keys": {},
         "out": {
@@ -58,7 +58,7 @@
     {
       "role": "customer",
       "transaction": {
-        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
+        "protocol": "sha256:055053c8bfc6477111aba350f9d2e5cbdc2ef7ec552ec1d33c97d2ce8d08b5e9",
         "message": "Ship",
         "keys": {
           "returnId": "R-5544"
@@ -83,7 +83,7 @@
     {
       "role": "support",
       "transaction": {
-        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
+        "protocol": "sha256:055053c8bfc6477111aba350f9d2e5cbdc2ef7ec552ec1d33c97d2ce8d08b5e9",
         "message": "Reject",
         "keys": {
           "returnId": "R-5544"
@@ -118,7 +118,7 @@
     {
       "role": "support",
       "transaction": {
-        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
+        "protocol": "sha256:055053c8bfc6477111aba350f9d2e5cbdc2ef7ec552ec1d33c97d2ce8d08b5e9",
         "message": "Approve",
         "keys": {
           "returnId": "R-5544"
@@ -148,7 +148,7 @@
     {
       "role": "support",
       "transaction": {
-        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
+        "protocol": "sha256:055053c8bfc6477111aba350f9d2e5cbdc2ef7ec552ec1d33c97d2ce8d08b5e9",
         "message": "Reject",
         "keys": {
           "returnId": "R-5544"
@@ -182,7 +182,7 @@
     }
   ],
   "state": {
-    "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
+    "protocol": "sha256:055053c8bfc6477111aba350f9d2e5cbdc2ef7ec552ec1d33c97d2ce8d08b5e9",
     "seed": {},
     "slots": [
       {

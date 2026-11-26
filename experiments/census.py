@@ -2,8 +2,8 @@
 import json, re, signal, subprocess, sys
 signal.alarm(40)
 sys.path.insert(0, "experiments")
-from spall import compile_charter
-from spall.models import Designation as D
+from flint.ail import compile_charter
+from flint.model.models import Designation as D
 from fork_line_certificate import uncertified
 
 def one_line_gap(p):

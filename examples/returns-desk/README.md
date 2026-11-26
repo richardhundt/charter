@@ -1,6 +1,6 @@
 # Returns desk
 
-The first workflow run through Spall end to end: a return of goods, from the customer's request to a refund or a rejection. Ported on 2026-11-25 from the Flint platform's example of the same name (`examples/returns-desk` at Flint `0e5660f7`).
+The first workflow run through Flint end to end: a return of goods, from the customer's request to a refund or a rejection. Ported on 2026-11-25 from the Flint platform's example of the same name (`examples/returns-desk` at Flint `0e5660f7`).
 
 ```bash
 python examples/returns-desk/build.py     # the author's side: charter -> verified protocol document
@@ -12,7 +12,7 @@ python examples/returns-desk/mappers.py   # the same protocol run by a driver an
 
 | File | What | Made by |
 |---|---|---|
-| `refund.charter` | the protocol: five roles, nine messages, two exclusive choices | copied from Flint, with three things declared: the two role types it uses, the amount's places, and what `Approve` and `Reject` read |
+| `refund.charter` | the protocol: five roles, nine messages, two exclusive choices | copied from the platform, with three things declared: the two role types it uses, the amount's places, and what `Approve` and `Reject` read |
 | `refund.protocol.json` | the protocol document: the hashed body, and a head holding the verifier's verdict | `build.py --write` |
 | `runs/*.json` | three returns, step by step, with what the engine answers at each step and the state at the end | written for this port; see below |
 | `build.py` | compiles the charter, verifies it, writes the document | |
@@ -24,7 +24,7 @@ python examples/returns-desk/mappers.py   # the same protocol run by a driver an
 **The author** runs the verifier once. The verdict for this protocol:
 
 ```json
-{ "protocol": "sha256:0ba77e59…", "verifier": "spall-reference/0.1", "budget": 3000,
+{ "protocol": "sha256:055053c8…", "verifier": "flint-reference/0.1", "budget": 3000,
   "safe": { "shown": true, "by": ["transfer", "exposed pairs"] },
   "completes": { "verdict": "proved", "by": "transfer" } }
 ```
@@ -43,7 +43,7 @@ python examples/returns-desk/mappers.py   # the same protocol run by a driver an
 What the engine answers for a role is a list of message templates. A template names its protocol, and its message, keys and read values are fixed by the state; `supply` names what the sender writes. For support, after Alice's request:
 
 ```json
-{ "protocol": "sha256:0ba77e59…", "message": "Approve", "keys": { "returnId": "R-5521" },
+{ "protocol": "sha256:055053c8…", "message": "Approve", "keys": { "returnId": "R-5521" },
   "in": { "item": "Trail Runner shoes, size 44", "reason": "A full size too small" },
   "supply": ["decision", "label"] }
 ```
@@ -51,22 +51,22 @@ What the engine answers for a role is a list of message templates. A template na
 `fill(template, values)` makes the transaction: the template's protocol, message and keys as they are, and the values as `out`.
 
 ```json
-{ "protocol": "sha256:0ba77e59…", "message": "Approve", "keys": { "returnId": "R-5521" },
+{ "protocol": "sha256:055053c8…", "message": "Approve", "keys": { "returnId": "R-5521" },
   "out": { "decision": "approved", "label": "DHL-RET-0001" } }
 ```
 
 So the code that fills a role writes values and no structure. Its whole contract with the engine:
 
 ```python
-templates = spall.enabled(protocol, state, role)            # what may I send?
+templates = flint.engine.enabled(protocol, state, role)            # what may I send?
 template = ...                                              # pick one
-result = spall.step(protocol, state, spall.fill(template, values))
+result = flint.engine.step(protocol, state, flint.engine.fill(template, values))
 state = result["state"]                                     # the next state, built whole by the engine
 ```
 
 The state names its protocol too, so each state in a run is a self-describing record of the line: `{ "protocol", "seed", "slots" }`.
 
-The engine writes no JSON Schema. The schemas adapter (`spall.adapters.schemas`), a convenience beside the engine, writes a template as one, from the protocol and the template alone:
+The engine writes no JSON Schema. The schemas adapter (`flint.adapters.schemas`), a convenience beside the engine, writes a template as one, from the protocol and the template alone:
 
 | Who fills the role | Adapter function | How |
 |---|---|---|
@@ -79,9 +79,9 @@ The customer's opening request mints the return's id, so `returnId` is one of th
 
 | Run | Path taken | Where the values come from |
 |---|---|---|
-| `alice-approved-refunded` | request, approve, ship, receive, refund, refunded | the scripted run in Flint's README |
-| `bram-approved-escalated` | request, approve, ship, receive, escalate, authorize, refunded | the request from Flint's email; the rest written here |
-| `chen-rejected` | request, reject | the request from Flint's email; the rejection written here |
+| `alice-approved-refunded` | request, approve, ship, receive, refund, refunded | the scripted run in the platform's README |
+| `bram-approved-escalated` | request, approve, ship, receive, escalate, authorize, refunded | the request from the platform's email; the rest written here |
+| `chen-rejected` | request, reject | the request from the platform's email; the rejection written here |
 
 Each run also holds steps that are not accepted, with a note saying what they show: a refund before the carrier's receipt, a refund after an escalation, a refund by payments before finance has authorized it, a second refund, an approval after a rejection, a request with a value missing, a second return on the same line.
 
@@ -89,7 +89,7 @@ A step in a run file:
 
 ```json
 { "role": "support",
-  "transaction": { "protocol": "sha256:0ba77e59…", "message": "Refund", "keys": { "returnId": "R-5521" }, "out": { "amount": "89.90" } },
+  "transaction": { "protocol": "sha256:055053c8…", "message": "Refund", "keys": { "returnId": "R-5521" }, "out": { "amount": "89.90" } },
   "offered": false,
   "outcome": { "outcome": "refused", "reasons": [ { "parameter": "receivedAt", "reason": "unknown" } ] },
   "done": false }
@@ -97,11 +97,11 @@ A step in a run file:
 
 `role`, `transaction` and `note` were written by hand. `offered`, `outcome`, `done` and the final `state` were recorded from the engine and then read against the charter. The form of these files is this example's own; it is not the form of the specification's test vectors, which is not decided.
 
-## What Flint's example has that is not here
+## What the platform's example has that is not here
 
-Flint's returns desk is a tenant on a platform. Spall is the part of it that says which message may follow which. The rest is a caller's:
+The platform's returns desk is a tenant of that platform. Flint is the part of it that says which message may follow which. The rest is a caller's:
 
-| In Flint's example | In Spall |
+| In the platform's example | In Flint |
 |---|---|
 | The charter | here, with the role types declared, the type of `amount`, and what `Approve` and `Reject` read |
 | Whether the protocol is safe and completes | the verdict in the document's head |
@@ -115,10 +115,10 @@ Flint's returns desk is a tenant on a platform. Spall is the part of it that say
 
 ## What the port showed
 
-1. **The charter came across word for word.** The only addition needed was `roleType User` and `roleType Service`: in Spall `Agent` is the one built-in role type. One line was then changed by choice (Richard, 2026-11-25: "Yes, declare it"): `amount` is `Decimal(12, 2)` where Flint has `Decimal`.
+1. **The charter came across word for word.** The only addition needed was `roleType User` and `roleType Service`: in Flint `Agent` is the one built-in role type. One line was then changed by choice (Richard, 2026-11-25: "Yes, declare it"): `amount` is `Decimal(12, 2)` where Flint has `Decimal`.
 2. **One line holds one return.** A second `RequestReturn` on a line that has one is refused. Three returns are three states.
-3. **Values are kept in a normal form.** As first ported, with Flint's plain `Decimal`, an amount given as `"89.90"` was kept as `"89.9"`, and declaring digits did not change that. It was decided the same day that a decimal with declared places is kept with exactly those places, and this charter now declares them: `"89.90"` stays `"89.90"`, and `"134.5"` is kept as `"134.50"`. A time is kept as the same instant in UTC, with microseconds.
+3. **Values are kept in a normal form.** As first ported, with the platform's plain `Decimal`, an amount given as `"89.90"` was kept as `"89.9"`, and declaring digits did not change that. It was decided the same day that a decimal with declared places is kept with exactly those places, and this charter now declares them: `"89.90"` stays `"89.90"`, and `"134.5"` is kept as `"134.50"`. A time is kept as the same instant in UTC, with microseconds.
 4. **A role is offered only what it can know.** After `Escalate`, payments has no message template: it has seen no message of this return. After `Authorize` it has one for `Refunded`, with the amount it will read.
-5. **A message template shows its sender only what the message declares it reads.** With Flint's charter, support's templates for `Approve` and `Reject` carried nothing of the item or the reason: the charter did not say those messages read them, because Flint's agents read the role's whole history. Decided the same day (Richard: "Yes, declare them"): both messages now declare `in item; in reason;`, and the templates carry both. The verdict is unchanged.
+5. **A message template shows its sender only what the message declares it reads.** With the platform's charter, support's templates for `Approve` and `Reject` carried nothing of the item or the reason: the charter did not say those messages read them, because the platform's agents read the role's whole history. Decided the same day (Richard: "Yes, declare them"): both messages now declare `in item; in reason;`, and the templates carry both. The verdict is unchanged.
 6. **What a message reads is also told to its receiver.** An `in` value travels with the message. `Approve` and `Reject` go to the customer, who wrote the item and the reason, so declaring them tells nobody anything new. `Refund` goes to payments and `Escalate` to finance: declaring the item there would tell them the item, which they are not told today. Those two are left as they are.
 7. **Lists in the engine's answers follow the protocol it was handed.** A protocol read from its document has its parameters in the document's order (sorted by name), not the charter's, so a template's `supply` reads `["settlement", "transactionId"]` here. Whether such lists are compared in order or as sets is for the specification.

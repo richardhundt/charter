@@ -1,4 +1,4 @@
-"""Equality of two values (``spall.values``), and the rules that use it.
+"""Equality of two values (``flint.model.values``), and the rules that use it.
 
 Decided on 2026-11-25 (``docs/founding.md``): two values are equal when they
 are of the same JSON type and the same value.  The rules as borrowed compared
@@ -18,13 +18,22 @@ from typing import Any
 
 import pytest
 
-from spall.charter import compile_charter
-from spall.history import (
-    History, Instance, Refused, blockers, enabled_candidates, give, insert, is_done, is_enabled, tasks,
+from flint.ail import compile_charter
+from flint.verifier.history import (
+    History,
+    Instance,
+    Refused,
+    blockers,
+    enabled_candidates,
+    give,
+    insert,
+    is_done,
+    is_enabled,
+    tasks,
 )
-from spall.models import Protocol
-from spall.schema import validate_out_values
-from spall.values import among, same_value
+from flint.model.models import Protocol
+from flint.model.schema import validate_out_values
+from flint.model.values import among, same_value
 
 
 @pytest.mark.parametrize(("a", "b", "equal"), [

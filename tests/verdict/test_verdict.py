@@ -16,12 +16,12 @@ from typing import Any
 
 import pytest
 
-from spall.charter import compile_charter
-from spall.document import load, protocol_document, read_document
-from spall.engine import done, initial_state, step
-from spall.identity import content_hash
-from spall.models import Protocol
-from spall.verdict import VERIFIER, forbidden_receipts, verdict, verdict_problem
+from flint.ail import compile_charter
+from flint.document import load, protocol_document, read_document
+from flint.engine import done, initial_state, step
+from flint.model.identity import content_hash
+from flint.model.models import Protocol
+from flint.verifier.verdict import VERIFIER, forbidden_receipts, verdict, verdict_problem
 
 ROOT = Path(__file__).parents[2]
 BUDGET = 3_000

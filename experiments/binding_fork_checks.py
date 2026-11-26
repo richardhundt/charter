@@ -8,10 +8,10 @@ import signal
 if __name__ == "__main__":
     signal.alarm(25)
 
-from spall import compile_charter
-from spall.history import Block, Blocker, Instance, _home, blockers, is_enabled
-from spall.models import Designation, Protocol
-from spall.search import verdicts
+from flint.ail import compile_charter
+from flint.verifier.history import Block, Blocker, Instance, _home, blockers, is_enabled
+from flint.model.models import Designation, Protocol
+from flint.verifier.search import verdicts
 
 from fork_line_certificate import CAP, uncertified, walk
 from fork_order_checks import ACK, CYCLE, LEARNED, SIBLING, STOP, fork_prefix, view

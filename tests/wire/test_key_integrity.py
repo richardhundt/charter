@@ -17,8 +17,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from spall.charter import compile_charter
-from spall.verify import check_safety, verify
+from flint.ail import compile_charter
+from flint.verifier.verify import check_safety, verify
 
 ROOT = Path(__file__).parents[2]
 VECTORS = ROOT / "tests/wire/vectors/verify_key_integrity.json"

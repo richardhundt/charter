@@ -9,9 +9,9 @@ from typing import Any
 import pytest
 
 from tests.support import as_dict, both_accept, from_dict
-from spall.charter import CharterError, compile_charter, to_charter
-from spall.history import History, Instance, enabled_candidates, insert
-from spall.models import (
+from flint.ail import CharterError, compile_charter, to_charter
+from flint.verifier.history import History, Instance, enabled_candidates, insert
+from flint.model.models import (
     Designation,
     ListType,
     OptionalType,
@@ -22,8 +22,8 @@ from spall.models import (
     RefType,
     ScalarType,
 )
-from spall.identity import PLAIN_DECIMAL_PATTERN, CanonicalFloat, canonical_json
-from spall.schema import (
+from flint.model.identity import PLAIN_DECIMAL_PATTERN, CanonicalFloat, canonical_json
+from flint.model.schema import (
     UUID_PATTERN,
     describe_type,
     json_schema,
@@ -50,7 +50,7 @@ def accepts(value: Any, t: ParamType) -> bool:
 
 class TestTheModelHasOnlyTheDeclaredType:
     def test_the_older_type_and_format_keys_are_refused(self):
-        """Flint converted them; here the class has no such field, so a stray
+        """The platform converted them; here the class has no such field, so a stray
         ``type`` is not silently read as ``String``."""
         with pytest.raises(TypeError, match="unexpected keyword argument 'type'"):
             ParameterDefinition(name="when", is_=Designation.OUT, type="string")  # type: ignore[call-arg]
@@ -370,7 +370,7 @@ class TestEnum:
         return compile_charter(ENUM_SOURCE)["Triage"]
 
     def test_inline_and_aliased_enumerations_compile(self):
-        from spall.models import EnumType
+        from flint.model.models import EnumType
 
         p = self._triage()
         assert p.param_defs["priority"].datatype == EnumType(values=["low", "normal", "high"])
@@ -413,7 +413,7 @@ class TestEnum:
             compile_charter(broken)
 
     def test_enumerations_in_composition_must_match_exactly(self):
-        from spall.charter import compile_charter as compile_all
+        from flint.ail import compile_charter as compile_all
 
         source = ENUM_SOURCE + """
 protocol Review {

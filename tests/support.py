@@ -5,7 +5,7 @@ result to the model, to show that the model itself refuses it.  They write
 the change as a dict, with ``is`` for the adornment and a type as the
 canonical form writes one.  These two functions go between that shape and
 the classes.  They are for tests only: the form a protocol travels in is the
-document (``spall.document``), and it has its own reader.
+document (``flint.document``), and it has its own reader.
 
 Nothing is checked here beyond naming a member the class does not have; the
 classes check what they are built from.
@@ -20,9 +20,9 @@ from typing import Any
 from jsonschema import Draft202012Validator, ValidationError, validators
 from jsonschema.protocols import Validator
 
-from spall.document import _type
-from spall.schema import _ecma_regex, accepts, json_schema
-from spall.models import (
+from flint.document import _type
+from flint.model.schema import _ecma_regex, accepts, json_schema
+from flint.model.models import (
     Designation,
     EnumType,
     ListType,
@@ -106,7 +106,7 @@ def from_dict(cls: type, data: Any) -> Any:
 # -- the published schema, held to the engine's check ----------------------------------------
 #
 # The engine checks a value against its declared type directly
-# (``spall.schema.type_refusal``) and runs no schema.  The JSON Schema it
+# (``flint.model.schema.type_refusal``) and runs no schema.  The JSON Schema it
 # publishes for others says the same rule; these helpers are how the tests
 # hold the two together, with a JSON Schema validator that only the tests
 # depend on.

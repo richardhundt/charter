@@ -8,11 +8,11 @@ from itertools import permutations
 if __name__ == "__main__":
     signal.alarm(45)
 
-from spall import compile_charter
-from spall.history import Block, History, Instance, Refused, agrees, blockers, insert, is_enabled
-from spall.integrity import check_key_integrity
-from spall.models import Designation, Protocol
-from spall.search import Verdict, verdicts
+from flint.ail import compile_charter
+from flint.verifier.history import Block, History, Instance, Refused, agrees, blockers, insert, is_enabled
+from flint.model.integrity import check_key_integrity
+from flint.model.models import Designation, Protocol
+from flint.verifier.search import Verdict, verdicts
 
 
 STOP = """protocol StopAbove {

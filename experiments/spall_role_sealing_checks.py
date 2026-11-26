@@ -6,11 +6,11 @@ No production rule or comparator is replaced.
 import signal
 from types import MappingProxyType
 
-from spall import engine
-from spall.charter import compile_charter
-from spall.integrity import check_key_integrity
-from spall.models import Designation as D
-from spall.values import same_value
+from flint import engine
+from flint.ail import compile_charter
+from flint.model.integrity import check_key_integrity
+from flint.model.models import Designation as D
+from flint.model.values import same_value
 
 
 # No JSON object can have a null *member name*. This Mapping is recognized

@@ -2,9 +2,9 @@
 import signal
 from types import MappingProxyType
 
-from spall.charter import compile_charter
-from spall.engine import apply, decide, enabled, initial_state
-from spall.integrity import check_key_integrity
+from flint.ail import compile_charter
+from flint.engine import apply, decide, enabled, initial_state
+from flint.model.integrity import check_key_integrity
 
 SEALED = MappingProxyType({None: None})
 

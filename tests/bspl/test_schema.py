@@ -2,9 +2,9 @@
 
 import pytest
 
-from spall.charter import compile_charter
+from flint.ail import compile_charter
 
-from spall.models import (
+from flint.model.models import (
     ScalarType,
     Designation,
     MessageDefinition,
@@ -13,11 +13,7 @@ from spall.models import (
     Protocol,
     RoleDefinition,
 )
-from spall.schema import (
-    UUID_PATTERN,
-    message_schema,
-    validate_out_values,
-)
+from flint.model.schema import UUID_PATTERN, message_schema, validate_out_values
 
 
 def _purchase_protocol() -> Protocol:

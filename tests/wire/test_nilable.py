@@ -23,14 +23,14 @@ from typing import Any
 
 import pytest
 
-from spall import compile_charter
-from spall.history import History, is_complete, unbound_parameters
-from spall.charter import CharterError
-from spall.charter.printer import to_charter
-from spall.identity import canonical_form, content_hash
-from spall.document import protocol_from_body
-from spall.models import Protocol
-from spall.verify import verify
+from flint.ail import compile_charter
+from flint.verifier.history import History, is_complete, unbound_parameters
+from flint.ail import CharterError
+from flint.ail.printer import to_charter
+from flint.model.identity import canonical_form, content_hash
+from flint.document import protocol_from_body
+from flint.model.models import Protocol
+from flint.verifier.verify import verify
 
 ROOT = Path(__file__).parents[2]
 VECTORS_PATH = Path(__file__).parent / "vectors" / "nilable.json"
@@ -61,7 +61,7 @@ protocol Line {{
 """
 
 def _document(*, key: dict[str, Any] | None = None, qty: dict[str, Any] | None = None) -> dict[str, Any]:
-    """``Line`` as its canonical document (``spall.identity.canonical_form``),
+    """``Line`` as its canonical document (``flint.model.identity.canonical_form``),
     with members added to ``lineId`` and to ``qty``.  A ``qty`` taken ``in``
     is adorned ``in`` in ``Add`` as well."""
     document = canonical_form(compile_charter(ONE.format(key="", qty=""))["Line"])
@@ -133,7 +133,7 @@ protocol Both {{
 """
 
 # A removed line of the cart, as one role's initial knowledge: every public
-# parameter but qty (spall.history.unbound_parameters).
+# parameter but qty (flint.verifier.history.unbound_parameters).
 REMOVED_LINE = {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00", "lineOutcome": "removed", "finalize": "discarded"}
 LINE = {"ID": "C1", "lineID": "L1"}
 """The removed line's enactment: a binding of the cart's whole key."""

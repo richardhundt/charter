@@ -2,11 +2,19 @@
 
 import signal
 
-from spall import compile_charter
-from spall.history import (
-    History, Instance, Refused, blockers, enactments, insert, is_done, is_enabled, unextended,
+from flint.ail import compile_charter
+from flint.verifier.history import (
+    History,
+    Instance,
+    Refused,
+    blockers,
+    enactments,
+    insert,
+    is_done,
+    is_enabled,
+    unextended,
 )
-from spall.integrity import check_key_integrity
+from flint.model.integrity import check_key_integrity
 
 
 REPORT_ORDER = """protocol ReportOrder {

@@ -1,6 +1,6 @@
 {
   "body": {
-    "form": "spall.protocol/1",
+    "form": "flint.protocol/1",
     "messages": [
       {
         "in": [
@@ -308,7 +308,7 @@
     ]
   },
   "head": {
-    "hash": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
+    "hash": "sha256:055053c8bfc6477111aba350f9d2e5cbdc2ef7ec552ec1d33c97d2ce8d08b5e9",
     "instructions": {
       "RequestReturn": "Open a return for an item on an order."
     },
@@ -319,7 +319,7 @@
           "by": "transfer",
           "verdict": "proved"
         },
-        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
+        "protocol": "sha256:055053c8bfc6477111aba350f9d2e5cbdc2ef7ec552ec1d33c97d2ce8d08b5e9",
         "safe": {
           "by": [
             "transfer",
@@ -327,7 +327,7 @@
           ],
           "shown": true
         },
-        "verifier": "spall-reference/0.1"
+        "verifier": "flint-reference/0.1"
       }
     ]
   }

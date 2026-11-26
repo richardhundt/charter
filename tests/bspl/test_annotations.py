@@ -16,12 +16,12 @@ from typing import Any
 
 import pytest
 
-from spall.charter import CharterError, compile_charter, library_from_sources, to_charter
-from spall.document import load, protocol_document, protocol_from_body, read_document
-from spall.engine import decide, enabled, fill, initial_state
-from spall.identity import canonical_form
-from spall.models import BUILTIN_ANNOTATIONS, Designation, ParameterDefinition, Protocol
-from spall.verdict import verdict
+from flint.ail import CharterError, compile_charter, library_from_sources, to_charter
+from flint.document import load, protocol_document, protocol_from_body, read_document
+from flint.engine import decide, enabled, fill, initial_state
+from flint.model.identity import canonical_form
+from flint.model.models import BUILTIN_ANNOTATIONS, Designation, ParameterDefinition, Protocol
+from flint.verifier.verdict import verdict
 
 CHARTER = """annotation retention;
 annotation purpose;

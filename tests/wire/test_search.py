@@ -16,12 +16,12 @@ from typing import Any
 
 import pytest
 
-from spall import compile_charter
-from spall.history import History, Instance, enabled_candidates, is_enabled
-from spall.document import load_protocol_file
-from spall.models import Protocol
-from spall.rounds import Basis, rounds
-from spall.search import Move, Outcome, Step, _Search, search
+from flint.ail import compile_charter
+from flint.verifier.history import History, Instance, enabled_candidates, is_enabled
+from flint.ail import load_protocol_file
+from flint.model.models import Protocol
+from flint.verifier.rounds import Basis, rounds
+from flint.verifier.search import Move, Outcome, Step, _Search, search
 
 ROOT = Path(__file__).parents[2]
 VECTORS = json.loads((Path(__file__).parent / "vectors" / "search.json").read_text())
@@ -122,11 +122,13 @@ def test_the_search_reads_the_rules_from_history() -> None:
     number ``rounds``'s, and record 0013 ``integrity``'s; ``identity`` writes
     a value in the texts of a run, whose words are ``runs``'s; for a covered
     protocol both verdicts are the ``constraints``' (record 0021)."""
-    source = (ROOT / "src/spall/search.py").read_text()
-    imports = [line.split()[1] for line in source.splitlines() if line.startswith("from .")]
+    source = (ROOT / "src/flint/verifier/search.py").read_text()
+    imports = [line.split()[1] for line in source.splitlines() if line.startswith(("from flint", "import flint", "from ."))]
     assert imports == [
-        ".history", ".identity", ".integrity", ".models", ".rounds", ".rounds", ".runs", ".constraints.autonomy",
-        ".constraints.histories", ".constraints.machine", ".constraints.safety", ".constraints.sets", ".synthetic",
+        "flint.verifier.history", "flint.model.identity", "flint.model.integrity", "flint.model.models",
+        "flint.verifier.rounds", "flint.verifier.rounds", "flint.verifier.runs", "flint.verifier.constraints.autonomy",
+        "flint.verifier.constraints.histories", "flint.verifier.constraints.machine", "flint.verifier.constraints.safety",
+        "flint.verifier.constraints.sets", "flint.model.synthetic",
     ]
 
 

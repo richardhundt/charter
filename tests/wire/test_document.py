@@ -1,8 +1,8 @@
-"""A protocol as a document (``spall.document``): a head and a body.
+"""A protocol as a document (``flint.document``): a head and a body.
 
 Decided on 2026-11-24 (``docs/founding.md``, "The language"): the protocol
 document has a head and a body.  The body is the canonical form the hash is
-taken of (``spall.identity.canonical_form``); the head carries what is not
+taken of (``flint.model.identity.canonical_form``); the head carries what is not
 part of the protocol's identity.  These tests hold the reader and the writer
 to it:
 
@@ -27,16 +27,11 @@ from typing import Any
 
 import pytest
 
-from spall.charter import compile_charter
-from spall.document import (
-    load_protocol_document,
-    load_protocol_file,
-    protocol_document,
-    protocol_from_body,
-    protocol_from_document,
-)
-from spall.identity import FORM, canonical_form, content_hash
-from spall.models import Protocol
+from flint.ail import compile_charter
+from flint.document import load_protocol_document, protocol_document, protocol_from_body, protocol_from_document
+from flint.ail import load_protocol_file
+from flint.model.identity import FORM, canonical_form, content_hash
+from flint.model.models import Protocol
 
 ROOT = Path(__file__).parents[2]
 

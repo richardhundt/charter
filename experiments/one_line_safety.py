@@ -9,12 +9,12 @@ from collections import deque
 from itertools import combinations, product
 from pathlib import Path
 
-from spall import compile_charter
-from spall.history import History, Instance, Refused, insert, is_done, is_enabled
-from spall.integrity import check_key_integrity
-from spall.models import Designation
-from spall.search import verdicts
-from spall.synthetic import synthetic_value
+from flint.ail import compile_charter
+from flint.verifier.history import History, Instance, Refused, insert, is_done, is_enabled
+from flint.model.integrity import check_key_integrity
+from flint.model.models import Designation
+from flint.verifier.search import verdicts
+from flint.model.synthetic import synthetic_value
 
 from line_copy_checks import EITHER
 from line_pair_checks import MIXED

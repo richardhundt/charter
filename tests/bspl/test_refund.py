@@ -21,9 +21,9 @@ from pathlib import Path
 
 import pytest
 
-from spall.document import load_protocol_file
-from spall.models import Protocol
-from spall.verify import Severity, verify
+from flint.ail import load_protocol_file
+from flint.model.models import Protocol
+from flint.verifier.verify import Severity, verify
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"
 ROLES = ["customer", "support", "carrier", "payments", "finance"]

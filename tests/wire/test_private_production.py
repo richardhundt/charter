@@ -1,7 +1,7 @@
-"""A parameter must be produced, a private one included (Flint's issue 51).
+"""A parameter must be produced, a private one included (the platform's issue 51).
 
 BSPL, section 3.3: "a parameter that is adorned out in the declaration must
-be out in at least one reference".  Flint held this for a private parameter
+be out in at least one reference".  The platform held this for a private parameter
 only, the compiler refusing it and the verifier reporting it for a protocol
 document.  Since 2026-11-26 it holds here for every parameter that is not
 ``@external`` (``MSG-7`` of the specification): the charter compiler refuses
@@ -24,10 +24,10 @@ from typing import Any
 
 import pytest
 
-from spall import compile_charter
-from spall.charter import CharterError
-from spall.document import protocol_from_body
-from spall.identity import canonical_form
+from flint.ail import compile_charter
+from flint.ail import CharterError
+from flint.document import protocol_from_body
+from flint.model.identity import canonical_form
 
 VECTORS_PATH = Path(__file__).parent / "vectors" / "private_production.json"
 
@@ -63,7 +63,7 @@ protocol Quote {{
 """
 
 def _document(*, produced: bool) -> dict[str, Any]:
-    """``Quote`` as its canonical document (``spall.identity.canonical_form``),
+    """``Quote`` as its canonical document (``flint.model.identity.canonical_form``),
     with ``Answer`` binding the private note ``out``, or with no message
     mentioning it, which only a document can say: the compiler refuses that
     charter."""

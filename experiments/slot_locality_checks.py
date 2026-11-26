@@ -5,9 +5,9 @@ import signal
 if __name__ == "__main__":
     signal.alarm(12)
 
-from spall import compile_charter
-from spall.history import History, Instance, _home, blockers, insert, is_enabled, known_for
-from spall.integrity import check_key_integrity
+from flint.ail import compile_charter
+from flint.verifier.history import History, Instance, _home, blockers, insert, is_enabled, known_for
+from flint.model.integrity import check_key_integrity
 
 from fork_line_certificate import uncertified
 from fork_order_checks import STOP, event, fork_prefix, view

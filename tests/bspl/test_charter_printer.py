@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from spall.charter import CharterError, compile_charter, to_charter
-from spall.document import load_protocol_file
+from flint.ail import CharterError, compile_charter, to_charter
+from flint.ail import load_protocol_file
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"
 

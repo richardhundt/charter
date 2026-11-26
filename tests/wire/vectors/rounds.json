@@ -1,5 +1,5 @@
 {
- "spec": "Issue 103, step 3: the number of rounds under LoST from the protocol's text (docs/theory/how_many_siblings_are_enough.md, 'The number' and 'Key shapes'). Each case gives a protocol and the whole result of spall.rounds.rounds and flint_wire::rounds::rounds: the entry keys, each minted key's parent, every breach as [breach, subject, groups], the basis, and per key minted under another its candidate pairs as [value, role, way or null when kept], the count D and the numbers.",
+ "spec": "Issue 103, step 3: the number of rounds under LoST from the protocol's text (docs/theory/how_many_siblings_are_enough.md, 'The number' and 'Key shapes'). Each case gives a protocol and the whole result of flint.verifier.rounds.rounds and flint_wire::rounds::rounds: the entry keys, each minted key's parent, every breach as [breach, subject, groups], the basis, and per key minted under another its candidate pairs as [value, role, way or null when kept], the count D and the numbers.",
  "protocols": {
   "KeyKnowledge": {
    "fixture": "tests/wire/protocols/key-knowledge.charter",

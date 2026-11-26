@@ -4,10 +4,10 @@ import signal
 from collections import deque
 from itertools import product
 
-from spall import compile_charter
-from spall.history import History, Instance, insert, is_enabled
-from spall.integrity import check_key_integrity
-from spall.models import Designation
+from flint.ail import compile_charter
+from flint.verifier.history import History, Instance, insert, is_enabled
+from flint.model.integrity import check_key_integrity
+from flint.model.models import Designation
 
 from line_seed_checks import charter
 

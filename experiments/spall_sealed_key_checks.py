@@ -5,9 +5,9 @@ No search: at most six accepted slots per state, with a 12-second alarm.
 from copy import deepcopy
 import signal
 
-from spall.charter import compile_charter
-from spall.engine import apply, decide, done, enabled, initial_state
-from spall.integrity import check_key_integrity
+from flint.ail import compile_charter
+from flint.engine import apply, decide, done, enabled, initial_state
+from flint.model.integrity import check_key_integrity
 
 
 ECHO = """protocol Echo {
@@ -129,7 +129,7 @@ def completion():
 
 
 def missing_producer():
-    # Changed in Spall's copy, twice.  As the proof reader wrote it, this compiled Never and
+    # Changed in this copy, twice.  As the proof reader wrote it, this compiled Never and
     # asserted that decide and enabled raise KeyError('p'), the defect it reports at fdc099a.
     # On 2026-11-25 the engine was fixed and the check asserted a refusal with p unknown.
     # On 2026-11-26 Richard decided that a parameter no message adorns out is refused when

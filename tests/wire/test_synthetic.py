@@ -1,4 +1,4 @@
-"""The values the verifier's searches make (:mod:`spall.synthetic`)
+"""The values the verifier's searches make (:mod:`flint.model.synthetic`)
 satisfy every declared type.  The Rust plane has the same tests in
 ``crates/flint-wire/src/synthetic.rs``.
 """
@@ -9,7 +9,7 @@ from typing import Any, get_args
 
 import pytest
 
-from spall.models import (
+from flint.model.models import (
     EnumType,
     ListType,
     OptionalType,
@@ -21,7 +21,7 @@ from spall.models import (
     ScalarType,
 )
 from tests.support import both_accept
-from spall.synthetic import domain_size, synthetic_value
+from flint.model.synthetic import domain_size, synthetic_value
 
 _BOOLEAN = ScalarType(name="Boolean")
 _ENUM = EnumType(values=["low", "high"])

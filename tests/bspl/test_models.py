@@ -3,7 +3,7 @@
 import pytest
 
 from tests.support import as_dict, from_dict
-from spall.models import (
+from flint.model.models import (
     ScalarType,
     Designation,
     MessageDefinition,

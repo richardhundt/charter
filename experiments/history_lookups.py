@@ -10,10 +10,17 @@ import sys
 if __name__ == "__main__":
     signal.alarm(50)
 
-from spall.history import (
-    Block, Blocker, Candidate, Instance, _agrees, _check_candidate, blockers, enabled_candidates,
+from flint.verifier.history import (
+    Block,
+    Blocker,
+    Candidate,
+    Instance,
+    _agrees,
+    _check_candidate,
+    blockers,
+    enabled_candidates,
 )
-from spall.models import Designation as D
+from flint.model.models import Designation as D
 
 
 def carried(history):
@@ -79,7 +86,7 @@ def key_first(protocol, history, role):
 
 
 def compare(protocol, role, history, tally):
-    from spall.synthetic import synthetic_value
+    from flint.model.synthetic import synthetic_value
 
     expected = enabled_candidates(protocol, history, role)
     actual = key_first(protocol, history, role)
@@ -118,8 +125,8 @@ def compare(protocol, role, history, tally):
 
 
 def main():
-    from spall import compile_charter
-    from spall.search import _Search
+    from flint.ail import compile_charter
+    from flint.verifier.search import _Search
 
     wire_tests = Path(__file__).resolve().parents[1] / "tests/wire"
     sys.path.insert(0, str(wire_tests.parents[1]))

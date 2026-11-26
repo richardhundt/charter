@@ -34,9 +34,9 @@ from typing import Any
 
 import pytest
 
-from spall.charter import compile_charter
-from spall.identity import canonical_json, content_hash
-from spall.models import (
+from flint.ail import compile_charter
+from flint.model.identity import canonical_json, content_hash
+from flint.model.models import (
     Designation,
     EnumType,
     ListType,
@@ -47,12 +47,7 @@ from spall.models import (
     RefType,
     ScalarType,
 )
-from spall.schema import (
-    JSON_SCHEMA_DIALECT,
-    X_TYPE_SCALARS,
-    message_schema,
-    validate_out_values,
-)
+from flint.model.schema import JSON_SCHEMA_DIALECT, X_TYPE_SCALARS, message_schema, validate_out_values
 from tests.support import schema_validator
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -349,7 +344,7 @@ def test_every_schema_keeps_to_the_keyword_subset():
     lookaround, no inline flags), so a constrained decoder enforces the same
     document the validator does (docs/refs.md section 10).  The ``x-``
     keywords are annotations: ``x-type`` sits on every scalar of
-    :data:`~spall.schema.X_TYPE_SCALARS` and nowhere else."""
+    :data:`~flint.model.schema.X_TYPE_SCALARS` and nowhere else."""
     vectors = _vectors()
     assert vectors["keywords"] == sorted(KEYWORDS)
     for entry in vectors["protocols"]:

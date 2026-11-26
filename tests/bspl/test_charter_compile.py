@@ -4,17 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from spall.charter import (
-    CharterError,
-    compile_charter,
-    library_from_sources,
-    load_charter_file,
-    to_charter,
-)
-from spall.history import History, Instance, insert
-from spall.document import load_protocol_file
-from spall.models import Designation, Protocol, ScalarType
-from spall.verify import verify
+from flint.ail import CharterError, compile_charter, library_from_sources, load_charter_file, to_charter
+from flint.verifier.history import History, Instance, insert
+from flint.ail import load_protocol_file
+from flint.model.models import Designation, Protocol, ScalarType
+from flint.verifier.verify import verify
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"
 
@@ -317,7 +311,7 @@ class TestErrors:
         "project for b into Knowledge { ok: Fact(id) require; }",
     ])
     def test_a_constraints_or_project_block_is_not_in_the_language(self, block):
-        """Flint's two extensions are left out (Richard, 2026-11-26): there
+        """The platform's two extensions are left out (Richard, 2026-11-26): there
         is no block for them and no flag that lets one through, so a charter
         that has one does not parse, and the error is at the block."""
         source = f"""

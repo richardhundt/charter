@@ -10,13 +10,23 @@ from collections import Counter, deque
 from dataclasses import dataclass, field
 from itertools import product
 
-from spall import compile_charter
-from spall.history import (
-    History, Instance, _home, blockers, enactments, entry_keys, insert, is_complete,
-    is_done, is_enabled, tasks, unextended,
+from flint.ail import compile_charter
+from flint.verifier.history import (
+    History,
+    Instance,
+    _home,
+    blockers,
+    enactments,
+    entry_keys,
+    insert,
+    is_complete,
+    is_done,
+    is_enabled,
+    tasks,
+    unextended,
 )
-from spall.integrity import check_key_integrity
-from spall.models import Designation
+from flint.model.integrity import check_key_integrity
+from flint.model.models import Designation
 
 from line_copy_checks import EITHER
 from line_seed_checks import CO_OUTPUT, charter

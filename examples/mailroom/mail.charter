@@ -1,6 +1,6 @@
 roleType User
 roleType Logic
-/// The mailroom's mail, from Flint's fixture of the same name (its issue 68),
+/// The mailroom's mail, from the platform's fixture of the same name (its issue 68),
 /// with what the policy decides on declared.  Arrive binds the sender and the
 /// subject between the mailer and the sorter.  File carries the subject to
 /// the policy role, and Flag says it reads the subject and the folder, so

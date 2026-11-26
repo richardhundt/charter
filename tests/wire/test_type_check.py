@@ -1,4 +1,4 @@
-"""The check of a value against its declared type (``spall.schema``).
+"""The check of a value against its declared type (``flint.model.schema``).
 
 Decided on 2026-11-25 (``docs/founding.md``): the package runs no JSON
 Schema.  A message's out values are accepted when there is a value for each
@@ -20,10 +20,19 @@ from typing import Any
 
 import pytest
 
-from spall.charter import compile_charter
-from spall.errors import InvalidValues
-from spall.models import EnumType, ListType, OptionalType, ParamType, RecordField, RecordType, RefType, ScalarType
-from spall.schema import accepts, type_refusal, validate_out_values
+from flint.ail import compile_charter
+from flint.model.errors import InvalidValues
+from flint.model.models import (
+    EnumType,
+    ListType,
+    OptionalType,
+    ParamType,
+    RecordField,
+    RecordType,
+    RefType,
+    ScalarType,
+)
+from flint.model.schema import accepts, type_refusal, validate_out_values
 from tests.support import both_accept
 
 MONEY = RecordType(fields=[
@@ -133,7 +142,7 @@ def test_accepted_values_come_back_normalised() -> None:
 
 
 def test_the_package_runs_no_schema() -> None:
-    """Nothing under ``src/spall`` imports a JSON Schema validator: the one
+    """Nothing under ``src/flint`` imports a JSON Schema validator: the one
     the tests use is the tests' own."""
-    source = Path(__file__).parents[2] / "src" / "spall"
+    source = Path(__file__).parents[2] / "src" / "flint"
     assert not [str(p) for p in source.rglob("*.py") if "jsonschema" in p.read_text()]

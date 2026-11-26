@@ -3,14 +3,14 @@
 "Autonomy and one child"), over ``vectors/one_child.json``.
 
 The file gives the whole result of
-:func:`spall.constraints.sets.one_child` for the named chains, the safe
+:func:`flint.verifier.constraints.sets.one_child` for the named chains, the safe
 chains drawn from ``vectors/chains.json``'s seeds, and every covered protocol
 with a round key of the verdict vectors.  The Rust plane reads the same file
 (``crates/flint-wire/tests/one_child.rs``).  Here also: every run reported
 replays; where the certificate reduces, the answer against step 3's series
-(:func:`~spall.constraints.sets.chain_liveness`) and against the rules
+(:func:`~flint.verifier.constraints.sets.chain_liveness`) and against the rules
 as code (:func:`tests.wire.checks.rules_graph`); and at depth one, the
-certificate against :func:`~spall.constraints.autonomy.disturbance` and
+certificate against :func:`~flint.verifier.constraints.autonomy.disturbance` and
 the ground against today's verdict.
 """
 
@@ -22,13 +22,13 @@ from typing import Any
 
 import pytest
 
-from spall.constraints.autonomy import Disturbance, certificate, disturbance
-from spall.constraints.machine import Covered, Position, coverage
-from spall.constraints.sets import ChainBy, ChainLiveness, OneChild, chain_liveness, degrees, one_child
-from spall.models import Protocol
-from spall.rounds import rounds
-from spall.search import Witness, verdicts
-from spall.synthetic import domain_size, synthetic_value
+from flint.verifier.constraints.autonomy import Disturbance, certificate, disturbance
+from flint.verifier.constraints.machine import Covered, Position, coverage
+from flint.verifier.constraints.sets import ChainBy, ChainLiveness, OneChild, chain_liveness, degrees, one_child
+from flint.model.models import Protocol
+from flint.verifier.rounds import rounds
+from flint.verifier.search import Witness, verdicts
+from flint.model.synthetic import domain_size, synthetic_value
 from tests.wire.checks import (
     Named,
     certificate_result,
@@ -129,7 +129,7 @@ def test_a_protocol_with_a_round_key(case: dict[str, Any]) -> None:
 
 
 def test_every_run_replays() -> None:
-    """Every run reported replays with :mod:`spall.history` alone, to a
+    """Every run reported replays with :mod:`flint.verifier.history` alone, to a
     state that is not done; an exact one to a state where no role can send."""
     found: list[tuple[Protocol, Witness]] = []
     for c in CASES:
@@ -439,7 +439,7 @@ def test_the_exact_failures() -> None:
 @pytest.mark.parametrize("name", [d["name"] for d in DEPTH_ONE])
 def test_depth_one_is_todays(name: str) -> None:
     """At depth one the certificate certifies exactly where today's
-    :func:`~spall.constraints.autonomy.disturbance` does, and names the
+    :func:`~flint.verifier.constraints.autonomy.disturbance` does, and names the
     same message and parameter where it does not.  Where it certifies and the
     protocol is safe, the verdict and the ground are today's, and the
     deciding limit by the rule for the ground is today's: one for an exact

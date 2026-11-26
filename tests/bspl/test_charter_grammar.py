@@ -5,15 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from spall.charter import CharterError, parse_charter
-from spall.charter.ast import (
-    Adornment,
-    ListType,
-    NamedType,
-    OptionalType,
-    RecordType,
-    RefType,
-)
+from flint.ail import CharterError, parse_charter
+from flint.ail.ast import Adornment, ListType, NamedType, OptionalType, RecordType, RefType
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"
 

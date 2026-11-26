@@ -1,5 +1,5 @@
 {
-  "about": "Decimal(p, s) (record 0030, its precision bounded by record 0032): the protocol Priced with amount: Decimal(12, 2) in charter and as a document, its hash beside the same protocol with a plain Decimal, the message schema of Decimal(12, 2), values accepted with the value bound (in Spall, since 2026-11-25, written with exactly the declared places, where Flint's record 0030 drops trailing zeros) and values refused, the normal form at other digits, patterns of other digits, the declarations at the largest precision with their schemas, and declarations refused with the text each plane gives. Read by tests/wire/test_decimal_digits.py and crates/flint-wire/tests/decimal_digits.rs.",
+  "about": "Decimal(p, s) (record 0030, its precision bounded by record 0032): the protocol Priced with amount: Decimal(12, 2) in charter and as a document, its hash beside the same protocol with a plain Decimal, the message schema of Decimal(12, 2), values accepted with the value bound (in Flint, since 2026-11-25, written with exactly the declared places, where the platform's record 0030 drops trailing zeros) and values refused, the normal form at other digits, patterns of other digits, the declarations at the largest precision with their schemas, and declarations refused with the text each plane gives. Read by tests/wire/test_decimal_digits.py and crates/flint-wire/tests/decimal_digits.rs.",
   "charter": "roleType User\nprotocol Priced {\n  roles { buyer: User; seller: Agent; }\n  bindings { orderId: String @key; amount: AMOUNT; }\n  messages { seller -> buyer.Quote { out orderId; out amount; } }\n}\n",
   "digits": {
     "precision": 12,
@@ -11,8 +11,8 @@
     "precision": 12,
     "scale": 2
   },
-  "protocol_hash": "sha256:48b307adeb054c52712e400c0af6e168695591a9e1d4ffc0ad28ccea1f5eb933",
-  "plain_hash": "sha256:a008b268721ca16e4c1340cda2abafe16004f7dc1281d3de1916ec25d9ce6197",
+  "protocol_hash": "sha256:d9a8723094f3eac2027d13b9b0bd8d2b53cff332e6f8219db456cf4b132d4090",
+  "plain_hash": "sha256:43d6c747d42620f4e00d8a74b16b5aceaffa618757fb327d52185740c038d371",
   "schema": {
     "type": "string",
     "pattern": "^-?[0-9]{1,10}(\\.[0-9]{1,2})?$",

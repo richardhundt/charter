@@ -10,9 +10,9 @@ import signal
 if __name__ == "__main__":
     signal.alarm(15)
 
-from spall import compile_charter
-from spall.history import Block, History, Instance, Refused, blockers, insert
-from spall.integrity import check_key_integrity
+from flint.ail import compile_charter
+from flint.verifier.history import Block, History, Instance, Refused, blockers, insert
+from flint.model.integrity import check_key_integrity
 
 
 VECTORS = Path(__file__).resolve().parents[1] / "tests/wire/vectors"

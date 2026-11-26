@@ -1,4 +1,4 @@
-"""Safety on one line (``spall.line_safety``): the property and its checks.
+"""Safety on one line (``flint.verifier.line_safety``): the property and its checks.
 
 Decided on 2026-11-24 (``docs/founding.md``, open point 2): a protocol is
 accepted when it is shown safe on one line.  The specification defines the
@@ -29,13 +29,13 @@ from pathlib import Path
 
 import pytest
 
-from spall.charter import compile_charter
-from spall.history import History, Instance, is_enabled
-from spall.constraints.machine import Covered, coverage
-from spall.line_safety import Check, Exposed, _by_constraints, exposed_pairs, exposed_search, line_safety
-from spall.models import Designation, Protocol
-from spall.search import Verdict, verdicts
-from spall.synthetic import synthetic_value
+from flint.ail import compile_charter
+from flint.verifier.history import History, Instance, is_enabled
+from flint.verifier.constraints.machine import Covered, coverage
+from flint.verifier.line_safety import Check, Exposed, _by_constraints, exposed_pairs, exposed_search, line_safety
+from flint.model.models import Designation, Protocol
+from flint.verifier.search import Verdict, verdicts
+from flint.model.synthetic import synthetic_value
 
 ROOT = Path(__file__).parents[2]
 MAX_STATES = 3_000

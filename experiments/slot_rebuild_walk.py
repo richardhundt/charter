@@ -11,14 +11,25 @@ from dataclasses import dataclass
 from itertools import product
 from pathlib import Path
 
-from spall import compile_charter
-from spall.history import (
-    History, Instance, Refused, _home, blockers, enactments, entry_keys, insert,
-    is_complete, is_done, is_enabled, tasks, unextended,
+from flint.ail import compile_charter
+from flint.verifier.history import (
+    History,
+    Instance,
+    Refused,
+    _home,
+    blockers,
+    enactments,
+    entry_keys,
+    insert,
+    is_complete,
+    is_done,
+    is_enabled,
+    tasks,
+    unextended,
 )
-from spall.integrity import check_key_integrity
-from spall.models import Designation as D
-from spall.synthetic import synthetic_value
+from flint.model.integrity import check_key_integrity
+from flint.model.models import Designation as D
+from flint.model.synthetic import synthetic_value
 
 from binding_mint_checks import PROJECT, SAME_BINDINGS
 from fork_order_checks import LEARNED, STOP
@@ -217,7 +228,7 @@ def walk(trial):
 
 
 def lost_home():
-    # Changed in Spall's copy on 2026-11-26: the second variant also drops the declaration of p.
+    # Changed in this copy on 2026-11-26: the second variant also drops the declaration of p.
     # As the proof reader wrote it, p stayed declared with no message producing it, which the
     # compiler now refuses (BSPL section 3.3).  The check itself is unchanged.
     for source in (LOST_HOME, LOST_HOME.replace('in q; out p;', 'in q;').replace(' p: String;', '')):

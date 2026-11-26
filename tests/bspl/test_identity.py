@@ -19,8 +19,8 @@ from pathlib import Path
 
 import pytest
 
-from spall.charter import compile_charter
-from spall.identity import (
+from flint.ail import compile_charter
+from flint.model.identity import (
     FORM,
     canonical_bytes,
     canonical_form,
@@ -29,7 +29,8 @@ from spall.identity import (
     is_content_hash,
     short_hash,
 )
-from spall.document import load_protocol_file, protocol_from_body
+from flint.ail import load_protocol_file
+from flint.document import protocol_from_body
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"
 VECTORS_PATH = Path(__file__).parent / "vectors" / "content_hash.json"
@@ -181,7 +182,7 @@ def test_a_narrower_role_type_is_another_protocol_and_its_body_is_metadata():
 
 def test_a_printed_charter_has_the_identity_of_its_protocol():
     """A protocol printed to charter and compiled again has one identity."""
-    from spall.charter import to_charter
+    from flint.ail import to_charter
 
     purchase = load_protocol_file(PROTOCOLS_DIR / "purchase.charter")
     [reprinted] = compile_charter(to_charter(purchase)).values()

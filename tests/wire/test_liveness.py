@@ -4,7 +4,7 @@ vectors.
 ``vectors/liveness.json`` holds one case per protocol: the state limit and the
 whole verdict, with the states of each search and the witness.  The Rust plane
 reads the same file (``crates/flint-wire/tests/liveness.rs``).  Beside the
-vector, every witness is replayed with :mod:`spall.history` alone.  The
+vector, every witness is replayed with :mod:`flint.verifier.history` alone.  The
 reduced search is not compared with the plain one here: every protocol whose
 verdict the search decides has no inner key, where the two are one search
 (``test_safety.py`` compares them where there is one).
@@ -19,14 +19,14 @@ from typing import Any
 
 import pytest
 
-from spall import compile_charter
-from spall.constraints.autonomy import disturbance
-from spall.constraints.machine import Covered, coverage
-from spall.constraints.sets import chain_liveness, one_child
-from spall.document import load_protocol_file
-from spall.models import Protocol
-from spall.rounds import round_keys, rounds
-from spall.search import Life, Liveness, LivenessBy, Reason, Verdict, search, verdicts
+from flint.ail import compile_charter
+from flint.verifier.constraints.autonomy import disturbance
+from flint.verifier.constraints.machine import Covered, coverage
+from flint.verifier.constraints.sets import chain_liveness, one_child
+from flint.ail import load_protocol_file
+from flint.model.models import Protocol
+from flint.verifier.rounds import round_keys, rounds
+from flint.verifier.search import Life, Liveness, LivenessBy, Reason, Verdict, search, verdicts
 from tests.wire.checks import ORACLE_LAST, SLOW_ORACLE, limits, liveness_by_search, marked, points, witness_replays
 
 ROOT = Path(__file__).parents[2]
@@ -117,9 +117,9 @@ def test_a_count_for_each_round_key(case: dict[str, Any]) -> None:
 def test_a_chain_not_live_by_the_series_searched_its_deciding_capacities(case: dict[str, Any]) -> None:
     """A chain not live by the bound, decided by the series (record 0024): the
     counts searched to the end are the capacities that decided, as
-    :func:`~spall.constraints.sets.one_child` gives them in the chain's
+    :func:`~flint.verifier.constraints.sets.one_child` gives them in the chain's
     order, each in the protocol's order of keys (issue 114, step 5); two
-    kinds of round, by :func:`~spall.constraints.sets.chain_liveness`
+    kinds of round, by :func:`~flint.verifier.constraints.sets.chain_liveness`
     alone (record 0025)."""
     protocol = _protocol(case["protocol"])
     if rounds(protocol).kinds:

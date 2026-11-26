@@ -2,11 +2,11 @@
 
 import signal
 
-from spall import compile_charter
-from spall.history import History, Instance, _home, blockers, insert, is_enabled, known_for
-from spall.identity import canonical_json
-from spall.integrity import check_key_integrity
-from spall.schema import accepts, normalize_value
+from flint.ail import compile_charter
+from flint.verifier.history import History, Instance, _home, blockers, insert, is_enabled, known_for
+from flint.model.identity import canonical_json
+from flint.model.integrity import check_key_integrity
+from flint.model.schema import accepts, normalize_value
 
 
 EXTERNAL_JSON = """protocol JsonRead {
@@ -76,11 +76,11 @@ def present_null():
 
 
 def equal_in_python():
-    # Changed here on 2026-11-25.  In Flint the rules compare with Python's
+    # Changed here on 2026-11-25.  On the platform the rules compare with Python's
     # equality: the two candidates below are equal there, both are enabled,
     # and they give one state while differing as canonical JSON.  That is the
     # proof reader's witness, and the original script asserts it.  Here
-    # equality of values is defined (spall.values): true is not 1, the two
+    # equality of values is defined (flint.model.values): true is not 1, the two
     # are different instances, and the one that does not match the seed is
     # blocked.
     protocol, = compile_charter(EXTERNAL_JSON).values()

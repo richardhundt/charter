@@ -1,11 +1,11 @@
 {
-  "about": "Bram's jacket: approved, then escalated to finance, authorized and refunded. The request is from the Flint example's email; everything after it is written for this port.",
+  "about": "Bram's jacket: approved, then escalated to finance, authorized and refunded. The request is from the platform example's email; everything after it is written for this port.",
   "seed": {},
   "steps": [
     {
       "role": "customer",
       "transaction": {
-        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
+        "protocol": "sha256:055053c8bfc6477111aba350f9d2e5cbdc2ef7ec552ec1d33c97d2ce8d08b5e9",
         "message": "RequestReturn",
         "keys": {},
         "out": {
@@ -36,7 +36,7 @@
     {
       "role": "support",
       "transaction": {
-        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
+        "protocol": "sha256:055053c8bfc6477111aba350f9d2e5cbdc2ef7ec552ec1d33c97d2ce8d08b5e9",
         "message": "Approve",
         "keys": {
           "returnId": "R-5530"
@@ -69,7 +69,7 @@
     {
       "role": "customer",
       "transaction": {
-        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
+        "protocol": "sha256:055053c8bfc6477111aba350f9d2e5cbdc2ef7ec552ec1d33c97d2ce8d08b5e9",
         "message": "Ship",
         "keys": {
           "returnId": "R-5530"
@@ -100,7 +100,7 @@
     {
       "role": "carrier",
       "transaction": {
-        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
+        "protocol": "sha256:055053c8bfc6477111aba350f9d2e5cbdc2ef7ec552ec1d33c97d2ce8d08b5e9",
         "message": "Received",
         "keys": {
           "returnId": "R-5530"
@@ -130,7 +130,7 @@
     {
       "role": "support",
       "transaction": {
-        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
+        "protocol": "sha256:055053c8bfc6477111aba350f9d2e5cbdc2ef7ec552ec1d33c97d2ce8d08b5e9",
         "message": "Escalate",
         "keys": {
           "returnId": "R-5530"
@@ -163,7 +163,7 @@
     {
       "role": "support",
       "transaction": {
-        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
+        "protocol": "sha256:055053c8bfc6477111aba350f9d2e5cbdc2ef7ec552ec1d33c97d2ce8d08b5e9",
         "message": "Refund",
         "keys": {
           "returnId": "R-5530"
@@ -192,7 +192,7 @@
     {
       "role": "payments",
       "transaction": {
-        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
+        "protocol": "sha256:055053c8bfc6477111aba350f9d2e5cbdc2ef7ec552ec1d33c97d2ce8d08b5e9",
         "message": "Refunded",
         "keys": {
           "returnId": "R-5530"
@@ -222,7 +222,7 @@
     {
       "role": "finance",
       "transaction": {
-        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
+        "protocol": "sha256:055053c8bfc6477111aba350f9d2e5cbdc2ef7ec552ec1d33c97d2ce8d08b5e9",
         "message": "Authorize",
         "keys": {
           "returnId": "R-5530"
@@ -253,7 +253,7 @@
     {
       "role": "payments",
       "transaction": {
-        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
+        "protocol": "sha256:055053c8bfc6477111aba350f9d2e5cbdc2ef7ec552ec1d33c97d2ce8d08b5e9",
         "message": "Refunded",
         "keys": {
           "returnId": "R-5530"
@@ -285,7 +285,7 @@
     {
       "role": "payments",
       "transaction": {
-        "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
+        "protocol": "sha256:055053c8bfc6477111aba350f9d2e5cbdc2ef7ec552ec1d33c97d2ce8d08b5e9",
         "message": "Refunded",
         "keys": {
           "returnId": "R-5530"
@@ -314,7 +314,7 @@
     }
   ],
   "state": {
-    "protocol": "sha256:0ba77e59d0dbc3457afd0c8ab74616fb088660b72af7e57bc1ca581c4547979d",
+    "protocol": "sha256:055053c8bfc6477111aba350f9d2e5cbdc2ef7ec552ec1d33c97d2ce8d08b5e9",
     "seed": {},
     "slots": [
       {

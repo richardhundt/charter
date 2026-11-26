@@ -2,7 +2,7 @@
 step 6), over the shared vectors.
 
 ``vectors/report.json`` holds one case per protocol: the state limit and what
-:func:`~spall.verify.report` gives, the two verdicts and the texts of
+:func:`~flint.verifier.verify.report` gives, the two verdicts and the texts of
 what refuses apply and of what it warns about.  The texts are made in
 ``flint-wire`` and are the same on both planes: the Rust plane reads the same
 file (``crates/flint-wire/tests/report.rs``).  Regenerate after a deliberate
@@ -20,10 +20,10 @@ from typing import Any
 
 import pytest
 
-from spall import compile_charter
-from spall.models import Protocol
-from spall.search import MAX_STATES
-from spall.verify import Report, report, rounds_text
+from flint.ail import compile_charter
+from flint.model.models import Protocol
+from flint.verifier.search import MAX_STATES
+from flint.verifier.verify import Report, report, rounds_text
 
 ROOT = Path(__file__).parents[2]
 HERE = Path(__file__).parent / "vectors"
@@ -235,7 +235,7 @@ def _expect(r: Report) -> dict[str, Any]:
 def build_vectors() -> dict[str, Any]:
     return {
         "spec": (
-            "The verifier's report (record 0017; issue 103, step 6), read by spall.verify.report and "
+            "The verifier's report (record 0017; issue 103, step 6), read by flint.verifier.verify.report and "
             "flint_wire::verify::report. Each case names a protocol and the state limit of each search, and gives "
             "the safety verdict as [verdict, reason], the liveness verdict as [verdict, rests, reason], what refuses "
             "apply (the structural error findings, an unsafe verdict, a not live verdict, whichever it rests on) and what "
@@ -244,7 +244,7 @@ def build_vectors() -> dict[str, Any]:
             "canonical JSON. 'round_keys' are the protocol's keys other than its entry keys, in its order of keys; "
             "every number of rounds of a verdict is a count for each of them. 'words' gives a list of counts with "
             "its round keys and the words for it, the same on both planes, in the CLI and in the Studio "
-            "(spall.verify.rounds_text): none, one round key, and more."
+            "(flint.verifier.verify.rounds_text): none, one round key, and more."
         ),
         "protocols": PROTOCOLS,
         "words": WORDS,

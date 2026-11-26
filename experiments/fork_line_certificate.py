@@ -11,11 +11,11 @@ from pathlib import Path
 if __name__ == "__main__":
     signal.alarm(50)
 
-from spall import compile_charter
-from spall.history import Block, History, Instance, blockers, insert
-from spall.models import Designation as D, MessageDefinition, Protocol
-from spall.search import verdicts
-from spall.synthetic import domain_size, synthetic_value
+from flint.ail import compile_charter
+from flint.verifier.history import Block, History, Instance, blockers, insert
+from flint.model.models import Designation as D, MessageDefinition, Protocol
+from flint.verifier.search import verdicts
+from flint.model.synthetic import domain_size, synthetic_value
 from fork_order_checks import CYCLE, LEARNED, SIBLING, STOP
 
 ROOT = Path(__file__).resolve().parents[1]

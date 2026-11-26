@@ -4,7 +4,7 @@ shared vectors.
 
 ``vectors/history.json`` holds one case per question: a protocol (charter
 text, or a fixture), the instances in each role's history with its initial
-knowledge, a question for :mod:`spall.history`, and the answer the 0.4
+knowledge, a question for :mod:`flint.verifier.history`, and the answer the 0.4
 draft gives.  The answers are written from the draft, not computed, so this
 file only reads them.  The Rust plane reads the same file
 (``crates/flint-wire/tests/history.rs``).
@@ -19,8 +19,8 @@ from typing import Any
 
 import pytest
 
-from spall import compile_charter
-from spall.history import (
+from flint.ail import compile_charter
+from flint.verifier.history import (
     History,
     Instance,
     Refused,
@@ -37,7 +37,7 @@ from spall.history import (
     unbound_parameters,
     unextended,
 )
-from spall.models import Protocol
+from flint.model.models import Protocol
 
 ROOT = Path(__file__).parents[2]
 VECTORS = json.loads((Path(__file__).parent / "vectors" / "history.json").read_text())
@@ -179,14 +179,15 @@ def test_a_candidate_is_an_instance_of_its_message() -> None:
 def test_the_core_reads_the_protocol_model_and_nothing_else() -> None:
     """No engine, tuple space or verifier; no store, transport, signing or
     clock (record 0010).  Beside the model it reads the one equality of
-    values (``spall.values``), which itself imports nothing of the package."""
-    source = (ROOT / "src/spall/history.py").read_text()
+    values (``flint.model.values``), which itself imports nothing of the package."""
+    source = (ROOT / "src/flint/verifier/history.py").read_text()
     imports = [line for line in source.splitlines() if line.startswith(("import ", "from "))]
-    assert [line for line in imports if line.startswith("from .")] == [
-        "from .models import Designation, MessageDefinition, Protocol",
-        "from .values import among, same_value",
+    assert [line for line in imports if line.startswith(("from flint", "import flint", "from ."))] == [
+        "from flint.model.models import Designation, MessageDefinition, Protocol",
+        "from flint.model.values import among, same_value",
     ]
-    assert all(line.split()[1] in {"__future__", "collections.abc", "dataclasses", "enum", "itertools", "typing", ".models", ".values"}
+    assert all(line.split()[1] in {"__future__", "collections.abc", "dataclasses", "enum", "itertools", "typing",
+                                   "flint.model.models", "flint.model.values"}
                for line in imports)
-    values = (ROOT / "src/spall/values.py").read_text()
-    assert not [line for line in values.splitlines() if line.startswith(("from .", "from spall", "import spall"))]
+    values = (ROOT / "src/flint/model/values.py").read_text()
+    assert not [line for line in values.splitlines() if line.startswith(("from .", "from flint", "import flint"))]

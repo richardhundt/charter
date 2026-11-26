@@ -16,14 +16,14 @@ from pathlib import Path
 
 import pytest
 
-from spall import compile_charter
-from spall.constraints.answers import Answers
-from spall.constraints.autonomy import Disturbance, disturbance
-from spall.constraints.histories import Walk
-from spall.constraints.machine import Covered, Machine, ReplayError, Uncovered, coverage
-from spall.constraints.safety import safety
-from spall.constraints.sets import Budget, Sets
-from spall.models import Designation, Protocol
+from flint.ail import compile_charter
+from flint.verifier.constraints.answers import Answers
+from flint.verifier.constraints.autonomy import Disturbance, disturbance
+from flint.verifier.constraints.histories import Walk
+from flint.verifier.constraints.machine import Covered, Machine, ReplayError, Uncovered, coverage
+from flint.verifier.constraints.safety import safety
+from flint.verifier.constraints.sets import Budget, Sets
+from flint.model.models import Designation, Protocol
 
 ROOT = Path(__file__).parents[2]
 HERE = Path(__file__).parent / "vectors"

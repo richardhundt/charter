@@ -1,5 +1,5 @@
 """What the verdict tests share: the replay of a run with
-:mod:`spall.history` alone, and the verdicts the search, the oracle,
+:mod:`flint.verifier.history` alone, and the verdicts the search, the oracle,
 gives (record 0021).  Read by ``test_safety.py``, ``test_liveness.py`` and
 ``test_generated.py``; a module with no tests of its own.  The Rust plane keeps
 its twins in ``crates/flint-wire/tests/safety.rs`` and ``liveness.rs``.
@@ -12,17 +12,17 @@ the same graph by the rules as code (:func:`rules_graph`), read by
 writes ``vectors/chains.json`` (:func:`write_chains`).
 
 For the safety of a chain (issue 114 step 2), the whole result of
-:func:`spall.constraints.safety.series` as ``vectors/chain_safety.json``
+:func:`flint.verifier.constraints.safety.series` as ``vectors/chain_safety.json``
 holds it (:func:`series_result`), read by ``test_chain_safety.py`` and
 ``crates/flint-wire/tests/chain_safety.rs``; ``python -m tests.wire.checks
 safety`` writes the file (:func:`write_chain_safety`).  The same for two
 kinds of round under one task (record 0025, issue 135 step 2), and the
-result of :func:`spall.constraints.safety.safety` at fixed capacities of
+result of :func:`flint.verifier.constraints.safety.safety` at fixed capacities of
 two kinds (:func:`safety_result`).
 
 For the liveness of a chain (issue 114 step 3), the whole result of
-:func:`spall.constraints.sets.chain_liveness` and of
-:func:`~spall.constraints.sets.chain_judgement` as
+:func:`flint.verifier.constraints.sets.chain_liveness` and of
+:func:`~flint.verifier.constraints.sets.chain_judgement` as
 ``vectors/chain_liveness.json`` holds them, read by
 ``test_chain_liveness.py`` and ``crates/flint-wire/tests/chain_liveness.rs``;
 ``python -m tests.wire.checks liveness`` writes the file
@@ -30,7 +30,7 @@ For the liveness of a chain (issue 114 step 3), the whole result of
 task (record 0025, issue 135 step 3).
 
 For the liveness of a chain, the certificate first (issue 114 step 4), the
-whole result of :func:`spall.constraints.sets.one_child` as
+whole result of :func:`flint.verifier.constraints.sets.one_child` as
 ``vectors/one_child.json`` holds it (:func:`one_child_result`), read by
 ``test_one_child.py`` and ``crates/flint-wire/tests/one_child.rs``;
 ``python -m tests.wire.checks one-child`` writes the file
@@ -48,13 +48,13 @@ from typing import Any
 
 import pytest
 
-from spall import compile_charter
-from spall.constraints.autonomy import Certificate, certificate
-from spall.constraints.machine import Machine, Position, indices
-from spall.constraints.safety import Found, safety, series
-from spall.constraints.machine import Covered, coverage
-from spall.constraints.sets import ChainLiveness, OneChild, chain_judgement, chain_liveness, one_child
-from spall.history import (
+from flint.ail import compile_charter
+from flint.verifier.constraints.autonomy import Certificate, certificate
+from flint.verifier.constraints.machine import Machine, Position, indices
+from flint.verifier.constraints.safety import Found, safety, series
+from flint.verifier.constraints.machine import Covered, coverage
+from flint.verifier.constraints.sets import ChainLiveness, OneChild, chain_judgement, chain_liveness, one_child
+from flint.verifier.history import (
     INITIAL,
     History,
     Instance,
@@ -67,10 +67,10 @@ from spall.history import (
     unbound_parameters,
     unextended,
 )
-from spall.models import Designation, Protocol
-from spall.rounds import Basis, round_keys, rounds
-from spall.search import Conflict, Life, Move, Rests, Searched, Step, Verdict, Witness, search, verdicts
-from spall.synthetic import domain_size, synthetic_value
+from flint.model.models import Designation, Protocol
+from flint.verifier.rounds import Basis, round_keys, rounds
+from flint.verifier.search import Conflict, Life, Move, Rests, Searched, Step, Verdict, Witness, search, verdicts
+from flint.model.synthetic import domain_size, synthetic_value
 from tests.wire.generated import (
     CHAIN_CAPACITIES,
     CHAIN_LIVENESS_BUDGET,
@@ -285,7 +285,7 @@ def witness_replays(protocol: Protocol, witness: Witness) -> None:
 
 
 def safety_top(protocol: Protocol) -> int:
-    """The last round limit of the safety series (:func:`~spall.search.verdicts`)."""
+    """The last round limit of the safety series (:func:`~flint.verifier.search.verdicts`)."""
     number = rounds(protocol)
     if number.basis is Basis.NOT_NEEDED:
         return 1
@@ -331,7 +331,7 @@ def liveness_by_search(
     protocol: Protocol, limit: int, top: int | None = None, last: int | None = None
 ) -> tuple[Life, Rests | None] | None:
     """The liveness verdict the search gives a safe protocol, by the rules of
-    :func:`~spall.search.verdicts` for the search; every search must
+    :func:`~flint.verifier.search.verdicts` for the search; every search must
     finish within *limit* states.  With *top*, the series goes to that round
     limit instead of the one ``verdicts`` reaches.  With *last*, it stops
     there (:data:`ORACLE_LAST`): a failure, exact or through the bound, found
@@ -370,7 +370,7 @@ its receipt."""
 class Graph:
     """The states reached at fixed capacities: all of them, those at which
     some enabled candidate is a conflict (that send is not taken), those
-    done (:func:`~spall.history.is_done`), those from which a done
+    done (:func:`~flint.verifier.history.is_done`), those from which a done
     state can be reached, and those with no successor."""
 
     states: frozenset[Named]
@@ -420,7 +420,7 @@ def two_kinds(protocol: Protocol) -> bool:
 
 def kind_counts(protocol: Protocol) -> tuple[int, ...]:
     """The count ``d_j`` of each of the two kinds of round of *protocol*, as
-    :func:`~spall.rounds.rounds` gives it in ``keys``; empty when it has
+    :func:`~flint.verifier.rounds.rounds` gives it in ``keys``; empty when it has
     none (record 0025)."""
     number = rounds(protocol)
     return tuple(c.count for c in number.keys) if number.kinds else ()
@@ -582,8 +582,8 @@ _State = tuple[tuple[frozenset[int], ...], frozenset[int]]
 
 def rules_graph(protocol: Protocol, levels: Sequence[tuple[str, int]], limit: int) -> Graph | None:
     """The same graph by the rules as code, or none when it holds more than
-    *limit* states: :func:`spall.search.search`'s steps, values and
-    conflicts, made with :mod:`spall.history` alone, each round key
+    *limit* states: :func:`flint.verifier.search.search`'s steps, values and
+    conflicts, made with :mod:`flint.verifier.history` alone, each round key
     taking at most its capacity of values under each binding of its parent
     (the task, for two kinds), an entry key one.  A state is every role's history and the instances in
     flight; an insertion refused fails the walk."""
@@ -808,7 +808,7 @@ def vector_protocol(name: str, spec: Mapping[str, Any]) -> Protocol:
 
 
 def series_result(protocol: Protocol, max_states: int) -> dict[str, Any]:
-    """The whole result of :func:`~spall.constraints.safety.series`, as
+    """The whole result of :func:`~flint.verifier.constraints.safety.series`, as
     ``vectors/chain_safety.json`` holds it: of two kinds, ``kinds`` in place
     of ``chain``."""
     found = series(protocol, max_states=max_states)
@@ -826,7 +826,7 @@ def series_result(protocol: Protocol, max_states: int) -> dict[str, Any]:
 
 
 def safety_result(protocol: Protocol, kinds: Sequence[tuple[str, int]], max_states: int) -> dict[str, Any]:
-    """The result of :func:`~spall.constraints.safety.safety` at the
+    """The result of :func:`~flint.verifier.constraints.safety.safety` at the
     capacities *kinds* of two kinds of round, as ``vectors/chain_safety.json``
     holds it."""
     (inner, n), beside = kinds
@@ -911,7 +911,7 @@ def witness_result(protocol: Protocol, w: Witness | None) -> dict[str, Any] | No
 
 
 def chain_liveness_result(protocol: Protocol, max_states: int) -> dict[str, Any]:
-    """The whole result of :func:`~spall.constraints.sets.chain_liveness`,
+    """The whole result of :func:`~flint.verifier.constraints.sets.chain_liveness`,
     as ``vectors/chain_liveness.json`` holds it."""
     return _liveness_result(protocol, chain_liveness(protocol, max_states=max_states))
 
@@ -936,7 +936,7 @@ def _liveness_result(protocol: Protocol, found: ChainLiveness) -> dict[str, Any]
 
 
 def chain_judgement_result(protocol: Protocol, report: Sequence[int], search: Sequence[int], max_states: int) -> dict[str, Any]:
-    """The whole result of :func:`~spall.constraints.sets.chain_judgement`."""
+    """The whole result of :func:`~flint.verifier.constraints.sets.chain_judgement`."""
     found = chain_judgement(protocol, report, search, max_states=max_states)
     return {
         "tried": found.tried,
@@ -1013,7 +1013,7 @@ def certificate_result(found: Certificate) -> dict[str, Any]:
 
 
 def one_child_result(protocol: Protocol, max_states: int) -> dict[str, Any]:
-    """The whole result of :func:`~spall.constraints.sets.one_child`, as
+    """The whole result of :func:`~flint.verifier.constraints.sets.one_child`, as
     ``vectors/one_child.json`` holds it: the certificate, the way that
     decided, and what it found in the form of
     :func:`chain_liveness_result`."""
@@ -1021,7 +1021,7 @@ def one_child_result(protocol: Protocol, max_states: int) -> dict[str, Any]:
 
 
 def one_child_found(protocol: Protocol, found: OneChild) -> dict[str, Any]:
-    """*found*, a result of :func:`~spall.constraints.sets.one_child` for
+    """*found*, a result of :func:`~flint.verifier.constraints.sets.one_child` for
     *protocol*, as :func:`one_child_result` gives it."""
     return {
         "certificate": certificate_result(found.certificate),
@@ -1055,7 +1055,7 @@ def write_one_child() -> None:
     :data:`~tests.wire.generated.ONE_CHILD_CASES`, the safe chains drawn from
     ``vectors/chains.json``'s seeds, and every covered protocol with a round
     key of :func:`depth_one`: its certificate and, where it certifies and
-    :func:`~spall.search.verdicts` finds it safe, the whole result."""
+    :func:`~flint.verifier.search.verdicts` finds it safe, the whole result."""
     compiled = {name: vector_protocol(name, spec) for name, spec in ONE_CHILD_PROTOCOLS.items()}
     depth: list[dict[str, Any]] = []
     for name, protocol, budget in depth_one():

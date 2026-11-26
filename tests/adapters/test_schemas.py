@@ -1,6 +1,6 @@
 """The schemas adapter: what a message template asks for, as JSON Schema.
 
-``spall.adapters.schemas`` is the first adapter: a convenience around the
+``flint.adapters.schemas`` is the first adapter: a convenience around the
 core, decided on 2026-11-25 (``docs/founding.md``, "Direction").  The engine
 names what a sender must supply; this writes it as a schema for a form, and
 writes one schema over several message templates for a sender that chooses
@@ -23,13 +23,13 @@ from typing import Any
 
 import pytest
 
-from spall.adapters.schemas import supply_schema, transaction_schema
-from spall.charter import compile_charter
-from spall.engine import decide, enabled, fill, initial_state, step
-from spall.integrity import check_key_integrity
-from spall.models import Designation, Protocol
-from spall.schema import message_schema, normalize_value
-from spall.synthetic import synthetic_value
+from flint.adapters.schemas import supply_schema, transaction_schema
+from flint.ail import compile_charter
+from flint.engine import decide, enabled, fill, initial_state, step
+from flint.model.integrity import check_key_integrity
+from flint.model.models import Designation, Protocol
+from flint.model.schema import message_schema, normalize_value
+from flint.model.synthetic import synthetic_value
 from tests.support import schema_validator
 
 ROOT = Path(__file__).parents[2]
@@ -196,16 +196,16 @@ def test_the_adapter_reads_the_core_and_the_core_does_not_read_it() -> None:
     published message schema from the core, and the message templates as
     data.  It calls nothing of the engine.  Nothing in the package imports
     it."""
-    source = ROOT / "src" / "spall"
+    source = ROOT / "src" / "flint"
     tree = ast.parse((source / "adapters" / "schemas.py").read_text())
     imported = {
-        (node.level, node.module, alias.name)
-        for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.level
+        (node.module, alias.name)
+        for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and (node.level or node.module.startswith("flint"))
         for alias in node.names
     }
     assert imported == {
-        (2, "models", "Designation"), (2, "models", "MessageDefinition"), (2, "models", "Protocol"),
-        (2, "schema", "JSON_SCHEMA_DIALECT"), (2, "schema", "message_schema"),
+        ("flint.model.models", "Designation"), ("flint.model.models", "MessageDefinition"), ("flint.model.models", "Protocol"),
+        ("flint.model.schema", "JSON_SCHEMA_DIALECT"), ("flint.model.schema", "message_schema"),
     }
     for path in source.rglob("*.py"):
         if "adapters" in path.relative_to(source).parts:

@@ -1,5 +1,7 @@
 # Borrowed from Flint
 
+**Names changed on 2026-11-26.** In this note "Flint" means the platform that the code was copied from, and "Spall" and `src/spall/…` mean what is now Flint, under `src/flint/…`. The table of old and new names is at the head of `founding.md`. The text below is left as it was written; the last rows of the tables use the new names.
+
 Copied on 2026-11-24 from the Flint platform checkout (`/Users/richard/Projects/flint-platform`) at commit `0e5660f7`. Principle 10: borrowed code is copied, never imported, and cut down to what the language needs. **Nothing is cut yet.** This note says what was copied, what was changed in the copies, and how the copy was checked.
 
 ## What was copied
@@ -108,6 +110,7 @@ Checked on 2026-11-24 with this repository's own `_venv`:
 | the mailroom example; the sealed-value experiment; the package's description corrected | 3,972 passed (7 new) | all rerun: the twelve as on 2026-11-24, the five later ones without error; the six slow tests pass | 11,300 |
 | the fifth answer copied in with its four scripts; the engine no longer raises on a value no message produces | 3,973 passed (1 new) | the four new scripts and the sealed-value experiment run, without error | 11,302 |
 | extension blocks cut; the model refuses fewer than two roles, no message, and a parameter that no message produces; three verifier checks and the engine's branch for such a value cut | 3,976 passed | all 25 rerun: the twelve as on 2026-11-24, the others without error, two of the proof reader's scripts changed in one place each; the six slow tests pass | 11,201 |
+| renamed: the package `spall` is the namespace `flint` with seven packages (`model`, `document`, `engine`, `verifier`, `ail`, `adapters`, `driver`) and no module at the top; the form name is `flint.protocol/1` and the verifier's `flint-reference/0.1`, so every hash changed; the function that reads either a charter or a document moved to `flint.ail`, so `flint.document` imports nothing of the language | 3,976 passed (the full run gave 3,974 and two failures, both tests that read a module's import lines; restated, they pass) | all 25 rerun without error, the twelve as on 2026-11-24; the six slow tests pass | 11,162 |
 
 What the YAML cut changed in the tests, with no expected result changed:
 

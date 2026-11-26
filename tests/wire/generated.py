@@ -3,7 +3,7 @@
 
 :func:`charter` draws one protocol from an integer seed, with
 ``random.Random(seed)`` and nothing else, as charter source text.  The shapes
-are those the constraints cover (:func:`spall.constraints.machine.coverage`):
+are those the constraints cover (:func:`flint.verifier.constraints.machine.coverage`):
 one key level, or one entry key ``id`` with one key ``r`` under it.  What one
 protocol draws:
 
@@ -39,7 +39,7 @@ What a seed draws must not change: every check made with a seed rests on it.
 ``python tests/wire/generated.py`` writes ``vectors/generated.json`` for
 :data:`SEEDS` and ``vectors/generated_outside.json`` for
 :data:`OUTSIDE_SEEDS`: each seed's protocol and the verdicts
-:func:`spall.search.verdicts` gives it at :data:`BUDGET`.  The Python
+:func:`flint.verifier.search.verdicts` gives it at :data:`BUDGET`.  The Python
 plane checks the files in ``test_generated.py``, the Rust plane in
 ``crates/flint-wire/tests/safety.rs`` and ``liveness.rs``.
 """
@@ -52,8 +52,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from spall import compile_charter
-from spall.search import verdicts
+from flint.ail import compile_charter
+from flint.verifier.search import verdicts
 
 VECTOR = Path(__file__).parent / "vectors" / "generated.json"
 ROLES = "abcd"
@@ -498,7 +498,7 @@ def expect(seed: int, draw: Callable[[int], str] = charter) -> dict[str, Any]:
 
 SPEC = (
     "Covered protocols drawn by tests/wire/generated.py, one per seed, and the verdicts "
-    "spall.search.verdicts gives each at the budget (record 0021, issue 109 step 5). "
+    "flint.verifier.search.verdicts gives each at the budget (record 0021, issue 109 step 5). "
     "Written by `python tests/wire/generated.py`, never by hand. The seeds are the smallest of 1 to "
     "3,000 whose protocol compiles, is covered, and stays within the budget, that give every way "
     "and outcome at least four times where the generator gives that many."
@@ -507,7 +507,7 @@ SPEC = (
 
 OUTSIDE_SPEC = (
     "Protocols of record 0023's shape drawn by tests/wire/generated.py's outside, one per seed, and the "
-    "verdicts spall.search.verdicts gives each at the budget. Written by `python tests/wire/generated.py`, "
+    "verdicts flint.verifier.search.verdicts gives each at the budget. Written by `python tests/wire/generated.py`, "
     "never by hand. The seeds are the smallest of 1 to 1,000 that give each outcome (safe and live, safe and not "
     "live by the bound, safe and not live exact, unsafe), with an unlimited and with a finite round key, six times "
     "where the generator gives that many; not live exact comes only with a finite key."
@@ -695,7 +695,7 @@ CHAIN_SPEC = (
 CHAIN_SAFETY_VECTOR = Path(__file__).parent / "vectors" / "chain_safety.json"
 CHAIN_SAFETY_BUDGET = 50_000
 """The candidate supports each point of a series of ``vectors/chain_safety.json``
-may try: a deployment's (:data:`spall.search.MAX_STATES`)."""
+may try: a deployment's (:data:`flint.verifier.search.MAX_STATES`)."""
 
 CHAIN_SAFETY_PROTOCOLS: dict[str, dict[str, Any]] = {
     **{
@@ -949,7 +949,7 @@ CHAIN_LIVENESS_VECTOR = Path(__file__).parent / "vectors" / "chain_liveness.json
 CHAIN_LIVENESS_BUDGET = 50_000
 """The sets each point of a chain's liveness may examine in
 ``vectors/chain_liveness.json``: a deployment's
-(:data:`spall.search.MAX_STATES`)."""
+(:data:`flint.verifier.search.MAX_STATES`)."""
 
 CHAIN_LIVENESS_PROTOCOLS: dict[str, dict[str, Any]] = {
     "DoneStuck": {"vector": "history.json"},
@@ -1052,10 +1052,10 @@ CHAIN_LIVENESS_SPEC = (
     "The liveness of a chain of keys by the sets (record 0024, issue 114 step 3), read by "
     "tests/wire/test_chain_liveness.py and crates/flint-wire/tests/chain_liveness.rs. Each case, and each safe "
     "chain drawn from the seeds of chains.json ('generated', at 'generated_budget' sets a point), gives the whole "
-    "result of spall.constraints.sets.chain_liveness: the chain, the count D of each level, the report and the "
+    "result of flint.verifier.constraints.sets.chain_liveness: the chain, the count D of each level, the report and the "
     "search degrees, every point as [report, search, sets examined, finished], the witness with its replayed run, "
     "whether the failure is exact, and the capacities its run is named in. 'judgements' give "
-    "spall.constraints.sets.chain_judgement at explicit report and search capacities. The results were "
+    "flint.verifier.constraints.sets.chain_judgement at explicit report and search capacities. The results were "
     "computed by the Python plane and must come out the same on both. Cases of two kinds of round under one task "
     "(record 0025, issue 135 step 3) name 'kinds' in place of 'chain', with the count d_j of each kind of section 4.1 "
     "of docs/theory/key_shapes_proofs.md, senders included, and the degrees of each kind: SiblingKeys, Listing14 "
@@ -1070,7 +1070,7 @@ ONE_CHILD_VECTOR = Path(__file__).parent / "vectors" / "one_child.json"
 ONE_CHILD_BUDGET = 50_000
 """The sets a named case, or a protocol with a round key, of
 ``vectors/one_child.json`` may examine over whatever is run: a deployment's
-(:data:`spall.search.MAX_STATES`)."""
+(:data:`flint.verifier.search.MAX_STATES`)."""
 ONE_CHILD_DRAWN_BUDGET = CHAIN_LIVENESS_DRAWN_BUDGET
 """The sets a drawn chain may examine, as in ``vectors/chain_liveness.json``,
 so that the series is compared at the same budget."""
@@ -1194,7 +1194,7 @@ ONE_CHILD_SPEC = (
     "crates/flint-wire/tests/one_child.rs. Each case, each safe chain drawn from the seeds of chains.json "
     "('generated', at 'generated_budget' sets), and each covered protocol with a round key of liveness.json, "
     "generated.json and generated_outside.json ('depth_one', at 'depth_one_budget' sets) gives the whole result of "
-    "spall.constraints.sets.one_child: the certificate (the levels tested, the levels certified from the top, "
+    "flint.verifier.constraints.sets.one_child: the certificate (the levels tested, the levels certified from the top, "
     "and the message and parameter where it stops), the way that decided ('one path', 'one child of the task' or "
     "'series'), and what it found in the form of chain_liveness.json: the chain, the count D of each level, the "
     "report and search degrees, every walk as [capacities, within, sets examined, finished], the witness with its "
@@ -1208,17 +1208,17 @@ ONE_CHILD_SPEC = (
 CHAIN_SAFETY_SPEC = (
     "The safety of a chain of keys by constraints (record 0024, issue 114 step 2), read by "
     "tests/wire/test_chain_safety.py and crates/flint-wire/tests/chain_safety.rs. 'chains' gives, for every "
-    "protocol of 'protocols', the keys below the first that spall.rounds.rounds names as a chain, in their "
+    "protocol of 'protocols', the keys below the first that flint.verifier.rounds.rounds names as a chain, in their "
     "order, empty when the keys do not form one. Each case, and each chain drawn from the seeds of chains.json "
-    "('generated'), gives the whole result of spall.constraints.safety.series at 'max_states' candidate "
+    "('generated'), gives the whole result of flint.verifier.constraints.safety.series at 'max_states' candidate "
     "supports a point: the chain, the count D of each level, the bound min(n, 1 + D) of each, every point of the "
     "series as [capacities, candidate supports tried, finished], and the conflict with its replayed and reduced run, "
     "each child named in the order the run first sends at its parent. The counts and the runs were computed by "
     "the Python plane and must come out the same on both. For two kinds of round under one task (record 0025, issue "
-    "135 step 2), 'kinds' gives, for every protocol, the two keys spall.rounds.rounds names as kinds, empty "
+    "135 step 2), 'kinds' gives, for every protocol, the two keys flint.verifier.rounds.rounds names as kinds, empty "
     "when there are none, and 'kind_counts' the count d of each, the count rounds gives its key; a case of two kinds "
     "names 'kinds' in place of 'chain', and its bounds are min(n, 1 + d), both kinds raised together. 'fixed' gives "
-    "spall.constraints.safety.safety at fixed capacities of two kinds: the candidate supports tried, whether it "
+    "flint.verifier.constraints.safety.safety at fixed capacities of two kinds: the candidate supports tried, whether it "
     "finished, and the conflict. 'siblings' gives the series of each protocol of two kinds drawn from the seeds of "
     "chains.json's 'siblings'. Written by `python -m tests.wire.checks safety`, never by hand."
 )

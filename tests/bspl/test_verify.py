@@ -8,9 +8,9 @@ from typing import Any
 import pytest
 
 from tests.support import as_dict, from_dict
-from spall.charter import compile_charter
-from spall.document import load_protocol_file
-from spall.models import (
+from flint.ail import compile_charter
+from flint.ail import load_protocol_file
+from flint.model.models import (
     ScalarType,
     Designation,
     MessageDefinition,
@@ -19,7 +19,7 @@ from spall.models import (
     Protocol,
     RoleDefinition,
 )
-from spall.verify import (
+from flint.verifier.verify import (
     Severity,
     check_completeness,
     check_enactability,

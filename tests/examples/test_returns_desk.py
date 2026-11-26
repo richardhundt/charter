@@ -1,4 +1,4 @@
-"""The returns desk, ported from the Flint example: the first workflow run end to end.
+"""The returns desk, ported from the platform's example: the first workflow run end to end.
 
 ``examples/returns-desk`` holds the charter, the protocol document built from
 it with its verdict in the head, and three recorded runs.  These tests hold
@@ -16,8 +16,11 @@ from types import ModuleType
 
 import pytest
 
-import spall
-from spall.adapters.schemas import supply_schema, transaction_schema
+import flint.adapters.schemas
+import flint.document
+import flint.engine
+import flint.model.models
+from flint.adapters.schemas import supply_schema, transaction_schema
 from tests.support import schema_validator
 
 FOLDER = Path(__file__).parents[2] / "examples" / "returns-desk"
@@ -37,7 +40,7 @@ walk = _script("walk")
 
 
 @pytest.fixture(scope="module")
-def protocol() -> spall.Protocol:
+def protocol() -> flint.model.models.Protocol:
     return walk.load_protocol()
 
 
@@ -46,7 +49,7 @@ def _run(path: Path) -> dict:
 
 
 def test_the_charter_is_flints_but_for_what_was_declared_here():
-    # The borrowed fixture is Flint's charter with the role types declared.
+    # The borrowed fixture is the platform's charter with the role types declared.
     # The example differs from it in two ways: the amount declares its
     # places, and Approve and Reject declare what support decides them on.
     import difflib
@@ -84,7 +87,7 @@ def test_the_loader_refuses_the_document_without_its_verdict():
     document = json.loads((FOLDER / "refund.protocol.json").read_text(encoding="utf-8"))
     document["head"]["verdicts"] = []
     with pytest.raises(ValueError, match="is not shown safe"):
-        spall.load(document)
+        flint.document.load(document)
 
 
 def test_there_are_three_runs():
@@ -121,9 +124,9 @@ def test_what_is_accepted_was_offered_and_what_is_refused_was_not(protocol, path
 @pytest.mark.parametrize("path", RUNS, ids=lambda p: p.stem)
 def test_only_an_accepted_step_changes_the_state(protocol, path):
     run = _run(path)
-    state = spall.initial_state(protocol, run["seed"])
+    state = flint.engine.initial_state(protocol, run["seed"])
     for step in run["steps"]:
-        stepped = spall.step(protocol, state, step["transaction"])
+        stepped = flint.engine.step(protocol, state, step["transaction"])
         assert stepped["outcome"] == step["outcome"]
         after = stepped["state"]
         if step["outcome"]["outcome"] == "accepted":
@@ -139,9 +142,9 @@ def test_only_an_accepted_step_changes_the_state(protocol, path):
 def test_a_run_ends_done_with_nothing_left_to_send(protocol, path):
     run = _run(path)
     assert run["steps"][-1]["done"] is True
-    assert spall.done(protocol, run["state"]) is True
+    assert flint.engine.done(protocol, run["state"]) is True
     for role in ROLES:
-        assert spall.enabled(protocol, run["state"], role) == []
+        assert flint.engine.enabled(protocol, run["state"], role) == []
 
 
 def test_done_first_holds_at_the_message_that_settles(protocol):
@@ -214,12 +217,12 @@ def test_a_role_sees_only_what_it_sent_or_received(protocol):
     # Payments learns of a return when a message reaches it, not before:
     # after Escalate it is offered nothing; after Authorize, Refunded.
     run = _run(FOLDER / "runs" / "bram-approved-escalated.json")
-    state = spall.initial_state(protocol, run["seed"])
+    state = flint.engine.initial_state(protocol, run["seed"])
     offers = {}
     for step in run["steps"]:
-        state = spall.step(protocol, state, step["transaction"])["state"]
+        state = flint.engine.step(protocol, state, step["transaction"])["state"]
         if step["outcome"]["outcome"] == "accepted":
-            offers[step["transaction"]["message"]] = spall.enabled(protocol, state, "payments")
+            offers[step["transaction"]["message"]] = flint.engine.enabled(protocol, state, "payments")
     assert offers["Escalate"] == []
     assert offers["Authorize"] == [{
         "protocol": protocol.content_hash, "message": "Refunded", "keys": {"returnId": "R-5530"},
@@ -232,12 +235,12 @@ def test_the_amount_support_supplies_is_described_with_its_places(protocol):
     # adapter: an amount of at most ten digits before the point and two
     # after, as the charter declares.
     run = _run(FOLDER / "runs" / "alice-approved-refunded.json")
-    state = spall.initial_state(protocol, run["seed"])
+    state = flint.engine.initial_state(protocol, run["seed"])
     for step in run["steps"]:
         if step["transaction"]["message"] == "Refund" and step["outcome"]["outcome"] == "accepted":
             break
-        state = spall.step(protocol, state, step["transaction"])["state"]
-    refund = next(e for e in spall.enabled(protocol, state, "support") if e["message"] == "Refund")
+        state = flint.engine.step(protocol, state, step["transaction"])["state"]
+    refund = next(e for e in flint.engine.enabled(protocol, state, "support") if e["message"] == "Refund")
     assert refund["keys"] == {"returnId": "R-5521"}
     assert refund["in"] == {"receivedAt": "2026-11-05T15:30:00.000000Z"}
     assert refund["supply"] == ["amount"]
@@ -253,8 +256,8 @@ def test_a_message_template_filled_in_is_a_transaction(protocol):
     # The person at a form: the customer's opening request.  Nothing is
     # fixed yet, and the form has a field for each thing to supply, the
     # return's id among them, since this message mints it.
-    start = spall.initial_state(protocol, {})
-    [template] = spall.enabled(protocol, start, "customer")
+    start = flint.engine.initial_state(protocol, {})
+    [template] = flint.engine.enabled(protocol, start, "customer")
     assert (template["protocol"], template["message"], template["keys"], template["in"]) == (
         protocol.content_hash, "RequestReturn", {}, {},
     )
@@ -262,9 +265,9 @@ def test_a_message_template_filled_in_is_a_transaction(protocol):
     form = schema_validator(supply_schema(protocol, template))
     entered = {"returnId": "R-5521", "orderId": "O-5521", "item": "Trail Runner shoes, size 44", "reason": "Too small"}
     assert form.is_valid(entered)
-    transaction = spall.fill(template, entered)
+    transaction = flint.engine.fill(template, entered)
     assert transaction == {"protocol": protocol.content_hash, "message": "RequestReturn", "keys": {}, "out": entered}
-    assert spall.decide(protocol, start, transaction)["outcome"] == "accepted"
+    assert flint.engine.decide(protocol, start, transaction)["outcome"] == "accepted"
     assert not form.is_valid({**entered, "reason": 7})
 
 
@@ -272,11 +275,11 @@ def test_the_union_lets_support_choose_and_fill_in_at_once(protocol):
     # The model decoding a message: after the request, support may approve
     # or reject.  One schema covers both; a document it accepts is a
     # transaction, and it copies back nothing the message reads.
-    start = spall.initial_state(protocol, {})
-    [opening] = spall.enabled(protocol, start, "customer")
-    request = spall.fill(opening, {"returnId": "R-5521", "orderId": "O-5521", "item": "Headlamp", "reason": "Does not switch on"})
-    state = spall.step(protocol, start, request)["state"]
-    templates = spall.enabled(protocol, state, "support")
+    start = flint.engine.initial_state(protocol, {})
+    [opening] = flint.engine.enabled(protocol, start, "customer")
+    request = flint.engine.fill(opening, {"returnId": "R-5521", "orderId": "O-5521", "item": "Headlamp", "reason": "Does not switch on"})
+    state = flint.engine.step(protocol, start, request)["state"]
+    templates = flint.engine.enabled(protocol, state, "support")
     assert [e["message"] for e in templates] == ["Approve", "Reject"]
     # what support decides on is in each template, because the charter says the message reads it
     assert all(e["in"] == {"item": "Headlamp", "reason": "Does not switch on"} for e in templates)
@@ -285,11 +288,11 @@ def test_the_union_lets_support_choose_and_fill_in_at_once(protocol):
     assert all(a["properties"]["protocol"] == {"const": protocol.content_hash} for a in union["anyOf"])
     assert all(a["properties"]["keys"]["properties"] == {"returnId": {"const": "R-5521"}} for a in union["anyOf"])
     accepts = schema_validator(union).is_valid
-    approve = spall.fill(templates[0], {"decision": "approved", "label": "DHL-RET-0001"})
-    reject = spall.fill(templates[1], {"decision": "rejected", "rejection": "Out of warranty", "settlement": "none"})
+    approve = flint.engine.fill(templates[0], {"decision": "approved", "label": "DHL-RET-0001"})
+    reject = flint.engine.fill(templates[1], {"decision": "rejected", "rejection": "Out of warranty", "settlement": "none"})
     for document in (approve, reject):
         assert accepts(document)
-        assert spall.decide(protocol, state, document)["outcome"] == "accepted"
+        assert flint.engine.decide(protocol, state, document)["outcome"] == "accepted"
     assert not accepts({**approve, "keys": {"returnId": "R-9999"}})          # another return
     assert not accepts({**approve, "out": reject["out"]})                     # Reject's values under Approve
     assert not accepts({**approve, "message": "Refund", "out": {"amount": "1.00"}})   # not enabled
@@ -301,21 +304,21 @@ def test_a_run_is_a_chain_of_records_each_built_by_the_engine(protocol):
     # role may send, pick a message template, supply its values, and step.
     # Every state on the way names the protocol and is built by the engine;
     # the code here writes values and no structure.
-    record = spall.initial_state(protocol, {})
+    record = flint.engine.initial_state(protocol, {})
     supplied = [
         ("customer", "RequestReturn", {"returnId": "R-5544", "orderId": "O-5544", "item": "Headlamp", "reason": "Does not switch on"}),
         ("support", "Reject", {"decision": "rejected", "rejection": "Out of warranty", "settlement": "none"}),
     ]
     chain = [record]
     for role, message, values in supplied:
-        template = next(m for m in spall.enabled(protocol, record, role) if m["message"] == message)
-        result = spall.step(protocol, record, spall.fill(template, values))
+        template = next(m for m in flint.engine.enabled(protocol, record, role) if m["message"] == message)
+        result = flint.engine.step(protocol, record, flint.engine.fill(template, values))
         assert result["outcome"]["outcome"] == "accepted"
         record = result["state"]
         chain.append(record)
     assert [len(r["slots"]) for r in chain] == [0, 1, 2]
     assert all(r["protocol"] == protocol.content_hash for r in chain)
-    assert spall.done(protocol, chain[-1]) and not spall.done(protocol, chain[1])
+    assert flint.engine.done(protocol, chain[-1]) and not flint.engine.done(protocol, chain[1])
     # each record is the one before plus one slot
     assert all(later["slots"][:-1] == earlier["slots"] for earlier, later in zip(chain, chain[1:], strict=False))
 

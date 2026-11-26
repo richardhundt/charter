@@ -1,6 +1,6 @@
 {
   "body": {
-    "form": "spall.protocol/1",
+    "form": "flint.protocol/1",
     "messages": [
       {
         "in": [],
@@ -116,7 +116,7 @@
     ]
   },
   "head": {
-    "hash": "sha256:82a4d20b6fc2722f764a9dd688c72aa387b838e03e868b6480116a9a61a0381c",
+    "hash": "sha256:48d742c41ba053c88f0431c17a9afb82445de267515d6f4485f4ffce6e1ac98a",
     "verdicts": [
       {
         "budget": 3000,
@@ -124,7 +124,7 @@
           "by": "transfer",
           "verdict": "proved"
         },
-        "protocol": "sha256:82a4d20b6fc2722f764a9dd688c72aa387b838e03e868b6480116a9a61a0381c",
+        "protocol": "sha256:48d742c41ba053c88f0431c17a9afb82445de267515d6f4485f4ffce6e1ac98a",
         "safe": {
           "by": [
             "transfer",
@@ -133,7 +133,7 @@
           ],
           "shown": true
         },
-        "verifier": "spall-reference/0.1"
+        "verifier": "flint-reference/0.1"
       }
     ]
   }

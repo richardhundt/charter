@@ -4,7 +4,7 @@ Fixed on 2026-11-25 (``docs/founding.md``).  The borrowed grammar read a
 string through Python's ``unicode_escape``, which took the UTF-8 bytes of a
 letter outside ASCII for Latin-1: ``"Größe"`` was read as ``GrÃ¶Ã\\x9fe``,
 in an enumeration's values (so in the schema and the hash) and in a role
-type's body.  Flint's specification leaves literal syntax to the
+type's body.  The platform's specification leaves literal syntax to the
 implementation; a standard cannot, since two compilers must read the same
 value.  Here a string literal is a JSON string (RFC 8259): every character
 as written, JSON's escapes and no other, no line break inside the quotes.
@@ -15,10 +15,10 @@ from __future__ import annotations
 
 import pytest
 
-from spall.charter import CharterError, compile_charter, to_charter
-from spall.identity import canonical_form, content_hash
-from spall.models import Protocol
-from spall.schema import describe_type, json_schema
+from flint.ail import CharterError, compile_charter, to_charter
+from flint.model.identity import canonical_form, content_hash
+from flint.model.models import Protocol
+from flint.model.schema import describe_type, json_schema
 
 
 def _charter(size: str, desk: str = '"north"') -> str:

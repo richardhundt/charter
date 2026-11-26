@@ -16,9 +16,9 @@ from typing import Any
 
 import pytest
 
-from spall import compile_charter
-from spall.models import Protocol
-from spall.rounds import Basis, Rounds, rounds
+from flint.ail import compile_charter
+from flint.model.models import Protocol
+from flint.verifier.rounds import Basis, Rounds, rounds
 
 ROOT = Path(__file__).parents[2]
 VECTORS = json.loads((Path(__file__).parent / "vectors" / "rounds.json").read_text())
@@ -117,6 +117,6 @@ def test_no_number(name: str) -> None:
 def test_the_module_reads_the_model_only() -> None:
     """No history, search, engine or verifier: only the model, and the size of
     a type from ``synthetic``."""
-    source = (ROOT / "src/spall/rounds.py").read_text()
-    imports = [line.split()[1] for line in source.splitlines() if line.startswith("from .")]
-    assert imports == [".models", ".synthetic"]
+    source = (ROOT / "src/flint/verifier/rounds.py").read_text()
+    imports = [line.split()[1] for line in source.splitlines() if line.startswith(("from flint", "import flint", "from ."))]
+    assert imports == ["flint.model.models", "flint.model.synthetic"]

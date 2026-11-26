@@ -26,10 +26,10 @@ from typing import Any
 
 import pytest
 
-from spall.charter import CharterError, compile_charter, library_from_sources, to_charter
-from spall.document import protocol_from_body
-from spall.identity import canonical_form, content_hash
-from spall.models import AGENT, Protocol, RoleTypeDefinition
+from flint.ail import CharterError, compile_charter, library_from_sources, to_charter
+from flint.document import protocol_from_body
+from flint.model.identity import canonical_form, content_hash
+from flint.model.models import AGENT, Protocol, RoleTypeDefinition
 
 BODY = """
   bindings { id: String @key; v: String; }

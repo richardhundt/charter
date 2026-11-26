@@ -1,4 +1,4 @@
-"""The engine (``spall.engine``): ``decide``, ``apply`` and ``step``.
+"""The engine (``flint.engine``): ``decide``, ``apply`` and ``step``.
 
 Decided on 2026-11-25 (``docs/founding.md``, "Direction"): the state is a
 seed and slots; a slot is a message's name, the keys it carries and the
@@ -8,7 +8,7 @@ the slot of an accepted message; ``step`` is ``apply`` after ``decide``.
 Three kinds of test:
 
 * the worked example, each outcome exactly as the specification will show it;
-* the engine held to the reference rules (``spall.history``, LoST's rules on
+* the engine held to the reference rules (``flint.verifier.history``, LoST's rules on
   role histories): on every one-line run of every charter fixture, at a small
   palette, each transaction gets the outcome the reference rules give, and
   the engine's state is the line.  That this should hold is
@@ -27,13 +27,26 @@ from typing import Any
 
 import pytest
 
-from spall.charter import CharterError, compile_charter
-from spall.engine import _decide, _done, _enabled, _Rules, _value, apply, decide, done, enabled, fill, initial_state, step
-from spall.history import Block, History, Instance, blockers, enabled_candidates, is_done, is_enabled
-from spall.integrity import check_key_integrity
-from spall.models import Designation, Protocol
-from spall.schema import normalize_value
-from spall.synthetic import synthetic_value
+from flint.ail import CharterError, compile_charter
+from flint.engine import (
+    _decide,
+    _done,
+    _enabled,
+    _Rules,
+    _value,
+    apply,
+    decide,
+    done,
+    enabled,
+    fill,
+    initial_state,
+    step,
+)
+from flint.verifier.history import Block, History, Instance, blockers, enabled_candidates, is_done, is_enabled
+from flint.model.integrity import check_key_integrity
+from flint.model.models import Designation, Protocol
+from flint.model.schema import normalize_value
+from flint.model.synthetic import synthetic_value
 
 ROOT = Path(__file__).parents[2]
 
@@ -282,19 +295,20 @@ def test_the_engine_imports_no_schema_writer_and_no_adapter() -> None:
     the package."""
     import ast
 
-    tree = ast.parse((ROOT / "src" / "spall" / "engine.py").read_text())
-    imported = {
-        (node.module, alias.name)
-        for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.level == 1
-        for alias in node.names
-    }
+    tree = ast.parse((ROOT / "src" / "flint" / "engine" / "__init__.py").read_text())
+    froms = [node for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)]
+    assert not [node for node in froms if node.level], "the engine names what it imports in full"
+    imported = {(node.module, alias.name) for node in froms if node.module.startswith("flint") for alias in node.names}
     assert imported == {
-        ("models", "Designation"), ("models", "MessageDefinition"), ("models", "Protocol"),
-        ("schema", "describe_type"), ("schema", "normalize_value"), ("schema", "type_refusal"),
-        ("values", "among"), ("values", "same_value"),
+        ("flint.model.models", "Designation"), ("flint.model.models", "MessageDefinition"), ("flint.model.models", "Protocol"),
+        ("flint.model.schema", "describe_type"), ("flint.model.schema", "normalize_value"), ("flint.model.schema", "type_refusal"),
+        ("flint.model.values", "among"), ("flint.model.values", "same_value"),
     }
-    absolute = {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.level == 0}
-    assert absolute <= {"__future__", "collections.abc", "itertools", "typing"}
+    others = {node.module for node in froms if not node.module.startswith("flint")}
+    assert others <= {"__future__", "collections.abc", "itertools", "typing"}
+    # of this project, the engine imports the model and nothing else
+    assert {module.rsplit(".", 1)[0] for module, _ in imported} == {"flint.model"}
+    assert not [node for node in ast.walk(tree) if isinstance(node, ast.Import) and any(a.name.startswith("flint") for a in node.names)]
 
 
 

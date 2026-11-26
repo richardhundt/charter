@@ -33,7 +33,7 @@
       "id": "document-unproduced",
       "note": "a protocol document declaring a private note nothing binds: the model refuses it",
       "document": {
-        "form": "spall.protocol/1",
+        "form": "flint.protocol/1",
         "name": "Quote",
         "roles": [
           {
@@ -125,7 +125,7 @@
       "id": "document-produced",
       "note": "the same document with Answer binding note out: well-formed",
       "document": {
-        "form": "spall.protocol/1",
+        "form": "flint.protocol/1",
         "name": "Quote",
         "roles": [
           {

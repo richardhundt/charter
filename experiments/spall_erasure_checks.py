@@ -4,10 +4,10 @@ import signal
 from itertools import combinations
 from types import MappingProxyType
 
-from spall.charter import compile_charter
-from spall.engine import apply, decide, done, enabled, initial_state
-from spall.integrity import check_key_integrity
-from spall.values import same_value
+from flint.ail import compile_charter
+from flint.engine import apply, decide, done, enabled, initial_state
+from flint.model.integrity import check_key_integrity
+from flint.model.values import same_value
 
 
 # A Mapping for Spall's equality, with a member name outside the JSON

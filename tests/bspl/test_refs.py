@@ -13,7 +13,7 @@ Decided on 2026-11-24 (``docs/founding.md``, "The language"):
 * A pointer about which nothing is said is the scalar ``URI``.  There is no
   bare ``Ref``.
 
-In Flint a reference was an object ``{uri, hash?}``, five kinds were built
+On the platform a reference was an object ``{uri, hash?}``, five kinds were built
 in, a ``tag:`` URI had to begin with its kind's path segment, and only
 ``tag:``, ``http:`` and ``https:`` were accepted.  None of that is here.
 """
@@ -25,20 +25,12 @@ import pytest
 
 
 from tests.support import as_dict, both_accept, from_dict
-from spall.charter import CharterError, compile_charter, parse_charter, to_charter
-from spall.charter.ast import KindDecl
-from spall.document import protocol_from_body
-from spall.identity import canonical_form, content_hash
-from spall.models import (
-    ListType,
-    MessageDefinition,
-    OptionalType,
-    ParamType,
-    Protocol,
-    RefType,
-    ScalarType,
-)
-from spall.schema import URI_PATTERN, describe_type, json_schema, message_schema, validate_out_values
+from flint.ail import CharterError, compile_charter, parse_charter, to_charter
+from flint.ail.ast import KindDecl
+from flint.document import protocol_from_body
+from flint.model.identity import canonical_form, content_hash
+from flint.model.models import ListType, MessageDefinition, OptionalType, ParamType, Protocol, RefType, ScalarType
+from flint.model.schema import URI_PATTERN, describe_type, json_schema, message_schema, validate_out_values
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"
 REFS = (PROTOCOLS_DIR / "refs.charter").read_text()
@@ -240,7 +232,7 @@ class TestValues:
         "https://example.org/papers/7\n",
         7,
         None,
-    ], ids=["Flint's object form", "the object form with a hash", "no scheme", "empty", "a path alone",
+    ], ids=["the platform's object form", "the object form with a hash", "no scheme", "empty", "a path alone",
             "a space", "a trailing newline", "a number", "null"])
     def test_what_is_not_a_uri_is_refused(self, value: Any):
         assert not accepts(value, DOCUMENT)

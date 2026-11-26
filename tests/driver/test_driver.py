@@ -1,6 +1,6 @@
 """A first driver: it runs the transducer and calls the mappers.
 
-``spall.driver`` (2026-11-25; ``docs/founding.md``, "Direction").  A mapper
+``flint.driver`` (2026-11-25; ``docs/founding.md``, "Direction").  A mapper
 is a pure function from the message templates its role may fill to a
 transaction, or to ``None``.  The driver holds the record, asks the engine
 what each mapper's role may send, calls the mapper, hands the result to
@@ -20,11 +20,15 @@ from typing import Any
 
 import pytest
 
-import spall
-from spall.charter import compile_charter
-from spall.driver import drive, hop, run
-from spall.engine import done, fill, initial_state
-from spall.models import Protocol
+import flint.ail
+import flint.document
+import flint.driver
+import flint.engine
+import flint.model.models
+from flint.ail import compile_charter
+from flint.driver import drive, hop, run
+from flint.engine import done, fill, initial_state
+from flint.model.models import Protocol
 
 ROOT = Path(__file__).parents[2]
 FOLDER = ROOT / "examples" / "returns-desk"
@@ -43,7 +47,7 @@ def _example() -> ModuleType:
 
 
 desk = _example()
-REFUND = spall.load(json.loads((FOLDER / "refund.protocol.json").read_text(encoding="utf-8")))
+REFUND = flint.document.load(json.loads((FOLDER / "refund.protocol.json").read_text(encoding="utf-8")))
 
 REVIEW = _one("""protocol Review {
   roles { author: Agent; reviewer: Agent; }
@@ -155,10 +159,10 @@ def test_a_mapper_that_opens_rounds_cannot_tell_from_its_templates_what_it_has_o
     a duplicate.  Telling it what its role has already sent needs more than
     the templates carry."""
     start = initial_state(REVIEW, SEED)
-    [before] = spall.enabled(REVIEW, start, "author")
+    [before] = flint.engine.enabled(REVIEW, start, "author")
     first = hop([(REVIEW, "author", author_once)], start)
     assert first["outcome"]["outcome"] == "accepted"
-    [after] = spall.enabled(REVIEW, first["state"], "author")
+    [after] = flint.engine.enabled(REVIEW, first["state"], "author")
     assert before == after                                  # nothing in the template says round 1 is open
     again = hop([(REVIEW, "author", author_once), (REVIEW, "reviewer", reviewer)], first["state"])
     assert again == {"outcome": {"outcome": "duplicate"}, "state": first["state"]}
@@ -279,16 +283,16 @@ def test_a_registration_that_is_not_one_is_an_error(mappers: Any, sentence: str)
 
 
 def test_the_driver_reads_the_engine_and_the_core_does_not_read_the_driver() -> None:
-    source = ROOT / "src" / "spall"
-    tree = ast.parse((source / "driver.py").read_text())
+    source = ROOT / "src" / "flint"
+    tree = ast.parse((source / "driver" / "__init__.py").read_text())
     imported = {
         (node.module, alias.name)
-        for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.level == 1
+        for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and (node.level or node.module.startswith("flint"))
         for alias in node.names
     }
-    assert imported == {("engine", "enabled"), ("engine", "step"), ("models", "Protocol")}
+    assert imported == {("flint.engine", "enabled"), ("flint.engine", "step"), ("flint.model.models", "Protocol")}
     for path in source.rglob("*.py"):
-        if path.name == "driver.py":
+        if "driver" in path.relative_to(source).parts:
             continue
         for node in ast.walk(ast.parse(path.read_text())):
             names = [node.module or ""] if isinstance(node, ast.ImportFrom) else []

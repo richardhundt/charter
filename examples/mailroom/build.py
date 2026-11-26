@@ -10,7 +10,9 @@ import json
 import sys
 from pathlib import Path
 
-import spall
+import flint.ail
+import flint.document
+import flint.verifier.verdict
 
 HERE = Path(__file__).parent
 CHARTER = HERE / "mail.charter"
@@ -20,8 +22,8 @@ BUDGET = 3000
 
 
 def build() -> dict:
-    protocol = spall.compile_charter(CHARTER.read_text(encoding="utf-8"))["Mail"]
-    return spall.protocol_document(protocol, [spall.verdict(protocol, max_states=BUDGET)])
+    protocol = flint.ail.compile_charter(CHARTER.read_text(encoding="utf-8"))["Mail"]
+    return flint.document.protocol_document(protocol, [flint.verifier.verdict.verdict(protocol, max_states=BUDGET)])
 
 
 def text(document: dict) -> str:

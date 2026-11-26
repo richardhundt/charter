@@ -17,37 +17,39 @@ import json
 import sys
 from pathlib import Path
 
-import spall
+import flint.document
+import flint.engine
+import flint.model.models
 
 HERE = Path(__file__).parent
 DOCUMENT = HERE / "refund.protocol.json"
 RUNS = HERE / "runs"
 
 
-def load_protocol() -> spall.Protocol:
-    return spall.load(json.loads(DOCUMENT.read_text(encoding="utf-8")))
+def load_protocol() -> flint.model.models.Protocol:
+    return flint.document.load(json.loads(DOCUMENT.read_text(encoding="utf-8")))
 
 
-def offered(protocol: spall.Protocol, state: dict, role: str, transaction: dict) -> bool:
+def offered(protocol: flint.model.models.Protocol, state: dict, role: str, transaction: dict) -> bool:
     """Whether the engine's answer for ``role`` has a message template that
     this transaction fills: the same message at the same keys, with ``out``
     naming exactly what the template asks the sender to supply."""
-    for template in spall.enabled(protocol, state, role):
+    for template in flint.engine.enabled(protocol, state, role):
         if (template["message"] == transaction["message"] and template["keys"] == transaction["keys"]
                 and set(template["supply"]) == set(transaction["out"])):
             return True
     return False
 
 
-def replay(protocol: spall.Protocol, run: dict) -> tuple[dict, list[dict]]:
+def replay(protocol: flint.model.models.Protocol, run: dict) -> tuple[dict, list[dict]]:
     """The state a run ends in, and what the engine answered at each step."""
-    state = spall.initial_state(protocol, run["seed"])
+    state = flint.engine.initial_state(protocol, run["seed"])
     answers = []
     for step in run["steps"]:
         offer = offered(protocol, state, step["role"], step["transaction"])
-        outcome = spall.decide(protocol, state, step["transaction"])
-        state = spall.apply(state, outcome)
-        answers.append({"offered": offer, "outcome": outcome, "done": spall.done(protocol, state)})
+        outcome = flint.engine.decide(protocol, state, step["transaction"])
+        state = flint.engine.apply(state, outcome)
+        answers.append({"offered": offer, "outcome": outcome, "done": flint.engine.done(protocol, state)})
     return state, answers
 
 

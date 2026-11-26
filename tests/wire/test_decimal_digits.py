@@ -17,14 +17,20 @@ from typing import Any
 
 import pytest
 
-from spall.charter import CharterError, compile_charter, library_from_sources, to_charter
-from spall.errors import InvalidValues
-from spall.identity import canonical_form, canonical_type, content_hash
-from spall.document import protocol_from_body
-from spall.models import ScalarType
-from spall.engine import decide, initial_state, step
-from spall.schema import (
-    accepts, describe_type, digits_pattern, json_schema, normalize_value, validate_out_values, with_places,
+from flint.ail import CharterError, compile_charter, library_from_sources, to_charter
+from flint.model.errors import InvalidValues
+from flint.model.identity import canonical_form, canonical_type, content_hash
+from flint.document import protocol_from_body
+from flint.model.models import ScalarType
+from flint.engine import decide, initial_state, step
+from flint.model.schema import (
+    accepts,
+    describe_type,
+    digits_pattern,
+    json_schema,
+    normalize_value,
+    validate_out_values,
+    with_places,
 )
 
 V: dict[str, Any] = json.loads((Path(__file__).parent / "vectors" / "decimal_digits.json").read_text())
@@ -77,7 +83,7 @@ def test_values_within_the_digits_are_bound_normalised_and_others_refused() -> N
 
 
 def test_a_value_is_kept_with_exactly_the_declared_places() -> None:
-    """Spall, 2026-11-25: the normal form of ``Decimal(p, s)`` has ``s`` digits
+    """Flint, 2026-11-25: the normal form of ``Decimal(p, s)`` has ``s`` digits
     after the point, and no point when ``s`` is 0.  One number, one spelling."""
     amount = PRICED.param_defs["amount"].datatype
     for case in V["accepted"]:
