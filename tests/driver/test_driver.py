@@ -199,7 +199,7 @@ def test_what_the_engine_does_not_accept_comes_out_as_its_outcome_and_the_run_en
 
     start = initial_state(REVIEW, SEED)
     results = list(run([(REVIEW, "author", careless), (REVIEW, "reviewer", reviewer)], start, limit=5))
-    assert results == [{"outcome": {"outcome": "malformed", "problems": ["out: a value for 'code' is required"]}, "state": start}]
+    assert results == [{"outcome": {"outcome": "malformed", "problems": [{"problem": "missing", "at": ["out", "code"]}]}, "state": start}]
 
     def stale(templates: list[dict]) -> dict | None:
         return fill(templates[0], {"r": "1", "code": "again"})    # round 1, every time
@@ -212,7 +212,7 @@ def test_what_the_engine_does_not_accept_comes_out_as_its_outcome_and_the_run_en
         return "Submit"
 
     [result] = list(run([(REVIEW, "author", not_a_transaction)], start, limit=5))
-    assert result["outcome"] == {"outcome": "malformed", "problems": ["a transaction is an object, not 'Submit'"]}
+    assert result["outcome"] == {"outcome": "malformed", "problems": [{"problem": "wrong type", "at": []}]}
 
 
 def test_a_line_that_does_not_stop_is_an_error_at_the_limit() -> None:

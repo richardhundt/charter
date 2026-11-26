@@ -30,7 +30,8 @@ from flint.ail.ast import KindDecl
 from flint.document import protocol_from_body
 from flint.model.identity import canonical_form, content_hash
 from flint.model.models import ListType, MessageDefinition, OptionalType, ParamType, Protocol, RefType, ScalarType
-from flint.model.schema import URI_PATTERN, describe_type, json_schema, message_schema
+from flint.ail.printer import describe_type
+from flint.model.schema import URI_PATTERN, json_schema, message_schema
 from tests.support import validate_out_values
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"

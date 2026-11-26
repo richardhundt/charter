@@ -3,9 +3,10 @@ normal form, and the JSON Schema published for others.
 
 **The check.**  A message's out values are accepted when there is a value
 for each out parameter and no other, and each is a value of its parameter's
-declared type (:func:`type_refusal`, one case for each kind of type).  That
+declared type (:func:`type_problem`, one case for each kind of type).  That
 is the whole rule, and it is the engine's own: it reads the declared types,
-not a schema.
+not a schema.  What is wrong is reported as data, a kind and a place
+(:func:`problem`), and never as a text.
 
 **The schema.**  :func:`json_schema` and :func:`message_schema` write the
 same rule as a JSON Schema, for a form, a constrained decoder or any other
@@ -36,7 +37,6 @@ from flint.model.identity import (
     CanonicalFloat,
     normalize_datetime,
     normalize_decimal,
-    string_text,
 )
 from flint.model.models import (
     Designation,
@@ -335,41 +335,53 @@ def _number(value: Any) -> bool:
     return not isinstance(value, float) or math.isfinite(value)
 
 
-def _scalar_refusal(value: Any, t: ScalarType, path: str) -> str | None:
+MISSING = "missing"
+"""A problem: a value must be at the place, and none is."""
+NOT_EXPECTED = "not expected"
+"""A problem: a member is at the place, and the form has no such member."""
+WRONG_TYPE = "wrong type"
+"""A problem: the value at the place is not of the type that belongs there."""
+
+
+def problem(kind: str, at: list[Any]) -> dict[str, Any]:
+    """A problem, as data: its kind, and the place where it is.  The place
+    is a list of steps from the top of what was checked: a string for a
+    member of an object, a whole number for a position in a list.  A problem
+    holds no text, not the faulty value (it is at the place) and not the
+    type that was expected (the protocol has it)."""
+    return {"problem": kind, "at": list(at)}
+
+
+def _is_scalar_value(value: Any, t: ScalarType) -> bool:
     name = t.name
     if name == "String":
-        ok = isinstance(value, str)
-    elif name == "Boolean":
-        ok = isinstance(value, bool)
-    elif name == "Integer":
+        return isinstance(value, str)
+    if name == "Boolean":
+        return isinstance(value, bool)
+    if name == "Integer":
         whole = (isinstance(value, int) and not isinstance(value, bool)) or (
             isinstance(value, float) and value.is_integer()
         )
-        if whole and not -MAX_SAFE_INTEGER <= value <= MAX_SAFE_INTEGER:
-            return f"{path}: {value!r} is beyond {MAX_SAFE_INTEGER} either way"
-        ok = whole
-    elif name == "Float":
-        ok = _number(value)
-    elif name == "Decimal" and t.precision is not None and t.scale is not None:
-        ok = has_digits(value, t.precision, t.scale)
-    elif name == "Decimal":
-        ok = _number(value) or _matches(value, _PLAIN_DECIMAL_REGEX)
-    elif name == "JSON":
+        return whole and -MAX_SAFE_INTEGER <= value <= MAX_SAFE_INTEGER
+    if name == "Float":
+        return _number(value)
+    if name == "Decimal" and t.precision is not None and t.scale is not None:
+        return has_digits(value, t.precision, t.scale)
+    if name == "Decimal":
+        return _number(value) or _matches(value, _PLAIN_DECIMAL_REGEX)
+    if name == "JSON":
         # Any JSON value but ``null``: a null inside one is data.  A number
         # inside one is held to the same rule as a number alone.
-        ok = value is not None and is_json_value(value)
-    else:
-        ok = _matches(value, _STRING_REGEXES[name])
-    return None if ok else _not_of_type(value, t, path)
+        return value is not None and is_json_value(value)
+    return _matches(value, _STRING_REGEXES[name])
 
 
-def _not_of_type(value: Any, t: ParamType, path: str) -> str:
-    return f"{path}: {value!r} is not of type '{describe_type(t)}'"
-
-
-def type_refusal(value: Any, t: ParamType, path: str = "$") -> str | None:
-    """Why *value* is not a value of the declared type *t*, as the place in
-    the value (a JSON path from *path*) and the reason; ``None`` when it is.
+def type_problem(value: Any, t: ParamType, at: list[Any]) -> dict[str, Any] | None:
+    """What keeps *value* from being a value of the declared type *t*, as a
+    problem (:func:`problem`) whose place starts with *at*; ``None`` when
+    nothing does.  The first problem is the answer: the fields of a record
+    in their declared order, then a member that is no field (the first in
+    sorted order), then inside each field; the items of a list in order.
 
     ``T?`` admits ``null``; a list is a JSON array of its item's type; a
     record is an object with exactly its fields; an enumeration is one of
@@ -381,33 +393,33 @@ def type_refusal(value: Any, t: ParamType, path: str = "$") -> str | None:
     what :func:`json_schema` writes as a schema.
     """
     if isinstance(t, OptionalType):
-        return None if value is None else type_refusal(value, t.inner, path)
+        return None if value is None else type_problem(value, t.inner, at)
     if isinstance(t, ScalarType):
-        return _scalar_refusal(value, t, path)
+        return None if _is_scalar_value(value, t) else problem(WRONG_TYPE, at)
     if isinstance(t, RefType):
-        return None if _matches(value, _URI_REGEX) else _not_of_type(value, t, path)
+        return None if _matches(value, _URI_REGEX) else problem(WRONG_TYPE, at)
     if isinstance(t, EnumType):
-        return None if isinstance(value, str) and value in t.values else _not_of_type(value, t, path)
+        return None if isinstance(value, str) and value in t.values else problem(WRONG_TYPE, at)
     if isinstance(t, ListType):
         if not isinstance(value, list):
-            return f"{path}: {value!r} is not a list"
+            return problem(WRONG_TYPE, at)
         for i in range(len(value)):
-            inner = type_refusal(value[i], t.item, f"{path}[{i}]")
+            inner = type_problem(value[i], t.item, [*at, i])
             if inner is not None:
                 return inner
         return None
     # What is left is a record type.
     if not isinstance(value, dict):
-        return f"{path}: {value!r} is not a record"
+        return problem(WRONG_TYPE, at)
     for f in t.fields:
         if f.name not in value:
-            return f"{path}: the field '{f.name}' is missing"
+            return problem(MISSING, [*at, f.name])
     fields = {f.name for f in t.fields}
     extra = sorted(str(k) for k in value if k not in fields)
     if len(extra) > 0:
-        return f"{path}: '{extra[0]}' is not a field of the record"
+        return problem(NOT_EXPECTED, [*at, extra[0]])
     for f in t.fields:
-        inner = type_refusal(value[f.name], f.type, f"{path}.{f.name}")
+        inner = type_problem(value[f.name], f.type, [*at, f.name])
         if inner is not None:
             return inner
     return None
@@ -423,7 +435,7 @@ def with_places(plain: str, scale: int) -> str:
     ``0.00``.
 
     *plain* has at most *scale* digits after the point: the check of the
-    type (:func:`type_refusal`) has accepted the value."""
+    type (:func:`type_problem`) has accepted the value."""
     whole, _, places = plain.partition(".")
     if len(places) > scale:
         raise ValueError(f"{plain!r} has more than {scale} digits after the point")
@@ -431,7 +443,7 @@ def with_places(plain: str, scale: int) -> str:
 
 
 def normalize_value(value: Any, t: ParamType) -> Any:
-    """*value*, which the check of the type (:func:`type_refusal`) accepted
+    """*value*, which the check of the type (:func:`type_problem`) accepted
     for *t*, in the form it is stored and compared in:
 
     * a ``Decimal`` as its normalised string, and a ``Decimal(p, s)`` as
@@ -504,26 +516,3 @@ def message_schema(message: MessageDefinition, protocol: Protocol) -> dict[str, 
         "required": required,
         "additionalProperties": False,
     }
-
-
-def describe_type(t: ParamType) -> str:
-    """The charter spelling of a declared type, for messages."""
-    if isinstance(t, ScalarType):
-        return t.name if t.precision is None else f"{t.name}({t.precision}, {t.scale})"
-    if isinstance(t, OptionalType):
-        return f"{_grouped(t.inner)}?"
-    if isinstance(t, ListType):
-        return f"{_grouped(t.item)}[]"
-    if isinstance(t, RefType):
-        return f"Ref<{t.of}>"
-    if isinstance(t, EnumType):
-        return " | ".join(string_text(v) for v in t.values)
-    inner = " ".join(f"{f.name}: {describe_type(f.type)};" for f in t.fields)
-    return f"{{ {inner} }}"
-
-
-def _grouped(t: ParamType) -> str:
-    """A type spelled so a suffix applies to all of it: an enumeration is
-    parenthesised, ``("a" | "b")?``; anything else binds tighter already."""
-    text = describe_type(t)
-    return f"({text})" if isinstance(t, EnumType) else text

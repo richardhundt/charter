@@ -22,8 +22,8 @@ from flint.model.identity import canonical_form, canonical_type, content_hash
 from flint.document import protocol_from_body
 from flint.model.models import ScalarType
 from flint.engine import decide, initial_state, step
+from flint.ail.printer import describe_type
 from flint.model.schema import (
-    describe_type,
     digits_pattern,
     json_schema,
     normalize_value,

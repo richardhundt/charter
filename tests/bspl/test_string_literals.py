@@ -18,7 +18,8 @@ import pytest
 from flint.ail import CharterError, compile_charter, to_charter
 from flint.model.identity import canonical_form, content_hash
 from flint.model.models import Protocol
-from flint.model.schema import describe_type, json_schema
+from flint.ail.printer import describe_type
+from flint.model.schema import json_schema
 
 
 def _charter(size: str, desk: str = '"north"') -> str:

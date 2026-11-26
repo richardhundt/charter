@@ -31,7 +31,7 @@ from flint.model.models import (
     RefType,
     ScalarType,
 )
-from flint.model.schema import type_refusal
+from flint.model.schema import type_problem
 from tests.support import accepts, both_accept, validate_out_values
 
 MONEY = RecordType(fields=[
@@ -44,39 +44,40 @@ LINES = ListType(item=RecordType(fields=[
 ]))
 
 
-@pytest.mark.parametrize(("value", "t", "refusal"), [
-    (7, ScalarType(name="String"), "$: 7 is not of type 'String'"),
-    ("yes", ScalarType(name="Boolean"), "$: 'yes' is not of type 'Boolean'"),
-    (1, ScalarType(name="Boolean"), "$: 1 is not of type 'Boolean'"),
-    (True, ScalarType(name="Integer"), "$: True is not of type 'Integer'"),
-    (1.5, ScalarType(name="Integer"), "$: 1.5 is not of type 'Integer'"),
-    (2**53, ScalarType(name="Integer"), "$: 9007199254740992 is beyond 9007199254740991 either way"),
-    (-(2**53), ScalarType(name="Integer"), "$: -9007199254740992 is beyond 9007199254740991 either way"),
-    (True, ScalarType(name="Float"), "$: True is not of type 'Float'"),
-    ("0.5", ScalarType(name="Float"), "$: '0.5' is not of type 'Float'"),
-    (False, ScalarType(name="Decimal"), "$: False is not of type 'Decimal'"),
-    ("1e3", ScalarType(name="Decimal"), "$: '1e3' is not of type 'Decimal'"),
-    (12.5, ScalarType(name="Decimal", precision=12, scale=2), "$: 12.5 is not of type 'Decimal(12, 2)'"),
-    ("12.555", ScalarType(name="Decimal", precision=12, scale=2), "$: '12.555' is not of type 'Decimal(12, 2)'"),
-    ("2026-02-30", ScalarType(name="Date"), "$: '2026-02-30' is not of type 'Date'"),
-    ("2026-11-04\n", ScalarType(name="Date"), "$: '2026-11-04\\n' is not of type 'Date'"),
-    (20261104, ScalarType(name="Date"), "$: 20261104 is not of type 'Date'"),
-    ("no scheme", ScalarType(name="URI"), "$: 'no scheme' is not of type 'URI'"),
-    ("no scheme", RefType(of="Document"), "$: 'no scheme' is not of type 'Ref<Document>'"),
-    (None, ScalarType(name="JSON"), "$: None is not of type 'JSON'"),
-    (None, ScalarType(name="String"), "$: None is not of type 'String'"),
-    ("maybe", EnumType(values=["approve", "reject"]), "$: 'maybe' is not of type '\"approve\" | \"reject\"'"),
-    (0, OptionalType(inner=ScalarType(name="String")), "$: 0 is not of type 'String'"),
-    ("a", ListType(item=ScalarType(name="String")), "$: 'a' is not a list"),
-    (["a", 5], ListType(item=ScalarType(name="String")), "$[1]: 5 is not of type 'String'"),
-    ([1], MONEY, "$: [1] is not a record"),
-    ({"amount": 1}, MONEY, "$: the field 'currency' is missing"),
-    ({"amount": 1, "currency": "EUR", "note": "x"}, MONEY, "$: 'note' is not a field of the record"),
-    ({"amount": "x", "currency": "EUR"}, MONEY, "$.amount: 'x' is not of type 'Decimal'"),
-    ([{"sku": "a", "qty": 1}, {"sku": "b", "qty": "2"}], LINES, "$[1].qty: '2' is not of type 'Integer'"),
+@pytest.mark.parametrize(("value", "t", "kind", "at"), [
+    (7, ScalarType(name="String"), "wrong type", []),
+    ("yes", ScalarType(name="Boolean"), "wrong type", []),
+    (1, ScalarType(name="Boolean"), "wrong type", []),
+    (True, ScalarType(name="Integer"), "wrong type", []),
+    (1.5, ScalarType(name="Integer"), "wrong type", []),
+    (2**53, ScalarType(name="Integer"), "wrong type", []),
+    (-(2**53), ScalarType(name="Integer"), "wrong type", []),
+    (True, ScalarType(name="Float"), "wrong type", []),
+    ("0.5", ScalarType(name="Float"), "wrong type", []),
+    (False, ScalarType(name="Decimal"), "wrong type", []),
+    ("1e3", ScalarType(name="Decimal"), "wrong type", []),
+    (12.5, ScalarType(name="Decimal", precision=12, scale=2), "wrong type", []),
+    ("12.555", ScalarType(name="Decimal", precision=12, scale=2), "wrong type", []),
+    ("2026-02-30", ScalarType(name="Date"), "wrong type", []),
+    ("2026-11-04\n", ScalarType(name="Date"), "wrong type", []),
+    (20261104, ScalarType(name="Date"), "wrong type", []),
+    ("no scheme", ScalarType(name="URI"), "wrong type", []),
+    ("no scheme", RefType(of="Document"), "wrong type", []),
+    (None, ScalarType(name="JSON"), "wrong type", []),
+    (None, ScalarType(name="String"), "wrong type", []),
+    ("maybe", EnumType(values=["approve", "reject"]), "wrong type", []),
+    (0, OptionalType(inner=ScalarType(name="String")), "wrong type", []),
+    ("a", ListType(item=ScalarType(name="String")), "wrong type", []),
+    (["a", 5], ListType(item=ScalarType(name="String")), "wrong type", [1]),
+    ([1], MONEY, "wrong type", []),
+    ({"amount": 1}, MONEY, "missing", ["currency"]),
+    ({"amount": 1, "currency": "EUR", "note": "x"}, MONEY, "not expected", ["note"]),
+    ({"amount": "x", "currency": "EUR"}, MONEY, "wrong type", ["amount"]),
+    ([{"sku": "a", "qty": 1}, {"sku": "b", "qty": "2"}], LINES, "wrong type", [1, "qty"]),
 ], ids=lambda v: None)
-def test_what_a_refusal_says(value: Any, t: ParamType, refusal: str) -> None:
-    assert type_refusal(value, t) == refusal
+def test_what_keeps_a_value_from_its_type(value: Any, t: ParamType, kind: str, at: list[Any]) -> None:
+    """The first problem, as data: its kind, and its place in the value."""
+    assert type_problem(value, t, []) == {"problem": kind, "at": at}
     assert not both_accept(value, t)
 
 
@@ -100,12 +101,14 @@ def test_what_a_refusal_says(value: Any, t: ParamType, refusal: str) -> None:
     ("approve", EnumType(values=["approve", "reject"])),
 ])
 def test_what_is_accepted(value: Any, t: ParamType) -> None:
-    assert type_refusal(value, t) is None
+    assert type_problem(value, t, []) is None
     assert accepts(value, t) and both_accept(value, t)
 
 
 def test_the_place_starts_where_the_caller_says() -> None:
-    assert type_refusal(["a", 5], ListType(item=ScalarType(name="String")), "$.tags") == "$.tags[1]: 5 is not of type 'String'"
+    assert type_problem(["a", 5], ListType(item=ScalarType(name="String")), ["out", "tags"]) == {
+        "problem": "wrong type", "at": ["out", "tags", 1],
+    }
 
 
 ORDER = compile_charter("""protocol Order {
@@ -117,10 +120,10 @@ GOOD = {"id": "o-1", "total": {"amount": "9.99", "currency": "EUR"}, "tags": ["a
 
 
 @pytest.mark.parametrize(("values", "refusal"), [
-    ({**GOOD, "id": 7, "tags": "a"}, "Parameter 'id': expected type 'String'; $.id: 7 is not of type 'String'"),
-    ({**GOOD, "tags": ["a", 5]}, "Parameter 'tags': expected type 'String[]'; $.tags[1]: 5 is not of type 'String'"),
+    ({**GOOD, "id": 7, "tags": "a"}, "Parameter 'id': expected type 'String'; wrong type at id"),
+    ({**GOOD, "tags": ["a", 5]}, "Parameter 'tags': expected type 'String[]'; wrong type at tags.1"),
     ({**GOOD, "total": {"amount": "9.99"}},
-     "Parameter 'total': expected type '{ amount: Decimal; currency: String; }'; $.total: the field 'currency' is missing"),
+     "Parameter 'total': expected type '{ amount: Decimal; currency: String; }'; missing at total.currency"),
 ], ids=["the values, in the message's order", "a place inside a list", "a place inside a record"])
 def test_what_is_wrong_first_with_a_messages_values(values: Any, refusal: str) -> None:
     [place] = ORDER.messages

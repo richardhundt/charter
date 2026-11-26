@@ -63,6 +63,14 @@ Richard, 2026-11-26, after the defects: "Yes, start" on the wrong sentences in t
 
 M5, since the table above: the factual part is now read, not remembered. RFC 8785, section 3.2.3, sorts member names by UTF-16 code units (read by a sub-agent from the RFC's text, 2026-11-26). The code sorts by code point, in one named function (`sorted_names`), and the module's text now says that this is not RFC 8785 for names with a character above U+FFFF next to one from U+E000 to U+FFFF. Which order the form has is still his to decide.
 
+Richard's choices, one at a time, from 2026-11-26:
+
+| Finding | Decided | His words |
+|---|---|---|
+| E2 | A problem is data; its text is not part of an answer that is compared | "Yes, data only" |
+| E2, the form | `{"problem": kind, "at": place}`: five kinds (`missing`, `not expected`, `wrong type`, `another protocol`, `unknown message`), and the place as a list of steps. Built: `malformed` and a refused seed carry problems in this form; a sentence is written outside the engine, by `flint.adapters.texts` | "Yes, build it" |
+| M10 | Follows from E2, no choice left: the charter spelling of a type left the model for the language's printer; the engine and the model hold nothing of Part II | |
+
 ## 1. Summary
 
 1. The shape is right for a port: the engine is 540 lines of pure functions over JSON-shaped data, the dependency directions hold with one exception, and there is no module state in the engine. The work is in what the code *says*, and in a few places where Python's own behaviour is part of the result.

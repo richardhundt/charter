@@ -92,4 +92,4 @@ def test_a_refused_value_names_the_parameter_and_its_type() -> None:
     [message] = PROTOCOL.messages
     with pytest.raises(ValueError) as refused:
         validate_out_values(message, PROTOCOL, {"id": "s-1", "at": "2026-11-04T09:30:00"})
-    assert str(refused.value) == "Parameter 'at': expected type 'DateTime'; $.at: '2026-11-04T09:30:00' is not of type 'DateTime'"
+    assert str(refused.value) == "Parameter 'at': expected type 'DateTime'; wrong type at at"

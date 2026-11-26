@@ -16,10 +16,49 @@ from __future__ import annotations
 import json
 import re
 
-from flint.model.models import AGENT, Designation, MetadataValue, ParameterDefinition, Protocol, RoleTypeDefinition
-from flint.model.schema import describe_type
+from flint.model.identity import string_text
+from flint.model.models import (
+    AGENT,
+    Designation,
+    EnumType,
+    ListType,
+    MetadataValue,
+    OptionalType,
+    ParameterDefinition,
+    ParamType,
+    Protocol,
+    RefType,
+    RoleTypeDefinition,
+    ScalarType,
+)
 from flint.ail.errors import CharterError
 from flint.ail.grammar import ANNOTATION_KEYWORD, KIND_KEYWORD
+
+
+def describe_type(t: ParamType) -> str:
+    """The charter spelling of a declared type: ``Decimal(10, 2)``, ``T?``,
+    ``T[]``, ``Ref<K>``, ``"a" | "b"``, ``{ name: T; }``."""
+    if isinstance(t, ScalarType):
+        return t.name if t.precision is None else f"{t.name}({t.precision}, {t.scale})"
+    if isinstance(t, OptionalType):
+        return f"{_grouped(t.inner)}?"
+    if isinstance(t, ListType):
+        return f"{_grouped(t.item)}[]"
+    if isinstance(t, RefType):
+        return f"Ref<{t.of}>"
+    if isinstance(t, EnumType):
+        return " | ".join(string_text(v) for v in t.values)
+    # What is left is a record type.
+    inner = " ".join(f"{f.name}: {describe_type(f.type)};" for f in t.fields)
+    return f"{{ {inner} }}"
+
+
+def _grouped(t: ParamType) -> str:
+    """A type spelled so a suffix applies to all of it: an enumeration is
+    parenthesised, ``("a" | "b")?``; anything else binds tighter already."""
+    text = describe_type(t)
+    return f"({text})" if isinstance(t, EnumType) else text
+
 
 def charter_type(param: ParameterDefinition) -> str:
     """The charter spelling of a parameter's declared type."""

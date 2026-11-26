@@ -44,6 +44,13 @@ else in it can be read against this protocol.
 * ``duplicate``: exactly this is already on the line.
 * ``refused``: the sender may not send it now, with every reason.
 * ``malformed``: the transaction's own form is wrong, with every problem.
+  A problem is data: ``{"problem": ..., "at": [...]}``, a kind and the
+  place in the transaction where it is.  The place is a list of steps from
+  the top of the transaction: a string for a member of an object, a whole
+  number for a position in a list.  The five kinds are ``missing``, ``not
+  expected``, ``wrong type``, ``another protocol`` and ``unknown message``.
+  A problem holds no text: a sentence for a person is written from it
+  outside the engine (``flint.adapters.texts``).
 * ``conflict``: the sender may send it, and it would produce something
   already produced.  This cannot arise for a protocol shown safe; it is here
   so that the line is protected whatever protocol the engine is handed.
@@ -98,7 +105,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from flint.model.models import Designation, MessageDefinition, Protocol
-from flint.model.schema import describe_type, normalize_value, type_refusal
+from flint.model.schema import MISSING, NOT_EXPECTED, WRONG_TYPE, normalize_value, problem, type_problem
 from flint.model.values import among, same_value
 
 # The five kinds of outcome.  A closed set: ``OUTCOMES`` lists it.
@@ -119,6 +126,15 @@ MUST_BE_UNKNOWN = "must be unknown"
 ANOTHER_ENACTMENT = "another enactment"
 """Why an entry key refuses a message: the line holds another value of it."""
 REASONS = (UNKNOWN, ALREADY_KNOWN, MUST_BE_UNKNOWN, ANOTHER_ENACTMENT)
+
+# The five kinds of problem in a ``malformed`` outcome.  A closed set:
+# ``PROBLEMS`` lists it.  The first three are the model's, since the check
+# of a value against its type reports them too.
+ANOTHER_PROTOCOL = "another protocol"
+"""A problem: the transaction names a protocol that is not this one."""
+UNKNOWN_MESSAGE = "unknown message"
+"""A problem: the transaction names a message the protocol does not have."""
+PROBLEMS = (MISSING, NOT_EXPECTED, WRONG_TYPE, ANOTHER_PROTOCOL, UNKNOWN_MESSAGE)
 
 # The members of each form.  Constants: nothing writes to them.
 _STATE = frozenset({"protocol", "seed", "slots"})
@@ -259,20 +275,35 @@ def _seed_and_slots(rules: _Rules, state: Any) -> tuple[Mapping[str, Any], list[
     return seed, slots
 
 
+class InvalidSeed(ValueError):
+    """A seed that ``initial_state`` refuses.  ``problems`` lists everything
+    wrong with it, each in the form of a problem of a ``malformed`` outcome,
+    with its place counted from the top of the seed.  The message is for a
+    person and is not part of any answer that is compared."""
+
+    def __init__(self, problems: list[dict[str, Any]]) -> None:
+        said = []
+        for found in problems:
+            place = ".".join(str(step) for step in found["at"])
+            said.append(found["problem"] if place == "" else f"{found['problem']} at {place}")
+        super().__init__("the seed: " + "; ".join(said))
+        self.problems = problems
+
+
 def initial_state(protocol: Protocol, seed: Mapping[str, Any]) -> dict[str, Any]:
     """The state of a line on which nothing has been accepted: *seed*, a
     value of its declared type for each external parameter of *protocol*
     and for no other name, normalised, and no slot.  A seed that is not
-    that is refused with a ``ValueError`` naming every problem."""
+    that is refused with :class:`InvalidSeed`, which lists every problem."""
     rules = _Rules(protocol)
-    problems = _member_problems(seed, rules.external, "the seed", "an external parameter")
+    problems = _member_problems(seed, rules.external, [])
     if len(problems) == 0:
         for name in sorted(rules.external):
-            refusal = type_refusal(seed[name], rules.types[name], f"$.{name}")
-            if refusal is not None:
-                problems.append(f"the seed: {refusal}")
+            found = type_problem(seed[name], rules.types[name], [name])
+            if found is not None:
+                problems.append(found)
     if len(problems) > 0:
-        raise ValueError("; ".join(problems))
+        raise InvalidSeed(problems)
     return {
         "protocol": rules.hash,
         "seed": {name: normalize_value(seed[name], rules.types[name]) for name in seed},
@@ -280,41 +311,44 @@ def initial_state(protocol: Protocol, seed: Mapping[str, Any]) -> dict[str, Any]
     }
 
 
-def _member_problems(given: Any, expected: Iterable[str], what: str, kind: str) -> list[str]:
-    """What is wrong with the members of *given*, which is to be an object
-    with a value for each of *expected* and no other: each one missing,
-    then each one that is not expected, each list in sorted order."""
+def _member_problems(given: Any, expected: Iterable[str], at: list[Any]) -> list[dict[str, Any]]:
+    """What is wrong with the members of *given*, the value at the place
+    *at*, which is to be an object with a value for each of *expected* and
+    no other: each one missing, then each one that is not expected, each
+    list in sorted order.  A *given* that is no object is one problem, of
+    the wrong type."""
     if not isinstance(given, Mapping):
-        return [f"{what} is an object, not {given!r}"]
+        return [problem(WRONG_TYPE, at)]
     expected = set(expected)
-    missing = [f"{what}: a value for '{name}' is required" for name in sorted(expected - set(given))]
-    extra = [f"{what}: '{name}' is not {kind}" for name in sorted(str(n) for n in set(given) - expected)]
+    missing = [problem(MISSING, [*at, name]) for name in sorted(expected - set(given))]
+    extra = [problem(NOT_EXPECTED, [*at, name]) for name in sorted(str(n) for n in set(given) - expected)]
     return missing + extra
 
 
-def _problems(rules: _Rules, transaction: Any) -> list[str]:
-    """Everything wrong with the form of *transaction*."""
-    if not isinstance(transaction, Mapping):
-        return [f"a transaction is an object, not {transaction!r}"]
-    problems = [f"a transaction: '{name}' is missing" for name in sorted(_TRANSACTION - set(transaction))]
-    problems += [f"a transaction: '{name}' is not one of its members" for name in sorted(str(n) for n in set(transaction) - _TRANSACTION)]
+def _problems(rules: _Rules, transaction: Any) -> list[dict[str, Any]]:
+    """Everything wrong with the form of *transaction*, each as a problem
+    (the module's doc).  The order: the members of the transaction itself;
+    then, when those are right, the names under ``keys`` and under ``out``;
+    then the types of the values, those of ``keys`` first, each list in the
+    order of the message's parameters."""
+    problems = _member_problems(transaction, _TRANSACTION, [])
     if len(problems) > 0:
         return problems
     if transaction["protocol"] != rules.hash:
         # Nothing else in it can be read against this protocol.
-        return [f"the transaction is for protocol {transaction['protocol']!r}, and this is protocol '{rules.protocol.name}' ({rules.hash})"]
+        return [problem(ANOTHER_PROTOCOL, ["protocol"])]
     name = transaction["message"]
     if not isinstance(name, str) or name not in rules.messages:
-        return [f"{name!r} is not a message of the protocol"]
-    problems = _member_problems(transaction["keys"], rules.taken[name], "keys", f"a key '{name}' reads")
-    problems += _member_problems(transaction["out"], rules.supplied[name], "out", f"something '{name}' produces")
+        return [problem(UNKNOWN_MESSAGE, ["message"])]
+    problems = _member_problems(transaction["keys"], rules.taken[name], ["keys"])
+    problems += _member_problems(transaction["out"], rules.supplied[name], ["out"])
     for member, names in (("keys", rules.taken[name]), ("out", rules.supplied[name])):
         given = transaction[member]
         for p in names:
             if isinstance(given, Mapping) and p in given:
-                reason = type_refusal(given[p], rules.types[p], f"$.{member}.{p}")
-                if reason is not None:
-                    problems.append(f"expected type '{describe_type(rules.types[p])}'; {reason}")
+                found = type_problem(given[p], rules.types[p], [member, p])
+                if found is not None:
+                    problems.append(found)
     return problems
 
 
@@ -705,6 +739,7 @@ def done(protocol: Protocol, state: Any) -> bool:
 
 
 __all__ = [
-    "ACCEPTED", "ALREADY_KNOWN", "ANOTHER_ENACTMENT", "CONFLICT", "DUPLICATE", "MALFORMED", "MUST_BE_UNKNOWN", "OUTCOMES",
-    "REASONS", "REFUSED", "UNKNOWN", "apply", "decide", "done", "enabled", "fill", "initial_state", "step",
+    "ACCEPTED", "ALREADY_KNOWN", "ANOTHER_ENACTMENT", "ANOTHER_PROTOCOL", "CONFLICT", "DUPLICATE", "MALFORMED", "MISSING",
+    "MUST_BE_UNKNOWN", "NOT_EXPECTED", "OUTCOMES", "PROBLEMS", "REASONS", "REFUSED", "UNKNOWN", "UNKNOWN_MESSAGE", "WRONG_TYPE",
+    "InvalidSeed", "apply", "decide", "done", "enabled", "fill", "initial_state", "step",
 ]

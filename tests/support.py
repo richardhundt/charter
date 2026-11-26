@@ -21,7 +21,8 @@ from jsonschema import Draft202012Validator, ValidationError, validators
 from jsonschema.protocols import Validator
 
 from flint.document import _type
-from flint.model.schema import _ecma_regex, describe_type, json_schema, normalize_value, type_refusal
+from flint.ail.printer import describe_type
+from flint.model.schema import _ecma_regex, json_schema, normalize_value, type_problem
 from flint.model.models import (
     Designation,
     EnumType,
@@ -106,7 +107,7 @@ def from_dict(cls: type, data: Any) -> Any:
 # -- the published schema, held to the engine's check ----------------------------------------
 #
 # The engine checks a value against its declared type directly
-# (``flint.model.schema.type_refusal``) and runs no schema.  The JSON Schema it
+# (``flint.model.schema.type_problem``) and runs no schema.  The JSON Schema it
 # publishes for others says the same rule; these helpers are how the tests
 # hold the two together, with a JSON Schema validator that only the tests
 # depend on.
@@ -140,18 +141,20 @@ def both_accept(value: Any, t: Any) -> bool:
 def accepts(value: Any, t: Any) -> bool:
     """Whether *value* is a value of the declared type *t*: the check of the
     types has no refusal for it."""
-    return type_refusal(value, t) is None
+    return type_problem(value, t, []) is None
 
 
 def validate_out_values(message: MessageDefinition, protocol: Protocol, values: Any) -> dict[str, Any]:
     """The tests' way to hand values to the check of the types through one
     message, with no state: a value for each parameter the message adorns
     ``out`` and no other name, each of its declared type
-    (``flint.model.schema.type_refusal``), and the accepted values in their
+    (``flint.model.schema.type_problem``), and the accepted values in their
     normal form (``normalize_value``).  The first thing wrong is a
-    ``ValueError``.  The engine applies the same rule to the ``out`` of a
-    transaction and reports every problem (``flint.engine.decide``); this
-    helper is not part of the reference."""
+    ``ValueError``; for a value of the wrong type its text names the
+    parameter, its declared type, and the problem as ``kind at place``.  The
+    engine applies the same rule to the ``out`` of a transaction and reports
+    every problem as data (``flint.engine.decide``); this helper is not part
+    of the reference."""
     if not isinstance(values, dict):
         raise ValueError(f"Message '{message.name}': the values are an object, not {values!r}")
     outs = [mp.name for mp in message.parameters if mp.is_ is Designation.OUT]
@@ -163,7 +166,8 @@ def validate_out_values(message: MessageDefinition, protocol: Protocol, values: 
         raise ValueError(f"Message '{message.name}': '{extra[0]}' is not a parameter the message produces")
     for name in outs:
         declared = protocol.param_defs[name].datatype
-        reason = type_refusal(values[name], declared, f"$.{name}")
-        if reason is not None:
-            raise ValueError(f"Parameter '{name}': expected type '{describe_type(declared)}'; {reason}")
+        found = type_problem(values[name], declared, [name])
+        if found is not None:
+            place = ".".join(str(step) for step in found["at"])
+            raise ValueError(f"Parameter '{name}': expected type '{describe_type(declared)}'; {found['problem']} at {place}")
     return {name: normalize_value(value, protocol.param_defs[name].datatype) for name, value in values.items()}

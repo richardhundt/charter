@@ -23,9 +23,9 @@ from flint.model.models import (
     ScalarType,
 )
 from flint.model.identity import PLAIN_DECIMAL_PATTERN, CanonicalFloat, canonical_json
+from flint.ail.printer import describe_type
 from flint.model.schema import (
     UUID_PATTERN,
-    describe_type,
     json_schema,
     message_schema,
     normalize_value,
@@ -174,13 +174,13 @@ class TestValueChecking:
         they would be hashed, which a state that is never hashed did not
         reach.  A JSON Schema has no keyword for this; the package's own
         check does not need one."""
-        from flint.model.schema import type_refusal
+        from flint.model.schema import type_problem
 
         # asked of the package's check alone: the published schema, which the
         # helper ``accepts`` holds the check to, cannot say this
         for t in (ScalarType(name="Decimal"), ScalarType(name="Float"), ScalarType(name="JSON")):
             for value in (float("nan"), float("inf"), float("-inf")):
-                assert type_refusal(value, t, "$") is not None
+                assert type_problem(value, t, []) is not None
 
     def test_json_values_are_untyped(self):
         """``JSON`` is any value but ``null``, and a ``null`` inside one is

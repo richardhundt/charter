@@ -29,6 +29,7 @@ import pytest
 
 from flint.ail import CharterError, compile_charter
 from flint.engine import (
+    InvalidSeed,
     _decide,
     _done,
     _enabled,
@@ -134,7 +135,7 @@ def test_a_minted_key_is_under_out_in_the_transaction_and_under_keys_in_the_slot
     # the form a slot has is not a transaction: the minted key is in the wrong place
     assert decide(REVIEW, start, {"protocol": H, **result["state"]["slots"][0]}) == {
         "outcome": "malformed",
-        "problems": ["keys: 'r' is not a key 'Submit' reads", "out: a value for 'r' is required"],
+        "problems": [{"problem": "not expected", "at": ["keys", "r"]}, {"problem": "missing", "at": ["out", "r"]}],
     }
 
 
@@ -164,21 +165,21 @@ def test_accepted_carries_the_message_with_what_it_read_filled_in() -> None:
     ({"protocol": H, "message": "Submit", "keys": {"id": "PR-1"}, "out": {"r": "3", "code": "c"}},
      {"outcome": "refused", "reasons": [{"parameter": "id", "reason": "another enactment"}]}),
     ({"protocol": H, "message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": "3"}},
-     {"outcome": "malformed", "problems": ["out: a value for 'code' is required"]}),
+     {"outcome": "malformed", "problems": [{"problem": "missing", "at": ["out", "code"]}]}),
     ({"protocol": H, "message": "Submit", "keys": {"id": 7}, "out": {"code": 1, "x": 2}},
      {"outcome": "malformed", "problems": [
-         "out: a value for 'r' is required", "out: 'x' is not something 'Submit' produces",
-         "expected type 'String'; $.keys.id: 7 is not of type 'String'",
-         "expected type 'String'; $.out.code: 1 is not of type 'String'",
+         {"problem": "missing", "at": ["out", "r"]}, {"problem": "not expected", "at": ["out", "x"]},
+         {"problem": "wrong type", "at": ["keys", "id"]},
+         {"problem": "wrong type", "at": ["out", "code"]},
      ]}),
     ({"protocol": H, "message": "Review", "keys": {"id": "PR-482"}, "out": {"r": "1", "verdict": "approved"}},
-     {"outcome": "malformed", "problems": ["keys: a value for 'r' is required", "out: 'r' is not something 'Review' produces"]}),
-    ({"protocol": H, "message": "Merge", "keys": {}, "out": {}}, {"outcome": "malformed", "problems": ["'Merge' is not a message of the protocol"]}),
+     {"outcome": "malformed", "problems": [{"problem": "missing", "at": ["keys", "r"]}, {"problem": "not expected", "at": ["out", "r"]}]}),
+    ({"protocol": H, "message": "Merge", "keys": {}, "out": {}}, {"outcome": "malformed", "problems": [{"problem": "unknown message", "at": ["message"]}]}),
     ({"protocol": H, "message": "Submit", "keys": {"id": "PR-482"}},
-     {"outcome": "malformed", "problems": ["a transaction: 'out' is missing"]}),
+     {"outcome": "malformed", "problems": [{"problem": "missing", "at": ["out"]}]}),
     ({"protocol": H, "message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": "3", "code": "c"}, "in": {"spec": "x"}, "sender": "author"},
-     {"outcome": "malformed", "problems": ["a transaction: 'in' is not one of its members", "a transaction: 'sender' is not one of its members"]}),
-    ("Submit", {"outcome": "malformed", "problems": ["a transaction is an object, not 'Submit'"]}),
+     {"outcome": "malformed", "problems": [{"problem": "not expected", "at": ["in"]}, {"problem": "not expected", "at": ["sender"]}]}),
+    ("Submit", {"outcome": "malformed", "problems": [{"problem": "wrong type", "at": []}]}),
 ], ids=[
     "exactly this again", "a round never submitted", "the same round with other code", "a second verdict",
     "another pull request", "no code", "every problem at once", "a key read put under out", "an unknown message",
@@ -279,7 +280,7 @@ def test_a_state_a_template_and_a_transaction_name_their_protocol() -> None:
     stale = fill(template, {"r": "2", "code": "c"})         # written for the first protocol
     assert decide(other, initial_state(other, SEED), stale) == {
         "outcome": "malformed",
-        "problems": [f"the transaction is for protocol '{H}', and this is protocol 'Review' ({other.content_hash})"],
+        "problems": [{"problem": "another protocol", "at": ["protocol"]}],
     }
     with pytest.raises(ValueError, match="the state is of protocol 'sha256:[0-9a-f]{64}', and this is protocol 'Review'"):
         decide(other, start, stale)
@@ -301,7 +302,8 @@ def test_the_engine_imports_no_schema_writer_and_no_adapter() -> None:
     imported = {(node.module, alias.name) for node in froms if node.module.startswith("flint") for alias in node.names}
     assert imported == {
         ("flint.model.models", "Designation"), ("flint.model.models", "MessageDefinition"), ("flint.model.models", "Protocol"),
-        ("flint.model.schema", "describe_type"), ("flint.model.schema", "normalize_value"), ("flint.model.schema", "type_refusal"),
+        ("flint.model.schema", "MISSING"), ("flint.model.schema", "NOT_EXPECTED"), ("flint.model.schema", "WRONG_TYPE"),
+        ("flint.model.schema", "normalize_value"), ("flint.model.schema", "problem"), ("flint.model.schema", "type_problem"),
         ("flint.model.values", "among"), ("flint.model.values", "same_value"),
     }
     others = {node.module for node in froms if not node.module.startswith("flint")}
@@ -427,10 +429,18 @@ def test_a_state_whose_form_is_wrong_is_an_error_not_an_outcome(state: Any, sent
 
 
 def test_a_seed_is_a_value_of_its_type_for_each_external_parameter() -> None:
-    with pytest.raises(ValueError, match="the seed: a value for 'spec' is required; the seed: 'r' is not an external parameter"):
+    """A seed that is refused carries every problem as data, each place
+    counted from the top of the seed.  The message is for a person."""
+    with pytest.raises(InvalidSeed, match="the seed: missing at spec; not expected at r") as refused:
         initial_state(REVIEW, {"id": "PR-482", "r": "1"})
-    with pytest.raises(ValueError, match=r"the seed: \$\.id: 7 is not of type 'String'"):
+    assert refused.value.problems == [{"problem": "missing", "at": ["spec"]}, {"problem": "not expected", "at": ["r"]}]
+    with pytest.raises(InvalidSeed) as refused:
         initial_state(REVIEW, {"id": 7, "spec": "x"})
+    assert refused.value.problems == [{"problem": "wrong type", "at": ["id"]}]
+    with pytest.raises(InvalidSeed, match="the seed: wrong type") as refused:
+        initial_state(REVIEW, ["PR-482"])
+    assert refused.value.problems == [{"problem": "wrong type", "at": []}]
+    assert isinstance(refused.value, ValueError)
 
 
 def test_a_protocol_with_a_value_no_message_produces_never_reaches_the_engine() -> None:

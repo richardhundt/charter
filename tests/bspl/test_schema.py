@@ -130,7 +130,7 @@ class TestValidateOutValues:
         """).values()
         init = proto.messages[0]
         assert validate_out_values(init, proto, {"id": "00000000-0000-0000-0000-000000000078", "count": 2**53 - 1})["count"] == 2**53 - 1
-        with pytest.raises(ValueError, match=r"expected type 'Integer'; \$\.count: 9007199254740992 is beyond 9007199254740991 either way"):
+        with pytest.raises(ValueError, match="expected type 'Integer'; wrong type at count"):
             validate_out_values(init, proto, {"id": "00000000-0000-0000-0000-000000000078", "count": 2**53})
 
     def test_boolean_validation(self):

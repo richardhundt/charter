@@ -3,7 +3,8 @@
 Reads the protocol document through the loader (which refuses a document with
 no verdict showing it safe) and then, for every step of a run: asks the engine
 what the acting role is offered, decides the transaction, applies the outcome
-and asks whether the line is done.  It uses the loader and the engine only.
+and asks whether the line is done.  It uses the loader and the engine, and
+one adapter that writes a problem of a malformed outcome as a sentence.
 
     python examples/returns-desk/walk.py             # replay every run in runs/
 
@@ -17,6 +18,7 @@ import json
 import sys
 from pathlib import Path
 
+import flint.adapters.texts
 import flint.document
 import flint.engine
 import flint.model.models
@@ -78,7 +80,7 @@ def main() -> int:
             if outcome["outcome"] == "refused":
                 detail = ": " + ", ".join(f"{r['parameter']} {r['reason']}" for r in outcome["reasons"])
             elif outcome["outcome"] == "malformed":
-                detail = ": " + "; ".join(outcome["problems"])
+                detail = ": " + "; ".join(flint.adapters.texts.problem_texts(protocol, step["transaction"], outcome))
             print(f"  {step['role']:9} {step['transaction']['message']:14} {outcome['outcome']}{detail}"
                   f"{'  [done]' if answer['done'] else ''}")
         for line in differences(run, state, answers):

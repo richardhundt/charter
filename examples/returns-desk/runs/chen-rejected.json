@@ -19,7 +19,13 @@
       "outcome": {
         "outcome": "malformed",
         "problems": [
-          "out: a value for 'reason' is required"
+          {
+            "problem": "missing",
+            "at": [
+              "out",
+              "reason"
+            ]
+          }
         ]
       },
       "done": false
