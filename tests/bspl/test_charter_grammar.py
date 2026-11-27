@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from flint.ail import CharterError, parse_charter
-from flint.ail.ast import Adornment, ListType, NamedType, OptionalType, RecordType, RefType
+from flint.ail.ast import Adornment, ListType, NamedType, OptionalType, StructType, RefType
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"
 
@@ -55,7 +55,7 @@ class TestDeclarations:
             type Attachment = Ref<Document>;
         """)
         money, tags, maybe, attachment = module.types
-        assert money.type == RecordType((("amount", NamedType("Decimal")), ("currency", NamedType("String"))))
+        assert money.type == StructType((("amount", NamedType("Decimal")), ("currency", NamedType("String"))))
         assert tags.type == ListType(NamedType("String"))
         assert maybe.type == OptionalType(RefType(of="Reviewer"))
         assert attachment.type == RefType(of="Document")

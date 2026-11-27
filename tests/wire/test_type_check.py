@@ -26,21 +26,21 @@ from flint.model.models import (
     ListType,
     OptionalType,
     ParamType,
-    RecordField,
-    RecordType,
+    StructField,
+    StructType,
     RefType,
     ScalarType,
 )
 from flint.model.schema import type_problem
 from tests.support import accepts, both_accept, validate_out_values
 
-MONEY = RecordType(fields=[
-    RecordField(name="amount", type=ScalarType(name="Decimal")),
-    RecordField(name="currency", type=ScalarType(name="String")),
+MONEY = StructType(fields=[
+    StructField(name="amount", type=ScalarType(name="Decimal")),
+    StructField(name="currency", type=ScalarType(name="String")),
 ])
-LINES = ListType(item=RecordType(fields=[
-    RecordField(name="sku", type=ScalarType(name="String")),
-    RecordField(name="qty", type=ScalarType(name="Integer")),
+LINES = ListType(item=StructType(fields=[
+    StructField(name="sku", type=ScalarType(name="String")),
+    StructField(name="qty", type=ScalarType(name="Integer")),
 ]))
 
 
@@ -124,7 +124,7 @@ GOOD = {"id": "o-1", "total": {"amount": "9.99", "currency": "EUR"}, "tags": ["a
     ({**GOOD, "tags": ["a", 5]}, "Parameter 'tags': expected type 'String[]'; wrong type at tags.1"),
     ({**GOOD, "total": {"amount": "9.99"}},
      "Parameter 'total': expected type '{ amount: Decimal; currency: String; }'; missing at total.currency"),
-], ids=["the values, in the message's order", "a place inside a list", "a place inside a record"])
+], ids=["the values, in the message's order", "a place inside a list", "a place inside a struct"])
 def test_what_is_wrong_first_with_a_messages_values(values: Any, refusal: str) -> None:
     [place] = ORDER.messages
     with pytest.raises(ValueError) as refused:

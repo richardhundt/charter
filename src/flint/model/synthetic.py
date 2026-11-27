@@ -72,7 +72,7 @@ def synthetic_value(t: ParamType, name: str, n: int) -> Any:
     ``Decimal`` is a number; ``T?`` is a value of ``T`` or, when ``T`` has
     finitely many values, null after the last of them (``T?`` widens ``T``
     by null, once however often ``?`` is written; a ``T`` without limit
-    never needs it); a list holds *n* equal items; a record takes its
+    never needs it); a list holds *n* equal items; a struct takes its
     fields' values in mixed radix, a field with unboundedly many taking
     what is left; a ``Ref<K>`` is an ``https:`` reference, which any ``K``
     accepts.
@@ -103,14 +103,14 @@ def synthetic_value(t: ParamType, name: str, n: int) -> Any:
         return f"https://verify.invalid/{name}_{n}"
     if isinstance(t, EnumType):
         return t.values[n % len(t.values)]
-    # What is left is a record type.
-    record: dict[str, Any] = {}
+    # What is left is a struct type.
+    struct: dict[str, Any] = {}
     rest = n
     for f in t.fields:
         size = domain_size(f.type)
-        record[f.name] = synthetic_value(f.type, f.name, rest if size is None else rest % size)
+        struct[f.name] = synthetic_value(f.type, f.name, rest if size is None else rest % size)
         rest = 0 if size is None else rest // size
-    return record
+    return struct
 
 
 def domain_size(t: ParamType) -> int | None:

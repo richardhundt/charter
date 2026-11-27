@@ -71,8 +71,8 @@ from flint.model.models import (
     ParameterDefinition,
     ParamType,
     Protocol,
-    RecordField,
-    RecordType,
+    StructField,
+    StructType,
     RefType,
     RoleDefinition,
     RoleTypeDefinition,
@@ -83,7 +83,7 @@ _TYPES: dict[str, tuple[set[str], set[str]]] = {
     "scalar": ({"kind", "name"}, {"precision", "scale"}),
     "optional": ({"kind", "inner"}, set()),
     "list": ({"kind", "item"}, set()),
-    "record": ({"kind", "fields"}, set()),
+    "struct": ({"kind", "fields"}, set()),
     "ref": ({"kind", "of"}, set()),
     "enum": ({"kind", "values"}, set()),
 }
@@ -163,12 +163,12 @@ def _type(value: Any) -> ParamType:
         return RefType(of=t["of"])
     if kind == "enum":
         return EnumType(values=_list(t["values"], "an enumeration's values"))
-    # What is left is a record type.
-    fields: list[RecordField] = []
-    for entry in _list(t["fields"], "a record's fields"):
-        f = _members(entry, "a record field", _FIELD)
-        fields.append(RecordField(name=f["name"], type=_type(f["type"])))
-    return RecordType(fields=fields)
+    # What is left is a struct type.
+    fields: list[StructField] = []
+    for entry in _list(t["fields"], "a struct's fields"):
+        f = _members(entry, "a field of a struct", _FIELD)
+        fields.append(StructField(name=f["name"], type=_type(f["type"])))
+    return StructType(fields=fields)
 
 
 def _adornment(value: Any, where: str) -> Designation:

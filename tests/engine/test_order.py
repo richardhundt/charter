@@ -20,11 +20,11 @@ import pytest
 from flint.ail import compile_charter
 from flint.document import protocol_document, protocol_from_document
 from flint.engine import decide, enabled, initial_record, step
-from flint.model.models import Protocol, RecordType
+from flint.model.models import Protocol, StructType
 from flint.model.schema import message_schema
 
 # Declared against the order of names on purpose: messages, parameters and
-# the fields of the record.
+# the fields of the struct.
 WRITTEN = compile_charter("""protocol Race {
   roles { a: Agent; b: Agent; c: Agent; }
   bindings { id: String @key; z: String; m: String; box: { w: String; d: String; }; }
@@ -43,8 +43,8 @@ def _held_in_reverse(protocol: Protocol) -> Protocol:
     canonical form, which sorts."""
     parameters = []
     for p in reversed(protocol.parameters):
-        if isinstance(p.datatype, RecordType):
-            p = replace(p, datatype=RecordType(fields=list(reversed(p.datatype.fields))))
+        if isinstance(p.datatype, StructType):
+            p = replace(p, datatype=StructType(fields=list(reversed(p.datatype.fields))))
         parameters.append(p)
     messages = [replace(m, parameters=list(reversed(m.parameters))) for m in reversed(protocol.messages)]
     return replace(protocol, roles=list(reversed(protocol.roles)), parameters=parameters, messages=messages)
@@ -61,7 +61,7 @@ def _reversed_document(protocol: Protocol) -> dict[str, Any]:
         for adornment in ("in", "out", "nil"):
             message[adornment].reverse()
     for parameter in body["parameters"]:
-        if parameter["type"]["kind"] == "record":
+        if parameter["type"]["kind"] == "struct":
             parameter["type"]["fields"].reverse()
     return document
 
@@ -99,10 +99,10 @@ def _answers(protocol: Protocol) -> dict[str, Any]:
         "templates after Open": enabled(protocol, opened, "a"),
         "refused": decide(protocol, start, _transaction("One", {"id": "r-1"}, {"z": "z1", "m": "m1"})),
         "malformed": decide(protocol, start, _transaction("Open", {"id": "r-1"}, {"box": {"x": 1}, "z": 1, "a": 1})),
-        "a record with no field": decide(protocol, start, _transaction("Open", {}, {"id": "r-1", "box": {}})),
+        "a struct with no field": decide(protocol, start, _transaction("Open", {}, {"id": "r-1", "box": {}})),
         "conflict": decide(protocol, one, _transaction("Two", {"id": "r-1"}, {"z": "z2", "m": "m2"})),
         "the published schema": message_schema(next(m for m in protocol.messages if m.name == "One"), protocol),
-        "the schema of the record": message_schema(next(m for m in protocol.messages if m.name == "Open"), protocol),
+        "the schema of the struct": message_schema(next(m for m in protocol.messages if m.name == "Open"), protocol),
     }
 
 
@@ -122,7 +122,7 @@ EXPECTED = {
         {"problem": "not expected", "at": ["out", "z"]},
         {"problem": "missing", "at": ["out", "box", "d"]},
     ]},
-    "a record with no field": {"outcome": "malformed", "problems": [{"problem": "missing", "at": ["out", "box", "d"]}]},
+    "a struct with no field": {"outcome": "malformed", "problems": [{"problem": "missing", "at": ["out", "box", "d"]}]},
     "conflict": {"outcome": "conflict", "collisions": [
         {"parameter": "m", "slot": {"message": "One", "keys": {"id": "r-1"}}},
         {"parameter": "z", "slot": {"message": "One", "keys": {"id": "r-1"}}},
@@ -136,8 +136,8 @@ def test_each_list_is_in_its_stated_order_however_the_protocol_was_built(form: s
     for name, expected in EXPECTED.items():
         assert answers[name] == expected, name
     assert answers["the published schema"]["required"] == ["m", "z"]
-    assert answers["the schema of the record"]["required"] == ["box", "id"]
-    assert answers["the schema of the record"]["properties"]["box"]["required"] == ["d", "w"]
+    assert answers["the schema of the struct"]["required"] == ["box", "id"]
+    assert answers["the schema of the struct"]["properties"]["box"]["required"] == ["d", "w"]
 
 
 def test_the_three_forms_give_equal_answers() -> None:

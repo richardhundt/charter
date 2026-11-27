@@ -14,8 +14,8 @@ from flint.model.models import (
     ListType,
     OptionalType,
     ParamType,
-    RecordField,
-    RecordType,
+    StructField,
+    StructType,
     RefType,
     ScalarName,
     ScalarType,
@@ -25,13 +25,13 @@ from flint.model.synthetic import domain_size, synthetic_value
 
 _BOOLEAN = ScalarType(name="Boolean")
 _ENUM = EnumType(values=["low", "high"])
-_RECORD = RecordType(fields=[
-    RecordField(name="amount", type=ScalarType(name="Decimal")),
-    RecordField(name="currency", type=ScalarType(name="String")),
+_STRUCT = StructType(fields=[
+    StructField(name="amount", type=ScalarType(name="Decimal")),
+    StructField(name="currency", type=ScalarType(name="String")),
 ])
-_FINITE_RECORD = RecordType(fields=[
-    RecordField(name="urgent", type=_BOOLEAN),
-    RecordField(name="tier", type=EnumType(values=["a", "b", "c"])),
+_FINITE_STRUCT = StructType(fields=[
+    StructField(name="urgent", type=_BOOLEAN),
+    StructField(name="tier", type=EnumType(values=["a", "b", "c"])),
 ])
 
 FORMS: list[ParamType] = [
@@ -41,11 +41,11 @@ FORMS: list[ParamType] = [
     OptionalType(inner=_ENUM),
     OptionalType(inner=RefType(of="Blob")),
     ListType(item=ScalarType(name="String")),
-    ListType(item=_RECORD),
+    ListType(item=_STRUCT),
     ListType(item=RefType(of="Document")),
-    _RECORD,
-    _FINITE_RECORD,
-    RecordType(fields=[]),
+    _STRUCT,
+    _FINITE_STRUCT,
+    StructType(fields=[]),
     *(RefType(of=kind) for kind in ("Document", "Blob", "Transaction", "Protocol", "Entity", "Reviewer")),
     _ENUM,
     EnumType(values=["only"]),
@@ -85,9 +85,9 @@ def test_values_are_distinct_as_far_as_the_type_has_them(t: ParamType) -> None:
 def test_finite_domains() -> None:
     assert domain_size(_BOOLEAN) == 2
     assert domain_size(_ENUM) == 2
-    assert domain_size(_FINITE_RECORD) == 6
-    assert domain_size(RecordType(fields=[])) == 1
-    assert domain_size(_RECORD) is None
+    assert domain_size(_FINITE_STRUCT) == 6
+    assert domain_size(StructType(fields=[])) == 1
+    assert domain_size(_STRUCT) is None
     assert domain_size(ScalarType(name="String")) is None
 
 
@@ -96,7 +96,7 @@ OPTIONALS: list[tuple[ParamType, int | None, list[Any]]] = [
     (_FLAG, 2, ["v", None]),
     (OptionalType(inner=_BOOLEAN), 3, [True, False, None]),
     (OptionalType(inner=OptionalType(inner=_BOOLEAN)), 3, [True, False, None]),
-    (RecordType(fields=[RecordField(name="flag", type=_FLAG)]), 2, [{"flag": "v"}, {"flag": None}]),
+    (StructType(fields=[StructField(name="flag", type=_FLAG)]), 2, [{"flag": "v"}, {"flag": None}]),
     (OptionalType(inner=ScalarType(name="String")), None, ["x_0", "x_1", "x_2"]),
 ]
 """An optional type, its size and its first values: a finite ``T?`` has one

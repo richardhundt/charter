@@ -5,8 +5,8 @@ kind Protocol;
 kind Entity;
 roleType User
 /// Every parameter type a charter declares, for the message schema vectors:
-/// each scalar, an optional, an enumeration (plain and optional), a record,
-/// lists of scalars, records and references, and Ref<K> for each kind the
+/// each scalar, an optional, an enumeration (plain and optional), a struct,
+/// lists of scalars, structs and references, and Ref<K> for each kind the
 /// charter declares.  The charter has no map type; JSON is any JSON value but null.
 protocol Types {
   roles {

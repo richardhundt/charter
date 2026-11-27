@@ -47,7 +47,7 @@ class RefType:
 
 
 @dataclass(frozen=True)
-class RecordType:
+class StructType:
     """``{ amount: Decimal; currency: String; }``"""
 
     fields: tuple[tuple[str, TypeExpr], ...]
@@ -69,7 +69,7 @@ class EnumType:
     values: tuple[str, ...]
 
 
-TypeExpr = NamedType | OptionalType | ListType | RefType | RecordType | EnumType | DecimalType
+TypeExpr = NamedType | OptionalType | ListType | RefType | StructType | EnumType | DecimalType
 
 
 # --- Leaf values ------------------------------------------------------------

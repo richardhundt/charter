@@ -190,7 +190,7 @@ _EMPTY: dict[str, Any] = {"kind": "enum", "values": []}
     _EMPTY,
     {"kind": "optional", "inner": _EMPTY},
     {"kind": "list", "item": _EMPTY},
-    {"kind": "record", "fields": [{"name": "f", "type": _EMPTY}]},
+    {"kind": "struct", "fields": [{"name": "f", "type": _EMPTY}]},
 ])
 def test_an_enumeration_with_no_values_is_refused_wherever_it_is(datatype: dict[str, Any]) -> None:
     sentence = "parameter 'v': an enumeration has at least one value"

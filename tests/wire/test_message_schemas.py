@@ -12,7 +12,7 @@ Rust port first) derives the same document and accepts the same payloads:
 - the Submission example of spec 6.10, with ``kind Reviewer;``
   (``protocols/submission.charter``);
 - ``protocols/types.charter``, which declares every parameter type: each
-  scalar, an optional, an enumeration, a record, lists, ``Decimal`` and
+  scalar, an optional, an enumeration, a struct, lists, ``Decimal`` and
   ``Ref<K>`` for five declared kinds.  The charter has no map type; ``JSON``
   is any JSON value but ``null``.
 
@@ -43,7 +43,7 @@ from flint.model.models import (
     OptionalType,
     ParamType,
     Protocol,
-    RecordType,
+    StructType,
     RefType,
     ScalarType,
 )
@@ -106,7 +106,7 @@ def sample(t: ParamType) -> Any:
         return sample(t.inner)
     if isinstance(t, ListType):
         return [sample(t.item)]
-    if isinstance(t, RecordType):
+    if isinstance(t, StructType):
         return {f.name: sample(f.type) for f in t.fields}
     if isinstance(t, EnumType):
         return t.values[0]
@@ -163,7 +163,7 @@ _VARIATIONS: list[tuple[str, str, dict[str, Any], bool, str]] = [
     ("Types", "Scalars", {"data": None}, False, "a plain JSON refuses null (spec 6.1)"),
     ("Types", "Scalars", {"id": MISSING}, False, "every out parameter is required"),
     ("Types", "Scalars", {"extra": 1}, False, "no member beyond the out parameters"),
-    # Optionals, enumerations, records, lists.
+    # Optionals, enumerations, structs, lists.
     ("Types", "Shapes", {"note": None}, True, "an optional String takes null"),
     ("Types", "Shapes", {"note": MISSING}, False, "an optional parameter is still required; null is its absence of value"),
     ("Types", "Shapes", {"maybeAmount": None}, True, "an optional Decimal takes null"),
@@ -175,13 +175,13 @@ _VARIATIONS: list[tuple[str, str, dict[str, Any], bool, str]] = [
     ("Types", "Shapes", {"priority": None}, False, "a plain enumeration refuses null"),
     ("Types", "Shapes", {"size": None}, True, "an optional enumeration takes null"),
     ("Types", "Shapes", {"size": "medium"}, False, "an optional enumeration refuses a string outside it"),
-    ("Types", "Shapes", {"total": {"amount": 10, "currency": "EUR"}}, True, "a record with a Decimal number"),
-    ("Types", "Shapes", {"total": {"amount": "10"}}, False, "a record needs every field"),
-    ("Types", "Shapes", {"total": {"amount": "10", "currency": "EUR", "x": 1}}, False, "a record is closed"),
+    ("Types", "Shapes", {"total": {"amount": 10, "currency": "EUR"}}, True, "a struct with a Decimal number"),
+    ("Types", "Shapes", {"total": {"amount": "10"}}, False, "a struct needs every field"),
+    ("Types", "Shapes", {"total": {"amount": "10", "currency": "EUR", "x": 1}}, False, "a struct is closed"),
     ("Types", "Shapes", {"tags": []}, True, "an empty list"),
     ("Types", "Shapes", {"tags": ["a", 1]}, False, "a list's items are of its type"),
-    ("Types", "Shapes", {"lines": [{"sku": "A", "qty": 2, "price": 1.25}]}, True, "a list of records"),
-    ("Types", "Shapes", {"lines": [{"sku": "A", "qty": 2.5, "price": "1"}]}, False, "an Integer field in a list of records"),
+    ("Types", "Shapes", {"lines": [{"sku": "A", "qty": 2, "price": 1.25}]}, True, "a list of structs"),
+    ("Types", "Shapes", {"lines": [{"sku": "A", "qty": 2.5, "price": "1"}]}, False, "an Integer field in a list of structs"),
     # References: a reference is a URI, a string, of any scheme.  Its kind is
     # an annotation, and nothing reads it from the value.
     ("Types", "Refs", {"blob": "https://example.org/code.py"}, True, "a reference is a URI"),

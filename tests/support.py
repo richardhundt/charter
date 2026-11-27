@@ -32,15 +32,15 @@ from flint.model.models import (
     OptionalType,
     ParameterDefinition,
     Protocol,
-    RecordField,
-    RecordType,
+    StructField,
+    StructType,
     RefType,
     RoleDefinition,
     RoleTypeDefinition,
     ScalarType,
 )
 
-_KIND = {ScalarType: "scalar", OptionalType: "optional", ListType: "list", RecordType: "record", RefType: "ref", EnumType: "enum"}
+_KIND = {ScalarType: "scalar", OptionalType: "optional", ListType: "list", StructType: "struct", RefType: "ref", EnumType: "enum"}
 
 
 def as_dict(value: Any) -> Any:
@@ -86,7 +86,7 @@ _READ: dict[type, dict[str, Any]] = {
     ParameterDefinition: {"is": _adornment, "datatype": _datatype},
     MessageDefinition: {"parameters": lambda v: _each(MessageParameter, v)},
     MessageParameter: {"is": _adornment},
-    RecordField: {"type": _datatype},
+    StructField: {"type": _datatype},
 }
 
 

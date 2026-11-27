@@ -54,7 +54,7 @@ from flint.ail.ast import (
     NamedType,
     OptionalType,
     ProtocolDecl,
-    RecordType,
+    StructType,
     RefType,
     TypeExpr,
 )
@@ -304,8 +304,8 @@ class Compiler:
             return OptionalType(self._expand_type(t.inner, span, seen, source))
         if isinstance(t, ListType):
             return ListType(self._expand_type(t.inner, span, seen, source))
-        if isinstance(t, RecordType):
-            return RecordType(tuple((n, self._expand_type(ft, span, seen, source)) for n, ft in t.fields))
+        if isinstance(t, StructType):
+            return StructType(tuple((n, self._expand_type(ft, span, seen, source)) for n, ft in t.fields))
         if isinstance(t, EnumType):
             repeated = next((v for i, v in enumerate(t.values) if v in t.values[:i]), None)
             if repeated is not None:
@@ -337,7 +337,7 @@ class Compiler:
                 raise self._error("InvalidType", f"{owner}: {digits}", span, source)
         elif isinstance(t, OptionalType | ListType):
             self._check_digits(t.inner, owner, span, source)
-        elif isinstance(t, RecordType):
+        elif isinstance(t, StructType):
             for _, ft in t.fields:
                 self._check_digits(ft, owner, span, source)
 
@@ -368,8 +368,8 @@ class Compiler:
             return mt.EnumType(values=list(t.values))
         if isinstance(t, DecimalType):
             return mt.ScalarType(name="Decimal", precision=int(t.args[0]), scale=int(t.args[1]))
-        return mt.RecordType(fields=[
-            mt.RecordField(name=n, type=Compiler._lower_type(ft)) for n, ft in t.fields
+        return mt.StructType(fields=[
+            mt.StructField(name=n, type=Compiler._lower_type(ft)) for n, ft in t.fields
         ])
 
     @staticmethod

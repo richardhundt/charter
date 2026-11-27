@@ -135,6 +135,7 @@ Each term has one meaning in this document. The full definition is in the sectio
 | key | A parameter whose value identifies one enactment, or one part of it. | 5 |
 | external parameter | A parameter whose value is given before the first message. | 5 |
 | message | A declaration that has a sender, a receiver and parameters. Each parameter is `in`, `out` or `nil`. | 5 |
+| struct | A type that has a fixed set of named fields. A value of the type is a JSON object that has exactly those fields. | 6 |
 | protocol document | A protocol as JSON. It has a head and a body. | 7 |
 | hash | The SHA-256 hash of the body of a protocol document. It is the identity of the protocol. | 7 |
 | verdict | The result that a verifier returns for one protocol. | 8 |
@@ -159,7 +160,7 @@ A protocol is a set of declarations: roles, parameters and messages. The rules o
 
 **PRO-3.** Two roles MUST NOT have the same name. Two parameters MUST NOT have the same name. Two messages MUST NOT have the same name. [ours]
 
-**PRO-4.** A name in a protocol MUST consist of one or more parts. If a name has two or more parts, one `.` MUST be between each two parts, and a name MUST contain no other `.`. Each part MUST begin with a letter (`A` to `Z` or `a` to `z`). After the first letter, a part MUST contain only letters, digits (`0` to `9`) and `_`. The names in a protocol are the name of the protocol and the names of its roles, role types, parameters, messages, kinds and record fields. [ours]
+**PRO-4.** A name in a protocol MUST consist of one or more parts. If a name has two or more parts, one `.` MUST be between each two parts, and a name MUST contain no other `.`. Each part MUST begin with a letter (`A` to `Z` or `a` to `z`). After the first letter, a part MUST contain only letters, digits (`0` to `9`) and `_`. The names in a protocol are the name of the protocol and the names of its roles, role types, parameters, messages and kinds, and the names of the fields of its structs. [ours]
 
 Examples: `Decision` is a name of one part. `review.Decision` is a name of two parts. `unit price`, `9lives` and `a..b` are not names.
 

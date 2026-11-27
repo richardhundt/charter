@@ -116,7 +116,7 @@ CASES: list[dict[str, Any]] = [
      "why": "A dead end at one round, a conflict at two: unsafe, and liveness bounded, not safe. Refused by the "
             "safety text; no liveness text is among them."},
     {"name": "NullableKey", "protocol": "NullableKey", "max_states": 20_000,
-     "why": "A round key of a record type whose one field is optional has two values (R-6.3-1): the null round's "
+     "why": "A round key of a struct type whose one field is optional has two values (R-6.3-1): the null round's "
             "Finish is blocked for good. Not live, exact: refused with its run."},
     {"name": "OneEnactmentBudget", "protocol": "Commerce", "max_states": 10,
      "why": "The sets of the one enactment stop at their budget: accepted with their budget warning."},

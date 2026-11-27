@@ -340,7 +340,7 @@
     {
       "source": "tests/wire/protocols/types.charter",
       "name": "Types",
-      "protocol_hash": "sha256:635c1dffb10a32100c319e22c32860af0b32889706e53545e3e3ada5910598d7",
+      "protocol_hash": "sha256:bc33ab6308263c64d392e3ca7cf7cf31190fe5b71cd2d4139276694c00050cb4",
       "messages": [
         {
           "name": "Scalars",
@@ -2145,7 +2145,7 @@
         ]
       },
       "valid": true,
-      "reason": "a record with a Decimal number"
+      "reason": "a struct with a Decimal number"
     },
     {
       "protocol": "Types",
@@ -2178,7 +2178,7 @@
         ]
       },
       "valid": false,
-      "reason": "a record needs every field"
+      "reason": "a struct needs every field"
     },
     {
       "protocol": "Types",
@@ -2213,7 +2213,7 @@
         ]
       },
       "valid": false,
-      "reason": "a record is closed"
+      "reason": "a struct is closed"
     },
     {
       "protocol": "Types",
@@ -2314,7 +2314,7 @@
         ]
       },
       "valid": true,
-      "reason": "a list of records"
+      "reason": "a list of structs"
     },
     {
       "protocol": "Types",
@@ -2348,7 +2348,7 @@
         ]
       },
       "valid": false,
-      "reason": "an Integer field in a list of records"
+      "reason": "an Integer field in a list of structs"
     },
     {
       "protocol": "Types",

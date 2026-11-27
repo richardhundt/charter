@@ -48,7 +48,7 @@ from flint.model.models import (
     OptionalType,
     ParamType,
     Protocol,
-    RecordType,
+    StructType,
     RefType,
     ScalarType,
 )
@@ -167,7 +167,7 @@ The schema is ``"type": "string"``, the pattern and ``x-type``, and no
 def json_schema(t: ParamType) -> dict[str, Any]:
     """JSON Schema for a declared parameter type.
 
-    ``T?`` admits ``null`` (:func:`_optional_schema`); records close over
+    ``T?`` admits ``null`` (:func:`_optional_schema`); structs close over
     their fields; an ``Integer`` is bounded by ±(2^53 − 1); a ``Decimal`` is
     a number or a plain decimal string, which normalisation turns into its
     canonical string; a string scalar is its pattern
@@ -208,7 +208,7 @@ def json_schema(t: ParamType) -> dict[str, Any]:
         return _ref_schema(t)
     if isinstance(t, EnumType):
         return {"type": "string", "enum": list(t.values)}
-    # What is left is a record type.
+    # What is left is a struct type.
     return {
         "type": "object",
         "properties": {f.name: json_schema(f.type) for f in t.fields},
@@ -380,13 +380,13 @@ def _is_scalar_value(value: Any, t: ScalarType) -> bool:
 def type_problem(value: Any, t: ParamType, at: list[Any]) -> dict[str, Any] | None:
     """What keeps *value* from being a value of the declared type *t*, as a
     problem (:func:`problem`) whose place starts with *at*; ``None`` when
-    nothing does.  The first problem is the answer: for a record, the first
+    nothing does.  The first problem is the answer: for a struct, the first
     field by name that is missing, then the first member by name that is no
     field, then inside each field, by name; for a list, its items in order.
-    The order in which a record's fields were declared is not read.
+    The order in which a struct's fields were declared is not read.
 
     ``T?`` admits ``null``; a list is a JSON array of its item's type; a
-    record is an object with exactly its fields; an enumeration is one of
+    struct is an object with exactly its fields; an enumeration is one of
     its strings; a ``Ref<K>`` is a URI, as the scalar ``URI`` is, whatever
     ``K``; a string scalar is its pattern (:data:`_STRING_PATTERNS`); an
     ``Integer`` is within ±(2^53 − 1); a ``Decimal`` is a number or a plain
@@ -410,7 +410,7 @@ def type_problem(value: Any, t: ParamType, at: list[Any]) -> dict[str, Any] | No
             if inner is not None:
                 return inner
         return None
-    # What is left is a record type.
+    # What is left is a struct type.
     if not isinstance(value, dict):
         return problem(WRONG_TYPE, at)
     types = {f.name: f.type for f in t.fields}
@@ -485,7 +485,7 @@ def normalize_value(value: Any, t: ParamType) -> Any:
         return value
     if isinstance(t, ListType):
         return [normalize_value(v, t.item) for v in value]
-    if isinstance(t, RecordType):
+    if isinstance(t, StructType):
         types = {f.name: f.type for f in t.fields}
         return {k: normalize_value(v, types[k]) for k, v in value.items()}
     return value
@@ -498,7 +498,7 @@ def message_schema(message: MessageDefinition, protocol: Protocol) -> dict[str, 
     to the ``out`` of a transaction, written as a schema.
 
     A key the message mints is among them: the sender makes its value.  The
-    ``required`` is by name, as the ``required`` of a record is, so the
+    ``required`` is by name, as the ``required`` of a struct is, so the
     schema is a function of the protocol and the message alone, whatever
     order the protocol's parts were written in;
     ``tests/wire/vectors/message_schemas.json`` holds it for every

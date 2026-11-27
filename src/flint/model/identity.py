@@ -26,7 +26,7 @@ not written yet, so for now this text is the description.  In short:
   are not part of it: they travel in the head of the protocol
   document (:mod:`flint.document`), and the canonical form is its body.
 * **Order-free.**  Roles, parameters, messages, a message's parameters and
-  a record type's fields are sorted by name, so declaration order does
+  a struct type's fields are sorted by name, so declaration order does
   not change the identity.  An enumeration's values are the exception:
   their order is declared meaning and is kept.
 * **After composition.**  A protocol that was composed of others is hashed
@@ -42,7 +42,7 @@ not written yet, so for now this text is the description.  In short:
   code units of their names (:func:`sorted_names`).  A protocol's form
   holds no numbers at all.
 * **One order of names.**  The lists of the canonical form (roles,
-  parameters, messages, the fields of a record, kinds, role types) are
+  parameters, messages, the fields of a struct, kinds, role types) are
   sorted by name in that same order, and so is every list that the engine
   returns by name.
 * **Versioned form.**  The document carries ``"form": "flint.protocol/1"``.
@@ -60,7 +60,7 @@ from collections.abc import Iterable
 from decimal import Decimal
 from typing import Any
 
-from flint.model.models import EnumType, ListType, OptionalType, ParamType, Protocol, RecordType, RefType, ScalarType
+from flint.model.models import EnumType, ListType, OptionalType, ParamType, Protocol, StructType, RefType, ScalarType
 
 FORM = "flint.protocol/1"
 """The name of the canonical form this module writes."""
@@ -127,9 +127,9 @@ def canonical_type(t: ParamType) -> dict[str, Any]:
         return {"kind": "ref", "of": t.of}
     if isinstance(t, EnumType):
         return {"kind": "enum", "values": list(t.values)}
-    if isinstance(t, RecordType):
+    if isinstance(t, StructType):
         return {
-            "kind": "record",
+            "kind": "struct",
             "fields": [
                 {"name": f.name, "type": canonical_type(f.type)}
                 for f in _sorted_by_name(t.fields)
@@ -432,7 +432,7 @@ def normalize_decimal(value: int | float | Decimal | str) -> str:
 def marked(value: Any) -> Any:
     """*value* with every float marked :class:`CanonicalFloat`, for canonical
     JSON where no schema is at hand: a binding's text, and a key value's
-    form as a lookup key.  Never for a record that is hashed or signed,
+    form as a lookup key.  Never for a value that is hashed or signed,
     where the schema says which floats are ``Float``."""
     if isinstance(value, float):
         return CanonicalFloat(value)

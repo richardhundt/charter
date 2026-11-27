@@ -70,7 +70,7 @@ names, the order the canonical form uses
   transaction, then with the names under ``keys``, then with those under
   ``out`` (in each, what is missing by name, then what is not expected by
   name); then the values of the wrong type, those under ``keys`` first,
-  each by name.  Inside a value of a record type, the fields go by name.
+  each by name.  Inside a struct, the fields go by name.
 * The collisions of ``conflict``: by slot, in the order of the record; for
   one slot, by the name of the parameter.
 * The slots of a record: in the order the messages were accepted.

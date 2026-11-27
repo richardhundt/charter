@@ -41,7 +41,7 @@ from flint.ail.ast import (
     NamedType,
     OptionalType,
     ProtocolDecl,
-    RecordType,
+    StructType,
     RefType,
     RoleDecl,
     RoleTypeDecl,
@@ -171,8 +171,8 @@ def _apply_suffixes(r: Any) -> TypeExpr:
     return t
 
 
-def _record(fields: Any) -> RecordType:
-    return RecordType(tuple((name, t) for name, t in fields))
+def _struct(fields: Any) -> StructType:
+    return StructType(tuple((name, t) for name, t in fields))
 
 
 def _enum(values: Any) -> EnumType:
@@ -327,16 +327,16 @@ class CharterGrammar(ParserContext, whitespace=WHITESPACE):  # type: ignore[call
     number = reg(r"-?[0-9]+(?:\.[0-9]+)?")
     literal = (string > _string_literal) | (number > _number_literal) | (ident > _word_literal)
 
-    # Section 6: type expressions (recursive through records)
+    # Section 6: type expressions (recursive through structs)
     type_expr: Parser[str, TypeExpr] = fwd()
     ref_type = (_kw("Ref") >> "<" >> qname << ">") > RefType
     decimal_type = (_kw("Decimal") >> "(" >> repsep(number | ident | string, ",") << ")") > (lambda a: DecimalType(tuple(a)))
-    record_field = ident << ":" & type_expr << ";"
-    record_type = ("{" >> rep(record_field) << "}") > _record
+    struct_field = ident << ":" & type_expr << ";"
+    struct_type = ("{" >> rep(struct_field) << "}") > _struct
     enum_type = rep1sep(string, "|") > _enum
     named_type = ident > NamedType
     paren_type = "(" >> type_expr << ")"
-    type_atom = ref_type | decimal_type | record_type | enum_type | paren_type | named_type
+    type_atom = ref_type | decimal_type | struct_type | enum_type | paren_type | named_type
     type_suffix = lit("?") | lit("[]")
     type_expr.define((type_atom & rep(type_suffix)) > _apply_suffixes)
     type_decl = _spanned(rep(doc) >> _kw("type") >> ident << "=" & type_expr << ";") > _type_decl

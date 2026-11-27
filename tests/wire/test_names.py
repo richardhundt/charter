@@ -67,7 +67,7 @@ def _body() -> dict[str, Any]:
         "parameters": [
             {"name": "id", "is": "out", "key": True, "type": STRING},
             {"name": "who", "is": "out", "key": False, "type": {"kind": "ref", "of": "Person"}},
-            {"name": "box", "is": "out", "key": False, "type": {"kind": "record", "fields": [{"name": "w", "type": STRING}]}},
+            {"name": "box", "is": "out", "key": False, "type": {"kind": "struct", "fields": [{"name": "w", "type": STRING}]}},
         ],
         "messages": [{"name": "M", "sender": "a", "receiver": "b", "in": [], "out": ["box", "id", "who"], "nil": []}],
         "roleTypes": [{"name": "Human", "extends": "Agent"}],
@@ -97,14 +97,14 @@ def _renamed(kind: str, name: Any) -> dict[str, Any]:
     elif kind == "kind":
         body["kinds"] = [name]
         by_name["who"]["type"]["of"] = name
-    elif kind == "record field":
+    elif kind == "field of a struct":
         by_name["box"]["type"]["fields"][0]["name"] = name
     return _sorted(body) if isinstance(name, str) else body
 
 
 KINDS = {
     "protocol": "a protocol", "role": "a role", "role type": "a role type", "parameter": "a parameter",
-    "message": "a message", "kind": "a kind", "record field": "a record field",
+    "message": "a message", "kind": "a kind", "field of a struct": "a field of a struct",
 }
 
 

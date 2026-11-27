@@ -214,8 +214,8 @@ def test_a_document_that_names_text_as_a_type_is_refused() -> None:
      "parameter 'v': invalid datatype: an enumeration's values: a list is expected, not a string"),
     (lambda d: d["parameters"][2].update(type={"kind": "optional"}),
      "parameter 'v': invalid datatype: a type of kind 'optional': the member 'inner' is missing"),
-    (lambda d: d["parameters"][2].update(type={"kind": "record", "fields": [{"name": "n"}]}),
-     "parameter 'v': invalid datatype: a record field: the member 'type' is missing"),
+    (lambda d: d["parameters"][2].update(type={"kind": "struct", "fields": [{"name": "n"}]}),
+     "parameter 'v': invalid datatype: a field of a struct: the member 'type' is missing"),
     (lambda d: d["parameters"][2].update(type={"kind": "ref", "of": 9}),
      "parameter 'v': invalid datatype: a reference type: the name of a kind is expected, not 9"),
 ], ids=[
@@ -223,7 +223,7 @@ def test_a_document_that_names_text_as_a_type_is_refused() -> None:
     "a parameter named 7", "a protocol named 3", "a role named 3", "a role's type a list", "a message named 7",
     "a sender 1", "an adorned name 1", "a kind 1", "kinds a string", "a type that is a string", "a kind of type 7",
     "a scalar named 7", "a member of another kind of type", "a precision true", "an enumeration value 1",
-    "enumeration values a string", "an optional with no inner", "a record field with no type", "a reference to 9",
+    "enumeration values a string", "an optional with no inner", "a field of a struct with no type", "a reference to 9",
 ])
 def test_a_member_of_another_json_type_is_refused(change: Any, sentence: str) -> None:
     """A reader that converted values would take ``"key": 1`` or

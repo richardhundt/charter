@@ -48,7 +48,7 @@ def describe_type(t: ParamType) -> str:
         return f"Ref<{t.of}>"
     if isinstance(t, EnumType):
         return " | ".join(string_text(v) for v in t.values)
-    # What is left is a record type.
+    # What is left is a struct type.
     inner = " ".join(f"{f.name}: {describe_type(f.type)};" for f in t.fields)
     return f"{{ {inner} }}"
 

@@ -17,8 +17,8 @@ from flint.model.models import (
     OptionalType,
     ParamType,
     ParameterDefinition,
-    RecordField,
-    RecordType,
+    StructField,
+    StructType,
     RefType,
     ScalarType,
 )
@@ -33,8 +33,8 @@ from flint.model.schema import (
 from tests.support import validate_out_values
 
 UUID = ScalarType(name="UUID")
-MONEY = RecordType(fields=[RecordField(name="amount", type=ScalarType(name="Decimal")),
-                           RecordField(name="currency", type=ScalarType(name="String"))])
+MONEY = StructType(fields=[StructField(name="amount", type=ScalarType(name="Decimal")),
+                           StructField(name="currency", type=ScalarType(name="String"))])
 DECIMAL_SCHEMA = {
     "anyOf": [{"type": "number"}, {"type": "string", "pattern": PLAIN_DECIMAL_PATTERN}], "x-type": "Decimal",
 }
@@ -93,7 +93,7 @@ class TestJsonSchema:
             "anyOf": [*DECIMAL_SCHEMA["anyOf"], {"type": "null"}], "x-type": "Decimal",
         }
 
-    def test_list_record_ref(self):
+    def test_list_struct_ref(self):
         assert json_schema(ListType(item=ScalarType(name="Integer"))) == {"type": "array", "items": INTEGER_SCHEMA}
         assert json_schema(MONEY) == {
             "type": "object",
@@ -186,7 +186,7 @@ class TestValueChecking:
         """``JSON`` is any value but ``null``, and a ``null`` inside one is
         data: the subset has no recursion, so it cannot say "no floats at
         any depth".  Canonical JSON refuses a float
-        or an unsafe integer inside one when the record is hashed."""
+        or an unsafe integer inside one when the value is hashed."""
         untyped = ScalarType(name="JSON")
         assert accepts({"a": [1, "b", None, True]}, untyped)
         assert accepts({"a": 0.5}, untyped)
@@ -195,12 +195,12 @@ class TestValueChecking:
         with pytest.raises(ValueError):
             canonical_json({"v": normalize_value([2**53], untyped)})
 
-    def test_records_and_lists_normalise_their_decimals(self):
+    def test_structs_and_lists_normalise_their_decimals(self):
         assert normalize_value({"amount": 9.5, "currency": "EUR"}, MONEY) == {"amount": "9.5", "currency": "EUR"}
         assert normalize_value([1, 2.50], ListType(item=ScalarType(name="Decimal"))) == ["1", "2.5"]
         assert normalize_value(None, OptionalType(inner=ScalarType(name="Decimal"))) is None
 
-    def test_list_and_record(self):
+    def test_list_and_struct(self):
         assert accepts([1, 2], ListType(item=ScalarType(name="Integer")))
         assert not accepts([1, "2"], ListType(item=ScalarType(name="Integer")))
         assert accepts({"amount": 9.5, "currency": "EUR"}, MONEY)

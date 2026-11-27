@@ -137,28 +137,28 @@ class ListType:
 
 
 @dataclass(frozen=True)
-class RecordField:
+class StructField:
     name: str
     type: ParamType
 
     def __post_init__(self) -> None:
-        _name(self.name, "a record field")
-        _is_type(self.type, f"record field '{self.name}'")
+        _name(self.name, "a field of a struct")
+        _is_type(self.type, f"the field '{self.name}' of a struct")
 
 
 @dataclass(frozen=True)
-class RecordType:
+class StructType:
     """``{ amount: Decimal; currency: String; }``."""
 
-    fields: list[RecordField]
+    fields: list[StructField]
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "fields", _list_of(self.fields, RecordField, "a record type", "a record field"))
+        object.__setattr__(self, "fields", _list_of(self.fields, StructField, "a struct type", "a field of a struct"))
         seen: list[str] = []
-        for record_field in self.fields:
-            if record_field.name in seen:
-                raise ValueError(f"a record type: the field '{record_field.name}' is listed twice")
-            seen.append(record_field.name)
+        for struct_field in self.fields:
+            if struct_field.name in seen:
+                raise ValueError(f"a struct type: the field '{struct_field.name}' is listed twice")
+            seen.append(struct_field.name)
 
 
 @dataclass(frozen=True)
@@ -197,14 +197,14 @@ class EnumType:
             seen.append(value)
 
 
-ParamType = ScalarType | OptionalType | ListType | RecordType | RefType | EnumType
-_PARAM_TYPES = (ScalarType, OptionalType, ListType, RecordType, RefType, EnumType)
+ParamType = ScalarType | OptionalType | ListType | StructType | RefType | EnumType
+_PARAM_TYPES = (ScalarType, OptionalType, ListType, StructType, RefType, EnumType)
 
 STRING_TYPE = ScalarType(name="String")
 
 
 def ref_types(t: ParamType) -> list[RefType]:
-    """Every ``Ref<K>`` inside *t*, through ``?``, ``[]`` and record fields,
+    """Every ``Ref<K>`` inside *t*, through ``?``, ``[]`` and the fields of a struct,
     in the order they are written."""
     if isinstance(t, RefType):
         return [t]
@@ -212,7 +212,7 @@ def ref_types(t: ParamType) -> list[RefType]:
         return ref_types(t.inner)
     if isinstance(t, ListType):
         return ref_types(t.item)
-    if isinstance(t, RecordType):
+    if isinstance(t, StructType):
         found: list[RefType] = []
         for f in t.fields:
             found.extend(ref_types(f.type))
@@ -312,14 +312,14 @@ every caller."""
 
 def has_empty_enumeration(t: ParamType) -> bool:
     """Whether *t* holds an enumeration with no values, through ``?``,
-    ``[]`` and record fields."""
+    ``[]`` and the fields of a struct."""
     if isinstance(t, EnumType):
         return len(t.values) == 0
     if isinstance(t, OptionalType):
         return has_empty_enumeration(t.inner)
     if isinstance(t, ListType):
         return has_empty_enumeration(t.item)
-    if isinstance(t, RecordType):
+    if isinstance(t, StructType):
         for f in t.fields:
             if has_empty_enumeration(f.type):
                 return True
@@ -337,7 +337,7 @@ def type_digits_refusal(t: ParamType) -> str | None:
         return type_digits_refusal(t.inner)
     if isinstance(t, ListType):
         return type_digits_refusal(t.item)
-    if isinstance(t, RecordType):
+    if isinstance(t, StructType):
         for f in t.fields:
             reason = type_digits_refusal(f.type)
             if reason is not None:

@@ -19,7 +19,7 @@ from typing import Any
 
 from flint.ail.printer import describe_type
 from flint.engine import ANOTHER_PROTOCOL, MISSING, NOT_EXPECTED, UNKNOWN_MESSAGE, WRONG_TYPE
-from flint.model.models import ListType, OptionalType, ParamType, Protocol, RecordType
+from flint.model.models import ListType, OptionalType, ParamType, Protocol, StructType
 
 
 def place_text(at: list[Any]) -> str:
@@ -57,14 +57,14 @@ def _type_at(protocol: Protocol, at: list[Any]) -> ParamType:
     """The declared type that belongs at the place *at*, which is under
     ``keys`` or ``out``: the type of the parameter that the second step
     names, and from there the type of a list's item for each position and
-    of a record's field for each name."""
+    of a struct's field for each name."""
     t = protocol.param_defs[at[1]].datatype
     for step in at[2:]:
         while isinstance(t, OptionalType):
             t = t.inner
         if isinstance(t, ListType):
             t = t.item
-        elif isinstance(t, RecordType):
+        elif isinstance(t, StructType):
             for f in t.fields:
                 if f.name == step:
                     t = f.type
@@ -96,7 +96,7 @@ def problem_text(protocol: Protocol, transaction: Any, problem: Mapping[str, Any
             return f"keys: '{at[1]}' is not a key that '{transaction['message']}' reads"
         if len(at) == 2:
             return f"out: '{at[1]}' is not something that '{transaction['message']}' produces"
-        return f"{place_text(at[:-1])}: '{at[-1]}' is not a field of the record"
+        return f"{place_text(at[:-1])}: '{at[-1]}' is not a field of the struct"
     if kind == WRONG_TYPE:
         if len(at) == 0:
             return f"a transaction is an object, not {_shown(transaction)}"

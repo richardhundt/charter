@@ -213,11 +213,11 @@ class TestWhatTheModelRefusedTooLittleOf:
     """Found by the review of 2026-11-26: each of these was accepted by the
     model, though the compiler or the specification refuses it."""
 
-    def test_a_record_type_with_two_fields_of_one_name(self):
-        from flint.model.models import STRING_TYPE, RecordField, RecordType
+    def test_a_struct_type_with_two_fields_of_one_name(self):
+        from flint.model.models import STRING_TYPE, StructField, StructType
 
-        with pytest.raises(ValueError, match="a record type: the field 'a' is listed twice"):
-            RecordType(fields=[RecordField("a", STRING_TYPE), RecordField("a", STRING_TYPE)])
+        with pytest.raises(ValueError, match="a struct type: the field 'a' is listed twice"):
+            StructType(fields=[StructField("a", STRING_TYPE), StructField("a", STRING_TYPE)])
 
     def test_an_enumeration_that_repeats_a_value(self):
         from flint.model.models import EnumType
