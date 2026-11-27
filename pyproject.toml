@@ -7,11 +7,9 @@ name = "flint"
 version = "0.0.0"
 requires-python = ">=3.13"
 description = "Flint: protocol documents for multi-agent systems, a pure engine that runs them, a reference verifier, and Agent Interaction Language, which compiles to them"
-# No licence yet: see README.md. One dependency is left of the four the
-# borrowed code came with: parsita, for the charter grammar.
-dependencies = [
-  "parsita>=2.3",
-]
+# No licence yet: see README.md. The package needs nothing but the standard
+# library: the four dependencies that the borrowed code came with are gone.
+dependencies = []
 
 [project.optional-dependencies]
 # jsonschema is for the tests only: they hold the JSON Schema the package

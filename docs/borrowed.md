@@ -42,7 +42,7 @@ No runtime string in the package mentioned Flint. What still does, to be dealt w
 | `jsonschema` | `schema.py` |
 | `pyyaml` | `loader.py` |
 
-Three of the four are gone since: `pyyaml` with the YAML form, `pydantic`, and `jsonschema` (see "What has been cut"). What is left is `parsita`, for the charter grammar. `jsonschema` is a dependency of the tests only.
+Three of the four are gone since: `pyyaml` with the YAML form, `pydantic`, and `jsonschema` (see "What has been cut"). `parsita`, for the charter grammar, was the last; it is gone since 2026-11-27, when the parser was written by hand from Appendix B of the specification. The package now needs nothing but the standard library. `jsonschema` is a dependency of the tests only.
 
 ## How the copy was checked
 
@@ -130,6 +130,7 @@ Checked on 2026-11-24 with this repository's own `_venv`:
 | the form of a verdict lives with the protocol document (Richard, 2026-11-27): `flint.document.verdict`; the document reader and the loader load nothing of the verifier; no answer changed | 4,429 passed (2 new) | all 25 rerun without error, the twelve as on 2026-11-24; the six slow tests pass | 12,105 |
 | a protocol in the model is the body and nothing else (Richard, 2026-11-27): instructions, role type entries and passed-through annotations are in the head and checked by the document part; the compiler makes documents (`compile_documents`); every document written is the same as before, byte for byte | 4,429 passed (as many as before; tests replaced one for one) | all 25 rerun without error, the twelve as on 2026-11-24; the six slow tests pass | 12,186 |
 | the grammar is written down as Appendix B of the specification (Richard, 2026-11-27; step 1 of two): no source changed; 47 syntax vectors in `tests/wire/vectors/charter_syntax.json`, which the present parser passes | 4,479 passed (50 new) | not rerun: no source changed | 12,186 |
+| the parser is written by hand from Appendix B (Richard, 2026-11-27; step 2 of two): one method for each production, no library; `parsita` is gone from the dependencies; the same syntax trees and places of refusal on 127 texts, the same 50 documents byte for byte | 4,482 passed (3 new) | all 25 rerun without error, the twelve as on 2026-11-24; the six slow tests pass | 12,355 |
 
 What the YAML cut changed in the tests, with no expected result changed:
 

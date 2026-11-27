@@ -68,6 +68,9 @@ protocol Both {
 # accepts it.  The name says which part of Appendix B the text is for.
 ACCEPTED: list[tuple[str, str]] = [
     ("B.4: the empty text has no declaration", ""),
+    # Until 2026-11-27 the parser accepted the empty text and refused these two.
+    ("B.2: white space and no declaration", " \t\r\n"),
+    ("B.2: comments and no declaration", "// one\n/* two */\n"),
     ("B.4: a protocol on one line", SMALL),
     ("B.4: declarations and no protocol", 'type T = String;\nkind K;\nannotation n;\nroleType R\nroleType S extends R { a: 1; }\n'),
     ("B.2: white space and comments before, between and after the tokens",
@@ -170,6 +173,28 @@ def test_a_text_with_a_fault_of_syntax_is_refused_by_the_rule_of_the_charter(nam
 
 def test_the_empty_text_compiles_to_no_protocol() -> None:
     assert compile_charter("") == {}
+    assert compile_charter("// only a comment\n") == {}
+
+
+def test_the_language_package_loads_nothing_but_the_standard_library() -> None:
+    """The parser is written by hand from Appendix B, so the package needs no
+    library.  Asked of a new interpreter: after the language package is
+    loaded, no module comes from outside the standard library and this
+    project."""
+    import subprocess
+
+    root = Path(__file__).parents[2]
+    script = (
+        "import sys; import flint.ail; "
+        "print(sorted(name for name, module in sys.modules.items() "
+        "if 'site-packages' in (getattr(module, '__file__', None) or '')))"
+    )
+    done = subprocess.run(
+        [sys.executable, "-B", "-c", script], capture_output=True, text=True, timeout=60,
+        env={"PYTHONPATH": str(root / "src")},
+    )
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.strip() == "[]"
 
 
 def test_an_argument_is_the_text_between_its_parentheses() -> None:

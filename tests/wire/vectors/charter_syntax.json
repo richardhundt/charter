@@ -7,6 +7,16 @@
       "answer": "accepted"
     },
     {
+      "name": "B.2: white space and no declaration",
+      "charter": " \t\r\n",
+      "answer": "accepted"
+    },
+    {
+      "name": "B.2: comments and no declaration",
+      "charter": "// one\n/* two */\n",
+      "answer": "accepted"
+    },
+    {
       "name": "B.4: a protocol on one line",
       "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }",
       "answer": "accepted"
