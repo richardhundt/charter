@@ -39,7 +39,9 @@ from tests.support import validate_out_values
 @pytest.mark.parametrize(("a", "b", "equal"), [
     (True, True, True), (False, False, True), (True, False, False),
     (True, 1, False), (False, 0, False), (1, True, False), (True, 1.0, False), (True, "true", False),
-    (1, 1, True), (1, 1.0, True), (1.0, 1, True), (0, -0.0, True), (1, 2, False), (0.1, 0.1, True), (2**60, 2**60 + 1, False),
+    (1, 1, True), (1, 1.0, True), (1.0, 1, True), (0, -0.0, True), (1, 2, False), (0.1, 0.1, True),
+    # Two numbers are compared as doubles: beyond 2^53 two integers can be one double.
+    (2**60, 2**60 + 1, True), (2**53, 2**53 + 1, True), (2**53 - 1, 2**53, False), (2**53 + 1, float(2**53), True),
     ("a", "a", True), ("a", "A", False), ("1", 1, False), ("", None, False),
     (None, None, True), (None, 0, False), (None, False, False), (None, [], False), (None, {}, False),
     ([], [], True), ([1, 2], [1, 2], True), ([1, 2], [2, 1], False), ([1], [1, 1], False), ([True], [1], False),

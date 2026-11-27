@@ -25,16 +25,12 @@ form it is stored and compared in.
 
 from __future__ import annotations
 
-import math
 import re
-from decimal import Decimal
-from numbers import Number
 from typing import Any
 
+from flint.model.values import MAX_SAFE_INTEGER, double_of, is_number, number_form
 from flint.model.identity import (
-    MAX_SAFE_INTEGER,
     PLAIN_DECIMAL_PATTERN,
-    CanonicalFloat,
     normalize_datetime,
     normalize_decimal,
     sorted_names,
@@ -329,11 +325,10 @@ def has_digits(value: Any, precision: int, scale: int) -> bool:
 
 
 def _number(value: Any) -> bool:
-    """A JSON number: never ``true`` or ``false``, and never infinite or
-    not-a-number, which JSON cannot write."""
-    if isinstance(value, bool) or not isinstance(value, Number):
-        return False
-    return not isinstance(value, float) or math.isfinite(value)
+    """A JSON number: a finite double (:func:`flint.model.values.double_of`).
+    Never ``true`` or ``false``, never infinite or not-a-number, and never
+    an integer too long for a double."""
+    return double_of(value) is not None
 
 
 MISSING = "missing"
@@ -360,10 +355,10 @@ def _is_scalar_value(value: Any, t: ScalarType) -> bool:
     if name == "Boolean":
         return isinstance(value, bool)
     if name == "Integer":
-        whole = (isinstance(value, int) and not isinstance(value, bool)) or (
-            isinstance(value, float) and value.is_integer()
-        )
-        return whole and -MAX_SAFE_INTEGER <= value <= MAX_SAFE_INTEGER
+        # A double with no fraction, within the range in which a double
+        # holds every integer exactly.
+        double = double_of(value)
+        return double is not None and double.is_integer() and -MAX_SAFE_INTEGER <= double <= MAX_SAFE_INTEGER
     if name == "Float":
         return _number(value)
     if name == "Decimal" and t.precision is not None and t.scale is not None:
@@ -454,10 +449,11 @@ def normalize_value(value: Any, t: ParamType) -> Any:
       (:func:`with_places`);
     * a ``DateTime`` as its timestamp in UTC;
     * a ``UUID`` in lower case;
-    * a ``Float`` marked :class:`CanonicalFloat`, so that canonical JSON may
-      write it;
-    * a float with no fraction in an ``Integer`` position as the integer it
-      is.
+    * a number, under ``Integer``, ``Float`` or inside a ``JSON`` value, as
+      the double that it is, in the one form of
+      :func:`flint.model.values.number_form`;
+    * a number under ``Decimal`` as the shortest decimal string that reads
+      back as its double.
 
     Anything else is returned as it is.  Every value the check accepts has a
     normal form, so this never fails for one.  A number that is not finite
@@ -470,24 +466,42 @@ def normalize_value(value: Any, t: ParamType) -> Any:
         return normalize_value(value, t.inner)
     if isinstance(t, ScalarType):
         if t.name == "Decimal":
-            if isinstance(value, (float, Decimal)) and not math.isfinite(value):
-                return value
-            plain = normalize_decimal(value)
+            if is_number(value):
+                double = double_of(value)
+                if double is None:
+                    return value
+                plain = normalize_decimal(number_form(double))
+            else:
+                plain = normalize_decimal(value)
             return plain if t.scale is None else with_places(plain, t.scale)
         if t.name == "DateTime":
             return normalize_datetime(value)
         if t.name == "UUID":
             return value.lower()
-        if t.name == "Float":
-            return value if isinstance(value, CanonicalFloat) else CanonicalFloat(value)
-        if t.name == "Integer" and isinstance(value, float):
-            return int(value)
+        if t.name in ("Float", "Integer"):
+            double = double_of(value)
+            return value if double is None else number_form(double)
+        if t.name == "JSON":
+            return _json_form(value)
         return value
     if isinstance(t, ListType):
         return [normalize_value(v, t.item) for v in value]
     if isinstance(t, StructType):
         types = {f.name: f.type for f in t.fields}
         return {k: normalize_value(v, types[k]) for k, v in value.items()}
+    return value
+
+
+def _json_form(value: Any) -> Any:
+    """*value*, a JSON value, with every number in it as the double that it
+    is (:func:`flint.model.values.number_form`), at any depth."""
+    if is_number(value):
+        double = double_of(value)
+        return value if double is None else number_form(double)
+    if isinstance(value, list):
+        return [_json_form(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _json_form(v) for k, v in value.items()}
     return value
 
 

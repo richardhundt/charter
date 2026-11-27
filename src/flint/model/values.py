@@ -8,6 +8,8 @@ same value.
 
 * ``true`` and ``false`` are equal only to themselves; ``true`` is not ``1``.
 * Two numbers are equal when they are the same number: ``1`` and ``1.0`` are.
+  A number is an IEEE 754 double (below), so two numbers are equal when
+  they are the same double.
 * Two strings are equal when they are the same string.
 * ``null`` is equal only to ``null``.
 * Two arrays are equal when they have the same length and equal items, in
@@ -20,31 +22,90 @@ The host language's own equality is not used: Python's takes ``True`` for
 ``1``, and an engine written in another language would not.  A value is
 compared as it is held, after it was normalised on the way in
 (:func:`flint.model.schema.normalize_value`); nothing is normalised here.
+
+**What a number is.**  Every JSON number in a value is an IEEE 754 double
+(binary64): the double nearest to the number that the text writes.  This is
+the number model of RFC 8785 (sections 3.1 and 3.2.2.3), and RFC 8259
+(section 6) names it as the one that interoperates.  So:
+
+* ``1``, ``1.0`` and ``1e0`` are one number;
+* an integer is exact within ±(2^53 − 1) (:data:`MAX_SAFE_INTEGER`), and
+  beyond that it is the nearest double: ``9007199254740993`` is
+  ``9007199254740992``;
+* a text that no finite double is nearest to, such as ``1e400``, is not a
+  value, and neither are infinity and not-a-number;
+* a value that needs more digits than a double has is carried in a string,
+  as a ``Decimal`` is.
+
+The host's integers of any length are not used as such: :func:`double_of`
+gives the double of a host number, and :func:`number_form` the one form in
+which this implementation holds a double.
 """
 
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Iterable, Mapping
-from numbers import Number
 from typing import Any
+
+MAX_SAFE_INTEGER = 2**53 - 1
+"""The largest integer that a double holds exactly together with every
+integer below it; its negation is the smallest."""
+
+
+def is_number(value: Any) -> bool:
+    """Whether *value* is a number of the host that can stand for a JSON
+    number: an integer or a float.  ``true`` and ``false`` are never
+    numbers."""
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def double_of(value: Any) -> float | None:
+    """The IEEE 754 double that the number *value* is: the double nearest to
+    it.  ``None`` when *value* is not a number, and when no finite double is
+    nearest to it (an infinity, not-a-number, or an integer too long for a
+    double)."""
+    if not is_number(value):
+        return None
+    try:
+        double = float(value)
+    except OverflowError:
+        return None
+    if not math.isfinite(double):
+        return None
+    return double
+
+
+def number_form(double: float) -> int | float:
+    """The form in which this implementation holds the finite *double*: a
+    host integer when it has no fraction and is within ±(2^53 − 1), and a
+    host float otherwise.  Minus zero is zero.  The choice changes no
+    value: it makes the host write ``1`` where RFC 8785 writes ``1``."""
+    if double.is_integer() and -MAX_SAFE_INTEGER <= double <= MAX_SAFE_INTEGER:
+        return int(double)
+    return double
 
 
 def same_value(a: Any, b: Any) -> bool:
     """Whether *a* and *b* are equal as JSON values (the module's doc)."""
-    kind = type(a)
-    if kind is type(b) and (kind is str or kind is int or kind is float):
-        # A shortcut, for speed only: two strings, or two numbers of one plain
-        # type.  ``True`` is of type ``bool``, so it is not here.  It decides
-        # nothing that the cases below would decide another way, and a port
-        # can leave it out.
+    if type(a) is str and type(b) is str:
+        # A shortcut, for speed only: two strings.  It decides nothing that
+        # the cases below would decide another way, and a port can leave it
+        # out.
         return a == b
     if isinstance(a, bool) or isinstance(b, bool):
         return isinstance(a, bool) and isinstance(b, bool) and a is b
     if a is None or b is None:
         return a is None and b is None
-    if isinstance(a, Number) or isinstance(b, Number):
-        return isinstance(a, Number) and isinstance(b, Number) and a == b
+    if is_number(a) or is_number(b):
+        if not (is_number(a) and is_number(b)):
+            return False
+        # Two numbers are compared as doubles, never as the host's integers.
+        first, second = double_of(a), double_of(b)
+        if first is None or second is None:
+            raise TypeError(f"{a!r} and {b!r} are not both JSON values")
+        return first == second
     if isinstance(a, str) or isinstance(b, str):
         return isinstance(a, str) and isinstance(b, str) and a == b
     if isinstance(a, Mapping) or isinstance(b, Mapping):
@@ -66,7 +127,7 @@ def kind_of(value: Any) -> str:
         return "null"
     if isinstance(value, bool):
         return "a boolean"
-    if isinstance(value, Number):
+    if is_number(value):
         return "a number"
     if isinstance(value, str):
         return "a string"
@@ -95,12 +156,32 @@ def _no_constant(name: str) -> Any:
     raise ValueError(f"{name} is not a JSON value")
 
 
+def _number_of_text(text: str) -> int | float:
+    """The number that the JSON *text* writes: the double nearest to it, in
+    the form of :func:`number_form`."""
+    double = float(text)
+    if not math.isfinite(double):
+        raise ValueError(f"the number {text} is not a JSON value here: no finite double is nearest to it")
+    return number_form(double)
+
+
 def parse_json_text(text: str) -> Any:
-    """The JSON value that *text* writes, or a ``ValueError``.  Two things
-    that many JSON parsers let through are refused here, and a port has to
-    ask the same of its parser: a member written twice in one object, and
-    the words ``NaN``, ``Infinity`` and ``-Infinity``, which are not JSON."""
-    return json.loads(text, object_pairs_hook=_no_member_twice, parse_constant=_no_constant)
+    """The JSON value that *text* writes, or a ``ValueError``.
+
+    Every number is read as a double (the module's doc), so ``1.0`` is the
+    number ``1`` and a long integer is the double nearest to it.  A number
+    that no finite double is nearest to is refused.
+
+    Two things that many JSON parsers let through are refused here, and a
+    port has to ask the same of its parser: a member written twice in one
+    object, and the words ``NaN``, ``Infinity`` and ``-Infinity``, which are
+    not JSON."""
+    return json.loads(
+        text, object_pairs_hook=_no_member_twice, parse_constant=_no_constant,
+        parse_int=_number_of_text, parse_float=_number_of_text,
+    )
 
 
-__all__ = ["among", "kind_of", "parse_json_text", "same_value"]
+__all__ = [
+    "MAX_SAFE_INTEGER", "among", "double_of", "is_number", "kind_of", "number_form", "parse_json_text", "same_value",
+]

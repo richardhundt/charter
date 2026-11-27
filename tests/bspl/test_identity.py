@@ -106,8 +106,13 @@ def test_hash_is_sha256_of_the_canonical_bytes():
 
 def test_canonical_json_is_rfc8785_shaped():
     assert canonical_json({"b": 1, "a": [True, None, "é\n"]}) == b'{"a":[true,null,"\xc3\xa9\\n"],"b":1}'
-    with pytest.raises(TypeError, match="floats"):
-        canonical_json({"x": 1.5})
+    # Every number is a double, written as RFC 8785 writes one.
+    assert canonical_json({"x": 1.5}) == b'{"x":1.5}'
+    assert canonical_json({"x": 1.0}) == b'{"x":1}'
+    assert canonical_json([2**53 + 1, 1e21, -0.0]) == b"[9007199254740992,1e+21,0]"
+    for no_double in (float("inf"), float("nan"), 10**400):
+        with pytest.raises(ValueError, match="no finite double"):
+            canonical_json({"x": no_double})
     with pytest.raises(TypeError, match="members must be strings"):
         canonical_json({1: "x"})
 

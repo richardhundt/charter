@@ -284,6 +284,22 @@ Note: key integrity is not a rule of this section. A protocol that has no key in
 | 10 | The form of a vector |
 | Appendix A | Where the rules depart from BSPL and LoST |
 
+### Decided for section 6
+
+The statements that follow are decided. Each gets an identifier when section 6 is written.
+
+A number in a value is an IEEE 754 binary64 number. This document calls it a double.
+
+The value of a JSON number is the double that is nearest to the number that the text contains. If no finite double is nearest to that number, the text is not a value.
+
+Two numbers are equal if they are the same double.
+
+Note: this is the number model of RFC 8785 (sections 3.1 and 3.2.2.3). RFC 8259 (section 6) gives it as the model with which implementations agree.
+
+Note: `1`, `1.0` and `1e0` are one number. A double contains each integer from −(2^53 − 1) to 2^53 − 1 exactly. Outside that range, an integer is the nearest double: `9007199254740993` is `9007199254740992`. `1e400` is not a value.
+
+Note: a value that needs more digits than a double has is put in a string.
+
 # Part II. Agent Interaction Language
 
 ## 11. Scope

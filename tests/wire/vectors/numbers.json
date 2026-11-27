@@ -1,0 +1,279 @@
+{
+  "description": "Every JSON number in a value is an IEEE 754 double: the double nearest to the number that the text writes (RFC 8785, sections 3.1 and 3.2.2.3). 'read': a JSON text and the canonical text of its double, or null where no finite double is nearest to it. 'typed': a JSON text, a declared type and the canonical JSON of the value as it is held, or null where the type refuses it. 'equal': two JSON texts and whether the values are equal.",
+  "read": [
+    {
+      "text": "1",
+      "number": "1"
+    },
+    {
+      "text": "1.0",
+      "number": "1"
+    },
+    {
+      "text": "1e0",
+      "number": "1"
+    },
+    {
+      "text": "100e-2",
+      "number": "1"
+    },
+    {
+      "text": "-0.0",
+      "number": "0"
+    },
+    {
+      "text": "0.1",
+      "number": "0.1"
+    },
+    {
+      "text": "2.50",
+      "number": "2.5"
+    },
+    {
+      "text": "9007199254740991",
+      "number": "9007199254740991"
+    },
+    {
+      "text": "9007199254740992",
+      "number": "9007199254740992"
+    },
+    {
+      "text": "9007199254740993",
+      "number": "9007199254740992"
+    },
+    {
+      "text": "12345678901234567890123",
+      "number": "1.2345678901234568e+22"
+    },
+    {
+      "text": "12345678901234567890123.0",
+      "number": "1.2345678901234568e+22"
+    },
+    {
+      "text": "1e21",
+      "number": "1e+21"
+    },
+    {
+      "text": "123456789012345680000",
+      "number": "123456789012345680000"
+    },
+    {
+      "text": "1e-7",
+      "number": "1e-7"
+    },
+    {
+      "text": "5e-324",
+      "number": "5e-324"
+    },
+    {
+      "text": "1.7976931348623157e308",
+      "number": "1.7976931348623157e+308"
+    },
+    {
+      "text": "1e400",
+      "number": null
+    },
+    {
+      "text": "-1e400",
+      "number": null
+    },
+    {
+      "text": "10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "number": null
+    }
+  ],
+  "typed": [
+    {
+      "text": "1",
+      "type": "Integer",
+      "held": "1"
+    },
+    {
+      "text": "1.0",
+      "type": "Integer",
+      "held": "1"
+    },
+    {
+      "text": "1e0",
+      "type": "Integer",
+      "held": "1"
+    },
+    {
+      "text": "1.5",
+      "type": "Integer",
+      "held": null
+    },
+    {
+      "text": "9007199254740991",
+      "type": "Integer",
+      "held": "9007199254740991"
+    },
+    {
+      "text": "-9007199254740991",
+      "type": "Integer",
+      "held": "-9007199254740991"
+    },
+    {
+      "text": "9007199254740992",
+      "type": "Integer",
+      "held": null
+    },
+    {
+      "text": "9007199254740993",
+      "type": "Integer",
+      "held": null
+    },
+    {
+      "text": "12345678901234567890123",
+      "type": "Integer",
+      "held": null
+    },
+    {
+      "text": "\"1\"",
+      "type": "Integer",
+      "held": null
+    },
+    {
+      "text": "true",
+      "type": "Integer",
+      "held": null
+    },
+    {
+      "text": "1",
+      "type": "Float",
+      "held": "1"
+    },
+    {
+      "text": "1.0",
+      "type": "Float",
+      "held": "1"
+    },
+    {
+      "text": "0.1",
+      "type": "Float",
+      "held": "0.1"
+    },
+    {
+      "text": "12345678901234567890123",
+      "type": "Float",
+      "held": "1.2345678901234568e+22"
+    },
+    {
+      "text": "9007199254740993",
+      "type": "Float",
+      "held": "9007199254740992"
+    },
+    {
+      "text": "\"0.1\"",
+      "type": "Float",
+      "held": null
+    },
+    {
+      "text": "true",
+      "type": "Float",
+      "held": null
+    },
+    {
+      "text": "0.1",
+      "type": "Decimal",
+      "held": "\"0.1\""
+    },
+    {
+      "text": "1e2",
+      "type": "Decimal",
+      "held": "\"100\""
+    },
+    {
+      "text": "\"0.10\"",
+      "type": "Decimal",
+      "held": "\"0.1\""
+    },
+    {
+      "text": "12345678901234567890123",
+      "type": "Decimal",
+      "held": "\"12345678901234568000000\""
+    },
+    {
+      "text": "\"12345678901234567890123\"",
+      "type": "Decimal",
+      "held": "\"12345678901234567890123\""
+    },
+    {
+      "text": "12345678901234567890123",
+      "type": "JSON",
+      "held": "1.2345678901234568e+22"
+    },
+    {
+      "text": "{\"a\": [1.0, 2.50, 9007199254740993]}",
+      "type": "JSON",
+      "held": "{\"a\":[1,2.5,9007199254740992]}"
+    }
+  ],
+  "equal": [
+    {
+      "a": "1",
+      "b": "1.0",
+      "equal": true
+    },
+    {
+      "a": "1",
+      "b": "1e0",
+      "equal": true
+    },
+    {
+      "a": "0",
+      "b": "-0.0",
+      "equal": true
+    },
+    {
+      "a": "0.1",
+      "b": "0.10",
+      "equal": true
+    },
+    {
+      "a": "1",
+      "b": "2",
+      "equal": false
+    },
+    {
+      "a": "9007199254740992",
+      "b": "9007199254740993",
+      "equal": true
+    },
+    {
+      "a": "9007199254740993",
+      "b": "9007199254740993.0",
+      "equal": true
+    },
+    {
+      "a": "9007199254740991",
+      "b": "9007199254740992",
+      "equal": false
+    },
+    {
+      "a": "12345678901234567890123",
+      "b": "1.2345678901234568e22",
+      "equal": true
+    },
+    {
+      "a": "1",
+      "b": "true",
+      "equal": false
+    },
+    {
+      "a": "1",
+      "b": "\"1\"",
+      "equal": false
+    },
+    {
+      "a": "[1, 2.0]",
+      "b": "[1.0, 2]",
+      "equal": true
+    },
+    {
+      "a": "{\"a\": 1}",
+      "b": "{\"a\": 1.0}",
+      "equal": true
+    }
+  ]
+}

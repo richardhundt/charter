@@ -34,9 +34,10 @@ not written yet, so for now this text is the description.  In short:
   on it however the composition was written.
 * **Canonical JSON.**  One canonical JSON for everything that is hashed:
   RFC 8785, for the values it is handed.  Those are objects, arrays,
-  strings, booleans, ``null``, integers within ±(2^53 − 1) and
-  ``Float``-typed values marked :class:`CanonicalFloat`; any other value is
-  refused.  No whitespace, UTF-8.  Strings and numbers are written as RFC
+  strings, booleans, ``null`` and numbers; any other value is refused.
+  A number is an IEEE 754 double (:mod:`flint.model.values`), as RFC 8785
+  requires (section 3.1), and one that no finite double holds is refused.
+  No whitespace, UTF-8.  Strings and numbers are written as RFC
   8785 writes them (sections 3.2.2.2 and 3.2.2.3).  The members of an
   object are sorted as RFC 8785 sorts them (section 3.2.3): by the UTF-16
   code units of their names (:func:`sorted_names`).  A protocol's form
@@ -57,18 +58,16 @@ import hashlib
 import math
 import re
 from collections.abc import Iterable
-from decimal import Decimal
 from typing import Any
 
 from flint.model.models import EnumType, ListType, OptionalType, ParamType, Protocol, StructType, RefType, ScalarType
+from flint.model.values import MAX_SAFE_INTEGER, double_of, is_number
 
 FORM = "flint.protocol/1"
 """The name of the canonical form this module writes."""
 
 HASH_PREFIX = "sha256:"
 
-MAX_SAFE_INTEGER = 2**53 - 1
-"""The largest integer canonical JSON writes as a number (and its negation the smallest)."""
 
 PLAIN_DECIMAL_PATTERN = r"^-?[0-9]+(\.[0-9]+)?$"
 """A decimal as a client may spell it: digits with an optional point and
@@ -194,28 +193,14 @@ def canonical_form(protocol: Protocol) -> dict[str, Any]:
     return document
 
 
-class CanonicalFloat(float):
-    """A float the schema types ``Float``: the one float canonical JSON writes.
-
-    The mark is the class attribute ``__canonical_float__``.  A marked
-    value is a ``float`` in every other respect: it compares, hashes and
-    serialises as one.
-    """
-
-    __canonical_float__ = True
-
-    def __repr__(self) -> str:
-        return f"CanonicalFloat({float.__repr__(self)})"
-
-
 def canonical_json(document: Any) -> bytes:
     """The canonical JSON of *document* (the module's doc), as UTF-8.
 
     Raises :class:`TypeError` on a value canonical JSON does not carry (a
-    bare float, a ``Decimal``, a datetime, bytes, any other object) and on an
-    object member whose name is not a string; :class:`ValueError` on an
-    integer outside ±(2^53 − 1), on a ``Float`` that is not finite, and on
-    a string with half of a surrogate pair, which UTF-8 cannot write.
+    datetime, bytes, any other object) and on an object member whose name is
+    not a string; :class:`ValueError` on a number that no finite double
+    holds, and on a string with half of a surrogate pair, which UTF-8 cannot
+    write.
     """
     out: list[str] = []
     _write(document, out)
@@ -231,19 +216,12 @@ def _write(value: Any, out: list[str]) -> None:
         out.append("false")
     elif isinstance(value, str):
         out.append(string_text(value))
-    elif isinstance(value, int):
-        if not -MAX_SAFE_INTEGER <= value <= MAX_SAFE_INTEGER:
-            raise ValueError(
-                f"canonical JSON carries integers within ±(2^53 − 1); {value} is outside it"
-            )
-        out.append(_integer_text(value))
-    elif isinstance(value, float):
-        if getattr(type(value), "__canonical_float__", False) is not True:
-            raise TypeError(
-                "canonical JSON does not carry floats: a Float-typed value is marked "
-                "CanonicalFloat by its producer, a Decimal is a decimal string"
-            )
-        out.append(float_text(value))
+    elif is_number(value):
+        # Every number is a double, written as RFC 8785 writes one.
+        double = double_of(value)
+        if double is None:
+            raise ValueError(f"canonical JSON does not carry the number {value!r}: no finite double is nearest to it")
+        out.append(float_text(double))
     elif isinstance(value, dict):
         out.append("{")
         first = True
@@ -389,7 +367,7 @@ def _normalized_plain(text: str) -> str:
     return "-" + plain if negative else plain
 
 
-def normalize_decimal(value: int | float | Decimal | str) -> str:
+def normalize_decimal(value: int | float | str) -> str:
     """The normalised decimal string of *value*.
 
     Optional ``-``, digits, optional ``.`` and digits; no exponent, no
@@ -419,28 +397,7 @@ def normalize_decimal(value: int | float | Decimal | str) -> str:
         digits, point = shortest_digits(abs(float(value)))
         plain = _positional(digits, point)
         return "-" + plain if value < 0 else plain
-    if isinstance(value, Decimal):
-        # The host's decimal type.  It is not a JSON value; it is accepted
-        # until what a number is here is decided
-        # (``docs/portability-review.md``, M3).
-        if not value.is_finite():
-            raise ValueError(f"{value!r} is not a decimal")
-        return _normalized_plain(format(value, "f"))
     raise TypeError(f"{type(value).__name__} is not a decimal")
-
-
-def marked(value: Any) -> Any:
-    """*value* with every float marked :class:`CanonicalFloat`, for canonical
-    JSON where no schema is at hand: a binding's text, and a key value's
-    form as a lookup key.  Never for a value that is hashed or signed,
-    where the schema says which floats are ``Float``."""
-    if isinstance(value, float):
-        return CanonicalFloat(value)
-    if isinstance(value, dict):
-        return {k: marked(x) for k, x in value.items()}
-    if isinstance(value, list | tuple):
-        return [marked(x) for x in value]
-    return value
 
 
 def _days_in(year: int, month: int) -> int:
@@ -531,7 +488,6 @@ __all__ = [
     "HASH_PREFIX",
     "MAX_SAFE_INTEGER",
     "PLAIN_DECIMAL_PATTERN",
-    "CanonicalFloat",
     "canonical_bytes",
     "canonical_form",
     "canonical_json",
@@ -539,7 +495,6 @@ __all__ = [
     "code_units",
     "content_hash",
     "float_text",
-    "marked",
     "normalize_datetime",
     "normalize_decimal",
     "shortest_digits",

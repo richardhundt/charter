@@ -221,7 +221,7 @@ from flint.verifier.history import (
     unbound_parameters,
     unextended,
 )
-from flint.model.identity import canonical_json, marked
+from flint.model.identity import canonical_json
 from flint.model.integrity import Severity, Violation, check_key_integrity
 from flint.model.models import Designation, Protocol
 from flint.verifier.rounds import Basis, Broken, KeyCount, round_keys
@@ -1443,7 +1443,7 @@ def bindings_text(values: Mapping[str, Any]) -> str:
     """A binding as the verifier's texts give it: ``k=v, …`` by name, each
     value its canonical JSON (RFC 8785).  Rust:
     ``flint_wire::search::bindings_text``."""
-    return ", ".join(f"{k}={canonical_json(marked(values[k])).decode()}" for k in sorted(values))
+    return ", ".join(f"{k}={canonical_json(values[k]).decode()}" for k in sorted(values))
 
 
 def step_text(step: Step) -> str:

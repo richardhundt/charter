@@ -10,12 +10,13 @@ holds a sentence for a person.  A list handed in is copied.
 
 from __future__ import annotations
 
-import math
 import re
 from dataclasses import dataclass, field
 from enum import StrEnum
 from functools import cached_property
 from typing import Any, Literal, get_args
+
+from flint.model.values import double_of, is_number
 
 
 FORM_RULE = "CONF-1"
@@ -286,7 +287,7 @@ class RoleTypeDefinition:
                 raise RuleBroken(
                     FORM_RULE, f"Role type '{self.name}': the entry '{key}' is {value!r}, not true, false, a number or a string"
                 )
-            if isinstance(value, float) and not math.isfinite(value):
+            if is_number(value) and double_of(value) is None:
                 raise RuleBroken(FORM_RULE, f"Role type '{self.name}': the entry '{key}' is not a finite number")
         object.__setattr__(self, "metadata", dict(self.metadata))
 
@@ -403,14 +404,14 @@ def annotation_refusal(name: Any, argument: Any) -> str | None:
 
 def is_json_value(value: Any) -> bool:
     """Whether *value* is a JSON value: ``null``, ``true`` or ``false``, a
-    string, a finite number, an array of JSON values, or an object whose
-    member names are strings and whose members are JSON values."""
+    string, a number that is a finite double
+    (:func:`flint.model.values.double_of`), an array of JSON values, or an
+    object whose member names are strings and whose members are JSON
+    values."""
     if value is None or isinstance(value, (bool, str)):
         return True
-    if isinstance(value, int):
-        return True
-    if isinstance(value, float):
-        return math.isfinite(value)
+    if is_number(value):
+        return double_of(value) is not None
     if isinstance(value, list):
         return all(is_json_value(v) for v in value)
     if isinstance(value, dict):

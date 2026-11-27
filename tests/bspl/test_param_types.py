@@ -3,7 +3,7 @@ lowered ``type``/``format`` view, JSON Schema, value checking through a
 compliant validator (spec 6.10, docs/refs.md section 10), and lossless
 charter round trips (spec sections 6 and 9.7)."""
 
-from decimal import Decimal
+from decimal import Decimal as HostDecimal
 from typing import Any
 
 import pytest
@@ -23,7 +23,7 @@ from flint.model.models import (
     RefType,
     ScalarType,
 )
-from flint.model.identity import PLAIN_DECIMAL_PATTERN, CanonicalFloat, canonical_json
+from flint.model.identity import PLAIN_DECIMAL_PATTERN, canonical_json
 from flint.ail.printer import describe_type
 from flint.model.schema import (
     UUID_PATTERN,
@@ -149,23 +149,33 @@ class TestValueChecking:
 
     def test_a_decimal_is_a_string_and_ingest_accepts_numbers(self):
         decimal = ScalarType(name="Decimal")
-        for accepted in ("3.5", "-0.25", "0", "3.50", 3.5, 3, Decimal("3.500")):
+        for accepted in ("3.5", "-0.25", "0", "3.50", 3.5, 3):
             assert accepts(accepted, decimal), accepted
         for refused in ("3.5e2", "abc", ".5", "", "3.5\n", True, [1], None):
             assert not accepts(refused, decimal), refused
+        # The host's own decimal type is not a JSON value.  This is asked of
+        # the package's check alone: the validator of the published schema
+        # takes the host's type for a number.
+        from flint.model.schema import type_problem
+        assert type_problem(HostDecimal("3.500"), decimal, []) is not None
         assert normalize_value(9.99, decimal) == "9.99"
         assert normalize_value("9.990", decimal) == "9.99"
-        assert normalize_value(Decimal("-0.00"), decimal) == "0"
+        assert normalize_value(-0.0, decimal) == "0"
         assert normalize_value(0.1 + 0.2, decimal) == "0.30000000000000004"
+        # A number is a double: a long integer sent as a number is the
+        # decimal of the nearest double, and sent as a string it is exact.
+        assert normalize_value(12345678901234567890123, decimal) == "12345678901234568000000"
+        assert normalize_value("12345678901234567890123", decimal) == "12345678901234567890123"
 
-    def test_a_float_is_a_number_marked_for_canonical_json(self):
+    def test_a_float_is_a_double_that_canonical_json_writes(self):
         number = ScalarType(name="Float")
         for accepted in (0.5, 3, -1e21, 0.0):
             assert accepts(accepted, number), accepted
         for refused in ("0.5", True, None):
             assert not accepts(refused, number), refused
-        marked = normalize_value(3, number)
-        assert isinstance(marked, CanonicalFloat) and marked == 3.0
+        assert normalize_value(3, number) == 3 and type(normalize_value(3, number)) is int
+        assert normalize_value(3.0, number) == 3 and type(normalize_value(3.0, number)) is int
+        assert canonical_json({"score": normalize_value(3.0, number)}) == b'{"score":3}'
         assert canonical_json({"score": normalize_value(0.1, number)}) == b'{"score":0.1}'
 
     def test_non_finite_numbers_are_not_json(self):
@@ -185,16 +195,13 @@ class TestValueChecking:
 
     def test_json_values_are_untyped(self):
         """``JSON`` is any value but ``null``, and a ``null`` inside one is
-        data: the subset has no recursion, so it cannot say "no floats at
-        any depth".  Canonical JSON refuses a float
-        or an unsafe integer inside one when the value is hashed."""
+        data.  A number inside one is a double, as a number alone is, and
+        canonical JSON writes it."""
         untyped = ScalarType(name="JSON")
         assert accepts({"a": [1, "b", None, True]}, untyped)
         assert accepts({"a": 0.5}, untyped)
-        with pytest.raises(TypeError):
-            canonical_json({"v": normalize_value({"a": 0.5}, untyped)})
-        with pytest.raises(ValueError):
-            canonical_json({"v": normalize_value([2**53], untyped)})
+        assert canonical_json({"v": normalize_value({"a": 0.5}, untyped)}) == b'{"v":{"a":0.5}}'
+        assert canonical_json({"v": normalize_value([2**53 + 1, 1.0], untyped)}) == b'{"v":[9007199254740992,1]}'
 
     def test_structs_and_lists_normalise_their_decimals(self):
         assert normalize_value({"amount": 9.5, "currency": "EUR"}, MONEY) == {"amount": "9.5", "currency": "EUR"}
