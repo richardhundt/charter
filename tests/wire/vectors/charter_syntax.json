@@ -1,0 +1,327 @@
+{
+  "description": "Texts for Appendix B of the specification, the grammar of a charter. A text with the answer 'accepted' is a whole charter that the grammar matches. A text with the answer 'refused' has one fault of syntax; a compiler refuses it and names CONF-8.",
+  "vectors": [
+    {
+      "name": "B.4: the empty text has no declaration",
+      "charter": "",
+      "answer": "accepted"
+    },
+    {
+      "name": "B.4: a protocol on one line",
+      "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "accepted"
+    },
+    {
+      "name": "B.4: declarations and no protocol",
+      "charter": "type T = String;\nkind K;\nannotation n;\nroleType R\nroleType S extends R { a: 1; }\n",
+      "answer": "accepted"
+    },
+    {
+      "name": "B.2: white space and comments before, between and after the tokens",
+      "charter": "\t// a line comment\r\n/* a block\n   comment */ protocol /* here */ P\n{\n  roles { a : Agent ; b: Agent; } // after a token\n  bindings { id: String @key; v: String; }\n  messages { a -> b . M { out id; out v; } }\n}\n/* the end */ // and this\n",
+      "answer": "accepted"
+    },
+    {
+      "name": "B.3: a name can be the same word as a keyword",
+      "charter": "protocol protocol { roles { in: Agent; roles: Agent; } bindings { type: String @key; out: String; } messages { in -> roles.messages { out type; out out; } } }",
+      "answer": "accepted"
+    },
+    {
+      "name": "B.3: a doc comment before each declaration and before a message",
+      "charter": "/// a type\ntype T = String;\n/// a kind\nkind K;\n/// an annotation\nannotation n;\n/// a role type\nroleType R\n/// a protocol\n/// in two lines\nprotocol P {\n  roles { a: R; b: Agent; }\n  bindings { id: T @key; v: Ref<K> @n; }\n  messages {\n    /// Send it.\n    a -> b.M { out id; out v; }\n  }\n}\n",
+      "answer": "accepted"
+    },
+    {
+      "name": "B.3: four slashes begin a doc comment",
+      "charter": "//// not a line comment\nprotocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "accepted"
+    },
+    {
+      "name": "B.4: a role type with a base and an entry of each literal",
+      "charter": "roleType Base\nroleType R extends Base { whole: 3; negative: -2.5; text: \"x (y)\"; yes: true; word: north; }\nprotocol P { roles { a: R; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "accepted"
+    },
+    {
+      "name": "B.3: an annotation with no argument, with one, and with white space before each part",
+      "charter": "annotation n;\nannotation n2;\nprotocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String @n @ n2 ({\"p\": \")\", \"q\": [\"(x)\", 1]}) @role (a); } messages { a -> b.M { out id; out v; } } }",
+      "answer": "accepted"
+    },
+    {
+      "name": "B.4: the items of a protocol in any order, and one sort twice",
+      "charter": "protocol P { messages { a -> b.M { out id; out v; } } bindings { id: String @key; } roles { a: Agent; } bindings { v: String; } roles { b: Agent; } }",
+      "answer": "accepted"
+    },
+    {
+      "name": "B.4: include, aliases and dotted names with white space",
+      "charter": "protocol Give {\n  roles { giver: Agent; taker: Agent; }\n  bindings { id: String @key; gift: String; }\n  messages { giver -> taker.Hand { out id; out gift; } }\n}\nprotocol Use {\n  roles { holder: Agent; user: Agent; }\n  bindings { id: String @key @external; gift: String @external; used: String; }\n  messages { holder -> user.Pass { in id; in gift; } user -> holder.Done { in id; out used; } }\n}\nprotocol Both {\n  include Give as give;\n  include Use as use;\n  aliases {\n    middle: give . taker | use.holder;\n    id: give.id | use . id;\n    gift: give.gift | use.gift;\n  }\n}\n",
+      "answer": "accepted"
+    },
+    {
+      "name": "B.5: optional, list, and both",
+      "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String[]?[]; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "accepted"
+    },
+    {
+      "name": "B.5: an enumeration, and one in parentheses as the item of a list",
+      "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: (\"a\" | \"b\")[]; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "accepted"
+    },
+    {
+      "name": "B.5: an optional enumeration without parentheses",
+      "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: \"a\" | \"b\"?; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "accepted"
+    },
+    {
+      "name": "B.5: a struct in a struct, a reference with a dotted name",
+      "charter": "kind K;\nprotocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: { a: { b: Integer; }[]; c: Ref<K>?; }; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "accepted"
+    },
+    {
+      "name": "B.5: a decimal with digits, and white space inside a reference",
+      "charter": "kind K;\nprotocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: { d: Decimal ( 12 , 2 ); r: Ref < K >; }; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "accepted"
+    },
+    {
+      "name": "B.5: a declared type used by its name",
+      "charter": "type T = String?;\nprotocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: T; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "accepted"
+    },
+    {
+      "name": "B.3: a string with every escape of JSON",
+      "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: \"a\\\"b\\\\c\\/d\\b\\f\\n\\r\\t\\u00e9\" | \"é ✓\"; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "accepted"
+    },
+    {
+      "name": "B.3: a doc comment before a binding",
+      "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { /// d\n id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.3: a doc comment before a role",
+      "charter": "protocol P { roles { /// d\n a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.3: a doc comment before an item",
+      "charter": "protocol P { /// d\n roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.3: a doc comment after the last declaration",
+      "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }\n/// d\n",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.3: white space inside []",
+      "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String[ ]; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.3: white space inside ->",
+      "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a - > b.M { out id; out v; } } }",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.3: white space inside ==",
+      "charter": "protocol Give {\n  roles { giver: Agent; taker: Agent; }\n  bindings { id: String @key; gift: String; }\n  messages { giver -> taker.Hand { out id; out gift; } }\n}\nprotocol Use {\n  roles { holder: Agent; user: Agent; }\n  bindings { id: String @key @external; gift: String @external; used: String; }\n  messages { holder -> user.Pass { in id; in gift; } user -> holder.Done { in id; out used; } }\n}\nprotocol Both {\n  include Give as give;\n  include Use as use;\n  align { give.giver = = use.user; }\n  aliases {\n    middle: give . taker | use.holder;\n    id: give.id | use . id;\n    gift: give.gift | use.gift;\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.2: a no-break space is not white space",
+      "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.2: a block comment that does not end",
+      "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } } /* x",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.2: a block comment inside a block comment",
+      "charter": "/* a /* b */ c */ protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.3: a string with a line break",
+      "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: \"a\nb\"; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.3: a string with an escape that JSON does not have",
+      "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: \"a\\qb\"; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.3: a string that does not end",
+      "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: \"a; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.3: a number with no digit before the point",
+      "charter": "roleType R { a: .5; }\nprotocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.3: a number with an exponent",
+      "charter": "roleType R { a: 1e3; }\nprotocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.3: a name that begins with a digit",
+      "charter": "protocol P { roles { 9a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.3: a name that begins with _",
+      "charter": "protocol P { roles { _a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.3: a keyword followed by a letter",
+      "charter": "protocols P { }",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.3: an adornment followed by letters",
+      "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { output id; out v; } } }",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.3: an argument whose parentheses are not in pairs",
+      "charter": "annotation n;\nprotocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String @n((a); } messages { a -> b.M { out id; out v; } } }",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.4: a role type declaration with a semicolon",
+      "charter": "roleType R;\nprotocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.4: a parameter with no semicolon",
+      "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id out v; } } }",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.4: text after the last declaration",
+      "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } } extra",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.4: a message with no receiver",
+      "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> M { out id; out v; } } }",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.4: an item that is not one",
+      "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } keys { K(id); } messages { a -> b.M { out id; out v; } } }",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.5: a reference with no name",
+      "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: Ref<>; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.5: decimal digits with no comma",
+      "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: Decimal(12 2); } messages { a -> b.M { out id; out v; } } }",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.5: a struct field with no semicolon",
+      "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: { a: String }; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "B.5: an enumeration that ends with a bar",
+      "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: \"a\" |; } messages { a -> b.M { out id; out v; } } }",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    }
+  ]
+}

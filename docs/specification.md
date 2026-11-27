@@ -1,6 +1,6 @@
 # Agent Interaction Language: specification
 
-**Status:** draft of 2026-11-27, in two parts. Written: section 1; sections 2 to 5 of Part I; sections 11 to 13 of Part II. No rule has a vector yet, because the form of a vector (section 10) is not written. Richard has not reviewed the text.
+**Status:** draft of 2026-11-27, in two parts. Written: section 1; sections 2 to 5 of Part I; sections 11 to 13 and Appendix B of Part II. No rule has a vector yet, because the form of a vector (section 10) is not written. Richard has not reviewed the text.
 
 ## 1. About this document
 
@@ -326,7 +326,7 @@ One class of thing can conform to Part II.
 
 **CONF-6.** A compiler MUST refuse a charter if the protocol in it breaks a rule of section 5. [ours]
 
-**CONF-8.** A compiler MUST refuse a text that is not a charter. Sections 14 and 15 define a charter. [ours]
+**CONF-8.** A compiler MUST refuse a text that is not a charter. Appendix B defines the syntax of a charter. Sections 14 and 15 define the rest. [ours]
 
 **CONF-9.** If a compiler refuses a text, the answer of the compiler MUST contain the identifier of one or more rules. Each rule in the answer MUST be a rule that the text breaks or a rule that a protocol in the text breaks. [ours]
 
@@ -338,7 +338,7 @@ Note: if a protocol breaks a rule of section 5, a compiler uses the identifier o
 
 Note: a compiler does not have to find every rule that is broken. This document gives no order for the checks of a compiler. A compiler vector for a refusal contains every rule that is broken. A compiler passes the vector if its answer contains one or more of those rules and no other rule.
 
-Note: sections 14 and 15 are not written. Until they are, a text that is not a charter breaks CONF-8.
+Note: sections 14 and 15 are not written. Until they are, a text that is not a charter breaks CONF-8, whether the fault is in its syntax or not.
 
 Note: the answer contains no text and no position. An implementation can give a line, a column and a text to a person in its own words.
 
@@ -353,6 +353,120 @@ Note: the answer contains no text and no position. An implementation can give a 
 
 | Section | Subject |
 |---|---|
-| 14 | The charter syntax: grammar, role types, annotations, composition |
+| 14 | The charter: what each construct means; role types, annotations, composition |
 | 15 | How each construct of a charter becomes part of a protocol document |
-| Appendix B | The grammar in one place |
+
+## Appendix B. The grammar of a charter
+
+This appendix is normative. It defines the syntax of a charter. It does not define what a construct means; sections 14 and 15 do that.
+
+A text is a charter in syntax if the production `charter` matches the text from its first character to its last character.
+
+### B.1 Notation
+
+| Notation | Meaning |
+|---|---|
+| `"abc"` | The characters `abc`. |
+| `A B` | `A`, then `B`. |
+| `A \| B` | `A` or `B`. |
+| `[ A ]` | `A`, or nothing. |
+| `{ A }` | `A` zero or more times. |
+| `( A )` | Grouping. |
+
+### B.2 Characters between tokens
+
+The productions of B.4 and B.5 are sequences of tokens. A token is a quoted terminal of B.4 or B.5, or one of the tokens of B.3.
+
+White space and comments can be before the first token, between two tokens and after the last token. They cannot be inside a token.
+
+| Thing | Definition |
+|---|---|
+| White space | The space (U+0020), the tab (U+0009), the carriage return (U+000D) and the line feed (U+000A). No other character is white space. |
+| Line comment | `//` that is not followed by a third `/`, and the characters up to the end of the line. |
+| Block comment | `/*`, and the characters up to the first `*/` that follows. A block comment does not contain a block comment. |
+
+Note: `///` starts a doc comment, which is a token (B.3). It is not a comment.
+
+### B.3 Tokens
+
+```
+letter        = "A" … "Z" | "a" … "z"
+digit         = "0" … "9"
+
+name          = letter { letter | digit | "_" }
+number        = [ "-" ] digit { digit } [ "." digit { digit } ]
+string        = a string of JSON (RFC 8259, section 7)
+doc           = "///" { any character except the line feed }
+
+argument      = "(" { argument-part } ")"
+argument-part = quoted | argument | any character except `"`, `(` and `)`
+quoted        = `"` { "\" any character | any character except `"` and "\" } `"`
+```
+
+A quoted terminal that consists of letters is a keyword. The keywords are `type`, `kind`, `annotation`, `roleType`, `extends`, `protocol`, `roles`, `bindings`, `messages`, `include`, `as`, `aliases`, `align`, `in`, `out`, `nil`, `Ref` and `Decimal`. A keyword matches only if the character after it is not a letter, not a digit and not `_`.
+
+A keyword is not reserved. A `name` can be the same word as a keyword.
+
+The tokens `->`, `==`, `[]` and `///` contain no white space.
+
+Note: an `argument` is the text between a `(` and the `)` that closes it. Parentheses inside it are in pairs, and a parenthesis inside a `quoted` part does not count. Section 15 defines what the text means.
+
+### B.4 Declarations
+
+```
+charter         = { declaration }
+declaration     = type-decl | kind-decl | annotation-decl | role-type-decl | protocol
+
+type-decl       = { doc } "type" name "=" type ";"
+kind-decl       = { doc } "kind" name ";"
+annotation-decl = { doc } "annotation" name ";"
+
+role-type-decl  = { doc } "roleType" name [ "extends" name ] [ "{" { entry } "}" ]
+entry           = name ":" literal ";"
+literal         = string | number | name
+
+protocol        = { doc } "protocol" name "{" { item } "}"
+item            = roles | bindings | messages | include | aliases | align
+
+roles           = "roles" "{" { role } "}"
+role            = name ":" name ";"
+
+bindings        = "bindings" "{" { binding } "}"
+binding         = name ":" type { annotation } ";"
+annotation      = "@" name [ argument ]
+
+messages        = "messages" "{" { message } "}"
+message         = { doc } name "->" name "." name "{" { parameter } "}"
+parameter       = ( "in" | "out" | "nil" ) name ";"
+
+include         = "include" name "as" name ";"
+aliases         = "aliases" "{" { alias } "}"
+alias           = name ":" dotted-name { "|" dotted-name } ";"
+align           = "align" "{" { alignment } "}"
+alignment       = dotted-name "==" dotted-name ";"
+
+dotted-name     = name { "." name }
+```
+
+A `doc` can be only where a production has `{ doc }`: before a declaration and before a message.
+
+A protocol can have the items in any order, and it can have an item of one sort more than once.
+
+### B.5 Types
+
+```
+type            = type-atom { "?" | "[]" }
+type-atom       = reference | decimal | struct | enumeration | "(" type ")" | name
+
+reference       = "Ref" "<" dotted-name ">"
+decimal         = "Decimal" "(" [ decimal-arg { "," decimal-arg } ] ")"
+decimal-arg     = number | name | string
+struct          = "{" { name ":" type ";" } "}"
+enumeration     = string { "|" string }
+```
+
+In `type-atom`, `Ref` is a `reference` only if `<` follows it, and `Decimal` is a `decimal` only if `(` follows it. If not, each is a `name`.
+
+Note: `"a" | "b"?` is an optional enumeration. `("a" | "b")[]` is a list of an enumeration.
+
+Note: the grammar accepts some texts that a compiler refuses for another reason. An example is `Decimal()`, which has no digits.
