@@ -46,17 +46,15 @@
       "offered": true,
       "outcome": {
         "outcome": "accepted",
-        "message": {
-          "message": "RequestReturn",
-          "keys": {
-            "returnId": "R-5544"
-          },
-          "in": {},
-          "out": {
-            "item": "Headlamp",
-            "orderId": "O-5544",
-            "reason": "It does not switch on at all, with fresh batteries."
-          }
+        "message": "RequestReturn",
+        "keys": {
+          "returnId": "R-5544"
+        },
+        "in": {},
+        "out": {
+          "item": "Headlamp",
+          "orderId": "O-5544",
+          "reason": "It does not switch on at all, with fresh batteries."
         }
       },
       "done": false
@@ -103,20 +101,18 @@
       "offered": true,
       "outcome": {
         "outcome": "accepted",
-        "message": {
-          "message": "Reject",
-          "keys": {
-            "returnId": "R-5544"
-          },
-          "in": {
-            "item": "Headlamp",
-            "reason": "It does not switch on at all, with fresh batteries."
-          },
-          "out": {
-            "decision": "rejected",
-            "rejection": "Covered by the maker's warranty: a replacement is on its way instead of a refund.",
-            "settlement": "none"
-          }
+        "message": "Reject",
+        "keys": {
+          "returnId": "R-5544"
+        },
+        "in": {
+          "item": "Headlamp",
+          "reason": "It does not switch on at all, with fresh batteries."
+        },
+        "out": {
+          "decision": "rejected",
+          "rejection": "Covered by the maker's warranty: a replacement is on its way instead of a refund.",
+          "settlement": "none"
         }
       },
       "done": true

@@ -218,12 +218,12 @@ def check(where: str, shape: Shape, counts: dict[str, int], deadline: float, one
                     counts["duplicate seen as refused" if produces else "duplicate told by keys alone"] += 1
                 elif kind == "accepted":
                     assert blind_outcome["outcome"] == "accepted", (where, transaction, blind_outcome)
-                    assert without_reads(blind_outcome["message"]) == without_reads(outcome["message"]), (where, transaction)
+                    assert without_reads(blind_outcome) == without_reads(outcome), (where, transaction)
                 else:
                     assert blind_outcome == outcome, (where, transaction, outcome, blind_outcome)
                 if kind == "accepted":
                     after = {"protocol": state["protocol"], "seed": state["seed"], "slots": [*state["slots"], {
-                        "message": outcome["message"]["message"], "keys": outcome["message"]["keys"], "out": outcome["message"]["out"],
+                        "message": outcome["message"], "keys": outcome["keys"], "out": outcome["out"],
                     }]}
                     key = json.dumps(after, sort_keys=True, default=float)
                     if key not in seen and len(seen) < LINES:

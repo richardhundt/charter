@@ -126,11 +126,8 @@ def test_a_minted_key_is_under_out_in_the_transaction_and_under_keys_in_the_slot
     transaction = {"protocol": H, "message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": "1", "code": "commit 9f3c1e7"}}
     result = step(REVIEW, start, transaction)
     assert result["outcome"] == {
-        "outcome": "accepted",
-        "message": {
-            "message": "Submit", "keys": {"id": "PR-482", "r": "1"},
-            "in": {"spec": SEED["spec"]}, "out": {"code": "commit 9f3c1e7"},
-        },
+        "outcome": "accepted", "message": "Submit", "keys": {"id": "PR-482", "r": "1"},
+        "in": {"spec": SEED["spec"]}, "out": {"code": "commit 9f3c1e7"},
     }
     assert result["record"]["slots"] == [{"message": "Submit", "keys": {"id": "PR-482", "r": "1"}, "out": {"code": "commit 9f3c1e7"}}]
     # the form a slot has is not a transaction: the minted key is in the wrong place
@@ -144,11 +141,8 @@ def test_accepted_carries_the_message_with_what_it_read_filled_in() -> None:
     record = _after_three()
     outcome = decide(REVIEW, record, _tx("Review", "2", verdict="approved"))
     assert outcome == {
-        "outcome": "accepted",
-        "message": {
-            "message": "Review", "keys": {"id": "PR-482", "r": "2"},
-            "in": {"code": "commit 4b8d2a0"}, "out": {"verdict": "approved"},
-        },
+        "outcome": "accepted", "message": "Review", "keys": {"id": "PR-482", "r": "2"},
+        "in": {"code": "commit 4b8d2a0"}, "out": {"verdict": "approved"},
     }
     after = apply(record, outcome)
     assert after["slots"] == [*SLOTS, _slot("Review", "2", verdict="approved")]
@@ -323,7 +317,7 @@ def test_what_enabled_offers_is_accepted_once_filled_in() -> None:
     record = _after_three()
     [template] = enabled(REVIEW, record, "reviewer")
     outcome = decide(REVIEW, record, fill(template, {"verdict": "approved"}))
-    assert outcome["outcome"] == "accepted" and outcome["message"]["in"] == template["in"]
+    assert outcome["outcome"] == "accepted" and outcome["in"] == template["in"]
 
 
 def test_done_is_a_level_that_rises_and_falls() -> None:
@@ -600,7 +594,7 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
             else:
                 [i] = enabled
                 assert kind == "accepted", (protocol.name, transaction, outcome)
-                assert outcome["message"]["in"] == {p: rows[i].values[p] for p in rules.read[transaction["message"]]}
+                assert outcome["in"] == {p: rows[i].values[p] for p in rules.read[transaction["message"]]}
                 assert apply(record, outcome)["slots"] == [*record["slots"], trimmed(rows[i])]
                 longer = frozenset((*line, i))
                 if longer not in seen and len(seen) < CAP:
@@ -689,10 +683,13 @@ def test_apply_and_fill_refuse_a_wrong_form_in_words() -> None:
         apply(record, {"outcome": "approved"})
     with pytest.raises(ValueError, match="the record: an object with exactly 'protocol', 'seed' and 'slots'"):
         apply({"seed": {}}, {"outcome": "refused", "reasons": []})
-    with pytest.raises(ValueError, match="an accepted outcome: its 'message' is an object with exactly"):
+    with pytest.raises(ValueError, match="an accepted outcome: an object with exactly 'outcome', 'message', 'keys', 'in' and 'out' is expected"):
         apply(record, {"outcome": "accepted"})
-    with pytest.raises(ValueError, match="an accepted outcome: the 'keys' and the 'out' of its message are objects"):
-        apply(record, {"outcome": "accepted", "message": {"message": "Open", "keys": [], "in": {}, "out": {}}})
+    # the form before 2026-11-27, with the message as an object of its own, is refused
+    with pytest.raises(ValueError, match="an accepted outcome: an object with exactly"):
+        apply(record, {"outcome": "accepted", "message": {"message": "Open", "keys": {}, "in": {}, "out": {}}})
+    with pytest.raises(ValueError, match="an accepted outcome: its 'keys' and its 'out' are objects"):
+        apply(record, {"outcome": "accepted", "message": "Open", "keys": [], "in": {}, "out": {}})
     with pytest.raises(ValueError, match="a message template: its 'keys' is an object"):
         fill({"protocol": "p", "message": "Open", "keys": ["a"], "in": {}, "supply": []}, {})
     # any outcome that is not an acceptance leaves the record as it is

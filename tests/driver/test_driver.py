@@ -67,7 +67,7 @@ EITHER_OPENS = _one("""protocol EitherOpens {
 
 
 def _sent(results: list[dict[str, Any]]) -> list[str]:
-    return [r["outcome"]["message"]["message"] if r["outcome"]["outcome"] == "accepted" else r["outcome"]["outcome"] for r in results]
+    return [r["outcome"]["message"] if r["outcome"]["outcome"] == "accepted" else r["outcome"]["outcome"] for r in results]
 
 
 def author_once(templates: list[dict]) -> dict | None:
@@ -110,7 +110,7 @@ def test_a_mapper_decides_on_what_its_templates_carry() -> None:
     mappers = [(REFUND, "customer", customer), *desk.mappers(REFUND)[1:]]
     results = list(run(mappers, initial_record(REFUND, {}), limit=20))
     assert _sent(results) == ["RequestReturn", "Reject"]
-    assert results[-1]["outcome"]["message"]["out"]["rejection"] == "The item has been worn."
+    assert results[-1]["outcome"]["out"]["rejection"] == "The item has been worn."
     assert done(REFUND, results[-1]["record"])
 
 

@@ -188,10 +188,10 @@ def test_an_amount_is_kept_with_its_two_places(protocol):
     steps = _run(FOLDER / "runs" / "bram-approved-escalated.json")["steps"]
     escalate = next(s for s in steps if s["transaction"]["message"] == "Escalate")
     assert escalate["transaction"]["out"]["amount"] == "134.5"
-    assert escalate["outcome"]["message"]["out"]["amount"] == "134.50"
+    assert escalate["outcome"]["out"]["amount"] == "134.50"
     refunded = next(s for s in steps if s["transaction"]["message"] == "Refunded"
                     and s["outcome"]["outcome"] == "accepted")
-    assert refunded["outcome"]["message"]["in"] == {"amount": "134.50"}
+    assert refunded["outcome"]["in"] == {"amount": "134.50"}
 
 
 def test_what_a_message_reads_is_also_told_to_its_receiver(protocol):
@@ -201,15 +201,15 @@ def test_what_a_message_reads_is_also_told_to_its_receiver(protocol):
     # does not declare them: payments is never told the item.
     run = _run(FOLDER / "runs" / "alice-approved-refunded.json")
     approve = next(s for s in run["steps"] if s["transaction"]["message"] == "Approve")
-    assert approve["outcome"]["message"]["in"] == {"item": "Trail Runner shoes, size 44", "reason": "A full size too small"}
+    assert approve["outcome"]["in"] == {"item": "Trail Runner shoes, size 44", "reason": "A full size too small"}
     refund = next(s for s in run["steps"] if s["transaction"]["message"] == "Refund" and s["outcome"]["outcome"] == "accepted")
-    assert refund["outcome"]["message"]["in"] == {"receivedAt": "2026-11-05T15:30:00.000000Z"}
+    assert refund["outcome"]["in"] == {"receivedAt": "2026-11-05T15:30:00.000000Z"}
     senders = {m.name: (m.sender, m.receiver) for m in protocol.messages}
     told_to_payments = set()
     for step in run["steps"]:
         outcome = step["outcome"]
-        if outcome["outcome"] == "accepted" and "payments" in senders[outcome["message"]["message"]]:
-            told_to_payments |= set(outcome["message"]["in"]) | set(outcome["message"]["out"])
+        if outcome["outcome"] == "accepted" and "payments" in senders[outcome["message"]]:
+            told_to_payments |= set(outcome["in"]) | set(outcome["out"])
     assert told_to_payments == {"receivedAt", "amount", "settlement", "transactionId"}
 
 

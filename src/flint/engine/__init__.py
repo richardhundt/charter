@@ -38,8 +38,12 @@ else in it can be read against this protocol.
 **decide(protocol, record, transaction)** gives one outcome:
 
 * ``accepted``: the message may be sent now and produces nothing already
-  produced.  The outcome carries the completed message: every key it carries (read or minted), the non-key values it read,
-  filled in from the record, and the non-key values it produced.
+  produced.  The outcome carries the completed message beside its kind:
+  ``{"outcome": "accepted", "message": ..., "keys": {...}, "in": {...},
+  "out": {...}}``, with the name of the message, every key it carries (read
+  or minted), the non-key values it read, filled in from the record, and
+  the non-key values it produced.  In every form of the engine, ``message``
+  is the name of a message.
 * ``duplicate``: exactly this is already in the record.
 * ``refused``: the sender may not send it now, with every reason.
 * ``malformed``: the transaction's own form is wrong, with every problem.
@@ -162,7 +166,7 @@ _RECORD = frozenset({"protocol", "seed", "slots"})
 _SLOT = frozenset({"message", "keys", "out"})
 _TRANSACTION = frozenset({"protocol", "message", "keys", "out"})
 _TEMPLATE = frozenset({"protocol", "message", "keys", "in", "supply"})
-_ACCEPTED_MESSAGE = frozenset({"message", "keys", "in", "out"})
+_ACCEPTED = frozenset({"outcome", "message", "keys", "in", "out"})
 
 
 class _Rules:
@@ -537,7 +541,7 @@ def _decide(rules: _Rules, record: Any, transaction: Any) -> dict[str, Any]:
     if len(collisions) > 0:
         return {"outcome": CONFLICT, "collisions": collisions}
 
-    return {"outcome": ACCEPTED, "message": {"message": name, "keys": keys, "in": read, "out": out}}
+    return {"outcome": ACCEPTED, "message": name, "keys": keys, "in": read, "out": out}
 
 
 def decide(protocol: Protocol, record: Any, transaction: Any) -> dict[str, Any]:
@@ -549,7 +553,7 @@ def decide(protocol: Protocol, record: Any, transaction: Any) -> dict[str, Any]:
 
 def apply(record: Mapping[str, Any], outcome: Mapping[str, Any]) -> Mapping[str, Any]:
     """The record after *outcome*: for ``accepted``, *record* with the slot of
-    the accepted message appended; for any other outcome, *record* as it is.
+    the accepted message appended (its name, its keys and what it produced); for any other outcome, *record* as it is.
     No rule is run and no protocol is needed, so a kept list of accepted
     outcomes is replayed by folding this over it.  A *record* or an *outcome*
     whose form is wrong is a ``ValueError``: the form is checked, member by
@@ -560,12 +564,11 @@ def apply(record: Mapping[str, Any], outcome: Mapping[str, Any]) -> Mapping[str,
         raise ValueError(f"an outcome: an object whose 'outcome' is one of {', '.join(OUTCOMES)} is expected")
     if outcome["outcome"] != ACCEPTED:
         return record
-    message = outcome.get("message")
-    if not isinstance(message, Mapping) or set(message) != _ACCEPTED_MESSAGE:
-        raise ValueError("an accepted outcome: its 'message' is an object with exactly 'message', 'keys', 'in' and 'out'")
-    if not isinstance(message["keys"], Mapping) or not isinstance(message["out"], Mapping):
-        raise ValueError("an accepted outcome: the 'keys' and the 'out' of its message are objects")
-    slot = {"message": message["message"], "keys": dict(message["keys"]), "out": dict(message["out"])}
+    if set(outcome) != _ACCEPTED:
+        raise ValueError("an accepted outcome: an object with exactly 'outcome', 'message', 'keys', 'in' and 'out' is expected")
+    if not isinstance(outcome["keys"], Mapping) or not isinstance(outcome["out"], Mapping):
+        raise ValueError("an accepted outcome: its 'keys' and its 'out' are objects")
+    slot = {"message": outcome["message"], "keys": dict(outcome["keys"]), "out": dict(outcome["out"])}
     return {"protocol": record["protocol"], "seed": record["seed"], "slots": [*record["slots"], slot]}
 
 

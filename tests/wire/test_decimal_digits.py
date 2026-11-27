@@ -118,7 +118,7 @@ def test_the_engine_keeps_the_places_and_two_spellings_are_one_message() -> None
     record = initial_record(PRICED, {})
     first = step(PRICED, record, {"protocol": PRICED.content_hash, "message": "Quote", "keys": {}, "out": {"orderId": "o-1", "amount": "9.9"}})
     assert first["outcome"]["outcome"] == "accepted"
-    assert first["outcome"]["message"]["out"] == {"amount": "9.90"}
+    assert first["outcome"]["out"] == {"amount": "9.90"}
     assert first["record"]["slots"] == [{"message": "Quote", "keys": {"orderId": "o-1"}, "out": {"amount": "9.90"}}]
     again = {"protocol": PRICED.content_hash, "message": "Quote", "keys": {}, "out": {"orderId": "o-1", "amount": "9.90"}}
     assert decide(PRICED, first["record"], again) == {"outcome": "duplicate"}

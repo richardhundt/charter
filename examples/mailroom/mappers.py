@@ -69,7 +69,7 @@ def main() -> int:
         sent = []
         for result in run(mappers(protocol, mail), record, limit=10):
             record = result["record"]
-            sent.append(result["outcome"]["message"]["message"] if result["outcome"]["outcome"] == "accepted" else result["outcome"]["outcome"])
+            sent.append(result["outcome"]["message"] if result["outcome"]["outcome"] == "accepted" else result["outcome"]["outcome"])
         print(f"{mail}: {', '.join(sent)}; done: {flint.engine.done(protocol, record)}")
     return 0
 

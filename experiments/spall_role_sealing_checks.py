@@ -126,7 +126,7 @@ def relay():
         assert view(p, local, 'c')[0]['x'] is SEALED
         assert target['slots'][0]['out']['x'] == 'X'
         # Open exactly that source. The new output Y already came with the slot.
-        opened = {**local, 'slots': [{**local['slots'][0], 'out': {'x': raw_outcome['message']['in']['x']}},
+        opened = {**local, 'slots': [{**local['slots'][0], 'out': {'x': raw_outcome['in']['x']}},
                                      *local['slots'][1:]]}
         assert same_value(opened, target)
         assert engine.decide(p, target, o) == engine.decide(p, after, o)
@@ -167,7 +167,7 @@ def same_raw_at_two_homes():
             result = engine.decide(p, s, x)
             assert engine.decide(p, masked, x) == result
             if name == 'Read' and r == '0':
-                assert result['message']['in'] == {'code': [1], 'e': 'E'}
+                assert result['in'] == {'code': [1], 'e': 'E'}
             elif r == '1':
                 assert {'parameter': 'code', 'reason': 'unknown'} in result['reasons']
     x = transaction(p, 'Read', {**i, 'r': '1'}, {})
@@ -198,8 +198,8 @@ def above():
             clear = engine.decide(p, old, x)
             opaque = engine.decide(p, masked, x)
             if old is s:
-                assert clear['message']['in'] == {'bid': r}
-                assert opaque['message']['in']['bid'] is SEALED
+                assert clear['in'] == {'bid': r}
+                assert opaque['in']['bid'] is SEALED
             else:
                 assert clear == opaque == {'outcome': 'refused',
                                             'reasons': [{'parameter': 'stop', 'reason': 'must be unknown'}]}

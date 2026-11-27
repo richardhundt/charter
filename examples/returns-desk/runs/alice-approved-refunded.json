@@ -18,17 +18,15 @@
       "offered": true,
       "outcome": {
         "outcome": "accepted",
-        "message": {
-          "message": "RequestReturn",
-          "keys": {
-            "returnId": "R-5521"
-          },
-          "in": {},
-          "out": {
-            "item": "Trail Runner shoes, size 44",
-            "orderId": "O-5521",
-            "reason": "A full size too small"
-          }
+        "message": "RequestReturn",
+        "keys": {
+          "returnId": "R-5521"
+        },
+        "in": {},
+        "out": {
+          "item": "Trail Runner shoes, size 44",
+          "orderId": "O-5521",
+          "reason": "A full size too small"
         }
       },
       "done": false
@@ -49,19 +47,17 @@
       "offered": true,
       "outcome": {
         "outcome": "accepted",
-        "message": {
-          "message": "Approve",
-          "keys": {
-            "returnId": "R-5521"
-          },
-          "in": {
-            "item": "Trail Runner shoes, size 44",
-            "reason": "A full size too small"
-          },
-          "out": {
-            "decision": "approved",
-            "label": "DHL-RET-0001"
-          }
+        "message": "Approve",
+        "keys": {
+          "returnId": "R-5521"
+        },
+        "in": {
+          "item": "Trail Runner shoes, size 44",
+          "reason": "A full size too small"
+        },
+        "out": {
+          "decision": "approved",
+          "label": "DHL-RET-0001"
         }
       },
       "done": false
@@ -106,17 +102,15 @@
       "offered": true,
       "outcome": {
         "outcome": "accepted",
-        "message": {
-          "message": "Ship",
-          "keys": {
-            "returnId": "R-5521"
-          },
-          "in": {
-            "label": "DHL-RET-0001"
-          },
-          "out": {
-            "shippedAt": "2026-11-04T09:00:00.000000Z"
-          }
+        "message": "Ship",
+        "keys": {
+          "returnId": "R-5521"
+        },
+        "in": {
+          "label": "DHL-RET-0001"
+        },
+        "out": {
+          "shippedAt": "2026-11-04T09:00:00.000000Z"
         }
       },
       "done": false
@@ -136,17 +130,15 @@
       "offered": true,
       "outcome": {
         "outcome": "accepted",
-        "message": {
-          "message": "Received",
-          "keys": {
-            "returnId": "R-5521"
-          },
-          "in": {
-            "shippedAt": "2026-11-04T09:00:00.000000Z"
-          },
-          "out": {
-            "receivedAt": "2026-11-05T15:30:00.000000Z"
-          }
+        "message": "Received",
+        "keys": {
+          "returnId": "R-5521"
+        },
+        "in": {
+          "shippedAt": "2026-11-04T09:00:00.000000Z"
+        },
+        "out": {
+          "receivedAt": "2026-11-05T15:30:00.000000Z"
         }
       },
       "done": false
@@ -167,17 +159,15 @@
       "offered": true,
       "outcome": {
         "outcome": "accepted",
-        "message": {
-          "message": "Refund",
-          "keys": {
-            "returnId": "R-5521"
-          },
-          "in": {
-            "receivedAt": "2026-11-05T15:30:00.000000Z"
-          },
-          "out": {
-            "amount": "89.90"
-          }
+        "message": "Refund",
+        "keys": {
+          "returnId": "R-5521"
+        },
+        "in": {
+          "receivedAt": "2026-11-05T15:30:00.000000Z"
+        },
+        "out": {
+          "amount": "89.90"
         }
       },
       "done": false
@@ -198,18 +188,16 @@
       "offered": true,
       "outcome": {
         "outcome": "accepted",
-        "message": {
-          "message": "Refunded",
-          "keys": {
-            "returnId": "R-5521"
-          },
-          "in": {
-            "amount": "89.90"
-          },
-          "out": {
-            "settlement": "refunded",
-            "transactionId": "TX-5521"
-          }
+        "message": "Refunded",
+        "keys": {
+          "returnId": "R-5521"
+        },
+        "in": {
+          "amount": "89.90"
+        },
+        "out": {
+          "settlement": "refunded",
+          "transactionId": "TX-5521"
         }
       },
       "done": true

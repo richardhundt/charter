@@ -46,7 +46,7 @@ def protocol() -> flint.model.models.Protocol:
 
 
 def _sent(results: list[dict]) -> list[str]:
-    return [r["outcome"]["message"]["message"] if r["outcome"]["outcome"] == "accepted" else r["outcome"]["outcome"] for r in results]
+    return [r["outcome"]["message"] if r["outcome"]["outcome"] == "accepted" else r["outcome"]["outcome"] for r in results]
 
 
 def test_the_charter_is_flints_fixture_with_what_the_policy_reads_declared():
@@ -72,8 +72,8 @@ def test_the_document_is_what_the_tools_produce_today_and_says_safe_and_complete
 def test_a_mail_filed_under_its_subject_is_flagged_and_the_line_is_done(protocol):
     results = list(run(room.mappers(protocol, "M-1"), flint.engine.initial_record(protocol, {}), limit=10))
     assert _sent(results) == ["Arrive", "File", "Flag"]
-    assert results[-1]["outcome"]["message"] == {
-        "message": "Flag", "keys": {"mailId": "M-1"},
+    assert results[-1]["outcome"] == {
+        "outcome": "accepted", "message": "Flag", "keys": {"mailId": "M-1"},
         "in": {"folder": "invoices", "subject": "invoices"}, "out": {"urgent": True},
     }
     assert flint.engine.done(protocol, results[-1]["record"])
@@ -91,7 +91,7 @@ def test_for_any_other_mail_the_policy_makes_no_move_and_the_line_stops_not_done
     # another policy, one that settles every mail, finishes the same line
     settle = lambda templates: flint.engine.fill(templates[0], {"urgent": templates[0]["in"]["folder"] == templates[0]["in"]["subject"]})  # noqa: E731
     after = hop([(protocol, "policy", settle)], record)
-    assert after["outcome"]["message"]["out"] == {"urgent": False}
+    assert after["outcome"]["out"] == {"urgent": False}
     assert flint.engine.done(protocol, after["record"])
 
 

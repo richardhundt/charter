@@ -95,14 +95,14 @@ def erasure():
                         "outcome": "refused", "reasons": [{"parameter": "z", "reason": "already known"}]}
                 elif event is use:
                     assert clear["outcome"] == observed["outcome"] == "accepted"
-                    assert observed["message"] == {**clear["message"], "in": {
+                    assert observed == {**clear, "in": {
                         "p": SEALED if (0, "p") in cut else None,
                         "session": SEALED if (-1, "session") in cut else "S"}}
                 else:
                     assert observed == clear, (cut, event)
             clear_list, blind_list = enabled(p, state, "b"), enabled(p, hidden, "b")
             assert [t["message"] for t in clear_list] == ["Use"]
-            assert blind_list == [{**clear_list[0], "in": decide(p, hidden, use)["message"]["in"]}]
+            assert blind_list == [{**clear_list[0], "in": decide(p, hidden, use)["in"]}]
             assert decide(p, hidden, blind)["reasons"] == [{"parameter": "p", "reason": "must be unknown"}]
     print(f"Erasure: {count} masks x {len(events)} transactions, template order, done false and true; "
           "null, erased, missing and nil distinguish presence")
@@ -138,7 +138,7 @@ def representations():
     read = tx(p, "Read", keys={"id": "I"})
     assert same_value(SEALED, SEALED)
     assert not any(same_value(SEALED, v) for v in (True, None, 1, "null", [], {}, {"sealed": 1}))
-    assert decide(p, mask(state, cut), read)["message"]["in"]["p"] is SEALED
+    assert decide(p, mask(state, cut), read)["in"]["p"] is SEALED
     assert decide(p, state, tx(p, "M", keys={"id": "I"}, p=SEALED))["outcome"] == "malformed"
     try:
         decide(p, mask(state, cut, object()), read)

@@ -99,7 +99,7 @@ def shared_code():
     token = object()  # unlike every String value; these calls never compare it with itself
     sealed["slots"][1]["out"]["code"] = token
     for line in (state, sealed):
-        assert decide(p, line, tx(p, "Use", first))["message"]["in"] == {"code": "same", "e": "E"}
+        assert decide(p, line, tx(p, "Use", first))["in"] == {"code": "same", "e": "E"}
         assert decide(p, line, tx(p, "Use", second)) == {
             "outcome": "refused", "reasons": [{"parameter": "code", "reason": "unknown"}]}
         assert decide(p, line, tx(p, "MintPart", root, r="0"))["reasons"] == [
