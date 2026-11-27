@@ -1,6 +1,6 @@
 # Agent Interaction Language: specification
 
-**Status:** draft of 2026-11-26, in two parts. Written: section 1; sections 2 to 5 of Part I; sections 11 to 13 of Part II. No rule has a vector yet, because the form of a vector (section 10) is not written. Richard has not reviewed the text.
+**Status:** draft of 2026-11-27, in two parts. Written: section 1; sections 2 to 5 of Part I; sections 11 to 13 of Part II. No rule has a vector yet, because the form of a vector (section 10) is not written. Richard has not reviewed the text.
 
 ## 1. About this document
 
@@ -105,6 +105,23 @@ Three classes of thing can conform to Part I.
 **CONF-3.** An engine MUST NOT read a clock, a store, a network or a secret. An engine MUST NOT keep data between two calls. [ours]
 
 **CONF-4.** A loader MUST refuse a protocol document that has no safe verdict. A safe verdict is a verdict in the head of the document that has the result "safe" and the hash of the body. [ours]
+
+**CONF-7.** If a loader refuses a protocol document, the answer of the loader MUST contain the identifier of one or more rules. Each rule in the answer MUST be a rule that the document breaks. [ours]
+
+The answer of a loader is a JSON object.
+
+| Case | Answer |
+|---|---|
+| The loader accepts the document. | `{"document": "accepted"}` |
+| The loader refuses the document. | `{"document": "refused", "rules": [...]}` |
+
+The member `rules` is a list of rule identifiers. The identifiers are in the order that section 7 defines for names.
+
+Note: a loader does not have to find every rule that a document breaks. This document gives no order for the checks of a loader. A loader vector contains every rule that its document breaks. A loader passes the vector if the answer of the loader contains one or more of those rules and no other rule.
+
+Note: sections 6 and 7 are not written. Until they are, a document that does not have the correct form breaks CONF-1.
+
+Note: the answer contains no text. An implementation can give a text to a person in its own words.
 
 ### 3.2 The verifier
 

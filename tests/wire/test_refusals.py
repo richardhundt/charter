@@ -1,0 +1,303 @@
+"""The answer of the loader, as data: accepted, or refused with the rules
+that the document breaks (``flint.document.check``; the specification's
+``CONF-7``).
+
+Each vector is one protocol document.  It is the document of ``Review``
+below with one change, and its head is made to fit the changed body (the
+hash and the verdict), so that the document breaks only what the change
+breaks.
+
+A vector for a refusal lists **every** rule that its document breaks, under
+``breaks``.  A loader passes when it refuses the document and names one or
+more of those rules and no other.  A loader need not name them all, and no
+order of checks is asked of it.
+
+The lists under ``breaks`` are worked out by hand, from the text of the
+rules.  No program checks that a list is complete.
+
+``vectors/refusals.json`` holds the vectors for an implementation in another
+language.  Write it with ``python tests/wire/test_refusals.py --write``.
+"""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any, Callable
+
+import pytest
+
+from flint.ail import compile_charter
+from flint.document import check, check_text, load, protocol_document
+from flint.model.identity import canonical_json
+from flint.model.models import RuleBroken
+from flint.verifier.verdict import verdict
+
+ROOT = Path(__file__).parents[2]
+VECTORS_PATH = Path(__file__).parent / "vectors" / "refusals.json"
+SPECIFICATION = ROOT / "docs" / "specification.md"
+
+REVIEW = """\
+roleType Human
+kind Draft;
+
+protocol Review {
+  roles {
+    author: Human;
+    reviewer: Agent;
+  }
+
+  bindings {
+    id: String @key;
+    draft: Ref<Draft>;
+    verdict: String;
+  }
+
+  messages {
+    author -> reviewer.Submit {
+      out id;
+      out draft;
+    }
+
+    reviewer -> author.Decide {
+      in id;
+      in draft;
+      out verdict;
+    }
+  }
+}
+"""
+
+
+def _good() -> dict[str, Any]:
+    """The document of ``Review``, with a verdict of the reference verifier
+    in its head.  The loader accepts it."""
+    protocol = compile_charter(REVIEW)["Review"]
+    return protocol_document(protocol, [verdict(protocol, max_states=3000)])
+
+
+def _hash_of(body: Any) -> str:
+    """The hash of *body* as it is written."""
+    return "sha256:" + hashlib.sha256(canonical_json(body)).hexdigest()
+
+
+def _by_name(entries: list[dict[str, Any]], name: str) -> dict[str, Any]:
+    for entry in entries:
+        if entry["name"] == name:
+            return entry
+    raise KeyError(name)
+
+
+def _parameter(body: dict[str, Any], name: str) -> dict[str, Any]:
+    return _by_name(body["parameters"], name)
+
+
+def _message(body: dict[str, Any], name: str) -> dict[str, Any]:
+    return _by_name(body["messages"], name)
+
+
+def _role(body: dict[str, Any], name: str) -> dict[str, Any]:
+    return _by_name(body["roles"], name)
+
+
+def _no_key(body: dict[str, Any]) -> None:
+    for parameter in body["parameters"]:
+        parameter["key"] = False
+
+
+def _twice(entries: list[dict[str, Any]], name: str) -> None:
+    """Write the entry *name* twice, the copy next to the first."""
+    at = entries.index(_by_name(entries, name))
+    entries.insert(at, copy.deepcopy(entries[at]))
+
+
+OPTIONAL_STRING = {"type": "optional", "inner": {"type": "scalar", "name": "String"}}
+
+# Each case: its name, the change to the body, and every rule that the
+# changed document breaks.  The reason for each list is beside it.
+BODY_CASES: list[tuple[str, Callable[[dict[str, Any]], Any], list[str]]] = [
+    # -- section 5.1 --
+    ("one role", lambda b: b["roles"].remove(_role(b, "reviewer")),
+     ["MSG-1", "PRO-2"]),        # and both messages name a role that is gone
+    ("no message", lambda b: b["messages"].clear(),
+     ["MSG-7", "PRO-2"]),        # and no message adorns a parameter out
+    ("a role declared twice", lambda b: _twice(b["roles"], "author"), ["PRO-3"]),
+    ("a parameter declared twice", lambda b: _twice(b["parameters"], "draft"), ["PRO-3"]),
+    ("a message declared twice", lambda b: _twice(b["messages"], "Decide"), ["PRO-3"]),
+    ("a kind whose name begins with a digit", lambda b: b["kinds"].insert(0, "9lives"), ["PRO-4"]),
+    # -- section 5.2 --
+    ("a role of a type that is not declared", lambda b: _role(b, "author").update(type="Ghost"), ["ROL-1"]),
+    ("a role type declared twice", lambda b: _twice(b["roleTypes"], "Human"), ["ROL-2"]),
+    ("a role type named Agent", lambda b: b["roleTypes"].insert(0, {"name": "Agent", "extends": "Agent"}),
+     ["ROL-2", "ROL-3"]),        # and it extends itself
+    ("a role type that extends one that is not declared", lambda b: _by_name(b["roleTypes"], "Human").update(extends="Ghost"),
+     ["ROL-3"]),
+    ("a role type that extends itself", lambda b: _by_name(b["roleTypes"], "Human").update(extends="Human"), ["ROL-3"]),
+    # -- section 5.3 --
+    ("no key", _no_key,
+     ["MSG-4", "PAR-1"]),        # and so no message carries a key
+    ("a private key", lambda b: _parameter(b, "id").update(private=True), ["PAR-2"]),
+    ("a nilable key", lambda b: _parameter(b, "id").update(nilable=True), ["PAR-3"]),
+    ("a key of an optional type", lambda b: _parameter(b, "id").update(type=OPTIONAL_STRING), ["PAR-4"]),
+    ("a personal key", lambda b: _parameter(b, "id").update(personal=True), ["PAR-5"]),
+    ("a nilable private parameter", lambda b: _parameter(b, "verdict").update(nilable=True, private=True), ["PAR-6"]),
+    ("a nilable external parameter", lambda b: _parameter(b, "verdict").update({"is": "in", "nilable": True}),
+     ["MSG-6", "PAR-6", "PAR-7"]),   # and Decide adorns it out, and no key is external
+    ("an external parameter and no external key", lambda b: _parameter(b, "draft").update({"is": "in"}),
+     ["MSG-6", "PAR-7"]),        # and Submit adorns it out
+    ("a parameter marked with a role that is not one", lambda b: _parameter(b, "verdict").update(role="ghost"), ["PAR-8"]),
+    # -- section 5.4 --
+    ("a sender that is not a role", lambda b: _message(b, "Submit").update(sender="ghost"), ["MSG-1"]),
+    ("a sender that is the receiver", lambda b: _message(b, "Submit").update(receiver="author"), ["MSG-1"]),
+    ("a message with a parameter the protocol has not", lambda b: _message(b, "Decide").update({"in": ["draft", "ghost", "id"]}),
+     ["MSG-2"]),
+    ("a parameter twice under one adornment", lambda b: _message(b, "Decide").update({"in": ["draft", "draft", "id"]}), ["MSG-2"]),
+    ("a parameter under two adornments", lambda b: _message(b, "Decide").update(nil=["draft"]),
+     ["MSG-2", "MSG-3"]),        # the parameter is in the message twice, with two adornments
+    ("a message that carries no key", lambda b: _message(b, "Decide").update({"in": ["draft"]}), ["MSG-4"]),
+    ("a key adorned nil", lambda b: _message(b, "Decide").update({"in": ["draft"], "nil": ["id"]}), ["MSG-5"]),
+    ("an external key adorned out", lambda b: _parameter(b, "id").update({"is": "in"}), ["MSG-6"]),
+    ("a parameter that no message adorns out", lambda b: _message(b, "Submit").update(out=["id"]), ["MSG-7"]),
+    # -- the form of the document: sections 6 and 7 are not written, so CONF-1 --
+    ("a body without its roles", lambda b: b.pop("roles"), ["CONF-1"]),
+    ("a body that is not in the order of names", lambda b: b["parameters"].reverse(), ["CONF-1"]),
+    ("a scalar that is not one", lambda b: _parameter(b, "verdict").update(type={"type": "scalar", "name": "Text"}), ["CONF-1"]),
+    ("a type written with kind", lambda b: _parameter(b, "verdict").update(type={"kind": "scalar", "name": "String"}), ["CONF-1"]),
+    ("a reference to a kind that is not declared", lambda b: b.pop("kinds"), ["CONF-1"]),
+]
+
+
+def _with_body(change: Callable[[dict[str, Any]], Any]) -> dict[str, Any]:
+    """The good document with *change* made to its body, and a head that
+    fits the changed body: the hash is that of the body as written, and the
+    verdict is about that hash."""
+    document = copy.deepcopy(_good())
+    change(document["body"])
+    fitted = _hash_of(document["body"])
+    document["head"]["hash"] = fitted
+    for said in document["head"]["verdicts"]:
+        said["protocol"] = fitted
+    return document
+
+
+def _head_case(change: Callable[[dict[str, Any]], Any]) -> dict[str, Any]:
+    document = copy.deepcopy(_good())
+    change(document["head"])
+    return document
+
+
+def build_vectors() -> dict[str, Any]:
+    vectors: list[dict[str, Any]] = [{"name": "the document as it is", "document": _good(), "answer": "accepted"}]
+    for name, change, breaks in BODY_CASES:
+        vectors.append({"name": name, "document": _with_body(change), "answer": "refused", "breaks": breaks})
+    vectors.append({
+        "name": "a head whose hash is not that of the body",
+        "document": _head_case(lambda h: h.update(hash="sha256:" + "0" * 64)),
+        "answer": "refused", "breaks": ["CONF-1"],
+    })
+    vectors.append({
+        "name": "a head with no verdict",
+        "document": _head_case(lambda h: h.pop("verdicts")),
+        "answer": "refused", "breaks": ["CONF-4"],
+    })
+    return {
+        "description": (
+            "Protocol documents and the answer of a loader to each (CONF-7). 'breaks' lists every rule that the document "
+            "breaks, worked out by hand. A loader passes a vector with the answer 'refused' when it refuses the document "
+            "and names one or more of the rules under 'breaks' and no other rule."
+        ),
+        "vectors": vectors,
+    }
+
+
+VECTORS = build_vectors()["vectors"]
+REFUSED = [v for v in VECTORS if v["answer"] == "refused"]
+
+LOADER_RULES = [
+    "CONF-1", "CONF-4",
+    "PRO-2", "PRO-3", "PRO-4",
+    "ROL-1", "ROL-2", "ROL-3",
+    "PAR-1", "PAR-2", "PAR-3", "PAR-4", "PAR-5", "PAR-6", "PAR-7", "PAR-8",
+    "MSG-1", "MSG-2", "MSG-3", "MSG-4", "MSG-5", "MSG-6", "MSG-7",
+]
+"""Every rule that a refusal of a protocol document can name: ``CONF-1``,
+``CONF-4`` and the rules of section 5.  ``PRO-1`` is not among them: it says
+that a loader refuses what breaks a rule of that section."""
+
+
+def test_the_vectors_file_is_what_the_cases_build() -> None:
+    assert json.loads(VECTORS_PATH.read_text(encoding="utf-8")) == build_vectors()
+
+
+def test_the_document_as_it_is_is_accepted() -> None:
+    assert check(_good()) == {"document": "accepted"}
+    assert check_text(json.dumps(_good())) == {"document": "accepted"}
+
+
+@pytest.mark.parametrize("vector", REFUSED, ids=[v["name"] for v in REFUSED])
+def test_a_refusal_names_one_or_more_rules_that_the_document_breaks(vector: dict[str, Any]) -> None:
+    answer = check(vector["document"])
+    assert set(answer) == {"document", "rules"}
+    assert answer["document"] == "refused"
+    assert len(answer["rules"]) > 0
+    for rule in answer["rules"]:
+        assert rule in vector["breaks"]
+    # The same answer from the JSON text of the document.
+    assert check_text(json.dumps(vector["document"])) == answer
+
+
+@pytest.mark.parametrize("vector", REFUSED, ids=[v["name"] for v in REFUSED])
+def test_the_loader_raises_the_same_rules_with_a_sentence(vector: dict[str, Any]) -> None:
+    """``load`` is the function that hands a protocol to an engine.  It
+    refuses with the rules that ``check`` answers, and a sentence."""
+    with pytest.raises(RuleBroken) as refused:
+        load(vector["document"])
+    assert refused.value.rules == check(vector["document"])["rules"]
+    assert len(str(refused.value)) > 0
+
+
+def test_every_rule_a_loader_can_name_has_a_vector_where_it_is_named() -> None:
+    """For each rule there is a document for which the reference loader
+    names that rule, so the check of each rule states its own rule."""
+    named: set[str] = set()
+    for vector in REFUSED:
+        named.update(check(vector["document"])["rules"])
+    assert sorted(named) == sorted(LOADER_RULES)
+
+
+def test_every_rule_in_a_vector_is_a_rule_of_the_specification() -> None:
+    written = set(re.findall(r"^\*\*([A-Z]+-[0-9]+)\.\*\*", SPECIFICATION.read_text(encoding="utf-8"), flags=re.MULTILINE))
+    for rule in LOADER_RULES:
+        assert rule in written
+    for vector in REFUSED:
+        for rule in vector["breaks"]:
+            assert rule in LOADER_RULES
+
+
+def test_text_that_is_not_a_json_document_is_refused_by_the_rule_of_the_form() -> None:
+    assert check_text("{not json") == {"document": "refused", "rules": ["CONF-1"]}
+    assert check_text('{"head": {}, "head": {}}') == {"document": "refused", "rules": ["CONF-1"]}
+    assert check([]) == {"document": "refused", "rules": ["CONF-1"]}
+
+
+def test_a_body_with_half_a_surrogate_pair_has_no_hash_and_is_refused() -> None:
+    document = _with_body(lambda b: None)
+    document["body"]["parameters"][2]["type"] = {"type": "enum", "values": ["\ud800"]}
+    assert check(document) == {"document": "refused", "rules": ["CONF-1"]}
+
+
+def test_a_broken_rule_is_a_value_error_that_names_its_rule() -> None:
+    broken = RuleBroken("PAR-1", "a sentence")
+    assert broken.rules == ["PAR-1"]
+    assert isinstance(broken, ValueError)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] != ["--write"]:
+        sys.exit("usage: python tests/wire/test_refusals.py --write")
+    VECTORS_PATH.write_text(json.dumps(build_vectors(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"wrote {VECTORS_PATH}")

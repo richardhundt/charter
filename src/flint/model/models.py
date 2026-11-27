@@ -4,7 +4,8 @@ Each class is a frozen dataclass of the standard library.  A value is checked
 when it is built: every field has the type it is declared with, with no
 conversion (``1`` is not ``True``, ``"in"`` is not an adornment), and every
 rule about a protocol is checked by :class:`Protocol`.  What breaks one is
-refused with a ``ValueError`` that names it.  A list handed in is copied.
+refused with :class:`RuleBroken`, which names the rule that is broken and
+holds a sentence for a person.  A list handed in is copied.
 """
 
 from __future__ import annotations
@@ -17,12 +18,37 @@ from functools import cached_property
 from typing import Any, Literal, get_args
 
 
+FORM_RULE = "CONF-1"
+"""The rule that a check names while its own section of the specification is
+not written: the types (section 6) and the form of a protocol document
+(section 7).  ``CONF-1`` asks a protocol document to have the form of section
+7.  Such a check gets a rule of its own when its section is written."""
+
+
+class RuleBroken(ValueError):
+    """What refuses a protocol, or a protocol document, that breaks a rule of
+    the specification.
+
+    ``rules`` names the rule that is broken, by its identifier, as a list of
+    one.  It is a list because the answer of a loader names one or more rules
+    (:func:`flint.document.check`).  A rule that is named is one that is
+    really broken.  Not every broken rule is named: a check stops at the
+    first one it finds.
+
+    The text is a sentence for a person.  It is not part of any answer that
+    is compared, so another implementation can word it in its own way."""
+
+    def __init__(self, rule: str, sentence: str) -> None:
+        super().__init__(sentence)
+        self.rules = [rule]
+
+
 def _is(value: Any, kind: type | tuple[type, ...], what: str, expected: str) -> None:
     """Refuse *value* unless it is exactly of *kind*; ``True`` and ``False``
     are never numbers."""
     kinds = kind if isinstance(kind, tuple) else (kind,)
     if not isinstance(value, kinds) or (isinstance(value, bool) and bool not in kinds):
-        raise ValueError(f"{what}: {expected} is expected, not {value!r}")
+        raise RuleBroken(FORM_RULE, f"{what}: {expected} is expected, not {value!r}")
 
 
 _LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
@@ -66,14 +92,14 @@ def _name(value: Any, what: str) -> None:
     """Refuse *value* unless it is a name (:func:`is_name`)."""
     _is(value, str, what, "a name")
     if not is_name(value):
-        raise ValueError(f"{what}: the name {value!r} is not {NAME_FORM}")
+        raise RuleBroken("PRO-4", f"{what}: the name {value!r} is not {NAME_FORM}")
 
 
 def _list_of(value: Any, kind: type | tuple[type, ...], what: str, expected: str) -> list[Any]:
     """*value*, a list or a tuple whose items are each of *kind*, as a new
     list."""
     if not isinstance(value, (list, tuple)):
-        raise ValueError(f"{what}: a list is expected, not {value!r}")
+        raise RuleBroken(FORM_RULE, f"{what}: a list is expected, not {value!r}")
     for item in value:
         _is(item, kind, what, expected)
     return list(value)
@@ -105,7 +131,7 @@ class ScalarType:
 
     def __post_init__(self) -> None:
         if not isinstance(self.name, str) or self.name not in SCALAR_NAMES:
-            raise ValueError(f"a scalar type: {self.name!r} is not the name of a scalar")
+            raise RuleBroken(FORM_RULE, f"a scalar type: {self.name!r} is not the name of a scalar")
         for what, digits in (("precision", self.precision), ("scale", self.scale)):
             if digits is not None:
                 _is(digits, int, f"{self.name}, {what}", "a whole number")
@@ -113,7 +139,7 @@ class ScalarType:
 
 def _is_type(value: Any, what: str) -> None:
     if not isinstance(value, _PARAM_TYPES):
-        raise ValueError(f"{what}: a parameter type is expected, not {value!r}")
+        raise RuleBroken(FORM_RULE, f"{what}: a parameter type is expected, not {value!r}")
 
 
 @dataclass(frozen=True)
@@ -157,7 +183,7 @@ class StructType:
         seen: list[str] = []
         for struct_field in self.fields:
             if struct_field.name in seen:
-                raise ValueError(f"a struct type: the field '{struct_field.name}' is listed twice")
+                raise RuleBroken(FORM_RULE, f"a struct type: the field '{struct_field.name}' is listed twice")
             seen.append(struct_field.name)
 
 
@@ -193,7 +219,7 @@ class EnumType:
         seen: list[str] = []
         for value in self.values:
             if value in seen:
-                raise ValueError(f"an enumeration: the value {value!r} is listed twice")
+                raise RuleBroken(FORM_RULE, f"an enumeration: the value {value!r} is listed twice")
             seen.append(value)
 
 
@@ -252,16 +278,16 @@ class RoleTypeDefinition:
         _name(self.name, "a role type")
         _is(self.extends, str, f"Role type '{self.name}'", "the name of the type it extends")
         if not isinstance(self.metadata, dict):
-            raise ValueError(f"Role type '{self.name}': its entries are an object, not {self.metadata!r}")
+            raise RuleBroken(FORM_RULE, f"Role type '{self.name}': its entries are an object, not {self.metadata!r}")
         for key, value in self.metadata.items():
             if not is_part(key):
-                raise ValueError(f"Role type '{self.name}': the entry name {key!r} is not {PART_FORM}")
+                raise RuleBroken(FORM_RULE, f"Role type '{self.name}': the entry name {key!r} is not {PART_FORM}")
             if not isinstance(value, (bool, int, float, str)):
-                raise ValueError(
-                    f"Role type '{self.name}': the entry '{key}' is {value!r}, not true, false, a number or a string"
+                raise RuleBroken(
+                    FORM_RULE, f"Role type '{self.name}': the entry '{key}' is {value!r}, not true, false, a number or a string"
                 )
             if isinstance(value, float) and not math.isfinite(value):
-                raise ValueError(f"Role type '{self.name}': the entry '{key}' is not a finite number")
+                raise RuleBroken(FORM_RULE, f"Role type '{self.name}': the entry '{key}' is not a finite number")
         object.__setattr__(self, "metadata", dict(self.metadata))
 
 
@@ -446,7 +472,7 @@ class ParameterDefinition:
         if self.is_ is Designation.NIL:
             # nil is an adornment of a parameter in a message; a parameter of a
             # protocol is given from outside (in) or produced by a message (out)
-            raise ValueError(f"{where}: a parameter of a protocol is in or out, not nil")
+            raise RuleBroken(FORM_RULE, f"{where}: a parameter of a protocol is in or out, not nil")
         _is(self.key, bool, f"{where}, key", "true or false")
         _is(self.private, bool, f"{where}, private", "true or false")
         _is(self.nilable, bool, f"{where}, nilable", "true or false")
@@ -456,26 +482,31 @@ class ParameterDefinition:
         for annotation, argument in self.annotations.items():
             reason = annotation_refusal(annotation, argument)
             if reason is not None:
-                raise ValueError(f"parameter '{self.name}': {reason}")
+                raise RuleBroken(FORM_RULE, f"parameter '{self.name}': {reason}")
         reason = personal_refusal(self.personal, self.key)
         if reason is not None:
-            raise ValueError(f"parameter '{self.name}': {reason}")
+            raise RuleBroken("PAR-5", f"parameter '{self.name}': {reason}")
         _is_type(self.datatype, where)
         if self.role is not None:
             _is(self.role, str, f"{where}, role", "the name of a role")
+        # PAR-2: a key is not private.
         if self.key and self.private:
-            raise ValueError(f"parameter '{self.name}': a key is public and cannot be private")
+            raise RuleBroken("PAR-2", f"parameter '{self.name}': a key is public and cannot be private")
         reason = nilable_refusal(self.nilable, self.key, self.private, self.is_ is Designation.IN)
         if reason is not None:
-            raise ValueError(f"parameter '{self.name}': {reason}")
+            # PAR-3: a key is not nilable.  PAR-6: a nilable parameter is
+            # neither private nor external.
+            if self.key:
+                raise RuleBroken("PAR-3", f"parameter '{self.name}': {reason}")
+            raise RuleBroken("PAR-6", f"parameter '{self.name}': {reason}")
         reason = type_digits_refusal(self.datatype)
         if reason is not None:
-            raise ValueError(f"parameter '{self.name}': {reason}")
+            raise RuleBroken(FORM_RULE, f"parameter '{self.name}': {reason}")
         if has_empty_enumeration(self.datatype):
-            raise ValueError(f"parameter '{self.name}': {EMPTY_ENUMERATION}")
+            raise RuleBroken(FORM_RULE, f"parameter '{self.name}': {EMPTY_ENUMERATION}")
         # PAR-4: a key value identifies an enactment, and null identifies nothing.
         if self.key and isinstance(self.datatype, OptionalType):
-            raise ValueError(f"parameter '{self.name}': a key cannot have an optional type")
+            raise RuleBroken("PAR-4", f"parameter '{self.name}': a key cannot have an optional type")
 
 
 @dataclass(frozen=True)
@@ -507,10 +538,9 @@ class MessageDefinition:
         _is(self.receiver, str, f"{where}, receiver", "the name of a role")
         _is(self.instruction, str, f"{where}, instruction", "a string")
         object.__setattr__(self, "parameters", _list_of(self.parameters, MessageParameter, where, "a parameter"))
+        # MSG-1, its second half: the sender is not the receiver.
         if self.sender == self.receiver:
-            raise ValueError(
-                f"Message '{self.name}': sender and receiver must differ"
-            )
+            raise RuleBroken("MSG-1", f"Message '{self.name}': sender and receiver must differ")
 
 
 @dataclass(frozen=True)
@@ -575,36 +605,37 @@ class Protocol:
         extends: dict[str, str] = {}
         for t in self.role_types:
             if t.name == AGENT:
-                raise ValueError(f"Role type '{AGENT}' is built in and cannot be declared")
+                raise RuleBroken("ROL-2", f"Role type '{AGENT}' is built in and cannot be declared")
             if t.name in extends:
-                raise ValueError(f"Role type '{t.name}' is declared twice")
+                raise RuleBroken("ROL-2", f"Role type '{t.name}' is declared twice")
             extends[t.name] = t.extends
         for name, base in extends.items():
             seen = {name}
             while base != AGENT:
                 if base not in extends:
-                    raise ValueError(f"Role type '{name}' extends '{base}', which is neither '{AGENT}' nor declared")
+                    raise RuleBroken("ROL-3", f"Role type '{name}' extends '{base}', which is neither '{AGENT}' nor declared")
                 if base in seen:
-                    raise ValueError(f"Role type '{name}' extends itself")
+                    raise RuleBroken("ROL-3", f"Role type '{name}' extends itself")
                 seen.add(base)
                 base = extends[base]
         for r in self.roles:
             if r.type != AGENT and r.type not in extends:
-                raise ValueError(f"Role '{r.name}': the role type '{r.type}' is neither '{AGENT}' nor declared")
+                raise RuleBroken("ROL-1", f"Role '{r.name}': the role type '{r.type}' is neither '{AGENT}' nor declared")
 
         # A kind is listed once, and a reference names a declared kind (the
-        # types are the specification's section 6, which is not written).
+        # types are the specification's section 6, which is not written, so
+        # these two name FORM_RULE).
         # PRO-4: the name of a kind is a name.
         declared: set[str] = set()
         for k in self.kinds:
             _name(k, "a kind")
             if k in declared:
-                raise ValueError(f"Kind '{k}' is listed twice")
+                raise RuleBroken(FORM_RULE, f"Kind '{k}' is listed twice")
             declared.add(k)
         for p in self.parameters:
             for r in ref_types(p.datatype):
                 if r.of not in declared:
-                    raise ValueError(f"Parameter '{p.name}': Ref<{r.of}> names a kind the protocol does not declare")
+                    raise RuleBroken(FORM_RULE, f"Parameter '{p.name}': Ref<{r.of}> names a kind the protocol does not declare")
 
         # PRO-3: no two roles, parameters or messages have one name.
         for what, names in (
@@ -615,14 +646,14 @@ class Protocol:
             seen: set[str] = set()
             for n in names:
                 if n in seen:
-                    raise ValueError(f"{what} '{n}' is declared twice")
+                    raise RuleBroken("PRO-3", f"{what} '{n}' is declared twice")
                 seen.add(n)
 
         # PRO-2: two or more roles and one or more messages [BSPL L1].
         if len(self.roles) < 2:
-            raise ValueError(f"Protocol '{self.name}' must have two or more roles")
+            raise RuleBroken("PRO-2", f"Protocol '{self.name}' must have two or more roles")
         if len(self.messages) == 0:
-            raise ValueError(f"Protocol '{self.name}' must have one or more messages")
+            raise RuleBroken("PRO-2", f"Protocol '{self.name}' must have one or more messages")
 
         role_names = {r.name for r in self.roles}
         param_names = {p.name for p in self.parameters}
@@ -631,7 +662,7 @@ class Protocol:
 
         # PAR-1: at least one key [BSPL section 2, "Uniqueness"; BSPL L3].
         if len(key_params) == 0:
-            raise ValueError("Protocol must have at least one key parameter")
+            raise RuleBroken("PAR-1", "Protocol must have at least one key parameter")
 
         # PAR-7: an external parameter brings an external key [LoST III-C, a
         # nonkey parameter shared with another protocol brings its key; BSPL
@@ -643,47 +674,46 @@ class Protocol:
         if not has_external_key:
             for p in self.parameters:
                 if p.is_ is Designation.IN:
-                    raise ValueError(
-                        f"Parameter '{p.name}' is external and no key is: an external value needs an external key"
+                    raise RuleBroken(
+                        "PAR-7", f"Parameter '{p.name}' is external and no key is: an external value needs an external key"
                     )
 
         for msg in self.messages:
             # MSG-1: the sender and the receiver are roles of the protocol.
             if msg.sender not in role_names:
-                raise ValueError(
-                    f"Message '{msg.name}': sender '{msg.sender}' not in roles"
-                )
+                raise RuleBroken("MSG-1", f"Message '{msg.name}': sender '{msg.sender}' not in roles")
             if msg.receiver not in role_names:
-                raise ValueError(
-                    f"Message '{msg.name}': receiver '{msg.receiver}' not in roles"
-                )
-            carried: set[str] = set()
+                raise RuleBroken("MSG-1", f"Message '{msg.name}': receiver '{msg.receiver}' not in roles")
+            carried: dict[str, Designation] = {}
             for mp in msg.parameters:
                 # MSG-2: a parameter of a message is one of the protocol's,
-                # and is in the message once.
+                # and is in the message once.  MSG-3: it has one adornment.
                 if mp.name not in param_names:
-                    raise ValueError(
-                        f"Message '{msg.name}': parameter '{mp.name}' "
-                        f"not defined in protocol"
-                    )
+                    raise RuleBroken("MSG-2", f"Message '{msg.name}': parameter '{mp.name}' not defined in protocol")
                 if mp.name in carried:
-                    raise ValueError(f"Message '{msg.name}': parameter '{mp.name}' appears twice")
-                carried.add(mp.name)
+                    if carried[mp.name] is not mp.is_:
+                        raise RuleBroken(
+                            "MSG-3", f"Message '{msg.name}': parameter '{mp.name}' is adorned {carried[mp.name]} and {mp.is_}"
+                        )
+                    raise RuleBroken("MSG-2", f"Message '{msg.name}': parameter '{mp.name}' appears twice")
+                carried[mp.name] = mp.is_
                 # MSG-5: no key is adorned nil [LoST III-C].
                 if mp.is_ is Designation.NIL and mp.name in key_params:
-                    raise ValueError(f"Message '{msg.name}': key '{mp.name}' must not be adorned nil")
+                    raise RuleBroken("MSG-5", f"Message '{msg.name}': key '{mp.name}' must not be adorned nil")
                 # MSG-6: an external parameter is in wherever a message
                 # carries it [BSPL section 3.3: such parameters "can take no
                 # adornment other than in"].
                 if mp.is_ is not Designation.IN and mp.name in external:
-                    raise ValueError(f"Message '{msg.name}': external parameter '{mp.name}' must not be adorned {mp.is_}")
+                    raise RuleBroken(
+                        "MSG-6", f"Message '{msg.name}': external parameter '{mp.name}' must not be adorned {mp.is_}"
+                    )
             # MSG-4: every message carries a key [BSPL L3].
             carries_a_key = False
             for mp in msg.parameters:
                 if mp.name in key_params:
                     carries_a_key = True
             if not carries_a_key:
-                raise ValueError(f"Message '{msg.name}' carries no key parameter")
+                raise RuleBroken("MSG-4", f"Message '{msg.name}' carries no key parameter")
 
         # MSG-7: a parameter that is not external is adorned out by at least
         # one message [BSPL section 3.3: "a parameter that is adorned out in
@@ -696,17 +726,15 @@ class Protocol:
                     produced.add(mp.name)
         for p in self.parameters:
             if p.is_ is not Designation.IN and p.name not in produced:
-                raise ValueError(
-                    f"Parameter '{p.name}' is not external and no message adorns it out, so it can never have a value"
+                raise RuleBroken(
+                    "MSG-7", f"Parameter '{p.name}' is not external and no message adorns it out, so it can never have a value"
                 )
 
         # PAR-8: the role that a parameter is marked with is a role of the
         # protocol.
         for p in self.parameters:
             if p.role is not None and p.role not in role_names:
-                raise ValueError(
-                    f"Parameter '{p.name}': role '{p.role}' not in roles"
-                )
+                raise RuleBroken("PAR-8", f"Parameter '{p.name}': role '{p.role}' not in roles")
 
     @cached_property
     def param_defs(self) -> dict[str, ParameterDefinition]:

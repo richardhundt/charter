@@ -31,7 +31,7 @@ from flint.ail import compile_charter
 from flint.document import read_text, protocol_document, protocol_from_body, protocol_from_document
 from flint.ail import load_protocol_file
 from flint.model.identity import FORM, canonical_form, content_hash
-from flint.model.models import Protocol
+from flint.model.models import Protocol, RuleBroken
 
 ROOT = Path(__file__).parents[2]
 
@@ -108,11 +108,11 @@ def _other_bodies() -> list[tuple[str, dict, str]]:
 def test_a_body_that_is_not_the_canonical_form_is_not_read(case: int) -> None:
     name, body, difference = _other_bodies()[case]
     assert body != _good(), name
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(RuleBroken) as refused:
         protocol_from_body(body)
     assert str(refused.value).startswith("the body is not the canonical form of protocol 'P': "), name
     assert difference in str(refused.value), name
-    with pytest.raises(ValueError, match="the body is not the canonical form of protocol 'P'"):
+    with pytest.raises(RuleBroken, match="the body is not the canonical form of protocol 'P'"):
         protocol_from_document({"head": {"hash": content_hash(protocol_from_body(_good()))}, "body": body})
 
 
@@ -133,7 +133,7 @@ def test_a_file_is_read_as_a_charter_or_as_a_document(tmp_path: Path) -> None:
 def test_a_member_written_twice_in_the_text_is_refused() -> None:
     text = json.dumps(protocol_document(compile_charter(GOOD)["P"])).replace('"name": "P"', '"name": "P", "name": "Q"')
     assert text.count('"name": "Q"') == 1
-    with pytest.raises(ValueError, match="the member 'name' is written twice in one object"):
+    with pytest.raises(RuleBroken, match="the member 'name' is written twice in one object"):
         read_text(text)
 
 
@@ -157,13 +157,13 @@ def test_a_member_written_twice_in_the_text_is_refused() -> None:
 def test_the_shape_of_the_document_is_checked(change: Any, sentence: str) -> None:
     document = json.loads(json.dumps(_good()))
     change(document)
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(RuleBroken) as refused:
         protocol_from_body(document)
     assert sentence in str(refused.value)
 
 
 def test_what_is_not_an_object_is_refused() -> None:
-    with pytest.raises(ValueError, match="the body: an object is expected, not a list"):
+    with pytest.raises(RuleBroken, match="the body: an object is expected, not a list"):
         protocol_from_body([])
 
 
@@ -174,7 +174,7 @@ def test_a_document_that_names_text_as_a_type_is_refused() -> None:
     typed = next(p for p in document["parameters"] if p["name"] == "v")
     assert typed["type"] == {"type": "scalar", "name": "String"}
     typed["type"] = {"type": "scalar", "name": "Text"}
-    with pytest.raises(ValueError, match="Text"):
+    with pytest.raises(RuleBroken, match="Text"):
         protocol_from_body(document)
 
 
@@ -234,7 +234,7 @@ def test_a_member_of_another_json_type_is_refused(change: Any, sentence: str) ->
     is converted: each of these is refused, naming the member."""
     document = json.loads(json.dumps(_good()))
     change(document)
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(RuleBroken) as refused:
         protocol_from_body(document)
     assert sentence in str(refused.value)
 
@@ -362,22 +362,22 @@ def test_a_head_changed_by_hand_is_read_and_the_hash_stays() -> None:
 def test_a_head_that_does_not_fit_is_refused(change: Any, sentence: str) -> None:
     document = _whole()
     change(document)
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(RuleBroken) as refused:
         protocol_from_document(document)
     assert sentence in str(refused.value)
 
 
 def test_a_body_handed_in_as_a_document_is_refused() -> None:
-    with pytest.raises(ValueError, match="the document: the member 'body' is missing"):
+    with pytest.raises(RuleBroken, match="the document: the member 'body' is missing"):
         protocol_from_document(_whole()["body"])
-    with pytest.raises(ValueError, match="the body: the member 'form' is missing"):
+    with pytest.raises(RuleBroken, match="the body: the member 'form' is missing"):
         protocol_from_body(_whole())
 
 
 def test_a_file_that_holds_a_body_alone_is_refused(tmp_path: Path) -> None:
     alone = tmp_path / "p.json"
     alone.write_text(json.dumps(_good()))
-    with pytest.raises(ValueError, match="the document: the member 'body' is missing"):
+    with pytest.raises(RuleBroken, match="the document: the member 'body' is missing"):
         load_protocol_file(alone)
 
 
@@ -391,7 +391,7 @@ def test_a_member_written_as_null_is_refused_and_not_read_as_left_out(member: st
     absent would have refused it.  A member with no value is left out."""
     document = json.loads(json.dumps(_good()))
     document["parameters"][2]["type"] = {"type": "scalar", "name": "Decimal", member: None}
-    with pytest.raises(ValueError, match=f"the member '{member}' is null; a member with no value is left out"):
+    with pytest.raises(RuleBroken, match=f"the member '{member}' is null; a member with no value is left out"):
         protocol_from_body(document)
 
 
@@ -404,7 +404,7 @@ def test_a_name_that_is_not_a_string_is_refused_in_words(where: tuple[str, int],
     had checked it, which raised Python's own ``TypeError``."""
     document = json.loads(json.dumps(_good()))
     document[where[0]][where[1]]["name"] = ["a", "list"]
-    with pytest.raises(ValueError, match=sentence):
+    with pytest.raises(RuleBroken, match=sentence):
         protocol_from_body(document)
 
 
@@ -416,12 +416,12 @@ def test_the_loader_from_text_refuses_what_a_loader_must() -> None:
     from flint.verifier.verdict import verdict
 
     protocol = compile_charter(GOOD)["P"]
-    with pytest.raises(ValueError, match="is not shown safe: its document holds no verdict"):
+    with pytest.raises(RuleBroken, match="is not shown safe: its document holds no verdict"):
         load_text(json.dumps(protocol_document(protocol)))
     safe = json.dumps(protocol_document(protocol, [verdict(protocol, max_states=3_000)]))
     assert content_hash(load_text(safe)) == content_hash(protocol)
-    with pytest.raises(ValueError, match="the member 'head' is written twice in one object"):
+    with pytest.raises(RuleBroken, match="the member 'head' is written twice in one object"):
         load_text(safe.replace('{"head":', '{"head": 1, "head":', 1))
     for word in ("NaN", "Infinity", "-Infinity"):
-        with pytest.raises(ValueError, match=f"{word} is not a JSON value"):
+        with pytest.raises(RuleBroken, match=f"{word} is not a JSON value"):
             read_text(f'{{"head": {word}}}')

@@ -30,9 +30,13 @@ The functions:
 * :func:`load` is the reference loader: it reads a document and refuses it
   unless a verdict in its head shows the protocol safe.  :func:`load_text`
   is the loader from the JSON text of a document.
+* :func:`check` is the loader's answer as data: accepted, or refused with
+  the rules of the specification that the document breaks.  A vector for
+  a loader holds this answer.  :func:`check_text` is the same from JSON
+  text.
 * :func:`protocol_from_body` reads a body alone: what a verifier or an
   engine needs.  Every rule about a protocol is the model's, so a body that
-  breaks one is refused by the model, with its words.  The shape is checked
+  breaks one is refused by the model, which names the rule.  The shape is checked
   here: an unknown member, a missing one and an unknown form are each
   refused, naming it.
 * :func:`read_text` reads the document from JSON text, and refuses a
@@ -62,6 +66,7 @@ from flint.model.identity import FORM, canonical_form, sorted_names
 from flint.model.values import kind_of, parse_json_text, same_value
 from flint.verifier.verdict import shows_safe, verdict_problem
 from flint.model.models import (
+    FORM_RULE,
     Designation,
     EnumType,
     ListType,
@@ -76,6 +81,7 @@ from flint.model.models import (
     RefType,
     RoleDefinition,
     RoleTypeDefinition,
+    RuleBroken,
     ScalarType,
 )
 
@@ -108,13 +114,13 @@ def _first(names: Iterable[str]) -> str | None:
 
 def _object(value: Any, what: str) -> Mapping[str, Any]:
     if not isinstance(value, Mapping):
-        raise ValueError(f"{what}: an object is expected, not {kind_of(value)}")
+        raise RuleBroken(FORM_RULE, f"{what}: an object is expected, not {kind_of(value)}")
     return value
 
 
 def _list(value: Any, what: str) -> list[Any]:
     if not isinstance(value, list):
-        raise ValueError(f"{what}: a list is expected, not {kind_of(value)}")
+        raise RuleBroken(FORM_RULE, f"{what}: a list is expected, not {kind_of(value)}")
     return value
 
 
@@ -125,22 +131,22 @@ def _members(value: Any, what: str, shape: tuple[set[str], set[str]]) -> Mapping
     value = _object(value, what)
     missing = _first(name for name in required if name not in value)
     if missing is not None:
-        raise ValueError(f"{what}: the member '{missing}' is missing")
+        raise RuleBroken(FORM_RULE, f"{what}: the member '{missing}' is missing")
     unknown = _first(name for name in value if name not in required and name not in optional)
     if unknown is not None:
-        raise ValueError(f"{what}: the member '{unknown}' is not one a protocol document has")
+        raise RuleBroken(FORM_RULE, f"{what}: the member '{unknown}' is not one a protocol document has")
     # A member that may be left out is left out, never written as null: one
     # protocol has one body, so that it has one hash.
     absent = _first(name for name in optional if name in value and value[name] is None)
     if absent is not None:
-        raise ValueError(f"{what}: the member '{absent}' is null; a member with no value is left out")
+        raise RuleBroken(FORM_RULE, f"{what}: the member '{absent}' is null; a member with no value is left out")
     return value
 
 
 def _name(value: Any, what: str) -> str:
     """*value* as a name, which is a string, or a refusal naming *what*."""
     if not isinstance(value, str):
-        raise ValueError(f"{what}: a name is expected, not {value!r}")
+        raise RuleBroken(FORM_RULE, f"{what}: a name is expected, not {value!r}")
     return value
 
 
@@ -150,10 +156,10 @@ def _type(value: Any) -> ParamType:
     converted."""
     value = _object(value, "a type")
     if "type" not in value:
-        raise ValueError("a type: the member 'type' is missing")
+        raise RuleBroken(FORM_RULE, "a type: the member 'type' is missing")
     which = value["type"]
     if not isinstance(which, str) or which not in _TYPES:
-        raise ValueError(f"a type: the 'type' {which!r} is not one a type has")
+        raise RuleBroken(FORM_RULE, f"a type: the 'type' {which!r} is not one a type has")
     t = _members(value, f"a type '{which}'", _TYPES[which])
     if which == "scalar":
         return ScalarType(name=t["name"], precision=t.get("precision"), scale=t.get("scale"))
@@ -175,14 +181,14 @@ def _type(value: Any) -> ParamType:
 
 def _adornment(value: Any, where: str) -> Designation:
     if not isinstance(value, str) or value not in ("in", "out", "nil"):
-        raise ValueError(f"{where}: 'is' is {value!r}, not in, out or nil")
+        raise RuleBroken(FORM_RULE, f"{where}: 'is' is {value!r}, not in, out or nil")
     return Designation(value)
 
 
 def protocol_from_body(body: Any) -> Protocol:
     """The protocol that the canonical form *body* describes.
 
-    Refused (``ValueError``) when the shape is not the canonical form's, when
+    Refused (:class:`~flint.model.models.RuleBroken`) when the shape is not the canonical form's, when
     a member has not the JSON type the form gives it (nothing is converted:
     ``1`` is not ``true``), or when the protocol it describes breaks a rule
     of the model.  The protocol read has no instructions, no role type has a
@@ -200,7 +206,7 @@ def _read(
     its entry of *annotations*."""
     doc = _members(body, "the body", _BODY)
     if doc["form"] != FORM:
-        raise ValueError(f"the body: the form {doc['form']!r} is not {FORM!r}, the one this reads")
+        raise RuleBroken(FORM_RULE, f"the body: the form {doc['form']!r} is not {FORM!r}, the one this reads")
 
     roles: list[RoleDefinition] = []
     for entry in _list(doc["roles"], "roles"):
@@ -213,13 +219,13 @@ def _read(
         name = _name(p["name"], "a parameter")
         try:
             datatype = _type(p["type"])
-        except ValueError as err:
-            raise ValueError(f"parameter '{name}': invalid datatype: {err}") from err
+        except RuleBroken as broken:
+            raise RuleBroken(broken.rules[0], f"parameter '{name}': invalid datatype: {broken}") from broken
         role = None
         if "role" in p:
             role = p["role"]
             if not isinstance(role, str):
-                raise ValueError(f"parameter '{name}', role: the name of a role is expected, not {role!r}")
+                raise RuleBroken(FORM_RULE, f"parameter '{name}', role: the name of a role is expected, not {role!r}")
         parameters.append(ParameterDefinition(
             name=name,
             is_=_adornment(p["is"], f"parameter '{name}'"),
@@ -265,9 +271,10 @@ def _read(
     # One protocol has one body (the module's doc).
     difference = _difference(canonical_form(protocol), doc, "")
     if difference is not None:
-        raise ValueError(
+        raise RuleBroken(
+            FORM_RULE,
             f"the body is not the canonical form of protocol '{protocol.name}': {difference}.  In the canonical form "
-            f"each list is in the order of names, and a member that is false or empty is left out"
+            f"each list is in the order of names, and a member that is false or empty is left out",
         )
     return protocol
 
@@ -347,9 +354,9 @@ def _verdicts(verdicts: Any, protocol_hash: str) -> list[dict[str, Any]]:
     for verdict in _list(verdicts, "the head, 'verdicts'"):
         problem = verdict_problem(verdict)
         if problem is not None:
-            raise ValueError(f"the head: {problem}")
+            raise RuleBroken(FORM_RULE, f"the head: {problem}")
         if verdict["protocol"] != protocol_hash:
-            raise ValueError(f"the head: a verdict is about {verdict['protocol']!r}, not this protocol, {protocol_hash!r}")
+            raise RuleBroken(FORM_RULE, f"the head: a verdict is about {verdict['protocol']!r}, not this protocol, {protocol_hash!r}")
         found.append(dict(verdict))
     return found
 
@@ -371,7 +378,8 @@ def protocol_from_document(document: Any) -> Protocol:
 
 def load(document: Any) -> Protocol:
     """The reference loader: the protocol of *document*, refused
-    (``ValueError``) unless a verdict in its head shows it safe.  Whether the
+    (:class:`~flint.model.models.RuleBroken`, naming ``CONF-4``) unless a
+    verdict in its head shows it safe.  Whether the
     protocol completes is not looked at.  A verdict is unsigned: that it is
     genuine is the caller's claim, and the engine does not ask."""
     read = read_document(document)
@@ -386,7 +394,7 @@ def load(document: Any) -> Protocol:
             said = "no verdict"
         else:
             said = f"{len(read.verdicts)} verdict(s), none showing it safe"
-        raise ValueError(f"protocol '{protocol.name}' ({protocol_hash}) is not shown safe: its document holds {said}")
+        raise RuleBroken("CONF-4", f"protocol '{protocol.name}' ({protocol_hash}) is not shown safe: its document holds {said}")
     return protocol
 
 
@@ -394,7 +402,7 @@ def read_document(document: Any) -> DocumentRead:
     """The protocol that the document *document* describes, with what its
     head carries, and the verdicts in its head.
 
-    Refused (``ValueError``) when the document is not a head and a body, when
+    Refused (:class:`~flint.model.models.RuleBroken`) when the document is not a head and a body, when
     the body is refused (:func:`protocol_from_body`), when the head's hash is
     not the hash of the body, when the head names a role type the body does
     not declare, or a message or a parameter it does not have, when an
@@ -408,7 +416,7 @@ def read_document(document: Any) -> DocumentRead:
     instructions = _object(head.get("instructions", {}), "the head, 'instructions'")
     for name, text in instructions.items():
         if not isinstance(text, str):
-            raise ValueError(f"the head: the instruction of '{name}' is not a string")
+            raise RuleBroken(FORM_RULE, f"the head: the instruction of '{name}' is not a string")
     for name, entries in bodies.items():
         _object(entries, f"the head, the role type '{name}'")
     annotations = _object(head.get("annotations", {}), "the head, 'annotations'")
@@ -420,29 +428,44 @@ def read_document(document: Any) -> DocumentRead:
     role_types = {t.name for t in protocol.role_types}
     unknown = _first(name for name in bodies if name not in role_types)
     if unknown is not None:
-        raise ValueError(f"the head: the role type '{unknown}' is not one the body declares")
+        raise RuleBroken(FORM_RULE, f"the head: the role type '{unknown}' is not one the body declares")
     messages = {m.name for m in protocol.messages}
     unknown = _first(name for name in instructions if name not in messages)
     if unknown is not None:
-        raise ValueError(f"the head: the message '{unknown}' is not one the body has")
+        raise RuleBroken(FORM_RULE, f"the head: the message '{unknown}' is not one the body has")
     parameters = {p.name for p in protocol.parameters}
     unknown = _first(name for name in annotations if name not in parameters)
     if unknown is not None:
-        raise ValueError(f"the head: the parameter '{unknown}' is not one the body has")
+        raise RuleBroken(FORM_RULE, f"the head: the parameter '{unknown}' is not one the body has")
     empty = _first(name for name in annotations if len(annotations[name]) == 0)
     if empty is not None:
-        raise ValueError(f"the head: '{empty}' is listed under 'annotations' and carries none")
-    protocol_hash = protocol.content_hash
+        raise RuleBroken(FORM_RULE, f"the head: '{empty}' is listed under 'annotations' and carries none")
+    try:
+        protocol_hash = protocol.content_hash
+    except ValueError as err:
+        # A string that holds half of a surrogate pair has no canonical JSON,
+        # so a body that holds one has no hash.
+        raise RuleBroken(FORM_RULE, f"the body: {err}") from err
     if head["hash"] != protocol_hash:
-        raise ValueError(f"the head: the hash {head['hash']!r} is not the hash of the body, {protocol_hash!r}")
+        raise RuleBroken(FORM_RULE, f"the head: the hash {head['hash']!r} is not the hash of the body, {protocol_hash!r}")
     return DocumentRead(protocol, _verdicts(head.get("verdicts", []), protocol_hash))
+
+
+def _parsed(text: str) -> Any:
+    """The JSON value that *text* holds, or a refusal: text that is not
+    JSON, a member written twice in one object, or a number that JSON does
+    not have."""
+    try:
+        return parse_json_text(text)
+    except ValueError as err:
+        raise RuleBroken(FORM_RULE, f"the document: {err}") from err
 
 
 def read_text(text: str) -> Protocol:
     """The protocol of a document, a head and a body, given as JSON *text*.
     A member written twice in one object is refused, naming it.  No verdict
     is asked for: :func:`load_text` is the loader."""
-    return protocol_from_document(parse_json_text(text))
+    return protocol_from_document(_parsed(text))
 
 
 def load_text(text: str) -> Protocol:
@@ -451,5 +474,35 @@ def load_text(text: str) -> Protocol:
     :func:`flint.model.values.parse_json_text` refuses.  This is the one
     function that does everything the specification asks of a loader
     (``CONF-4``)."""
-    return load(parse_json_text(text))
+    return load(_parsed(text))
+
+
+ACCEPTED = "accepted"
+REFUSED = "refused"
+
+
+def check(document: Any) -> dict[str, Any]:
+    """The answer of the reference loader to *document*, as data:
+    ``{"document": "accepted"}``, or ``{"document": "refused", "rules":
+    [...]}``.
+
+    ``rules`` names one or more rules of the specification that the document
+    breaks, each by its identifier, in the order of names.  Each rule that
+    is named is one that the document really breaks.  Not every broken rule
+    is named: the loader stops at the first one it finds.  The answer holds
+    no sentence; :func:`load` raises one, for a person."""
+    try:
+        load(document)
+    except RuleBroken as broken:
+        return {"document": REFUSED, "rules": sorted_names(broken.rules)}
+    return {"document": ACCEPTED}
+
+
+def check_text(text: str) -> dict[str, Any]:
+    """:func:`check` for the JSON *text* of a protocol document."""
+    try:
+        document = _parsed(text)
+    except RuleBroken as broken:
+        return {"document": REFUSED, "rules": sorted_names(broken.rules)}
+    return check(document)
 

@@ -19,7 +19,7 @@ import pytest
 from flint.ail import compile_charter
 from flint.document import protocol_document, protocol_from_body, protocol_from_document
 from flint.model.identity import canonical_form
-from flint.model.models import is_name, is_part
+from flint.model.models import RuleBroken, is_name, is_part
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -115,7 +115,7 @@ def test_the_body_with_one_name_of_each_kind_is_read() -> None:
 @pytest.mark.parametrize("kind", sorted(KINDS))
 @pytest.mark.parametrize("name", ["unit price", "größe", "9lives", "_x", "a..b", ""], ids=repr)
 def test_every_kind_of_name_is_held_to_the_form(kind: str, name: str) -> None:
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(RuleBroken) as refused:
         protocol_from_body(_renamed(kind, name))
     assert f"{KINDS[kind]}: the name {name!r} is not one or more parts joined by '.', each a letter, then letters, digits and '_'" in str(refused.value)
 

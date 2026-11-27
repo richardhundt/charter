@@ -4,6 +4,7 @@ import pytest
 
 from tests.support import as_dict, from_dict
 from flint.model.models import (
+    RuleBroken,
     ScalarType,
     Designation,
     MessageDefinition,
@@ -66,7 +67,7 @@ class TestProtocolValidation:
         assert len(proto.key_params) == 1
 
     def test_missing_key_param_raises(self):
-        with pytest.raises(ValueError, match="at least one key parameter"):
+        with pytest.raises(RuleBroken, match="at least one key parameter"):
             Protocol(
                 name="Bad",
                 roles=[
@@ -85,7 +86,7 @@ class TestProtocolValidation:
             )
 
     def test_unknown_role_in_message_raises(self):
-        with pytest.raises(ValueError, match="sender 'X' not in roles"):
+        with pytest.raises(RuleBroken, match="sender 'X' not in roles"):
             _make_purchase_protocol(
                 messages=[
                     MessageDefinition(
@@ -96,7 +97,7 @@ class TestProtocolValidation:
             )
 
     def test_unknown_param_in_message_raises(self):
-        with pytest.raises(ValueError, match="parameter 'unknown'"):
+        with pytest.raises(RuleBroken, match="parameter 'unknown'"):
             _make_purchase_protocol(
                 messages=[
                     MessageDefinition(
@@ -107,14 +108,14 @@ class TestProtocolValidation:
             )
 
     def test_sender_equals_receiver_raises(self):
-        with pytest.raises(ValueError, match="sender and receiver must differ"):
+        with pytest.raises(RuleBroken, match="sender and receiver must differ"):
             MessageDefinition(
                 name="Bad", sender="B", receiver="B",
                 parameters=[MessageParameter(name="x", is_=Designation.OUT)],
             )
 
     def test_param_role_referencing_nonexistent_role_raises(self):
-        with pytest.raises(ValueError, match="role 'Ghost' not in roles"):
+        with pytest.raises(RuleBroken, match="role 'Ghost' not in roles"):
             Protocol(
                 name="Bad",
                 roles=[
@@ -139,7 +140,7 @@ class TestProtocolValidation:
     def test_a_role_of_an_undeclared_type_raises(self):
         proto = _make_purchase_protocol()
         roles = [{"name": r.name, "type": "invalid"} for r in proto.roles]
-        with pytest.raises(ValueError, match="the role type 'invalid' is neither 'Agent' nor declared"):
+        with pytest.raises(RuleBroken, match="the role type 'invalid' is neither 'Agent' nor declared"):
             from_dict(Protocol, {**as_dict(proto), "roles": roles})
 
     def test_param_defs_property(self):
@@ -168,12 +169,12 @@ class TestWellFormedAsBsplSaysIt:
     @pytest.mark.parametrize("roles", [[], [RoleDefinition(name="a")]], ids=["no role", "one role"])
     def test_fewer_than_two_roles_is_refused(self, roles):
         """BSPL L1: "two or more roles"."""
-        with pytest.raises(ValueError, match="Protocol 'P' must have two or more roles"):
+        with pytest.raises(RuleBroken, match="Protocol 'P' must have two or more roles"):
             Protocol(name="P", roles=roles, parameters=[self.KEY], messages=[])
 
     def test_no_message_is_refused(self):
         """BSPL L1: "one or more references to constituent protocols or messages"."""
-        with pytest.raises(ValueError, match="Protocol 'P' must have one or more messages"):
+        with pytest.raises(RuleBroken, match="Protocol 'P' must have one or more messages"):
             Protocol(name="P", roles=self.TWO, parameters=[self.KEY], messages=[])
 
     def test_a_non_key_that_no_message_adorns_out_is_refused(self):
@@ -184,17 +185,17 @@ class TestWellFormedAsBsplSaysIt:
             MessageParameter(name="id", is_=Designation.IN), MessageParameter(name="x", is_=Designation.IN)])
         clear = MessageDefinition(name="Clear", sender="b", receiver="a", parameters=[
             MessageParameter(name="id", is_=Designation.IN), MessageParameter(name="x", is_=Designation.NIL)])
-        with pytest.raises(ValueError, match="Parameter 'x' is not external and no message adorns it out"):
+        with pytest.raises(RuleBroken, match="Parameter 'x' is not external and no message adorns it out"):
             Protocol(name="P", roles=self.TWO, parameters=[self.KEY, ParameterDefinition(name="x", is_=Designation.OUT)],
                      messages=[self.OPEN, use, clear])
 
     def test_a_key_that_no_message_adorns_out_is_refused(self):
-        with pytest.raises(ValueError, match="Parameter 'round' is not external and no message adorns it out"):
+        with pytest.raises(RuleBroken, match="Parameter 'round' is not external and no message adorns it out"):
             Protocol(name="P", roles=self.TWO,
                      parameters=[self.KEY, ParameterDefinition(name="round", is_=Designation.OUT, key=True)], messages=[self.OPEN])
 
     def test_a_parameter_that_no_message_mentions_is_refused_for_the_same_cause(self):
-        with pytest.raises(ValueError, match="Parameter 'spare' is not external and no message adorns it out"):
+        with pytest.raises(RuleBroken, match="Parameter 'spare' is not external and no message adorns it out"):
             Protocol(name="P", roles=self.TWO, parameters=[self.KEY, ParameterDefinition(name="spare", is_=Designation.OUT)],
                      messages=[self.OPEN])
 
@@ -216,17 +217,17 @@ class TestWhatTheModelRefusedTooLittleOf:
     def test_a_struct_type_with_two_fields_of_one_name(self):
         from flint.model.models import STRING_TYPE, StructField, StructType
 
-        with pytest.raises(ValueError, match="a struct type: the field 'a' is listed twice"):
+        with pytest.raises(RuleBroken, match="a struct type: the field 'a' is listed twice"):
             StructType(fields=[StructField("a", STRING_TYPE), StructField("a", STRING_TYPE)])
 
     def test_an_enumeration_that_repeats_a_value(self):
         from flint.model.models import EnumType
 
-        with pytest.raises(ValueError, match="an enumeration: the value 'x' is listed twice"):
+        with pytest.raises(RuleBroken, match="an enumeration: the value 'x' is listed twice"):
             EnumType(values=["x", "y", "x"])
 
     def test_a_parameter_of_a_protocol_is_in_or_out_and_never_nil(self):
-        with pytest.raises(ValueError, match="a parameter of a protocol is in or out, not nil"):
+        with pytest.raises(RuleBroken, match="a parameter of a protocol is in or out, not nil"):
             ParameterDefinition(name="p", is_=Designation.NIL)
 
     def test_the_annotations_handed_in_are_copied(self):

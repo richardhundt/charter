@@ -12,6 +12,7 @@ from tests.support import as_dict, both_accept, from_dict
 from flint.ail import CharterError, compile_charter, to_charter
 from flint.verifier.history import History, Instance, enabled_candidates, insert
 from flint.model.models import (
+    RuleBroken,
     Designation,
     ListType,
     OptionalType,
@@ -68,7 +69,7 @@ class TestTheModelHasOnlyTheDeclaredType:
 def test_text_is_not_a_scalar():
     """``Text`` was a second name for ``String`` (the same schema, another
     hash); the model has one name (decided 2026-11-24)."""
-    with pytest.raises(ValueError):
+    with pytest.raises(RuleBroken):
         ScalarType(name="Text")  # type: ignore[arg-type]
     assert json_schema(ScalarType(name="String")) == {"type": "string"}
 
