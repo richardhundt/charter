@@ -109,7 +109,7 @@ class TestType:
     def test_there_is_no_bare_ref_and_uri_is_the_pointer_to_anything(self):
         assert compile_charter(_with("", "x: URI;"))["P"].param_defs["x"].datatype == URI
         err = _refused(_with("", "x: Ref;"))
-        assert (err.code, err.message) == ("UnknownType", "unknown type 'Ref'")
+        assert (err.rules, err.message) == (["CONF-8"], "unknown type 'Ref'")
 
 
 class TestKindDeclarations:
@@ -126,7 +126,7 @@ class TestKindDeclarations:
     @pytest.mark.parametrize("kind", FORMER_BUILTINS)
     def test_no_kind_is_built_in(self, kind: str):
         err = _refused(_with("", f"x: Ref<{kind}>;"))
-        assert err.code == "UnknownType"
+        assert err.rules == ["CONF-8"]
         assert err.message == f"unknown kind '{kind}' in Ref<{kind}>: declare it with 'kind {kind};'"
         assert compile_charter(_with(f"kind {kind};", f"x: Ref<{kind}>;"))["P"].kinds == [kind]
 
@@ -144,16 +144,16 @@ class TestKindDeclarations:
 
     def test_an_undeclared_kind_is_an_error_naming_it(self):
         err = _refused(_with("kind Reviewer;", "assignee: Ref<Reveiwer>;"))
-        assert err.code == "UnknownType"
+        assert err.rules == ["CONF-8"]
         assert err.message == "unknown kind 'Reveiwer' in Ref<Reveiwer>: declare it with 'kind Reveiwer;'"
 
     def test_an_undeclared_kind_in_an_alias_is_an_error(self):
         err = _refused(_with("type Assignee = Ref<Reviewer>;", "assignee: Assignee;"))
-        assert err.code == "UnknownType" and "unknown kind 'Reviewer'" in err.message
+        assert err.rules == ["CONF-8"] and "unknown kind 'Reviewer'" in err.message
 
     def test_a_kinds_name_is_matched_as_written(self):
         err = _refused(_with("kind Document;", "manuscript: Ref<document>;"))
-        assert err.code == "UnknownType"
+        assert err.rules == ["CONF-8"]
         assert err.message == "unknown kind 'document' in Ref<document>: declare it with 'kind document;'"
 
     @pytest.mark.parametrize("declaration, message", [
@@ -168,11 +168,11 @@ class TestKindDeclarations:
     ])
     def test_declarations_that_clash_are_errors(self, declaration, message):
         err = _refused(_with(declaration))
-        assert (err.code, err.message) == ("DuplicateDeclaration", message)
+        assert (err.rules, err.message) == (["CONF-8"], message)
 
     def test_a_kind_is_not_a_type(self):
         err = _refused(_with("kind Reviewer;", "assignee: Reviewer;"))
-        assert err.code == "UnknownType"
+        assert err.rules == ["CONF-8"]
         assert err.message == "'Reviewer' is a kind, not a type; a binding refers to one as Ref<Reviewer>"
 
     def test_library_modules_share_kinds(self):

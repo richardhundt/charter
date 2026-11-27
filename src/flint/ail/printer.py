@@ -31,7 +31,7 @@ from flint.model.models import (
     RoleTypeDefinition,
     ScalarType,
 )
-from flint.ail.errors import CharterError
+from flint.ail.errors import CannotPrint
 from flint.ail.grammar import ANNOTATION_KEYWORD, KIND_KEYWORD
 
 
@@ -78,7 +78,7 @@ def _literal(value: MetadataValue, where: str) -> str:
         return json.dumps(value, ensure_ascii=False)
     text = repr(value)
     if not _NUMBER.fullmatch(text):
-        raise CharterError("UnsupportedFeature", f"{where}: charter has no way to write the number {text}")
+        raise CannotPrint(f"{where}: charter has no way to write the number {text}")
     return text
 
 
@@ -103,8 +103,7 @@ def to_charter(protocol: Protocol) -> str:
         *(m.name for m in protocol.messages),
     ) if "." in n]
     if dotted:
-        raise CharterError(
-            "UnsupportedFeature",
+        raise CannotPrint(
             f"'{dotted[0]}' is a namespaced name from a normalized composition; charter has no declaration syntax for it",
         )
     out: list[str] = [f"{KIND_KEYWORD} {k};" for k in sorted(protocol.kinds)]

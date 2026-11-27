@@ -48,7 +48,7 @@ from flint.ail.ast import (
     TypeDecl,
     TypeExpr,
 )
-from flint.ail.errors import CharterError, Span
+from flint.ail.errors import CHARTER_RULE, CharterError, Span
 
 ANNOTATION_KEYWORD = "annotation"
 """The keyword of an annotation declaration, ``annotation retention;``.  The
@@ -406,8 +406,8 @@ class CharterGrammar(ParserContext, whitespace=WHITESPACE):  # type: ignore[call
 def parse_charter(source: str) -> Module:
     """Parse charter *source* into a :class:`Module`.
 
-    Raises :class:`CharterError` with code ``ParseError`` and the position of
-    the farthest point the parser reached.
+    Text that is not a charter raises :class:`CharterError`, which names the
+    rule of the charter and the farthest point that the parser reached.
     """
     result = CharterGrammar.module.parse(source)
     if isinstance(result, Success):
@@ -423,7 +423,7 @@ def parse_charter(source: str) -> Module:
     expected = " or ".join(_describe(e) for e in error.expected)
     found = "end of source" if reader.finished else repr(reader.next_token())
     span = Span(reader.position, reader.position)
-    raise CharterError("ParseError", f"expected {expected} but found {found}", span, source)
+    raise CharterError(CHARTER_RULE, f"expected {expected} but found {found}", span, source)
 
 
 def _describe(expected: str) -> str:

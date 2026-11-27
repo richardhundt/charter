@@ -1,4 +1,4 @@
-"""Charter compiler: lowering to Protocol, composition, and section 27 errors."""
+"""Charter compiler: lowering to Protocol, composition, and the rules that a refusal names."""
 
 from pathlib import Path
 
@@ -103,7 +103,8 @@ class TestCanonicalExamples:
         assert _role(protocols["Review"], "reviewer").type == "User"
 
     def test_multi_protocol_file_needs_a_name(self):
-        with pytest.raises(CharterError, match="pass name="):
+        # The caller's mistake, not the charter's: no rule is named.
+        with pytest.raises(ValueError, match="pass name="):
             load_charter_file(PROTOCOLS_DIR / "canonical.charter")
         assert load_charter_file(PROTOCOLS_DIR / "canonical.charter", name="Approval").name == "Approval"
 
@@ -179,7 +180,7 @@ class TestComposition:
                   aliases { x: collect.item | review.approved; }
                 }
             """, library)
-        assert info.value.code == "TypeMismatch"
+        assert info.value.rules == ["CONF-8"]
 
     def test_key_with_non_key_is_refused(self):
         library = library_from_sources(
@@ -194,7 +195,7 @@ class TestComposition:
                   aliases { z: p.k | q.v; }
                 }
             """, library)
-        assert info.value.code == "KeyConflict"
+        assert info.value.rules == ["CONF-8"]
 
     def test_same_protocol_included_twice(self):
         library = library_from_sources(
@@ -212,7 +213,7 @@ class TestComposition:
         with pytest.raises(CharterError) as info:
             compile_charter("protocol C { include Review as review; }", library_from_sources(broken))
         err = info.value
-        assert err.code == "UnknownType" and err.source == broken
+        assert err.rules == ["ROL-1"] and err.source == broken
         assert err.span is not None
         line, _ = err.span.line_col(broken)
         assert "reviewer: Nobody;" in broken.splitlines()[line - 1]
@@ -227,50 +228,50 @@ class TestComposition:
                   aliases { x: collect.collector | review.item; }
                 }
             """, library)
-        assert info.value.code == "InvalidAlias"
+        assert info.value.rules == ["CONF-8"]
 
     def test_missing_component_and_cycles(self):
         err = _error("protocol C { include Missing as m; }")
-        assert err.code == "UnknownProtocol"
+        assert err.rules == ["CONF-8"]
         err = _error("protocol A { include B as b; }  protocol B { include A as a; }")
-        assert err.code == "CyclicInclude"
+        assert err.rules == ["CONF-8"]
 
 
 class TestErrors:
     def test_unknown_role_points_at_the_message(self):
         source = MINIMAL.format(bindings="id: UUID @key;", messages="a -> c.M { out id; }")
         err = _error(source)
-        assert err.code == "UnknownRole"
+        assert err.rules == ["MSG-1"]
         assert err.span is not None
         line, _ = err.span.line_col(source)
         assert "a -> c.M" in source.splitlines()[line - 1]
 
     def test_unknown_binding(self):
-        assert _error(MINIMAL.format(bindings="id: UUID @key;", messages="a -> b.M { out id; out x; }")).code == "UnknownBinding"
+        assert _error(MINIMAL.format(bindings="id: UUID @key;", messages="a -> b.M { out id; out x; }")).rules == ["MSG-2"]
 
     def test_unknown_type(self):
-        assert _error(MINIMAL.format(bindings="id: Widget @key;", messages="a -> b.M { out id; }")).code == "UnknownType"
+        assert _error(MINIMAL.format(bindings="id: Widget @key;", messages="a -> b.M { out id; }")).rules == ["CONF-8"]
 
     @pytest.mark.parametrize("written", ["Robot", "Human"])
     def test_unknown_role_type(self, written: str):
         err = _error(f"protocol P {{ roles {{ a: {written}; b: Agent; }} bindings {{ id: UUID @key; }} messages {{ a -> b.M {{ out id; }} }} }}")
-        assert err.code == "UnknownType" and err.message == f"unknown role type '{written}'"
+        assert err.rules == ["ROL-1"] and err.message == f"unknown role type '{written}'"
 
     def test_duplicate_declarations(self):
-        assert _error(MINIMAL.format(bindings="id: UUID @key; id: String;", messages="a -> b.M { out id; }")).code == "DuplicateDeclaration"
-        assert _error(MINIMAL.format(bindings="id: UUID @key;", messages="a -> b.M { out id; } a -> b.M { in id; }")).code == "DuplicateDeclaration"
-        assert _error(MINIMAL.format(bindings="id: UUID @key;", messages="a -> b.M { out id; in id; }")).code == "DuplicateDeclaration"
+        assert _error(MINIMAL.format(bindings="id: UUID @key; id: String;", messages="a -> b.M { out id; }")).rules == ["PRO-3"]
+        assert _error(MINIMAL.format(bindings="id: UUID @key;", messages="a -> b.M { out id; } a -> b.M { in id; }")).rules == ["PRO-3"]
+        assert _error(MINIMAL.format(bindings="id: UUID @key;", messages="a -> b.M { out id; in id; }")).rules == ["MSG-3"]
 
     def test_nil_on_a_key(self):
-        assert _error(MINIMAL.format(bindings="id: UUID @key;", messages="a -> b.M { nil id; }")).code == "InvalidAdornment"
+        assert _error(MINIMAL.format(bindings="id: UUID @key;", messages="a -> b.M { nil id; }")).rules == ["MSG-5"]
 
     def test_no_key(self):
-        assert _error(MINIMAL.format(bindings="x: String;", messages="a -> b.M { out x; }")).code == "KeyConflict"
+        assert _error(MINIMAL.format(bindings="x: String;", messages="a -> b.M { out x; }")).rules == ["PAR-1"]
 
     def test_a_message_without_a_key(self):
         """Every message carries a key (R-11.1-2, record 0020); the error names the message."""
         err = _error(NO_KEY)
-        assert err.code == "KeyConflict" and err.message == "message 'Loose' carries no @key binding"
+        assert err.rules == ["MSG-4"] and err.message == "message 'Loose' carries no @key binding"
         assert err.span is not None
         assert NO_KEY.splitlines()[err.span.line_col(NO_KEY)[0] - 1].strip().startswith("a -> b.Loose")
 
@@ -279,10 +280,10 @@ class TestErrors:
         assert [m.name for m in p.messages] == ["Open"]
 
     def test_self_send(self):
-        assert _error(MINIMAL.format(bindings="id: UUID @key;", messages="a -> a.M { out id; }")).code == "InvalidMessage"
+        assert _error(MINIMAL.format(bindings="id: UUID @key;", messages="a -> a.M { out id; }")).rules == ["MSG-1"]
 
     def test_unknown_annotation(self):
-        assert _error(MINIMAL.format(bindings="id: UUID @key @primary;", messages="a -> b.M { out id; }")).code == "UnknownAnnotation"
+        assert _error(MINIMAL.format(bindings="id: UUID @key @primary;", messages="a -> b.M { out id; }")).rules == ["CONF-8"]
 
     def test_ui_is_no_annotation(self):
         # Presentation is outside the language (spec 6.7): the grammar parses
@@ -291,27 +292,27 @@ class TestErrors:
             bindings='id: UUID @key; when: Date @ui({ label: "Date (local)", control: "date" });',
             messages="a -> b.M { out id; out when; }",
         ))
-        assert error.code == "UnknownAnnotation"
+        assert error.rules == ["CONF-8"]
         assert "binding 'when': unknown annotation '@ui'" in str(error)
 
     def test_role_annotation(self):
         p = _compile_one("id: UUID @key; who: String @role(b);", "a -> b.M { out id; out who; }")
         assert p.param_defs["who"].role == "b"
-        assert _error(MINIMAL.format(bindings="id: UUID @key; who: String @role(c);", messages="a -> b.M { out id; out who; }")).code == "UnknownRole"
-        assert _error(MINIMAL.format(bindings="id: UUID @key; who: String @role;", messages="a -> b.M { out id; out who; }")).code == "InvalidAnnotation"
+        assert _error(MINIMAL.format(bindings="id: UUID @key; who: String @role(c);", messages="a -> b.M { out id; out who; }")).rules == ["PAR-8"]
+        assert _error(MINIMAL.format(bindings="id: UUID @key; who: String @role;", messages="a -> b.M { out id; out who; }")).rules == ["CONF-8"]
 
     def test_text_is_not_a_type(self):
         """``Text`` validated exactly as ``String`` does and was a second
         name for it; ``String`` is the one name (decided 2026-11-24)."""
         refused = _error(MINIMAL.format(bindings="id: UUID @key; body: Text;", messages="a -> b.M { out id; out body; }"))
-        assert refused.code == "UnknownType"
+        assert refused.rules == ["CONF-8"]
         assert "unknown type 'Text'" in str(refused)
         p = _compile_one("id: UUID @key; body: String;", "a -> b.M { out id; out body; }")
         assert p.param_defs["body"].datatype == ScalarType(name="String")
 
     def test_cyclic_type_alias(self):
         err = _error("type A = B; type B = A; " + MINIMAL.format(bindings="id: A @key;", messages="a -> b.M { out id; }"))
-        assert err.code == "UnknownType" and "itself" in err.message
+        assert err.rules == ["CONF-8"] and "itself" in err.message
 
     @pytest.mark.parametrize("block", [
         "constraints { ok is true; }",
@@ -331,14 +332,14 @@ class TestErrors:
             }}
         """
         err = _error(source)
-        assert err.code == "ParseError"
+        assert err.rules == ["CONF-8"]
         line, _ = err.span.line_col(source) if err.span else (0, 0)
         assert block.split()[0] in source.splitlines()[line - 1]
         assert compile_charter(source.replace(block, ""))["P"].name == "P"
 
     def test_error_string_has_position(self):
         source = MINIMAL.format(bindings="id: UUID @key;", messages="a -> b.M { out id; out x; }")
-        assert str(_error(source)).startswith("UnknownBinding at line ")
+        assert str(_error(source)).startswith("MSG-2 at line ")
 
 
 class TestBuiltinRoleTypes:
@@ -432,42 +433,44 @@ class TestWhatTheReviewFound:
     @pytest.mark.parametrize("annotation", ["@key(zzz)", "@key(1)"])
     def test_a_built_in_annotation_with_no_meaning_for_an_argument_refuses_one(self, annotation):
         err = _error(self._source(key_argument=annotation.removeprefix("@key")))
-        assert err.code == "InvalidAnnotation" and "@key takes no argument" in err.message
+        assert err.rules == ["CONF-8"] and "@key takes no argument" in err.message
 
     @pytest.mark.parametrize("name", ["private", "nilable", "external", "fresh"])
     def test_the_same_for_the_other_marks(self, name):
         source = self._source().replace("ok: Boolean;", f"ok: Boolean @{name}(1);")
         err = _error(source)
-        assert err.code == "InvalidAnnotation" and f"@{name} takes no argument" in err.message
+        assert err.rules == ["CONF-8"] and f"@{name} takes no argument" in err.message
 
     def test_a_role_name_is_an_identifier_of_the_language(self):
         """Python's own rule for an identifier let ``_x`` through, which the
         grammar does not read as one."""
         source = self._source().replace("ok: Boolean;", "ok: String @role(_x);")
-        assert _error(source).code == "InvalidAnnotation"
+        assert _error(source).rules == ["CONF-8"]
 
-    @pytest.mark.parametrize(("source", "sentence"), [
-        ("protocol P { roles { a: Agent; } bindings { id: UUID @key @external; } messages { } }", "must have two or more roles"),
-        ("protocol P { roles { a: Agent; b: Agent; } bindings { id: UUID @key @external; } messages { } }",
+    @pytest.mark.parametrize(("source", "rule", "sentence"), [
+        ("protocol P { roles { a: Agent; } bindings { id: UUID @key @external; } messages { } }", "PRO-2",
+         "must have two or more roles"),
+        ("protocol P { roles { a: Agent; b: Agent; } bindings { id: UUID @key @external; } messages { } }", "PRO-2",
          "must have one or more messages"),
         ("protocol P { roles { a: Agent; b: Agent; } bindings { id: UUID @key; x: String @external; } "
-         "messages { a -> b.M { out id; in x; } } }", "an external value needs an external key"),
+         "messages { a -> b.M { out id; in x; } } }", "PAR-7", "an external value needs an external key"),
     ])
-    def test_a_rule_that_only_the_model_checks_is_a_charter_error_with_a_place(self, source, sentence):
-        """These came out as a bare ``ValueError`` with no code and no
-        position, so a caller had two kinds of failure to catch."""
+    def test_a_rule_that_only_the_model_checks_is_a_charter_error_with_a_place(self, source, rule, sentence):
+        """These came out as a bare ``ValueError`` with no rule and no
+        position, so a caller had two kinds of failure to catch.  Each now
+        names the model's rule."""
         err = _error(source)
-        assert err.code == "InvalidProtocol" and sentence in err.message
+        assert err.rules == [rule] and sentence in err.message
         assert err.span is not None
 
     def test_the_argument_of_an_annotation_is_strict_json(self):
         declared = "annotation r;\n" + self._source().replace("ok: Boolean;", "ok: Boolean @r({argument});")
         for argument in ('NaN', '{"a": 1, "a": 2}'):
             err = _error(declared.replace("{argument}", argument))
-            assert err.code == "InvalidAnnotation", argument
+            assert err.rules == ["CONF-8"], argument
         ok = compile_charter(declared.replace("{argument}", '{"a": 1}'))["P"]
         assert ok.param_defs["ok"].annotations == {"r": {"a": 1}}
 
     def test_a_no_break_space_is_not_white_space(self):
         with_nbsp = self._source().replace("ok: Boolean;", "ok: Boolean;")
-        assert _error(with_nbsp).code == "ParseError"
+        assert _error(with_nbsp).rules == ["CONF-8"]

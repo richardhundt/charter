@@ -281,7 +281,7 @@ protocol Typed {
                   messages { a -> b.M { out id; } }
                 }
             """)
-        assert info.value.code == "InvalidAdornment" and "@external" in info.value.message
+        assert info.value.rules == ["MSG-6"] and "@external" in info.value.message
 
 
 class TestNullIsAValue:
@@ -333,7 +333,7 @@ class TestNullIsAValue:
                   messages { a -> b.M { out id; } }
                 }
             """)
-        assert info.value.code == "TypeMismatch" and "optional" in info.value.message
+        assert info.value.rules == ["PAR-4"] and "optional" in info.value.message
 
 
 # ── Enumerations (spec 6.9) ──────────────────────────────────────────

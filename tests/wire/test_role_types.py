@@ -26,7 +26,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import CharterError, compile_charter, library_from_sources, to_charter
+from flint.ail import CannotPrint, CharterError, compile_charter, library_from_sources, to_charter
 from flint.document import protocol_from_body
 from flint.model.identity import canonical_form, content_hash
 from flint.model.models import AGENT, Protocol, RoleTypeDefinition
@@ -64,13 +64,13 @@ def test_agent_needs_no_declaration() -> None:
 def test_a_type_neither_agent_nor_declared_is_refused(name: str) -> None:
     with pytest.raises(CharterError, match=f"unknown role type '{name}'") as refused:
         _compile(f"a: {name}; b: Agent;")
-    assert refused.value.code == "UnknownType"
+    assert refused.value.rules == ["ROL-1"]
 
 
 def test_agent_cannot_be_declared() -> None:
     with pytest.raises(CharterError, match="roleType 'Agent' is already declared") as refused:
         _compile("a: Agent; b: Agent;", "roleType Agent { }")
-    assert refused.value.code == "DuplicateDeclaration"
+    assert refused.value.rules == ["ROL-2"]
 
 
 # -- a declared type; `extends Agent` may be left out --------------------------------------
@@ -173,7 +173,7 @@ def test_the_printer_writes_the_body_and_it_compiles_back() -> None:
 def test_an_entry_written_twice_in_a_body_is_refused() -> None:
     with pytest.raises(CharterError, match="roleType 'Human' gives the entry 'level' twice") as refused:
         _compile("a: Human; b: Agent;", "roleType Human { level: 1; level: 2; }")
-    assert refused.value.code == "DuplicateDeclaration"
+    assert refused.value.rules == ["CONF-8"]
 
 
 def test_a_number_the_charter_cannot_write_is_refused_by_the_printer() -> None:
@@ -183,9 +183,8 @@ def test_a_number_the_charter_cannot_write_is_refused_by_the_printer() -> None:
         role_types=[RoleTypeDefinition(name="Human", metadata={"tiny": 1e-9})],
     )
     assert content_hash(protocol) == content_hash(protocol_from_body(document))
-    with pytest.raises(CharterError, match="charter has no way to write the number 1e-09") as refused:
+    with pytest.raises(CannotPrint, match="charter has no way to write the number 1e-09"):
         to_charter(protocol)
-    assert refused.value.code == "UnsupportedFeature"
 
 
 @pytest.mark.parametrize(("metadata", "sentence"), [
@@ -273,4 +272,4 @@ def test_merged_roles_take_the_more_specific_type(left: str, right: str, merged:
 def test_merged_roles_of_unrelated_types_are_refused() -> None:
     with pytest.raises(CharterError, match="role 'first' aliases incompatible role types 'Human' and 'Robot'") as refused:
         compile_charter(BOTH, library_from_sources(PARTS.format(left="Human", right="Robot")))
-    assert refused.value.code == "InvalidAlias"
+    assert refused.value.rules == ["CONF-8"]

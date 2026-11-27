@@ -115,7 +115,7 @@ class TestParseErrors:
         with pytest.raises(CharterError) as info:
             parse_charter(source)
         err = info.value
-        assert err.code == "ParseError"
+        assert err.rules == ["CONF-8"]
         assert err.span is not None and err.span.line_col(source) == (2, 30)
         assert "';'" in err.message and "'}'" in err.message
 

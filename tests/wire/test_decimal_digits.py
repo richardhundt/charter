@@ -143,7 +143,7 @@ def test_the_largest_precision_compiles_and_loads(case: dict[str, Any]) -> None:
 def test_a_declaration_with_no_such_digits_is_refused_in_charter(case: dict[str, str]) -> None:
     with pytest.raises(CharterError) as info:
         compile_charter(_charter(case["type"]))
-    assert info.value.code == "InvalidType"
+    assert info.value.rules == ["CONF-8"]
     assert str(info.value).endswith(case["error"])
 
 
@@ -175,7 +175,7 @@ def test_a_scaled_decimal_aliases_only_the_same_digits() -> None:
     for left, right in (("Decimal(12, 2)", "Decimal"), ("Decimal", "Decimal(12, 2)"), ("Decimal(12, 2)", "Decimal(10, 2)")):
         with pytest.raises(CharterError) as info:
             compile_charter(both, library_from_sources(composed(left, right)))
-        assert info.value.code == "TypeMismatch", (left, right)
+        assert info.value.rules == ["CONF-8"], (left, right)
 
 
 def test_counting_the_digits_says_what_the_pattern_says() -> None:

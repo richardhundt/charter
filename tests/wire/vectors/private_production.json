@@ -6,7 +6,9 @@
       "note": "no message mentions the private note: refused at its declaration",
       "charter": "roleType User\nprotocol Quote {\n  roles {\n    buyer: User;\n    seller: Agent;\n  }\n\n  bindings {\n    quoteId: String @key;\n    item: String;\n    outcome: String;\n    note: String @private;\n  }\n\n  messages {\n    buyer -> seller.Ask {\n      out quoteId;\n      out item;\n    }\n\n    seller -> buyer.Answer {\n      in quoteId;\n      in item;\n      out outcome;\n\n    }\n  }\n}\n",
       "refused": {
-        "code": "UnproducedBinding",
+        "rules": [
+          "MSG-7"
+        ],
         "message": "binding 'note' is not @external and no message binds it out",
         "line": 12,
         "column": 5
@@ -17,7 +19,9 @@
       "note": "nil binds nothing, so a private note only ever nilled is not produced",
       "charter": "roleType User\nprotocol Quote {\n  roles {\n    buyer: User;\n    seller: Agent;\n  }\n\n  bindings {\n    quoteId: String @key;\n    item: String;\n    outcome: String;\n    note: String @private;\n  }\n\n  messages {\n    buyer -> seller.Ask {\n      out quoteId;\n      out item;\n    }\n\n    seller -> buyer.Answer {\n      in quoteId;\n      in item;\n      out outcome;\n      nil note;\n    }\n  }\n}\n",
       "refused": {
-        "code": "UnproducedBinding",
+        "rules": [
+          "MSG-7"
+        ],
         "message": "binding 'note' is not @external and no message binds it out",
         "line": 12,
         "column": 5

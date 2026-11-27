@@ -1,0 +1,308 @@
+{
+  "description": "Charters and the answer of a compiler to each (CONF-9). 'breaks' lists every rule that is broken, worked out by hand. A compiler passes a vector with the answer 'refused' when it refuses the charter and names one or more of the rules under 'breaks' and no other rule.",
+  "vectors": [
+    {
+      "name": "the charter as it is",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "accepted"
+    },
+    {
+      "name": "one role",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "MSG-1",
+        "PRO-2"
+      ]
+    },
+    {
+      "name": "no message",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "MSG-7",
+        "PRO-2"
+      ]
+    },
+    {
+      "name": "a role declared twice",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "PRO-3"
+      ]
+    },
+    {
+      "name": "a parameter declared twice",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "PRO-3"
+      ]
+    },
+    {
+      "name": "a message declared twice",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "PRO-3"
+      ]
+    },
+    {
+      "name": "a role of a type that is not declared",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Ghost;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "ROL-1"
+      ]
+    },
+    {
+      "name": "a role type declared twice",
+      "charter": "roleType Human\nroleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8",
+        "ROL-2"
+      ]
+    },
+    {
+      "name": "a role type named Agent",
+      "charter": "roleType Human\nroleType Agent\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8",
+        "ROL-2",
+        "ROL-3"
+      ]
+    },
+    {
+      "name": "a role type that extends one that is not declared",
+      "charter": "roleType Human extends Ghost\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "ROL-3"
+      ]
+    },
+    {
+      "name": "a role type that extends itself",
+      "charter": "roleType Human extends Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "ROL-3"
+      ]
+    },
+    {
+      "name": "no key",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "MSG-4",
+        "PAR-1"
+      ]
+    },
+    {
+      "name": "a private key",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key @private;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "PAR-2"
+      ]
+    },
+    {
+      "name": "a nilable key",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key @nilable;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "PAR-3"
+      ]
+    },
+    {
+      "name": "a key of an optional type",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String? @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "PAR-4"
+      ]
+    },
+    {
+      "name": "a personal key",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key @personal;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "PAR-5"
+      ]
+    },
+    {
+      "name": "a nilable private parameter",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String @private @nilable;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "PAR-6"
+      ]
+    },
+    {
+      "name": "a nilable external parameter",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String @external @nilable;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "MSG-6",
+        "PAR-6",
+        "PAR-7"
+      ]
+    },
+    {
+      "name": "an external parameter and no external key",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft> @external;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "MSG-6",
+        "PAR-7"
+      ]
+    },
+    {
+      "name": "a parameter marked with a role that is not one",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String @role(ghost);\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "PAR-8"
+      ]
+    },
+    {
+      "name": "a sender that is not a role",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    ghost -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "MSG-1"
+      ]
+    },
+    {
+      "name": "a sender that is the receiver",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> author.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "MSG-1"
+      ]
+    },
+    {
+      "name": "a message with a parameter the protocol has not",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      in ghost;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "MSG-2"
+      ]
+    },
+    {
+      "name": "a parameter twice under one adornment",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "MSG-2"
+      ]
+    },
+    {
+      "name": "a parameter under two adornments",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      nil draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "MSG-2",
+        "MSG-3"
+      ]
+    },
+    {
+      "name": "a message that carries no key",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "MSG-4"
+      ]
+    },
+    {
+      "name": "a key adorned nil",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      nil id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "MSG-5"
+      ]
+    },
+    {
+      "name": "an external key adorned out",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key @external;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "MSG-6"
+      ]
+    },
+    {
+      "name": "a parameter that no message adorns out",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "MSG-7"
+      ]
+    },
+    {
+      "name": "a bracket in place of a brace",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review [\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "a name that begins with a digit",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    9author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "a type that is not declared",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: Widget;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "a reference to a kind that is not declared",
+      "charter": "roleType Human\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "an annotation that is not declared",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String @ui;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "a type defined in terms of itself",
+      "charter": "roleType Human\nkind Draft;\ntype Loop = Loop;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "no message, and every parameter external",
+      "charter": "protocol Fixed {\n  roles {\n    a: Agent;\n    b: Agent;\n  }\n\n  bindings {\n    id: String @key @external;\n  }\n\n  messages {\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "PRO-2"
+      ]
+    },
+    {
+      "name": "an external parameter adorned in, and no external key",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft> @external;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "PAR-7"
+      ]
+    }
+  ]
+}

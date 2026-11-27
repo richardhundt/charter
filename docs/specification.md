@@ -306,6 +306,22 @@ One class of thing can conform to Part II.
 
 **CONF-6.** A compiler MUST refuse a charter if the protocol in it breaks a rule of section 5. [ours]
 
+**CONF-8.** A compiler MUST refuse a text that is not a charter. Sections 14 and 15 define a charter. [ours]
+
+**CONF-9.** If a compiler refuses a text, the answer of the compiler MUST contain the identifier of one or more rules. Each rule in the answer MUST be a rule that the text breaks or a rule that a protocol in the text breaks. [ours]
+
+The answer of a compiler that refuses a text is a JSON object: `{"charter": "refused", "rules": [...]}`. The member `rules` has the form that section 3.1 defines for the answer of a loader.
+
+A compiler that does not refuse a text makes a protocol document (CONF-5).
+
+Note: if a protocol breaks a rule of section 5, a compiler uses the identifier of that rule, as a loader does. Thus one fault in a protocol has one identifier.
+
+Note: a compiler does not have to find every rule that is broken. This document gives no order for the checks of a compiler. A compiler vector for a refusal contains every rule that is broken. A compiler passes the vector if its answer contains one or more of those rules and no other rule.
+
+Note: sections 14 and 15 are not written. Until they are, a text that is not a charter breaks CONF-8.
+
+Note: the answer contains no text and no position. An implementation can give a line, a column and a text to a person in its own words.
+
 ## 13. Terms of Part II
 
 | Term | Meaning | Section |

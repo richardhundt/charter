@@ -50,7 +50,7 @@ def _signup(source: str = CHARTER) -> Protocol:
 def _refused(source: str) -> str:
     with pytest.raises(CharterError) as raised:
         compile_charter(source)
-    return f"{raised.value.code}: {raised.value.message}"
+    return f"{raised.value.rules[0]}: {raised.value.message}"
 
 
 def _parameter(protocol: Protocol, name: str) -> ParameterDefinition:
@@ -89,40 +89,40 @@ def test_an_argument_is_one_json_value_and_prints_back_as_it_was(written: str, a
 
 def test_what_is_not_a_declared_annotation_is_refused() -> None:
     assert _refused(CHARTER.replace("welcome: String;", "welcome: String @ui;")) == (
-        "UnknownAnnotation: binding 'welcome': unknown annotation '@ui'; "
+        "CONF-8: binding 'welcome': unknown annotation '@ui'; "
         "one that is not built in is declared first, as in 'annotation ui;'"
     )
     # a misspelt built-in is an error, not a silent tag
     assert _refused(CHARTER.replace("welcome: String;", "welcome: String @privat;")).startswith(
-        "UnknownAnnotation: binding 'welcome': unknown annotation '@privat'"
+        "CONF-8: binding 'welcome': unknown annotation '@privat'"
     )
     assert _refused(CHARTER.replace("@purpose @reviewed(true)", "@purpose @purpose")) == (
-        "InvalidAnnotation: binding 'note': '@purpose' is written twice"
+        "CONF-8: binding 'note': '@purpose' is written twice"
     )
     assert _refused(CHARTER.replace('@purpose("support")', "@purpose(support)")) == (
-        "InvalidAnnotation: binding 'email': the argument of '@purpose' is one JSON value, not 'support'"
+        "CONF-8: binding 'email': the argument of '@purpose' is one JSON value, not 'support'"
     )
     assert _refused(CHARTER.replace('@purpose("support")', '@purpose("a", "b")')) == (
-        "InvalidAnnotation: binding 'email': the argument of '@purpose' is one JSON value, not '\"a\", \"b\"'"
+        "CONF-8: binding 'email': the argument of '@purpose' is one JSON value, not '\"a\", \"b\"'"
     )
     assert _refused(CHARTER.replace("@reviewed(true)", "@reviewed(null)")) == (
-        "InvalidAnnotation: binding 'note': '@reviewed(null)' has no argument; write '@reviewed'"
+        "CONF-8: binding 'note': '@reviewed(null)' has no argument; write '@reviewed'"
     )
     assert _refused(CHARTER.replace("annotation purpose;", "annotation purpose;\nannotation purpose;")) == (
-        "DuplicateDeclaration: annotation 'purpose' is already declared"
+        "CONF-8: annotation 'purpose' is already declared"
     )
 
 
 @pytest.mark.parametrize("name", sorted(BUILTIN_ANNOTATIONS))
 def test_a_built_in_annotation_is_not_one_to_declare(name: str) -> None:
-    assert _refused(f"annotation {name};\n" + CHARTER) == f"DuplicateDeclaration: annotation '{name}' is a built-in annotation"
+    assert _refused(f"annotation {name};\n" + CHARTER) == f"CONF-8: annotation '{name}' is a built-in annotation"
 
 
 def test_an_annotation_declared_in_a_library_is_one_annotation() -> None:
     library = library_from_sources("annotation retention;\nannotation purpose;\nannotation reviewed;\n")
     body = CHARTER.split("\n\n", 1)[1]                      # the protocol, without its own declarations
     assert "annotation" not in body
-    assert _refused(body).startswith("UnknownAnnotation")
+    assert _refused(body).startswith("CONF-8")
     assert compile_charter(body, library)["Signup"] == _signup()
     # declared here and in the library: nominal, without a body, so one annotation
     assert compile_charter(CHARTER, library)["Signup"] == _signup()
@@ -201,7 +201,7 @@ def test_personal_is_on_the_parameter_and_part_of_the_hash() -> None:
 
 def test_a_personal_parameter_is_never_a_key() -> None:
     sentence = "a key is read by every step and can never be withheld, so it cannot be personal"
-    assert _refused(CHARTER.replace("id: String @key;", "id: String @key @personal;")) == f"KeyConflict: binding 'id': {sentence}"
+    assert _refused(CHARTER.replace("id: String @key;", "id: String @key @personal;")) == f"PAR-5: binding 'id': {sentence}"
     with pytest.raises(ValueError, match=f"parameter 'id': {sentence}"):
         ParameterDefinition(name="id", is_=Designation.OUT, key=True, personal=True)
     body = canonical_form(_signup())
@@ -216,7 +216,7 @@ def test_a_personal_parameter_is_never_a_key() -> None:
 
 
 def test_personal_takes_no_argument_and_goes_with_the_other_marks() -> None:
-    assert _refused(CHARTER.replace("@personal ", "@personal(true) ")) == "InvalidAnnotation: binding 'email': @personal takes no argument"
+    assert _refused(CHARTER.replace("@personal ", "@personal(true) ")) == "CONF-8: binding 'email': @personal takes no argument"
     marked = compile_charter("""protocol Marks {
       roles { a: Agent; b: Agent; }
       bindings {
@@ -263,7 +263,7 @@ protocol Both {
     assert email.personal
     assert email.annotations == {"purpose": "contact", "retention": {"days": 7}}
     assert _refused(parts.replace("RETENTION", '@purpose("billing")')) == (
-        "InvalidAnnotation: binding 'email' aliases two arguments of '@purpose'"
+        "CONF-8: binding 'email' aliases two arguments of '@purpose'"
     )
     same = compile_charter(parts.replace("RETENTION", '@purpose("contact")'))["Both"]
     assert _parameter(same, "email").annotations == {"purpose": "contact"}

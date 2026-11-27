@@ -72,7 +72,7 @@ def test_the_escaped_and_the_plain_spelling_are_one_protocol() -> None:
 def test_what_is_not_a_json_string_is_refused(written: str) -> None:
     with pytest.raises(CharterError) as refused:
         compile_charter(_charter(f'{written} | "klein"'))
-    assert refused.value.code == "ParseError"
+    assert refused.value.rules == ["CONF-8"]
 
 
 def test_the_printer_writes_the_value_and_it_compiles_back() -> None:

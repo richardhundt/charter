@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from flint.ail import CharterError, compile_charter, to_charter
+from flint.ail import CannotPrint, compile_charter, to_charter
 from flint.ail import load_protocol_file
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"
@@ -23,7 +23,7 @@ def test_charter_fixture_prints_stably(path: Path):
 
 def test_composite_has_no_charter_form():
     composite = compile_charter((PROTOCOLS_DIR / "composition.charter").read_text())["ReviewedCollection"]
-    with pytest.raises(CharterError, match="namespaced name"):
+    with pytest.raises(CannotPrint, match="namespaced name"):
         to_charter(composite)
 
 

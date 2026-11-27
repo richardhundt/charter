@@ -5,7 +5,7 @@ be out in at least one reference".  The platform held this for a private paramet
 only, the compiler refusing it and the verifier reporting it for a protocol
 document.  Since 2026-11-26 it holds here for every parameter that is not
 ``@external`` (``MSG-7`` of the specification): the charter compiler refuses
-the binding at its declaration (``UnproducedBinding``), and the model
+the binding at its declaration, and the model
 refuses a protocol document that declares one, so nothing is left for a
 verifier to report.
 
@@ -117,7 +117,7 @@ def _observe(case: dict[str, Any]) -> dict[str, Any]:
         compile_charter(source)
     except CharterError as err:
         line, column = err.span.line_col(source) if err.span else (0, 0)
-        return {"refused": {"code": err.code, "message": err.message, "line": line, "column": column}}
+        return {"refused": {"rules": err.rules, "message": err.message, "line": line, "column": column}}
     return {"refused": None}
 
 
@@ -141,10 +141,10 @@ def test_vectors_are_current() -> None:
 def test_the_vectors_cover_each_situation() -> None:
     by_id = {c["id"]: c for c in _vectors()}
     refused = by_id["charter-unproduced"]["refused"]
-    assert refused["code"] == "UnproducedBinding"
+    assert refused["rules"] == ["MSG-7"]
     assert refused["message"] == "binding 'note' is not @external and no message binds it out"
     assert "note: String @private;" in by_id["charter-unproduced"]["charter"].splitlines()[refused["line"] - 1]
-    assert by_id["charter-nil-only"]["refused"]["code"] == "UnproducedBinding"
+    assert by_id["charter-nil-only"]["refused"]["rules"] == ["MSG-7"]
     assert by_id["charter-produced"]["refused"] is None
     assert "Parameter 'note' is not external and no message adorns it out" in by_id["document-unproduced"]["refused"]["message"]
     assert by_id["document-produced"]["refused"] is None

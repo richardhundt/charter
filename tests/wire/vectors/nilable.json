@@ -6,7 +6,9 @@
       "note": "R-9.11-2",
       "charter": "roleType User\nprotocol Line {\n  roles {\n    buyer: User;\n    seller: Agent;\n  }\n\n  bindings {\n    lineId: String @key @nilable;\n    qty: Integer;\n    outcome: String;\n  }\n\n  messages {\n    buyer -> seller.Add {\n      out lineId;\n      out qty;\n      out outcome;\n    }\n  }\n}\n",
       "refused": {
-        "code": "KeyConflict",
+        "rules": [
+          "PAR-3"
+        ],
         "message": "binding 'lineId': a key is required and cannot be nilable",
         "line": 9,
         "column": 5
@@ -17,7 +19,9 @@
       "note": "R-9.11-3",
       "charter": "roleType User\nprotocol Line {\n  roles {\n    buyer: User;\n    seller: Agent;\n  }\n\n  bindings {\n    lineId: String @key;\n    qty: Integer @private @nilable;\n    outcome: String;\n  }\n\n  messages {\n    buyer -> seller.Add {\n      out lineId;\n      out qty;\n      out outcome;\n    }\n  }\n}\n",
       "refused": {
-        "code": "InvalidAnnotation",
+        "rules": [
+          "PAR-6"
+        ],
         "message": "binding 'qty': a private parameter is never required and cannot be nilable",
         "line": 10,
         "column": 5
@@ -28,7 +32,9 @@
       "note": "R-9.11-4",
       "charter": "roleType User\nprotocol Line {\n  roles {\n    buyer: User;\n    seller: Agent;\n  }\n\n  bindings {\n    lineId: String @key;\n    qty: Integer @external @nilable;\n    outcome: String;\n  }\n\n  messages {\n    buyer -> seller.Add {\n      out lineId;\n      in qty;\n      out outcome;\n    }\n  }\n}\n",
       "refused": {
-        "code": "InvalidAnnotation",
+        "rules": [
+          "PAR-6"
+        ],
         "message": "binding 'qty': an external parameter is bound from the start and cannot be nilable",
         "line": 10,
         "column": 5

@@ -2,8 +2,8 @@
 
 A nilable parameter is public, not a key, and a complete enactment may leave
 it unbound.  It changes nothing but completion.  The compiler refuses it on a
-key (``KeyConflict``), on a private and on an ``@external`` parameter
-(``InvalidAnnotation``), and so does the model however a protocol is loaded.
+key (``PAR-3``), on a private and on an ``@external`` parameter
+(``PAR-6``), and so does the model however a protocol is loaded.
 Under composition an aliased parameter is nilable only when every member of
 its class is.  The canonical form carries ``"nilable": true`` only when it is
 set, so a protocol without it keeps its hash.
@@ -183,7 +183,7 @@ def _observe(case: dict[str, Any]) -> dict[str, Any]:
         protocol = compile_charter(source)[case.get("protocol", "Line")]
     except CharterError as err:
         line, column = err.span.line_col(source) if err.span else (0, 0)
-        return {"refused": {"code": err.code, "message": err.message, "line": line, "column": column}}
+        return {"refused": {"rules": err.rules, "message": err.message, "line": line, "column": column}}
     observed: dict[str, Any] = {"refused": None, "parameters": _parameters(protocol), "hash": content_hash(protocol)}
     if "initial" in case:
         observed["incomplete"] = unbound_parameters(protocol, {"buyer": History(initial=case["initial"])}, LINE)
@@ -222,9 +222,9 @@ def _qty(case_id: str) -> dict[str, Any]:
 
 def test_the_vectors_say_what_the_rules_say() -> None:
     by_id = {c["id"]: c for c in _vectors()}
-    assert by_id["refused-on-a-key"]["refused"]["code"] == "KeyConflict"
-    assert by_id["refused-on-a-private"]["refused"]["code"] == "InvalidAnnotation"
-    assert by_id["refused-on-an-external"]["refused"]["code"] == "InvalidAnnotation"
+    assert by_id["refused-on-a-key"]["refused"]["rules"] == ["PAR-3"]
+    assert by_id["refused-on-a-private"]["refused"]["rules"] == ["PAR-6"]
+    assert by_id["refused-on-an-external"]["refused"]["rules"] == ["PAR-6"]
     for case_id in ("document-refuses-a-key", "document-refuses-a-private", "document-refuses-an-external"):
         assert "cannot be nilable" in by_id[case_id]["refused"]["reason"]
     assert _qty("document-accepts").get("nilable") is True

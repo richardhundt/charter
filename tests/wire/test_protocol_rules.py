@@ -86,7 +86,7 @@ def test_an_external_parameter_adorned_other_than_in_is_refused(adornment: str) 
         protocol_from_body(_document(messages=_document_message(**adorned)))
     with pytest.raises(CharterError) as refused:
         compile_charter(GOOD.replace("in e;", f"{adornment} e;"))
-    assert refused.value.code == "InvalidAdornment"
+    assert refused.value.rules == ["MSG-6"]
     assert "message 'Open': 'e' is @external and cannot be" in str(refused.value)
 
 
@@ -115,7 +115,7 @@ def test_an_external_parameter_without_an_external_key_is_refused() -> None:
     # from a charter the same sentence comes with a code and a place (since 2026-11-26)
     with pytest.raises(CharterError, match=NO_EXTERNAL_KEY) as refused:
         compile_charter(MINTED)
-    assert refused.value.code == "InvalidProtocol" and refused.value.span is not None
+    assert refused.value.rules == ["PAR-7"] and refused.value.span is not None
 
 
 def test_without_its_external_parameter_the_minted_key_is_accepted() -> None:
@@ -209,13 +209,13 @@ def test_an_enumeration_with_no_values_is_refused_wherever_it_is(datatype: dict[
 # -- every refusal of the compiler that is a rule about a protocol --------------------------
 
 COMPILER_RULES: list[tuple[str, str, str, dict[str, Any]]] = []
-"""Filled below: name, the compiler's code, the charter text, and the change
-to ``GOOD``'s model that says the same."""
+"""Filled below: name, the rule of the specification that is broken, the
+charter text, and the change to ``GOOD``'s model that says the same."""
 
 
-def _rule(name: str, code: str, old: str, new: str, **changes: Any) -> None:
+def _rule(name: str, rule: str, old: str, new: str, **changes: Any) -> None:
     assert GOOD.count(old) == 1, old
-    COMPILER_RULES.append((name, code, GOOD.replace(old, new), changes))
+    COMPILER_RULES.append((name, rule, GOOD.replace(old, new), changes))
 
 
 def _message(*parameters: tuple[str, str], sender: str = "a", receiver: str = "b") -> list[dict[str, Any]]:
@@ -230,48 +230,50 @@ def _parameters(**changes: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 _GOOD_PARAMETERS = (("id", "in"), ("e", "in"), ("v", "out"))
-_rule("a role declared twice", "DuplicateDeclaration", "b: Agent; }", "b: Agent; a: Agent; }",
+_rule("a role declared twice", "PRO-3", "b: Agent; }", "b: Agent; a: Agent; }",
       roles=[*_dump()["roles"], _dump()["roles"][0]])
-_rule("a parameter declared twice", "DuplicateDeclaration", "v: String; }", "v: String; v: String; }",
+_rule("a parameter declared twice", "PRO-3", "v: String; }", "v: String; v: String; }",
       parameters=[*_dump()["parameters"], _dump()["parameters"][2]])
-_rule("a message declared twice", "DuplicateDeclaration", "  }\n}", "    a -> b.Open { in id; in e; out v; }\n  }\n}",
+_rule("a message declared twice", "PRO-3", "  }\n}", "    a -> b.Open { in id; in e; out v; }\n  }\n}",
       messages=_message(*_GOOD_PARAMETERS) * 2)
-_rule("a parameter twice in one message", "DuplicateDeclaration", "out v; }", "out v; in v; }",
+_rule("a parameter twice in one message", "MSG-3", "out v; }", "out v; in v; }",
       messages=_message(*_GOOD_PARAMETERS, ("v", "in")))
-_rule("a private key", "KeyConflict", "id: String @key @external;", "id: String @key @external @private;", parameters=_parameters(id={"private": True}))
-_rule("a nilable key", "KeyConflict", "id: String @key @external;", "id: String @key @external @nilable;", parameters=_parameters(id={"nilable": True}))
-_rule("a nilable private parameter", "InvalidAnnotation", "v: String;", "v: String @private @nilable;",
+_rule("a private key", "PAR-2", "id: String @key @external;", "id: String @key @external @private;", parameters=_parameters(id={"private": True}))
+_rule("a nilable key", "PAR-3", "id: String @key @external;", "id: String @key @external @nilable;", parameters=_parameters(id={"nilable": True}))
+_rule("a nilable private parameter", "PAR-6", "v: String;", "v: String @private @nilable;",
       parameters=_parameters(v={"private": True, "nilable": True}))
-_rule("a nilable @external parameter", "InvalidAnnotation", "e: String @external;", "e: String @external @nilable;",
+_rule("a nilable @external parameter", "PAR-6", "e: String @external;", "e: String @external @nilable;",
       parameters=_parameters(e={"nilable": True}))
-_rule("a key of optional type", "TypeMismatch", "id: String @key @external;", "id: String? @key @external;",
+_rule("a key of optional type", "PAR-4", "id: String @key @external;", "id: String? @key @external;",
       parameters=_parameters(id={"datatype": {"type": "optional", "inner": {"type": "scalar", "name": "String"}}}))
-_rule("an unknown sender", "UnknownRole", "a -> b.Open", "c -> b.Open", messages=_message(*_GOOD_PARAMETERS, sender="c"))
-_rule("an unknown receiver", "UnknownRole", "a -> b.Open", "a -> c.Open", messages=_message(*_GOOD_PARAMETERS, receiver="c"))
-_rule("sender and receiver the same", "InvalidMessage", "a -> b.Open", "a -> a.Open",
+_rule("an unknown sender", "MSG-1", "a -> b.Open", "c -> b.Open", messages=_message(*_GOOD_PARAMETERS, sender="c"))
+_rule("an unknown receiver", "MSG-1", "a -> b.Open", "a -> c.Open", messages=_message(*_GOOD_PARAMETERS, receiver="c"))
+_rule("sender and receiver the same", "MSG-1", "a -> b.Open", "a -> a.Open",
       messages=_message(*_GOOD_PARAMETERS, receiver="a"))
-_rule("an unknown parameter", "UnknownBinding", "out v; }", "out v; out w; }", messages=_message(*_GOOD_PARAMETERS, ("w", "out")))
-_rule("a key adorned nil", "InvalidAdornment", "a -> b.Open { in id;", "a -> b.Open { in id; } a -> b.Note { nil id;",
+_rule("an unknown parameter", "MSG-2", "out v; }", "out v; out w; }", messages=_message(*_GOOD_PARAMETERS, ("w", "out")))
+_rule("a key adorned nil", "MSG-5", "a -> b.Open { in id;", "a -> b.Open { in id; } a -> b.Note { nil id;",
       messages=[*_message(*_GOOD_PARAMETERS), {**_message(("id", "nil"))[0], "name": "Note"}])
-_rule("an @external parameter adorned out", "InvalidAdornment", "in e;", "out e;", messages=_adorned("out"))
-_rule("an @external parameter adorned nil", "InvalidAdornment", "in e;", "nil e;", messages=_adorned("nil"))
-_rule("@role naming an unknown role", "UnknownRole", "v: String;", "v: String @role(c);", parameters=_parameters(v={"role": "c"}))
-_rule("no key", "KeyConflict", "id: String @key @external;", "id: String @external;", parameters=_parameters(id={"key": False}))
-_rule("a message with no key", "KeyConflict", "a -> b.Open { in id;", "a -> b.Open { in id; } a -> b.Note {",
+_rule("an @external parameter adorned out", "MSG-6", "in e;", "out e;", messages=_adorned("out"))
+_rule("an @external parameter adorned nil", "MSG-6", "in e;", "nil e;", messages=_adorned("nil"))
+_rule("@role naming an unknown role", "PAR-8", "v: String;", "v: String @role(c);", parameters=_parameters(v={"role": "c"}))
+_rule("no key", "PAR-1", "id: String @key @external;", "id: String @external;", parameters=_parameters(id={"key": False}))
+_rule("a message with no key", "MSG-4", "a -> b.Open { in id;", "a -> b.Open { in id; } a -> b.Note {",
       messages=[*_message(*_GOOD_PARAMETERS), {**_message(("v", "in"))[0], "name": "Note"}])
 
 
-@pytest.mark.parametrize(("name", "code", "text", "changes"), COMPILER_RULES, ids=[r[0] for r in COMPILER_RULES])
-def test_the_model_refuses_what_the_compiler_refuses(name: str, code: str, text: str, changes: dict[str, Any]) -> None:
+@pytest.mark.parametrize(("name", "rule", "text", "changes"), COMPILER_RULES, ids=[r[0] for r in COMPILER_RULES])
+def test_the_model_refuses_what_the_compiler_refuses(name: str, rule: str, text: str, changes: dict[str, Any]) -> None:
     """Of the compiler's refusals (``flint.ail.compiler``), those
     that are rules about a protocol, not about its text (names, types,
-    aliases, includes, annotations, positions): the model refuses each."""
+    aliases, includes, annotations, positions): the model refuses each,
+    and the two name the same rule of the specification."""
     assert len(COMPILER_RULES) == 19
     with pytest.raises(CharterError) as refused:
         compile_charter(text)
-    assert refused.value.code == code, refused.value
-    with pytest.raises(RuleBroken):
+    assert refused.value.rules == [rule], refused.value
+    with pytest.raises(RuleBroken) as by_the_model:
         _model(**changes)
+    assert by_the_model.value.rules == [rule]
 
 
 def test_a_parameter_no_message_binds_out_is_refused_in_every_form() -> None:
@@ -284,7 +286,7 @@ def test_a_parameter_no_message_binds_out_is_refused_in_every_form() -> None:
     for binding in ("v: String @private;", "v: String;"):
         with pytest.raises(CharterError, match="binding 'v' is not @external and no message binds it out") as refused:
             compile_charter(GOOD.replace("v: String;", binding).replace(" out v;", ""))
-        assert refused.value.code == "UnproducedBinding"
+        assert refused.value.rules == ["MSG-7"]
     [m] = _dump()["messages"]
     for private in (True, False):
         with pytest.raises(RuleBroken, match="Parameter 'v' is not external and no message adorns it out"):
