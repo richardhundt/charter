@@ -220,7 +220,7 @@ def _rule(name: str, rule: str, old: str, new: str, **changes: Any) -> None:
 
 def _message(*parameters: tuple[str, str], sender: str = "a", receiver: str = "b") -> list[dict[str, Any]]:
     return [{
-        "name": "Open", "sender": sender, "receiver": receiver, "instruction": "",
+        "name": "Open", "sender": sender, "receiver": receiver,
         "parameters": [{"name": n, "is": a} for n, a in parameters],
     }]
 

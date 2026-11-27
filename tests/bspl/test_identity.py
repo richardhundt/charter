@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from flint.ail import compile_charter
+from flint.ail import compile_charter, compile_documents
 from flint.model.identity import (
     FORM,
     canonical_bytes,
@@ -128,8 +128,11 @@ def test_doc_comments_and_layout_do_not_change_the_hash():
     squeezed = "\n".join(line.strip() for line in REVIEW.splitlines() if line.strip())
     assert content_hash(_review(documented)) == content_hash(_review())
     assert content_hash(_review(squeezed)) == content_hash(_review())
-    # The instruction is in the compiled protocol, just not in its identity.
-    assert _review(documented).messages[0].instruction == "Ask for a review of the subject."
+    # The instruction is in the head of the compiled document, not in the
+    # protocol: the two charters compile to one protocol.
+    [document] = compile_documents(documented).values()
+    assert document["head"]["instructions"] == {"Request": "Ask for a review of the subject."}
+    assert _review(documented) == _review()
 
 
 def test_declaration_order_does_not_change_the_hash():

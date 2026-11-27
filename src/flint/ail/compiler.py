@@ -59,6 +59,7 @@ from flint.ail.ast import (
     TypeExpr,
 )
 from flint.ail.errors import CHARTER_RULE, CharterError, Span
+from flint.document import protocol_document
 from flint.model.values import parse_json_text
 from flint.ail.grammar import ANNOTATION_KEYWORD, KIND_KEYWORD
 
@@ -176,22 +177,39 @@ class Compiler:
     def compile_all(self) -> dict[str, Protocol]:
         return {p.name: self.compile(p.name) for p in self.module.protocols}
 
+    def compile_all_documents(self) -> dict[str, dict[str, Any]]:
+        return {p.name: self.compile_document(p.name) for p in self.module.protocols}
+
     def compile(self, name: str) -> Protocol:
+        """The protocol *name* of the charter: what the body of its document
+        describes, with its lists in the order the charter declares them."""
+        return self._compiled(name)[0]
+
+    def compile_document(self, name: str) -> dict[str, Any]:
+        """The protocol document of the protocol *name*, without a verdict:
+        the body, and a head with the hash, the entries of the role types,
+        the instructions of the messages and the passed-through annotations
+        of the parameters.  This is what a compiler makes."""
+        return self._compiled(name)[1]
+
+    def _compiled(self, name: str) -> tuple[Protocol, dict[str, Any]]:
         decl = self._find_protocol(name, None)
         flat = self._flatten(decl, ())
         try:
-            return self._emit(decl, flat)
+            protocol, head = self._emit(decl, flat)
+            document = protocol_document(protocol, head)
         except CharterError:
             raise
         except mt.RuleBroken as broken:
-            # A rule that only the model checks: the refusal is the model's
-            # sentence and the model's rule, with the place every other
-            # refusal has.  Where the model names the rule of the form of a
+            # A rule that only the model or the document checks: the refusal
+            # is their sentence and their rule, with the place every other
+            # refusal has.  Where they name the rule of the form of a
             # document, the charter is what is at fault.
             rule = broken.rules[0]
             if rule == mt.FORM_RULE:
                 rule = CHARTER_RULE
             raise self._error(rule, str(broken), decl.span) from None
+        return protocol, document
 
     # -- declarations ------------------------------------------------------
 
@@ -746,7 +764,9 @@ class Compiler:
 
     # -- emission ----------------------------------------------------------
 
-    def _emit(self, decl: ProtocolDecl, flat: _Flat) -> Protocol:
+    def _emit(self, decl: ProtocolDecl, flat: _Flat) -> tuple[Protocol, dict[str, Any]]:
+        """The protocol of *decl*, and beside it the content of its head:
+        what the charter says that is not part of the protocol's identity."""
         roles = [
             RoleDefinition(name=r.name, type=r.type)
             for r in flat.roles.values()
@@ -755,16 +775,21 @@ class Compiler:
         # what a reader needs to place each role's type under Agent.
         named = {t for r in flat.roles.values() for t in self._role_type_chain(r.type, r.span)[:-1]}
         role_types = [
-            RoleTypeDefinition(name=t, extends=self._role_type_bases[t], metadata=self._role_type_metadata[t])
+            RoleTypeDefinition(name=t, extends=self._role_type_bases[t])
             for t in sorted(named)
         ]
+        head: dict[str, Any] = {
+            "roleTypes": {t: dict(self._role_type_metadata[t]) for t in sorted(named)},
+            "instructions": {m.name: m.doc for m in flat.messages},
+            "annotations": {p.name: dict(p.annotations) for p in flat.params.values() if len(dict(p.annotations)) > 0},
+        }
         parameters: list[ParameterDefinition] = []
         for p in flat.params.values():
             parameters.append(ParameterDefinition(
                 name=p.name,
                 is_=Designation.IN if p.external else Designation.OUT,
                 key=p.key, datatype=self._lower_type(p.type), role=p.role, private=p.private, nilable=p.nilable,
-                personal=p.personal, annotations=dict(p.annotations),
+                personal=p.personal,
             ))
         messages = [
             MessageDefinition(
@@ -773,13 +798,13 @@ class Compiler:
                     MessageParameter(name=n, is_=Designation(ad.value))
                     for ad, n in m.params
                 ],
-                instruction=m.doc,
             )
             for m in flat.messages
         ]
         kinds = sorted({
             r.of for p in parameters for r in ref_types(p.datatype)
         })
-        return Protocol(
+        protocol = Protocol(
             name=decl.name, roles=roles, parameters=parameters, messages=messages, kinds=kinds, role_types=role_types,
         )
+        return protocol, head

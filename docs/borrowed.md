@@ -128,6 +128,7 @@ Checked on 2026-11-24 with this repository's own `_venv`:
 | a `Decimal` is always a string (Richard, 2026-11-27): a JSON number is refused for it, with or without declared digits; the published schema of a `Decimal` is a string with its pattern | 4,423 passed (3 new) | all 25 rerun without error, the twelve as on 2026-11-24; the six slow tests pass | 12,081 |
 | the `keys { }` block and `@fresh` are not part of the language (Richard, 2026-11-27): a charter with a `keys` block does not parse; `@fresh` is refused unless the charter declares it as its own annotation | 4,427 passed (4 new) | all 25 rerun without error, the twelve as on 2026-11-24; the six slow tests pass | 12,064 |
 | the form of a verdict lives with the protocol document (Richard, 2026-11-27): `flint.document.verdict`; the document reader and the loader load nothing of the verifier; no answer changed | 4,429 passed (2 new) | all 25 rerun without error, the twelve as on 2026-11-24; the six slow tests pass | 12,105 |
+| a protocol in the model is the body and nothing else (Richard, 2026-11-27): instructions, role type entries and passed-through annotations are in the head and checked by the document part; the compiler makes documents (`compile_documents`); every document written is the same as before, byte for byte | 4,429 passed (as many as before; tests replaced one for one) | all 25 rerun without error, the twelve as on 2026-11-24; the six slow tests pass | 12,186 |
 
 What the YAML cut changed in the tests, with no expected result changed:
 

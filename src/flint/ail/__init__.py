@@ -2,12 +2,19 @@
 protocol, in a charter.  Part II of the specification.
 
 * :func:`parse_charter` turns source text into a syntax tree.
-* :func:`compile_charter` parses and lowers every protocol in a source to
-  :class:`flint.model.models.Protocol`, the model the engine runs.
+* :func:`compile_documents` parses a source and makes the protocol document
+  of every protocol in it, without a verdict.  This is the compiler's
+  product: a body, and a head with the hash and with what the charter says
+  that is not part of the protocol (instructions, the entries of role
+  types, passed-through annotations).
+* :func:`compile_charter` gives only the protocols,
+  :class:`flint.model.models.Protocol`, for a caller that hands them to the
+  engine or the verifier.  A protocol is the body and nothing else.
 * :func:`check_charter` is the compiler's answer as data: accepted, or
   refused with the rules of the specification that are broken.
 * :func:`load_charter_file` loads one protocol from a ``.charter`` file.
-* :func:`to_charter` prints a protocol back as charter source.
+* :func:`to_charter` prints a protocol, with the head of its document, back
+  as charter source.
 * :func:`load_protocol_file` reads a ``.charter`` file through the compiler
   and any other file as a protocol document.
 
@@ -34,10 +41,24 @@ def compile_charter(
     source: str,
     library: Sequence[Module] | None = None,
 ) -> dict[str, Protocol]:
-    """Parse and compile every protocol declared in *source*, by name."""
+    """Parse and compile every protocol declared in *source*, by name: the
+    protocols alone, each the body of its document and nothing else
+    (:func:`compile_documents` gives the documents)."""
     module = parse_charter(source)
     compiler = Compiler(module, library, source=source)
     return compiler.compile_all()
+
+
+def compile_documents(
+    source: str,
+    library: Sequence[Module] | None = None,
+) -> dict[str, dict[str, object]]:
+    """Parse *source* and make the protocol document of every protocol
+    declared in it, by name: the compiler's product.  A document has no
+    verdict; :func:`flint.document.with_verdict` adds one."""
+    module = parse_charter(source)
+    compiler = Compiler(module, library, source=source)
+    return compiler.compile_all_documents()
 
 
 ACCEPTED = "accepted"
@@ -121,6 +142,7 @@ __all__ = [
     "Span",
     "check_charter",
     "compile_charter",
+    "compile_documents",
     "compile_module",
     "library_from_sources",
     "load_charter_file",

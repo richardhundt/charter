@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from flint.ail import CharterError, compile_charter, library_from_sources, load_charter_file, to_charter
+from flint.ail import CharterError, compile_charter, compile_documents, library_from_sources, load_charter_file, to_charter
 from flint.verifier.history import History, Instance, insert
 from flint.ail import load_protocol_file
 from flint.model.models import Designation, Protocol, ScalarType
@@ -65,7 +65,11 @@ class TestRefund:
         assert defs["orderId"].datatype == ScalarType(name="String")
 
     def test_doc_comment_becomes_instruction(self, refund: Protocol):
-        assert refund.messages[0].instruction == "Open a return for an item on an order."
+        """An instruction is in the head of the document, by the message's
+        name, and not on the protocol."""
+        document = compile_documents((PROTOCOLS_DIR / "refund.charter").read_text())["Refund"]
+        assert document["head"]["instructions"][refund.messages[0].name] == "Open a return for an item on an order."
+        assert not hasattr(refund.messages[0], "instruction")
 
     def test_load_protocol_file_dispatches_on_suffix(self):
         assert load_protocol_file(PROTOCOLS_DIR / "refund.charter").name == "Refund"
@@ -393,7 +397,7 @@ protocol Claims {
         assert claims.role_type_chain("RulesEngine") == ["RulesEngine", "Logic", "Agent"]
 
     def test_declared_types_print_back_as_themselves(self):
-        printed = to_charter(compile_charter(self.SOURCE)["Claims"])
+        printed = to_charter(compile_charter(self.SOURCE)["Claims"], compile_documents(self.SOURCE)["Claims"]["head"])
         assert "policy: Logic;" in printed
         assert "rules: RulesEngine;" in printed  # a declared type prints as itself
         # the declaration prints with its body, which travels outside the hash
@@ -422,13 +426,15 @@ class TestWhatTheReviewFound:
         """``inf`` and ``NaN`` were read as numbers, because a token was tried
         as an integer and then as a float; ``yes`` was a string.  A word is a
         word."""
-        protocol = compile_charter(self._source(entry=f"weight: {word};"))["P"]
-        assert protocol.role_types[0].metadata == {"weight": read}
+        document = compile_documents(self._source(entry=f"weight: {word};"))["P"]
+        [entries] = document["head"]["roleTypes"].values()
+        assert entries == {"weight": read}
 
     def test_numbers_and_the_two_truth_words_are_read_by_their_kind(self):
-        protocol = compile_charter(self._source(entry="n: 3; f: 2.5; neg: -1; yes: true; no: false;"))["P"]
-        assert protocol.role_types[0].metadata == {"n": 3, "f": 2.5, "neg": -1, "yes": True, "no": False}
-        assert type(protocol.role_types[0].metadata["n"]) is int
+        document = compile_documents(self._source(entry="n: 3; f: 2.5; neg: -1; yes: true; no: false;"))["P"]
+        [entries] = document["head"]["roleTypes"].values()
+        assert entries == {"n": 3, "f": 2.5, "neg": -1, "yes": True, "no": False}
+        assert type(entries["n"]) is int
 
     @pytest.mark.parametrize("annotation", ["@key(zzz)", "@key(1)"])
     def test_a_built_in_annotation_with_no_meaning_for_an_argument_refuses_one(self, annotation):
@@ -448,8 +454,8 @@ class TestWhatTheReviewFound:
         source = self._source().replace("ok: Boolean;", "ok: Boolean @fresh;")
         err = _error(source)
         assert err.rules == ["CONF-8"] and "unknown annotation '@fresh'" in err.message
-        [protocol] = compile_charter("annotation fresh;\n" + source).values()
-        assert protocol.param_defs["ok"].annotations == {"fresh": None}
+        [document] = compile_documents("annotation fresh;\n" + source).values()
+        assert document["head"]["annotations"]["ok"] == {"fresh": None}
 
     def test_a_role_name_is_an_identifier_of_the_language(self):
         """Python's own rule for an identifier let ``_x`` through, which the
@@ -478,8 +484,8 @@ class TestWhatTheReviewFound:
         for argument in ('NaN', '{"a": 1, "a": 2}'):
             err = _error(declared.replace("{argument}", argument))
             assert err.rules == ["CONF-8"], argument
-        ok = compile_charter(declared.replace("{argument}", '{"a": 1}'))["P"]
-        assert ok.param_defs["ok"].annotations == {"r": {"a": 1}}
+        ok = compile_documents(declared.replace("{argument}", '{"a": 1}'))["P"]
+        assert ok["head"]["annotations"]["ok"] == {"r": {"a": 1}}
 
     def test_a_no_break_space_is_not_white_space(self):
         with_nbsp = self._source().replace("ok: Boolean;", "ok: Boolean;")

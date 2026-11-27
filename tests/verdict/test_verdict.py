@@ -202,13 +202,13 @@ def test_a_protocol_that_completes_under_lost_and_never_on_one_line_is_not_calle
 
 def test_a_verdict_travels_in_the_head_and_changes_no_hash() -> None:
     record = verdict(REVIEW, max_states=BUDGET)
-    without, with_one = protocol_document(REVIEW), protocol_document(REVIEW, [record])
+    without, with_one = protocol_document(REVIEW), protocol_document(REVIEW, {"verdicts": [record]})
     assert "verdicts" not in without["head"]
     assert with_one["head"]["verdicts"] == [record]
     assert with_one["body"] == without["body"] and with_one["head"]["hash"] == without["head"]["hash"]
     read = read_document(json.loads(json.dumps(with_one)))
-    assert content_hash(read.protocol) == content_hash(REVIEW) and read.verdicts == [record]
-    assert read_document(without).verdicts == []
+    assert content_hash(read.protocol) == content_hash(REVIEW) and read.head["verdicts"] == [record]
+    assert "verdicts" not in read_document(without).head
 
 
 @pytest.mark.parametrize(("change", "sentence"), [
@@ -230,7 +230,7 @@ def test_a_verdict_that_does_not_fit_is_refused_by_the_reader_and_the_writer(cha
         read_document(document)
     assert sentence in str(refused.value)
     with pytest.raises(ValueError):
-        protocol_document(REVIEW, [record])
+        protocol_document(REVIEW, {"verdicts": [record]})
 
 
 def test_what_is_not_a_verdict() -> None:
@@ -242,7 +242,7 @@ def test_what_is_not_a_verdict() -> None:
 
 
 def test_the_loader_takes_a_protocol_a_verdict_shows_safe() -> None:
-    document = protocol_document(REVIEW, [verdict(REVIEW, max_states=BUDGET)])
+    document = protocol_document(REVIEW, {"verdicts": [verdict(REVIEW, max_states=BUDGET)]})
     assert content_hash(load(json.loads(json.dumps(document)))) == content_hash(REVIEW)
 
 
@@ -252,7 +252,7 @@ def test_the_loader_refuses_a_protocol_with_no_verdict() -> None:
 
 
 def test_the_loader_refuses_a_protocol_no_verdict_shows_safe() -> None:
-    document = protocol_document(MIXED_PAIRS, [verdict(MIXED_PAIRS, max_states=BUDGET)])
+    document = protocol_document(MIXED_PAIRS, {"verdicts": [verdict(MIXED_PAIRS, max_states=BUDGET)]})
     with pytest.raises(ValueError, match="is not shown safe: its document holds 1 verdict\\(s\\), none showing it safe"):
         load(document)
 
@@ -261,8 +261,8 @@ def test_one_verdict_that_shows_safety_is_enough_and_completion_is_not_looked_at
     shown = verdict(REVIEW, max_states=BUDGET)
     not_shown = {**shown, "verifier": "another/1", "safe": {"shown": False}}
     refuted = {**shown, "verifier": "a-third/1", "completes": {"verdict": "refuted"}}
-    assert load(protocol_document(REVIEW, [not_shown, refuted])).name == "Review"
-    assert load(protocol_document(EITHER_OPENS, [verdict(EITHER_OPENS, max_states=BUDGET)])).name == "EitherOpens"
+    assert load(protocol_document(REVIEW, {"verdicts": [not_shown, refuted]})).name == "Review"
+    assert load(protocol_document(EITHER_OPENS, {"verdicts": [verdict(EITHER_OPENS, max_states=BUDGET)]})).name == "EitherOpens"
 
 
 # -- every fixture through the verifier and the loader -------------------------------------------
@@ -283,7 +283,7 @@ CORPUS = _corpus()
 def test_a_fixture_loads_exactly_when_its_verdict_shows_it_safe(where: str, protocol: Protocol) -> None:
     record = verdict(protocol, max_states=BUDGET)
     assert verdict_problem(record) is None and record["protocol"] == content_hash(protocol)
-    document = json.loads(json.dumps(protocol_document(protocol, [record])))
+    document = json.loads(json.dumps(protocol_document(protocol, {"verdicts": [record]})))
     if record["safe"]["shown"]:
         assert content_hash(load(document)) == content_hash(protocol)
     else:

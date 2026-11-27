@@ -3,8 +3,8 @@
 Decided on 2026-11-25 (``docs/founding.md``, "The language").  A charter may
 declare annotations of its own, ``annotation retention;``, and a binding then
 carries one as ``@retention`` or ``@retention(<JSON>)``.  The compiler passes
-it through and reads nothing into it: it is on the model, it travels in the
-head of the protocol's document, and it is no part of the protocol's hash.
+it through and reads nothing into it: it is not on the model, it travels in
+the head of the protocol's document, and it is no part of the protocol's hash.
 ``@personal`` is built in: a personal parameter is never a key, and the mark
 is part of the hash.  Nothing registers with the compiler: whoever checks a
 protocol by its annotations runs a function of their own over it.
@@ -16,7 +16,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import CharterError, compile_charter, library_from_sources, to_charter
+from flint.ail import CharterError, compile_charter, compile_documents, library_from_sources, to_charter
 from flint.document import load, protocol_document, protocol_from_body, read_document
 from flint.engine import decide, enabled, fill, initial_record
 from flint.model.identity import canonical_form
@@ -57,15 +57,31 @@ def _parameter(protocol: Protocol, name: str) -> ParameterDefinition:
     return next(p for p in protocol.parameters if p.name == name)
 
 
+def _document(source: str = CHARTER, name: str = "Signup") -> dict[str, Any]:
+    """The protocol document that the compiler makes of *source*."""
+    return compile_documents(source)[name]
+
+
+def _annotations(source: str = CHARTER, name: str = "Signup") -> dict[str, Any]:
+    """The annotations in the head of that document, by parameter."""
+    return _document(source, name)["head"].get("annotations", {})
+
+
+def _printed(source: str = CHARTER) -> str:
+    """The charter printed back from the protocol and the head of its document."""
+    return to_charter(_signup(source), _document(source)["head"])
+
+
 # -- an annotation the charter declares is passed through ---------------------------------------------
 
 
 def test_a_declared_annotation_is_on_the_parameter_with_its_json_argument() -> None:
-    signup = _signup()
-    assert _parameter(signup, "id").annotations == {}
-    assert _parameter(signup, "email").annotations == {"retention": {"days": 30, "basis": "contract"}, "purpose": "support"}
-    assert _parameter(signup, "note").annotations == {"purpose": None, "reviewed": True}      # none, and true: two things
-    assert _parameter(signup, "welcome").annotations == {}
+    carried = _annotations()
+    assert sorted(carried) == ["email", "note"]                 # 'id' and 'welcome' carry none and are not listed
+    assert carried["email"] == {"retention": {"days": 30, "basis": "contract"}, "purpose": "support"}
+    assert carried["note"] == {"purpose": None, "reviewed": True}      # none, and true: two things
+    # They are in the head and not on the model.
+    assert not hasattr(_parameter(_signup(), "email"), "annotations")
 
 
 @pytest.mark.parametrize(("written", "argument"), [
@@ -82,9 +98,8 @@ def test_a_declared_annotation_is_on_the_parameter_with_its_json_argument() -> N
         "a closing paren in a string", "no argument"])
 def test_an_argument_is_one_json_value_and_prints_back_as_it_was(written: str, argument: Any) -> None:
     source = CHARTER.replace("note: String @purpose @reviewed(true);", f"note: String {written};")
-    signup = _signup(source)
-    assert _parameter(signup, "note").annotations == {"purpose": argument}
-    assert compile_charter(to_charter(signup))["Signup"] == signup
+    assert _annotations(source)["note"] == {"purpose": argument}
+    assert compile_documents(_printed(source))["Signup"] == _document(source)
 
 
 def test_what_is_not_a_declared_annotation_is_refused() -> None:
@@ -133,14 +148,17 @@ def test_an_annotation_declared_in_a_library_is_one_annotation() -> None:
 
 def test_a_passed_through_annotation_is_no_part_of_the_hash_and_travels_in_the_head() -> None:
     signup = _signup()
-    bare = _signup(
+    without = (
         CHARTER.replace(' @retention({"days": 30, "basis": "contract"}) @purpose("support")', "")
         .replace(" @purpose @reviewed(true)", "")
     )
-    assert _parameter(bare, "email").annotations == {} and _parameter(bare, "email").personal
+    bare = _signup(without)
+    assert _annotations(without) == {} and _parameter(bare, "email").personal
     assert signup.content_hash == bare.content_hash
     assert canonical_form(signup) == canonical_form(bare)
-    document = protocol_document(signup)
+    # A protocol is the body and nothing else: the two are one protocol.
+    assert signup == bare
+    document = _document()
     assert document["head"] == {
         "hash": signup.content_hash,
         "annotations": {
@@ -148,14 +166,14 @@ def test_a_passed_through_annotation_is_no_part_of_the_hash_and_travels_in_the_h
             "note": {"purpose": None, "reviewed": True},
         },
     }
-    assert "annotations" not in protocol_document(bare)["head"]
+    assert "annotations" not in _document(without)["head"]
+    assert "annotations" not in protocol_document(signup)["head"]      # the writer is handed no head content here
     whole = read_document(document)
     read = whole.protocol
-    assert whole.verdicts == []
-    assert {p.name: p.annotations for p in read.parameters} == {p.name: p.annotations for p in signup.parameters}
-    assert protocol_document(read) == document
-    # the body alone has none of it
-    assert all(p.annotations == {} for p in protocol_from_body(document["body"]).parameters)
+    assert whole.head == document["head"] and "verdicts" not in whole.head
+    assert protocol_document(read, {"annotations": whole.head["annotations"]}) == document
+    # the body alone reads to the same protocol
+    assert protocol_from_body(document["body"]) == read
 
 
 @pytest.mark.parametrize(("annotations", "sentence"), [
@@ -169,19 +187,21 @@ def test_a_passed_through_annotation_is_no_part_of_the_hash_and_travels_in_the_h
 ], ids=["not an object", "a parameter's not an object", "an unknown parameter", "none carried", "a built-in name",
         "personal through the head", "not an identifier"])
 def test_a_head_whose_annotations_are_not_annotations_is_refused(annotations: Any, sentence: str) -> None:
-    document = protocol_document(_signup())
+    document = _document()
     document["head"]["annotations"] = annotations
     with pytest.raises(ValueError, match=sentence):
         read_document(document)
 
 
 def test_the_printer_declares_each_annotation_once_ahead_of_the_protocol() -> None:
-    text = to_charter(_signup())
+    text = _printed()
     assert text.splitlines()[:4] == ["annotation purpose;", "annotation retention;", "annotation reviewed;", ""]
     assert '    email: String @personal @purpose("support") @retention({"basis": "contract", "days": 30});' in text
     assert "    note: String @purpose @reviewed(true);" in text
     assert compile_charter(text)["Signup"] == _signup()
-    assert to_charter(compile_charter(text)["Signup"]) == text
+    assert _printed(text) == text
+    # Without the head the printer writes the protocol alone.
+    assert "annotation" not in to_charter(_signup()) and "@purpose" not in to_charter(_signup())
 
 
 # -- @personal -------------------------------------------------------------------------------------------
@@ -258,15 +278,14 @@ protocol Both {
   }
 }
 """
-    both = compile_charter(parts.replace("RETENTION", '@retention({"days": 7})'))["Both"]
-    email = _parameter(both, "email")
-    assert email.personal
-    assert email.annotations == {"purpose": "contact", "retention": {"days": 7}}
+    composed = parts.replace("RETENTION", '@retention({"days": 7})')
+    both = compile_charter(composed)["Both"]
+    assert _parameter(both, "email").personal
+    assert _annotations(composed, "Both")["email"] == {"purpose": "contact", "retention": {"days": 7}}
     assert _refused(parts.replace("RETENTION", '@purpose("billing")')) == (
         "CONF-8: binding 'email' aliases two arguments of '@purpose'"
     )
-    same = compile_charter(parts.replace("RETENTION", '@purpose("contact")'))["Both"]
-    assert _parameter(same, "email").annotations == {"purpose": "contact"}
+    assert _annotations(parts.replace("RETENTION", '@purpose("contact")'), "Both")["email"] == {"purpose": "contact"}
 
 
 # -- nothing in the core reads them ---------------------------------------------------------------------
@@ -288,23 +307,27 @@ def test_the_engine_answers_the_same_with_and_without_annotations() -> None:
     assert answers[0] == answers[1] == answers[2]
     assert answers[0]["outcome"]["outcome"] == "accepted"
     # and the loader and the verifier read the document as before
-    loaded = load(protocol_document(signup, [verdict(signup, max_states=3_000)]))
-    assert _parameter(loaded, "email").annotations == _parameter(signup, "email").annotations
+    loaded = load(protocol_document(signup, {"verdicts": [verdict(signup, max_states=3_000)]}))
+    assert loaded.content_hash == signup.content_hash
 
 
-def test_a_check_by_annotation_is_a_plain_function_over_the_compiled_protocol() -> None:
+def test_a_check_by_annotation_is_a_plain_function_over_the_compiled_document() -> None:
     """No hook, nothing registered: whoever wants a rule of their own writes
-    a function, runs it, and gets a finding back as data."""
-    def personal_data_has_a_retention(protocol: Protocol) -> dict[str, Any]:
-        missing = sorted(p.name for p in protocol.parameters if p.personal and "retention" not in p.annotations)
-        return {"check": "personal data has a retention", "protocol": protocol.content_hash, "holds": not missing, "missing": missing}
+    a function over the document, runs it, and gets a finding back as data."""
+    def personal_data_has_a_retention(document: dict[str, Any]) -> dict[str, Any]:
+        carried = document["head"].get("annotations", {})
+        missing = sorted(
+            p["name"] for p in document["body"]["parameters"]
+            if p.get("personal", False) and "retention" not in carried.get(p["name"], {})
+        )
+        return {"check": "personal data has a retention", "protocol": document["head"]["hash"], "holds": not missing, "missing": missing}
 
-    signup = _signup()
+    signup = _document()
     assert personal_data_has_a_retention(signup) == {
-        "check": "personal data has a retention", "protocol": signup.content_hash, "holds": True, "missing": [],
+        "check": "personal data has a retention", "protocol": signup["head"]["hash"], "holds": True, "missing": [],
     }
-    careless = _signup(CHARTER.replace(' @retention({"days": 30, "basis": "contract"})', ""))
+    careless = _document(CHARTER.replace(' @retention({"days": 30, "basis": "contract"})', ""))
     finding = personal_data_has_a_retention(careless)
     assert (finding["holds"], finding["missing"]) == (False, ["email"])
     # the charter compiled all the same: what is in the language does not depend on who checked it
-    assert careless.content_hash == signup.content_hash
+    assert careless["head"]["hash"] == signup["head"]["hash"]

@@ -22,8 +22,13 @@ BUDGET = 3000
 
 
 def build() -> dict:
-    protocol = flint.ail.compile_charter(CHARTER.read_text(encoding="utf-8"))["Mail"]
-    return flint.document.protocol_document(protocol, [flint.verifier.verdict.verdict(protocol, max_states=BUDGET)])
+    source = CHARTER.read_text(encoding="utf-8")
+    # The compiler makes the document: the body, and a head with the hash
+    # and the instructions.  The verifier reads the protocol and gives a
+    # verdict, which is put into the head.
+    document = flint.ail.compile_documents(source)["Mail"]
+    protocol = flint.ail.compile_charter(source)["Mail"]
+    return flint.document.with_verdict(document, flint.verifier.verdict.verdict(protocol, max_states=BUDGET))
 
 
 def text(document: dict) -> str:

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import pytest
 
-from flint.ail import CharterError, compile_charter, to_charter
+from flint.ail import CharterError, compile_charter, compile_documents, to_charter
 from flint.model.identity import canonical_form, content_hash
 from flint.model.models import Protocol
 from flint.ail.printer import describe_type
@@ -43,7 +43,8 @@ def _values(protocol: Protocol) -> list[str]:
 def test_a_character_is_read_as_it_is_written(value: str) -> None:
     protocol = _compile(f'"{value}" | "klein"', desk=f'"{value}"')
     assert _values(protocol) == [value, "klein"]
-    assert protocol.role_types[0].metadata == {"desk": value}
+    head = compile_documents(_charter(f'"{value}" | "klein"', desk=f'"{value}"'))["P"]["head"]
+    assert head["roleTypes"] == {"Human": {"desk": value}}
     # and it reaches the schema and the canonical form as that value
     assert json_schema(protocol.param_defs["size"].datatype)["enum"] == [value, "klein"]
     size = next(p for p in canonical_form(protocol)["parameters"] if p["name"] == "size")
@@ -77,8 +78,10 @@ def test_what_is_not_a_json_string_is_refused(written: str) -> None:
 
 def test_the_printer_writes_the_value_and_it_compiles_back() -> None:
     protocol = _compile('"Größe" | "a\\"b" | "line\\nbreak"', desk='"返品 ✓"')
-    printed = to_charter(protocol)
+    document = compile_documents(_charter('"Größe" | "a\\"b" | "line\\nbreak"', desk='"返品 ✓"'))["P"]
+    printed = to_charter(protocol, document["head"])
     assert printed.splitlines()[0] == 'roleType Human { desk: "返品 ✓"; }'
     assert '    size: "Größe" | "a\\"b" | "line\\nbreak";' in printed.splitlines()
     assert compile_charter(printed)["P"] == protocol
+    assert compile_documents(printed)["P"] == document
     assert describe_type(protocol.param_defs["size"].datatype) == '"Größe" | "a\\"b" | "line\\nbreak"'

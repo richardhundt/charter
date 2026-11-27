@@ -77,7 +77,7 @@ def _good() -> dict[str, Any]:
     """The document of ``Review``, with a verdict of the reference verifier
     in its head.  The loader accepts it."""
     protocol = compile_charter(REVIEW)["Review"]
-    return protocol_document(protocol, [verdict(protocol, max_states=3000)])
+    return protocol_document(protocol, {"verdicts": [verdict(protocol, max_states=3000)]})
 
 
 def _hash_of(body: Any) -> str:

@@ -12,6 +12,7 @@ from flint.model.models import (
     ParameterDefinition,
     Protocol,
     RoleDefinition,
+    RoleTypeDefinition,
 )
 
 
@@ -230,11 +231,15 @@ class TestWhatTheModelRefusedTooLittleOf:
         with pytest.raises(RuleBroken, match="a parameter of a protocol is in or out, not nil"):
             ParameterDefinition(name="p", is_=Designation.NIL)
 
-    def test_the_annotations_handed_in_are_copied(self):
-        given = {"retention": 30}
-        parameter = ParameterDefinition(name="p", is_=Designation.OUT, annotations=given)
-        given["later"] = True
-        assert parameter.annotations == {"retention": 30}
+    def test_the_model_holds_nothing_of_the_head(self):
+        """An annotation, an instruction and the entries of a role type are
+        in the head of the document: the model's classes do not take them."""
+        with pytest.raises(TypeError):
+            ParameterDefinition(name="p", is_=Designation.OUT, annotations={"retention": 30})
+        with pytest.raises(TypeError):
+            MessageDefinition(name="M", sender="a", receiver="b", parameters=[], instruction="x")
+        with pytest.raises(TypeError):
+            RoleTypeDefinition(name="Human", metadata={"interactive": True})
 
     @pytest.mark.parametrize("value", [float("inf"), float("-inf"), float("nan")])
     @pytest.mark.parametrize("name", ["Float", "Decimal", "JSON"])

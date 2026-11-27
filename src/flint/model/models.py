@@ -255,41 +255,21 @@ that.  Nothing in the rules reads a role's type: it is part of the protocol's
 identity, and it is there for a system around the engine to route by."""
 
 
-MetadataValue = bool | int | float | str
-"""A value in a role type's body: true, false, a number or a string."""
-
-
 @dataclass(frozen=True)
 class RoleTypeDefinition:
     """A role type the protocol declares, with the type it extends, which it
     narrows.
 
-    *metadata* is the declaration's body, such as ``{"interactive": true}``:
-    what a caller may read to route by type.  It is not part of the protocol's
-    identity (:func:`flint.model.identity.canonical_form` leaves it out) and it
-    travels in the head of the protocol document
-    (:func:`flint.document.protocol_document`).  Nothing in the rules, the
-    verifier or the engine reads it."""
+    The entries of the declaration, such as ``interactive: true``, are not
+    here: they are not part of the protocol's identity, and they travel in
+    the head of the protocol document (:mod:`flint.document`)."""
 
     name: str
     extends: str = AGENT
-    metadata: dict[str, MetadataValue] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         _name(self.name, "a role type")
         _is(self.extends, str, f"Role type '{self.name}'", "the name of the type it extends")
-        if not isinstance(self.metadata, dict):
-            raise RuleBroken(FORM_RULE, f"Role type '{self.name}': its entries are an object, not {self.metadata!r}")
-        for key, value in self.metadata.items():
-            if not is_part(key):
-                raise RuleBroken(FORM_RULE, f"Role type '{self.name}': the entry name {key!r} is not {PART_FORM}")
-            if not isinstance(value, (bool, int, float, str)):
-                raise RuleBroken(
-                    FORM_RULE, f"Role type '{self.name}': the entry '{key}' is {value!r}, not true, false, a number or a string"
-                )
-            if is_number(value) and double_of(value) is None:
-                raise RuleBroken(FORM_RULE, f"Role type '{self.name}': the entry '{key}' is not a finite number")
-        object.__setattr__(self, "metadata", dict(self.metadata))
 
 
 class Designation(StrEnum):
@@ -373,9 +353,9 @@ def type_digits_refusal(t: ParamType) -> str | None:
 
 
 BUILTIN_ANNOTATIONS: frozenset[str] = frozenset({"key", "external", "role", "private", "nilable", "personal"})
-"""The names of the built-in marks, which no passed-through annotation may
-take.  An annotation of any other name is passed through as data and read
-by nothing in the core."""
+"""The names of the built-in marks of a parameter.  An annotation that a
+charter passes through takes none of these names; such an annotation is in
+the head of the protocol document and not in the model."""
 
 
 def personal_refusal(personal: bool, key: bool) -> str | None:
@@ -385,20 +365,6 @@ def personal_refusal(personal: bool, key: bool) -> str | None:
     never a key.  The one wording for every caller."""
     if personal and key:
         return "a key is read by every step and can never be withheld, so it cannot be personal"
-    return None
-
-
-def annotation_refusal(name: Any, argument: Any) -> str | None:
-    """Why a passed-through annotation is refused, if it is: its name is of
-    one part (:func:`is_part`) and none of the built-in ones, and its
-    argument, when it has one, is a JSON value.  ``None`` stands for no
-    argument."""
-    if not is_part(name):
-        return f"an annotation's name is {PART_FORM}, not {name!r}"
-    if name in BUILTIN_ANNOTATIONS:
-        return f"'@{name}' is a built-in annotation, not one to pass through"
-    if argument is not None and not is_json_value(argument):
-        return f"the argument of '@{name}' is a JSON value"
     return None
 
 
@@ -460,11 +426,6 @@ class ParameterDefinition:
     in the core is that it is never a key (PAR-5); it is part of the
     protocol's identity.  What a driver or a mapper does with the mark is
     theirs."""
-    annotations: dict[str, Any] = field(default_factory=dict)
-    """The passed-through annotations this parameter carries, each by name
-    with its JSON argument, ``None`` for one written without.  They are
-    data: read by nothing in the core, and not part of the protocol's
-    identity (they are in the head of its document)."""
 
     def __post_init__(self) -> None:
         _name(self.name, "a parameter")
@@ -478,12 +439,6 @@ class ParameterDefinition:
         _is(self.private, bool, f"{where}, private", "true or false")
         _is(self.nilable, bool, f"{where}, nilable", "true or false")
         _is(self.personal, bool, f"{where}, personal", "true or false")
-        _is(self.annotations, dict, f"{where}, annotations", "an object of annotations by name")
-        object.__setattr__(self, "annotations", dict(self.annotations))    # copied, as every list handed in is
-        for annotation, argument in self.annotations.items():
-            reason = annotation_refusal(annotation, argument)
-            if reason is not None:
-                raise RuleBroken(FORM_RULE, f"parameter '{self.name}': {reason}")
         reason = personal_refusal(self.personal, self.key)
         if reason is not None:
             raise RuleBroken("PAR-5", f"parameter '{self.name}': {reason}")
@@ -524,20 +479,20 @@ class MessageParameter:
 
 @dataclass(frozen=True)
 class MessageDefinition:
-    """A message in the protocol."""
+    """A message in the protocol.  Its instruction, a text for whoever
+    sends it, is not here: it is not part of the protocol's identity, and it
+    travels in the head of the protocol document."""
 
     name: str
     sender: str
     receiver: str
     parameters: list[MessageParameter]
-    instruction: str = ""
 
     def __post_init__(self) -> None:
         _name(self.name, "a message")
         where = f"Message '{self.name}'"
         _is(self.sender, str, f"{where}, sender", "the name of a role")
         _is(self.receiver, str, f"{where}, receiver", "the name of a role")
-        _is(self.instruction, str, f"{where}, instruction", "a string")
         object.__setattr__(self, "parameters", _list_of(self.parameters, MessageParameter, where, "a parameter"))
         # MSG-1, its second half: the sender is not the receiver.
         if self.sender == self.receiver:

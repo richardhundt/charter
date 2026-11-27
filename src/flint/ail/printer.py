@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Mapping
+from typing import Any
 
 from flint.model.identity import string_text
 from flint.model.models import (
@@ -22,7 +24,6 @@ from flint.model.models import (
     Designation,
     EnumType,
     ListType,
-    MetadataValue,
     OptionalType,
     ParameterDefinition,
     ParamType,
@@ -69,7 +70,7 @@ _NUMBER = re.compile(r"-?[0-9]+(?:\.[0-9]+)?")
 """A number as the charter grammar reads one."""
 
 
-def _literal(value: MetadataValue, where: str) -> str:
+def _literal(value: bool | int | float | str, where: str) -> str:
     """*value* as the charter writes a literal: ``true``, ``false``, a number
     or a quoted string."""
     if isinstance(value, bool):
@@ -82,16 +83,21 @@ def _literal(value: MetadataValue, where: str) -> str:
     return text
 
 
-def _role_type(t: RoleTypeDefinition) -> str:
+def _role_type(t: RoleTypeDefinition, entries_of: Mapping[str, Any]) -> str:
     extends = "" if t.extends == AGENT else f" extends {t.extends}"
     entries = "".join(
-        f" {key}: {_literal(t.metadata[key], f'roleType {t.name}, {key}')};" for key in sorted(t.metadata)
+        f" {key}: {_literal(entries_of[key], f'roleType {t.name}, {key}')};" for key in sorted(entries_of)
     )
     return f"roleType {t.name}{extends} {{{entries} }}"
 
 
-def to_charter(protocol: Protocol) -> str:
-    """Render *protocol* as charter source text.
+def to_charter(protocol: Protocol, head: Mapping[str, Any] | None = None) -> str:
+    """Render *protocol* as charter source text, in the order of its lists.
+
+    *head* is the content of the head of the protocol's document, or the
+    head itself: the entries of role types, the instructions of messages
+    and the passed-through annotations of parameters, which are not in the
+    protocol.  Without it the text has none of them.
 
     A normalized composite (section 16) keeps namespaced names such as
     ``collect.Submit``, which charter cannot spell in a declaration; print
@@ -106,9 +112,16 @@ def to_charter(protocol: Protocol) -> str:
         raise CannotPrint(
             f"'{dotted[0]}' is a namespaced name from a normalized composition; charter has no declaration syntax for it",
         )
+    said: Mapping[str, Any] = {} if head is None else head
+    bodies: Mapping[str, Any] = said.get("roleTypes", {})
+    instructions: Mapping[str, str] = said.get("instructions", {})
+    annotations_of: Mapping[str, Any] = said.get("annotations", {})
     out: list[str] = [f"{KIND_KEYWORD} {k};" for k in sorted(protocol.kinds)]
-    out += [f"{ANNOTATION_KEYWORD} {name};" for name in sorted({a for p in protocol.parameters for a in p.annotations})]
-    out += [_role_type(t) for t in sorted(protocol.role_types, key=lambda t: t.name)]
+    out += [
+        f"{ANNOTATION_KEYWORD} {name};"
+        for name in sorted({a for p in protocol.parameters for a in annotations_of.get(p.name, {})})
+    ]
+    out += [_role_type(t, bodies.get(t.name, {})) for t in sorted(protocol.role_types, key=lambda t: t.name)]
     if out:
         out.append("")
     out += [f"protocol {protocol.name} {{", "  roles {"]
@@ -129,15 +142,16 @@ def to_charter(protocol: Protocol) -> str:
             annotations += " @nilable"
         if p.personal:
             annotations += " @personal"
-        for name in sorted(p.annotations):
-            argument = p.annotations[name]
+        carried = annotations_of.get(p.name, {})
+        for name in sorted(carried):
+            argument = carried[name]
             annotations += f" @{name}" if argument is None else f" @{name}({json.dumps(argument, ensure_ascii=False, sort_keys=True)})"
         out.append(f"    {p.name}: {charter_type(p)}{annotations};")
     out += ["  }", "", "  messages {"]
     for i, m in enumerate(protocol.messages):
         if i:
             out.append("")
-        for line in m.instruction.splitlines():
+        for line in instructions.get(m.name, "").splitlines():
             out.append(f"    /// {line}".rstrip())
         out.append(f"    {m.sender} -> {m.receiver}.{m.name} {{")
         for mp in m.parameters:

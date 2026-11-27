@@ -21,15 +21,14 @@ Nothing in the rules, the verifier or the engine reads a role's type.
 
 from __future__ import annotations
 
-from dataclasses import replace
 from typing import Any
 
 import pytest
 
-from flint.ail import CannotPrint, CharterError, compile_charter, library_from_sources, to_charter
-from flint.document import protocol_from_body
+from flint.ail import CannotPrint, CharterError, compile_charter, compile_documents, library_from_sources, to_charter
+from flint.document import protocol_document, protocol_from_body
 from flint.model.identity import canonical_form, content_hash
-from flint.model.models import AGENT, Protocol, RoleTypeDefinition
+from flint.model.models import AGENT, Protocol, RoleTypeDefinition, RuleBroken
 
 BODY = """
   bindings { id: String @key; v: String; }
@@ -48,6 +47,12 @@ def _compile(roles: str, declarations: str = "") -> Protocol:
 
 def _types(protocol: Protocol) -> dict[str, str]:
     return {r.name: r.type for r in protocol.roles}
+
+
+def _entries(roles: str, declarations: str = "") -> dict[str, Any]:
+    """The entries of the role types, as the head of the compiled document
+    holds them: by the type's name, and no member when there is none."""
+    return compile_documents(_charter(roles, declarations))["P"]["head"].get("roleTypes", {})
 
 
 # -- Agent is built in; nothing else is ---------------------------------------------------
@@ -145,29 +150,34 @@ def test_the_printer_and_the_document_keep_the_types() -> None:
 def test_the_body_of_a_declaration_is_kept_and_changes_no_hash() -> None:
     """Decided on 2026-11-24: "Carry it, outside the hash."  A caller can read
     the body to route by type; changing it does not change the protocol."""
-    plain = _compile("a: Human; b: Agent;", "roleType Human")
-    one = _compile("a: Human; b: Agent;", 'roleType Human { interactive: true; desk: "north"; level: 3; ratio: 0.5; }')
-    two = _compile("a: Human; b: Agent;", "roleType Human { interactive: false; }")
-    assert one.role_types[0].metadata == {"interactive": True, "desk": "north", "level": 3, "ratio": 0.5}
-    assert two.role_types[0].metadata == {"interactive": False}
-    assert plain.role_types[0].metadata == {}
+    roles = "a: Human; b: Agent;"
+    first = 'roleType Human { interactive: true; desk: "north"; level: 3; ratio: 0.5; }'
+    second = "roleType Human { interactive: false; }"
+    plain, one, two = _compile(roles, "roleType Human"), _compile(roles, first), _compile(roles, second)
+    assert _entries(roles, first) == {"Human": {"interactive": True, "desk": "north", "level": 3, "ratio": 0.5}}
+    assert _entries(roles, second) == {"Human": {"interactive": False}}
+    assert _entries(roles, "roleType Human") == {}
     assert content_hash(one) == content_hash(two) == content_hash(plain)
     assert canonical_form(one) == canonical_form(plain)
+    # The entries are in the head and not on the model: the three are one protocol.
+    assert one == two == plain
 
 
 def test_the_body_of_a_type_in_a_library_is_kept() -> None:
     library = library_from_sources("roleType Human { interactive: true; }\nroleType Senior extends Human { level: 2; }")
-    protocol = compile_charter(_charter("a: Senior; b: Agent;"), library)["P"]
-    assert {t.name: t.metadata for t in protocol.role_types} == {"Human": {"interactive": True}, "Senior": {"level": 2}}
+    document = compile_documents(_charter("a: Senior; b: Agent;"), library)["P"]
+    assert document["head"]["roleTypes"] == {"Human": {"interactive": True}, "Senior": {"level": 2}}
 
 
 def test_the_printer_writes_the_body_and_it_compiles_back() -> None:
-    protocol = _compile(
-        "a: Human; b: Agent;", 'roleType Human { ratio: 0.5; interactive: true; label: "a \\"b\\" c"; level: -3; }',
-    )
-    printed = to_charter(protocol)
+    roles, declared = "a: Human; b: Agent;", 'roleType Human { ratio: 0.5; interactive: true; label: "a \\"b\\" c"; level: -3; }'
+    protocol = _compile(roles, declared)
+    document = compile_documents(_charter(roles, declared))["P"]
+    printed = to_charter(protocol, document["head"])
     assert printed.splitlines()[0] == 'roleType Human { interactive: true; label: "a \\"b\\" c"; level: -3; ratio: 0.5; }'
-    assert compile_charter(printed)["P"] == protocol
+    assert compile_documents(printed)["P"] == document
+    # Without the head the printer writes the type with no entry.
+    assert to_charter(protocol).splitlines()[0] == "roleType Human { }"
 
 
 def test_an_entry_written_twice_in_a_body_is_refused() -> None:
@@ -177,14 +187,12 @@ def test_an_entry_written_twice_in_a_body_is_refused() -> None:
 
 
 def test_a_number_the_charter_cannot_write_is_refused_by_the_printer() -> None:
-    document = _document()
-    protocol = replace(
-        _compile("a: Human; b: Agent;", "roleType Human"),
-        role_types=[RoleTypeDefinition(name="Human", metadata={"tiny": 1e-9})],
-    )
-    assert content_hash(protocol) == content_hash(protocol_from_body(document))
+    protocol = _compile("a: Human; b: Agent;", "roleType Human")
+    # A head can hold a number that a charter has no way to write.
+    document = protocol_document(protocol, {"roleTypes": {"Human": {"tiny": 1e-9}}})
+    assert document["head"]["hash"] == content_hash(protocol)
     with pytest.raises(CannotPrint, match="charter has no way to write the number 1e-09"):
-        to_charter(protocol)
+        to_charter(protocol, document["head"])
 
 
 @pytest.mark.parametrize(("metadata", "sentence"), [
@@ -193,9 +201,13 @@ def test_a_number_the_charter_cannot_write_is_refused_by_the_printer() -> None:
     ({"level": None}, "level"),
     ({"level": [1]}, "level"),
 ], ids=["a name with a space", "an infinite number", "null", "a list"])
-def test_the_model_refuses_a_body_a_charter_cannot_write(metadata: dict[str, Any], sentence: str) -> None:
-    with pytest.raises(ValueError, match=sentence):
-        RoleTypeDefinition(name="Human", metadata=metadata)
+def test_the_document_refuses_entries_a_charter_cannot_write(metadata: dict[str, Any], sentence: str) -> None:
+    """The entries of a role type are in the head, so the document part
+    checks them, when it writes a document and when it reads one."""
+    protocol = _compile("a: Human; b: Agent;", "roleType Human")
+    with pytest.raises(RuleBroken, match=sentence) as refused:
+        protocol_document(protocol, {"roleTypes": {"Human": metadata}})
+    assert refused.value.rules == ["CONF-1"]
 
 
 # -- the model refuses a document that breaks the rules ------------------------------------
