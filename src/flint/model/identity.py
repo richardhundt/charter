@@ -70,8 +70,8 @@ HASH_PREFIX = "sha256:"
 
 
 PLAIN_DECIMAL_PATTERN = r"^-?[0-9]+(\.[0-9]+)?$"
-"""A decimal as a client may spell it: digits with an optional point and
-digits, no exponent.  :func:`normalize_decimal` turns it into the
+"""A decimal as a sender may write it, in a string: digits with an optional
+point and digits, no exponent.  :func:`normalize_decimal` turns it into the
 normalised form."""
 
 _PLAIN_DECIMAL_RE = re.compile(PLAIN_DECIMAL_PATTERN)
@@ -280,13 +280,6 @@ def string_text(value: str) -> str:
     return "".join(out)
 
 
-def _integer_text(value: int) -> str:
-    """The digits of the integer *value* in base ten, after ``-`` when it is
-    negative.  ``int(value)`` first, so that a host type that extends the
-    integer and prints itself another way is still written as its digits."""
-    return format(int(value), "d")
-
-
 def shortest_digits(value: float) -> tuple[str, int]:
     """The shortest decimal digits that read back as *value*, a finite
     double above zero, and the place of the point: *value* is ``0.DIGITS``
@@ -337,17 +330,6 @@ def float_text(value: float) -> str:
     return sign + body
 
 
-def _positional(digits: str, point: int) -> str:
-    """The digits of :func:`shortest_digits` written with no exponent:
-    ``("15", 4)`` is ``1500``, ``("15", 1)`` is ``1.5`` and ``("1", -2)`` is
-    ``0.001``."""
-    if point <= 0:
-        return "0." + "0" * (-point) + digits
-    if point >= len(digits):
-        return digits + "0" * (point - len(digits))
-    return digits[:point] + "." + digits[point:]
-
-
 def _normalized_plain(text: str) -> str:
     """The normalised form of *text*, a plain decimal (an optional ``-``,
     digits, and optionally a point and digits): no zero before the first
@@ -367,37 +349,23 @@ def _normalized_plain(text: str) -> str:
     return "-" + plain if negative else plain
 
 
-def normalize_decimal(value: int | float | str) -> str:
-    """The normalised decimal string of *value*.
+def normalize_decimal(value: str) -> str:
+    """The normalised decimal string of *value*, a plain decimal.
 
     Optional ``-``, digits, optional ``.`` and digits; no exponent, no
     leading zeros but the one before the point, no trailing zeros after
-    it, no trailing point, ``-0`` as ``0``.  A float is written with its
-    shortest round-trip digits (:func:`shortest_digits`), so ``9.99`` is
-    ``"9.99"``.  A string must already be a plain decimal (digits with an
-    optional point and digits); it is normalised as text, never read as a
-    float.
+    it, no trailing point, ``-0`` as ``0``.  The string is normalised as
+    text and never read as a number: a ``Decimal`` is always a string,
+    because a JSON number is a double and cannot carry exact digits.
 
-    Raises :class:`ValueError` for a non-finite number or a string that is
-    not a plain decimal, :class:`TypeError` for a bool or any other type.
+    Raises :class:`ValueError` for a string that is not a plain decimal and
+    :class:`TypeError` for anything that is not a string.
     """
-    if isinstance(value, bool):
-        raise TypeError("a boolean is not a decimal")
-    if isinstance(value, str):
-        if not _PLAIN_DECIMAL_RE.fullmatch(value):
-            raise ValueError(f"{value!r} is not a decimal string")
-        return _normalized_plain(value)
-    if isinstance(value, int):
-        return _integer_text(value)
-    if isinstance(value, float):
-        if not math.isfinite(value):
-            raise ValueError(f"{value!r} is not a decimal")
-        if value == 0:
-            return "0"
-        digits, point = shortest_digits(abs(float(value)))
-        plain = _positional(digits, point)
-        return "-" + plain if value < 0 else plain
-    raise TypeError(f"{type(value).__name__} is not a decimal")
+    if not isinstance(value, str):
+        raise TypeError("a decimal is a string")
+    if not _PLAIN_DECIMAL_RE.fullmatch(value):
+        raise ValueError(f"{value!r} is not a decimal string")
+    return _normalized_plain(value)
 
 
 def _days_in(year: int, month: int) -> int:

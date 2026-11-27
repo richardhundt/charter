@@ -300,6 +300,10 @@ Note: `1`, `1.0` and `1e0` are one number. A double contains each integer from â
 
 Note: a value that needs more digits than a double has is put in a string.
 
+A value of the type `Decimal` is a string. A JSON number is not a value of the type `Decimal`, with or without declared digits.
+
+Note: a double cannot contain the exact digits of every decimal. Thus `89.9` is refused for a `Decimal`, and `"89.9"` is accepted.
+
 # Part II. Agent Interaction Language
 
 ## 11. Scope

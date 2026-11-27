@@ -131,8 +131,8 @@ def _base(protocol: Protocol, message: str) -> dict[str, Any]:
 # (protocol, message, overrides, valid, reason)
 _VARIATIONS: list[tuple[str, str, dict[str, Any], bool, str]] = [
     # Scalars.
-    ("Types", "Scalars", {"amount": 9.99}, True, "a Decimal as a JSON number"),
-    ("Types", "Scalars", {"amount": 3}, True, "a Decimal as a JSON integer"),
+    ("Types", "Scalars", {"amount": 9.99}, False, "a Decimal is a string, never a JSON number"),
+    ("Types", "Scalars", {"amount": 3}, False, "a Decimal is a string, never a JSON integer"),
     ("Types", "Scalars", {"amount": "9.990"}, True, "a Decimal as a plain decimal string, normalised after acceptance"),
     ("Types", "Scalars", {"amount": "-0.25"}, True, "a negative Decimal string"),
     ("Types", "Scalars", {"amount": "1e3"}, False, "a Decimal string has no exponent"),
@@ -167,7 +167,8 @@ _VARIATIONS: list[tuple[str, str, dict[str, Any], bool, str]] = [
     ("Types", "Shapes", {"note": None}, True, "an optional String takes null"),
     ("Types", "Shapes", {"note": MISSING}, False, "an optional parameter is still required; null is its absence of value"),
     ("Types", "Shapes", {"maybeAmount": None}, True, "an optional Decimal takes null"),
-    ("Types", "Shapes", {"maybeAmount": 1.5}, True, "an optional Decimal takes a number"),
+    ("Types", "Shapes", {"maybeAmount": 1.5}, False, "an optional Decimal refuses a number"),
+    ("Types", "Shapes", {"maybeAmount": "1.5"}, True, "an optional Decimal takes a decimal string"),
     ("Types", "Shapes", {"maybeAmount": "abc"}, False, "an optional Decimal refuses a non-decimal string"),
     ("Types", "Shapes", {"maybeData": None}, True, "an optional JSON takes null"),
     ("Types", "Shapes", {"priority": "high"}, True, "an enumeration's value"),
@@ -175,12 +176,13 @@ _VARIATIONS: list[tuple[str, str, dict[str, Any], bool, str]] = [
     ("Types", "Shapes", {"priority": None}, False, "a plain enumeration refuses null"),
     ("Types", "Shapes", {"size": None}, True, "an optional enumeration takes null"),
     ("Types", "Shapes", {"size": "medium"}, False, "an optional enumeration refuses a string outside it"),
-    ("Types", "Shapes", {"total": {"amount": 10, "currency": "EUR"}}, True, "a struct with a Decimal number"),
+    ("Types", "Shapes", {"total": {"amount": 10, "currency": "EUR"}}, False, "a Decimal in a struct is a string, never a number"),
     ("Types", "Shapes", {"total": {"amount": "10"}}, False, "a struct needs every field"),
     ("Types", "Shapes", {"total": {"amount": "10", "currency": "EUR", "x": 1}}, False, "a struct is closed"),
     ("Types", "Shapes", {"tags": []}, True, "an empty list"),
     ("Types", "Shapes", {"tags": ["a", 1]}, False, "a list's items are of its type"),
-    ("Types", "Shapes", {"lines": [{"sku": "A", "qty": 2, "price": 1.25}]}, True, "a list of structs"),
+    ("Types", "Shapes", {"lines": [{"sku": "A", "qty": 2, "price": "1.25"}]}, True, "a list of structs"),
+    ("Types", "Shapes", {"lines": [{"sku": "A", "qty": 2, "price": 1.25}]}, False, "a Decimal in a list of structs is a string"),
     ("Types", "Shapes", {"lines": [{"sku": "A", "qty": 2.5, "price": "1"}]}, False, "an Integer field in a list of structs"),
     # References: a reference is a URI, a string, of any scheme.  Its kind is
     # an annotation, and nothing reads it from the value.
@@ -203,7 +205,8 @@ _VARIATIONS: list[tuple[str, str, dict[str, Any], bool, str]] = [
     ("Submission", "Submit", {"submissionId": None}, False, "a key is not optional"),
     ("Submission", "Report", {"report": None}, True, "an optional reference takes null"),
     ("Render", "Rendered", {"code": _tag("document")}, True, "the kind is not read from the URI"),
-    ("Refund", "Refund", {"amount": 12.5}, True, "a Decimal as a JSON number"),
+    ("Refund", "Refund", {"amount": 12.5}, False, "a Decimal is a string, never a JSON number"),
+    ("Refund", "Refund", {"amount": "12.50"}, True, "a Decimal as a decimal string"),
     ("Refund", "Refund", {"amount": "12,50"}, False, "a Decimal string has a point, not a comma"),
 ]
 
@@ -400,7 +403,7 @@ def test_x_type_names_the_charter_scalar():
     assert {name: s["x-type"] for name, s in scalars.items() if "x-type" in s} == expected
     shapes = next(m for m in types["messages"] if m["name"] == "Shapes")["schema"]["properties"]
     assert shapes["maybeAmount"]["x-type"] == "Decimal"
-    assert [alt.get("type") for alt in shapes["maybeAmount"]["anyOf"]] == ["number", "string", "null"]
+    assert shapes["maybeAmount"]["type"] == ["string", "null"] and "anyOf" not in shapes["maybeAmount"]
     assert shapes["maybeData"]["x-type"] == "JSON"
     assert [alt["type"] for alt in shapes["maybeData"]["anyOf"]] == [
         "string", "number", "boolean", "object", "array", "null"]

@@ -55,6 +55,8 @@ LINES = ListType(item=StructType(fields=[
     (True, ScalarType(name="Float"), "wrong type", []),
     ("0.5", ScalarType(name="Float"), "wrong type", []),
     (False, ScalarType(name="Decimal"), "wrong type", []),
+    (9.99, ScalarType(name="Decimal"), "wrong type", []),            # a Decimal is a string, never a number
+    (12, ScalarType(name="Decimal"), "wrong type", []),
     ("1e3", ScalarType(name="Decimal"), "wrong type", []),
     (12.5, ScalarType(name="Decimal", precision=12, scale=2), "wrong type", []),
     ("12.555", ScalarType(name="Decimal", precision=12, scale=2), "wrong type", []),
@@ -89,7 +91,6 @@ def test_what_keeps_a_value_from_its_type(value: Any, t: ParamType, kind: str, a
     (2**53 - 1, ScalarType(name="Integer")),
     (3, ScalarType(name="Float")),
     (0.5, ScalarType(name="Float")),
-    (9.99, ScalarType(name="Decimal")),
     ("9.99", ScalarType(name="Decimal")),
     ("12.55", ScalarType(name="Decimal", precision=12, scale=2)),
     ("2028-02-29", ScalarType(name="Date")),
@@ -97,7 +98,7 @@ def test_what_keeps_a_value_from_its_type(value: Any, t: ParamType, kind: str, a
     ({"a": [None, 1]}, ScalarType(name="JSON")),
     (None, OptionalType(inner=MONEY)),
     ([], LINES),
-    ({"amount": 1, "currency": "EUR"}, MONEY),
+    ({"amount": "1", "currency": "EUR"}, MONEY),
     ("approve", EnumType(values=["approve", "reject"])),
 ])
 def test_what_is_accepted(value: Any, t: ParamType) -> None:
@@ -134,7 +135,7 @@ def test_what_is_wrong_first_with_a_messages_values(values: Any, refusal: str) -
 
 def test_accepted_values_come_back_normalised() -> None:
     [place] = ORDER.messages
-    assert validate_out_values(place, ORDER, {**GOOD, "total": {"amount": 9.990, "currency": "EUR"}})["total"] == {
+    assert validate_out_values(place, ORDER, {**GOOD, "total": {"amount": "9.990", "currency": "EUR"}})["total"] == {
         "amount": "9.99", "currency": "EUR",
     }
 

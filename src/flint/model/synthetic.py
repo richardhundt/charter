@@ -69,7 +69,7 @@ def synthetic_value(t: ParamType, name: str, n: int) -> Any:
     with finitely many values (:func:`domain_size`) repeats after the last.
     A ``String`` is ``<name>_<n>``; the other string scalars
     are values of their patterns in normal form (:func:`_string_value`); a
-    ``Decimal`` is a number; ``T?`` is a value of ``T`` or, when ``T`` has
+    ``Decimal`` is a string of digits; ``T?`` is a value of ``T`` or, when ``T`` has
     finitely many values, null after the last of them (``T?`` widens ``T``
     by null, once however often ``?`` is written; a ``T`` without limit
     never needs it); a list holds *n* equal items; a struct takes its
@@ -82,7 +82,10 @@ def synthetic_value(t: ParamType, name: str, n: int) -> Any:
             return n + 1
         if t.name == "Decimal" and t.precision is not None and t.scale is not None:
             return _digits(t.precision, t.scale, n)
-        if t.name in ("Decimal", "Float"):
+        if t.name == "Decimal":
+            # A string, as the type is sent: the whole number n + 1.
+            return str(n + 1)
+        if t.name == "Float":
             return float(n + 1)
         if t.name == "Boolean":
             return n % 2 == 0

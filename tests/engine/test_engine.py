@@ -345,8 +345,11 @@ def test_values_are_held_in_their_normal_form() -> None:
     quote = _t(priced, "Quote", {}, {"id": "0F3C7D9E-1B2A-4C5D-8E6F-7A8B9C0D1E2F", "amount": "9.990"})
     record = step(priced, record, quote)["record"]
     assert record["slots"] == [{"message": "Quote", "keys": {"id": "0f3c7d9e-1b2a-4c5d-8e6f-7a8b9c0d1e2f"}, "out": {"amount": "9.99"}}]
-    again = _t(priced, "Quote", {}, {"id": "0f3c7d9e-1b2a-4c5d-8e6f-7a8b9c0d1e2f", "amount": 9.99})
+    again = _t(priced, "Quote", {}, {"id": "0f3c7d9e-1b2a-4c5d-8e6f-7a8b9c0d1e2f", "amount": "09.99"})
     assert decide(priced, record, again) == {"outcome": "duplicate"}
+    # A Decimal is a string: the same amount as a JSON number is of the wrong type.
+    as_number = _t(priced, "Quote", {}, {"id": "0f3c7d9e-1b2a-4c5d-8e6f-7a8b9c0d1e2f", "amount": 9.99})
+    assert decide(priced, record, as_number) == {"outcome": "malformed", "problems": [{"problem": "wrong type", "at": ["out", "amount"]}]}
 
 
 # -- the engine's own rules ---------------------------------------------------------------------

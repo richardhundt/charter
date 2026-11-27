@@ -88,8 +88,9 @@ class TestMessageSchema:
         msg = proto.messages[1]  # Offer
         schema = message_schema(msg, proto)
         assert set(schema["properties"].keys()) == {"price"}
-        # A number or a decimal string; stored as the normalised string.
-        assert [alt["type"] for alt in schema["properties"]["price"]["anyOf"]] == ["number", "string"]
+        # A decimal string only; stored as the normalised string.
+        assert schema["properties"]["price"]["type"] == "string"
+        assert "anyOf" not in schema["properties"]["price"]
 
     def test_reject_schema_excludes_nil_params(self):
         proto = _purchase_protocol()
@@ -112,12 +113,15 @@ class TestValidateOutValues:
         with pytest.raises(ValueError, match="expected type 'Decimal'"):
             validate_out_values(msg, proto, {"price": "not a number"})
 
-    def test_decimal_ingests_int_float_and_string_as_the_normalised_string(self):
+    def test_a_decimal_is_a_string_held_as_the_normalised_string(self):
         proto = _purchase_protocol()
         msg = proto.messages[1]  # Offer
-        assert validate_out_values(msg, proto, {"price": 42})["price"] == "42"
-        assert validate_out_values(msg, proto, {"price": 42.5})["price"] == "42.5"
+        assert validate_out_values(msg, proto, {"price": "42"})["price"] == "42"
         assert validate_out_values(msg, proto, {"price": "42.50"})["price"] == "42.5"
+        # A JSON number is refused: it is a double and cannot carry exact digits.
+        for number in (42, 42.5):
+            with pytest.raises(ValueError, match="expected type 'Decimal'"):
+                validate_out_values(msg, proto, {"price": number})
 
     def test_an_integer_beyond_two_to_the_53_is_refused_with_the_reason(self):
         [proto] = compile_charter("""

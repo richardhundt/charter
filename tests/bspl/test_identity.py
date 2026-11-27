@@ -485,12 +485,20 @@ def test_a_datetime_is_written_in_utc_by_the_stated_steps(value, normal):
 
 @pytest.mark.parametrize(("value", "normal"), [
     ("007.50", "7.5"), ("-0.0", "0"), ("000", "0"), ("-00.0100", "-0.01"), ("10", "10"), ("100.00", "100"),
-    (9.99, "9.99"), (1e22, "10000000000000000000000"), (1e-7, "0.0000001"), (-0.0, "0"), (-12, "-12"), (2.5e-3, "0.0025"),
+    ("12345678901234567890123.4500", "12345678901234567890123.45"),
 ])
 def test_a_decimal_is_normalised_as_text(value, normal):
     from flint.model.identity import normalize_decimal
 
     assert normalize_decimal(value) == normal
+
+
+@pytest.mark.parametrize("value", [9.99, 12, True, None])
+def test_a_decimal_is_a_string_and_a_number_is_not_normalised(value):
+    from flint.model.identity import normalize_decimal
+
+    with pytest.raises(TypeError, match="a decimal is a string"):
+        normalize_decimal(value)
 
 
 # -- the one order of names: by UTF-16 code units, as RFC 8785 has it (section 3.2.3) ---------------------

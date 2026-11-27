@@ -63,9 +63,10 @@ TYPED: list[tuple[str, str, str | None]] = [
     ("1", "Float", "1"), ("1.0", "Float", "1"), ("0.1", "Float", "0.1"), (LONG, "Float", "1.2345678901234568e+22"),
     ("9007199254740993", "Float", "9007199254740992"),
     ('"0.1"', "Float", None), ("true", "Float", None),
-    ("0.1", "Decimal", '"0.1"'), ("1e2", "Decimal", '"100"'), ('"0.10"', "Decimal", '"0.1"'),
-    (LONG, "Decimal", '"12345678901234568000000"'),       # sent as a number: the decimal of the nearest double
-    ('"' + LONG + '"', "Decimal", '"' + LONG + '"'),      # sent as a string: exact
+    # A Decimal is a string, never a number: a double cannot carry exact digits.
+    ("0.1", "Decimal", None), ("1e2", "Decimal", None), (LONG, "Decimal", None),
+    ('"0.10"', "Decimal", '"0.1"'),
+    ('"' + LONG + '"', "Decimal", '"' + LONG + '"'),      # exact, to any length
     (LONG, "JSON", "1.2345678901234568e+22"),
     ('{"a": [1.0, 2.50, 9007199254740993]}', "JSON", '{"a":[1,2.5,9007199254740992]}'),
 ]

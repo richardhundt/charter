@@ -36,9 +36,7 @@ from tests.support import validate_out_values
 UUID = ScalarType(name="UUID")
 MONEY = StructType(fields=[StructField(name="amount", type=ScalarType(name="Decimal")),
                            StructField(name="currency", type=ScalarType(name="String"))])
-DECIMAL_SCHEMA = {
-    "anyOf": [{"type": "number"}, {"type": "string", "pattern": PLAIN_DECIMAL_PATTERN}], "x-type": "Decimal",
-}
+DECIMAL_SCHEMA = {"type": "string", "pattern": PLAIN_DECIMAL_PATTERN, "x-type": "Decimal"}
 UUID_SCHEMA = {"type": "string", "pattern": UUID_PATTERN, "x-type": "UUID"}
 INTEGER_SCHEMA = {"type": "integer", "minimum": -(2**53 - 1), "maximum": 2**53 - 1, "x-type": "Integer"}
 JSON_ALTERNATIVES = [{"type": "string"}, {"type": "number"}, {"type": "boolean"}, {"type": "object"}, {"type": "array"}]
@@ -90,9 +88,7 @@ class TestJsonSchema:
         assert json_schema(OptionalType(inner=ScalarType(name="JSON"))) == {
             "anyOf": [*JSON_ALTERNATIVES, {"type": "null"}], "x-type": "JSON",
         }
-        assert json_schema(OptionalType(inner=ScalarType(name="Decimal"))) == {
-            "anyOf": [*DECIMAL_SCHEMA["anyOf"], {"type": "null"}], "x-type": "Decimal",
-        }
+        assert json_schema(OptionalType(inner=ScalarType(name="Decimal"))) == {**DECIMAL_SCHEMA, "type": ["string", "null"]}
 
     def test_list_struct_ref(self):
         assert json_schema(ListType(item=ScalarType(name="Integer"))) == {"type": "array", "items": INTEGER_SCHEMA}
@@ -147,24 +143,21 @@ class TestValueChecking:
         assert accepts(3.0, integer)
         assert normalize_value(3.0, integer) == 3 and type(normalize_value(3.0, integer)) is int
 
-    def test_a_decimal_is_a_string_and_ingest_accepts_numbers(self):
+    def test_a_decimal_is_a_string_and_never_a_number(self):
         decimal = ScalarType(name="Decimal")
-        for accepted in ("3.5", "-0.25", "0", "3.50", 3.5, 3):
+        for accepted in ("3.5", "-0.25", "0", "3.50", "12345678901234567890123"):
             assert accepts(accepted, decimal), accepted
-        for refused in ("3.5e2", "abc", ".5", "", "3.5\n", True, [1], None):
+        # A JSON number is a double and cannot carry exact digits.
+        for refused in (3.5, 3, 0.1 + 0.2, 12345678901234567890123, "3.5e2", "abc", ".5", "", "3.5\n", True, [1], None):
             assert not accepts(refused, decimal), refused
         # The host's own decimal type is not a JSON value.  This is asked of
         # the package's check alone: the validator of the published schema
         # takes the host's type for a number.
         from flint.model.schema import type_problem
         assert type_problem(HostDecimal("3.500"), decimal, []) is not None
-        assert normalize_value(9.99, decimal) == "9.99"
+        assert normalize_value("9.99", decimal) == "9.99"
         assert normalize_value("9.990", decimal) == "9.99"
-        assert normalize_value(-0.0, decimal) == "0"
-        assert normalize_value(0.1 + 0.2, decimal) == "0.30000000000000004"
-        # A number is a double: a long integer sent as a number is the
-        # decimal of the nearest double, and sent as a string it is exact.
-        assert normalize_value(12345678901234567890123, decimal) == "12345678901234568000000"
+        assert normalize_value("-0.0", decimal) == "0"
         assert normalize_value("12345678901234567890123", decimal) == "12345678901234567890123"
 
     def test_a_float_is_a_double_that_canonical_json_writes(self):
@@ -204,16 +197,17 @@ class TestValueChecking:
         assert canonical_json({"v": normalize_value([2**53 + 1, 1.0], untyped)}) == b'{"v":[9007199254740992,1]}'
 
     def test_structs_and_lists_normalise_their_decimals(self):
-        assert normalize_value({"amount": 9.5, "currency": "EUR"}, MONEY) == {"amount": "9.5", "currency": "EUR"}
-        assert normalize_value([1, 2.50], ListType(item=ScalarType(name="Decimal"))) == ["1", "2.5"]
+        assert normalize_value({"amount": "9.50", "currency": "EUR"}, MONEY) == {"amount": "9.5", "currency": "EUR"}
+        assert normalize_value(["1", "2.50"], ListType(item=ScalarType(name="Decimal"))) == ["1", "2.5"]
         assert normalize_value(None, OptionalType(inner=ScalarType(name="Decimal"))) is None
 
     def test_list_and_struct(self):
         assert accepts([1, 2], ListType(item=ScalarType(name="Integer")))
         assert not accepts([1, "2"], ListType(item=ScalarType(name="Integer")))
-        assert accepts({"amount": 9.5, "currency": "EUR"}, MONEY)
-        assert not accepts({"amount": 9.5}, MONEY)
-        assert not accepts({"amount": 9.5, "currency": "EUR", "x": 1}, MONEY)
+        assert accepts({"amount": "9.5", "currency": "EUR"}, MONEY)
+        assert not accepts({"amount": 9.5, "currency": "EUR"}, MONEY)
+        assert not accepts({"amount": "9.5"}, MONEY)
+        assert not accepts({"amount": "9.5", "currency": "EUR", "x": 1}, MONEY)
 
     def test_validate_out_values_names_the_charter_type(self):
         [p] = compile_charter("""
@@ -226,7 +220,7 @@ class TestValueChecking:
         """).values()
         with pytest.raises(ValueError, match=r"expected type '\{ amount: Decimal; currency: String; \}'"):
             validate_out_values(p.messages[0], p, {"id": "00000000-0000-0000-0000-000000492d31", "total": "nine"})
-        assert validate_out_values(p.messages[0], p, {"id": "00000000-0000-0000-0000-000000492d31", "total": {"amount": 9, "currency": "EUR"}})
+        assert validate_out_values(p.messages[0], p, {"id": "00000000-0000-0000-0000-000000492d31", "total": {"amount": "9", "currency": "EUR"}})
 
     def test_describe(self):
         assert describe_type(OptionalType(inner=ListType(item=RefType(of="Item")))) == "Ref<Item>[]?"

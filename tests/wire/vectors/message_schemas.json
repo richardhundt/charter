@@ -143,15 +143,8 @@
             "type": "object",
             "properties": {
               "amount": {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "string",
-                    "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
-                  }
-                ],
+                "type": "string",
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
                 "x-type": "Decimal"
               }
             },
@@ -171,15 +164,8 @@
                 "type": "string"
               },
               "amount": {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "string",
-                    "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
-                  }
-                ],
+                "type": "string",
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
                 "x-type": "Decimal"
               }
             },
@@ -364,15 +350,8 @@
                 "x-type": "Integer"
               },
               "amount": {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "string",
-                    "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
-                  }
-                ],
+                "type": "string",
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
                 "x-type": "Decimal"
               },
               "score": {
@@ -461,18 +440,11 @@
                 ]
               },
               "maybeAmount": {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "string",
-                    "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "type": [
+                  "string",
+                  "null"
                 ],
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
                 "x-type": "Decimal"
               },
               "maybeData": {
@@ -521,15 +493,8 @@
                 "type": "object",
                 "properties": {
                   "amount": {
-                    "anyOf": [
-                      {
-                        "type": "number"
-                      },
-                      {
-                        "type": "string",
-                        "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
-                      }
-                    ],
+                    "type": "string",
+                    "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
                     "x-type": "Decimal"
                   },
                   "currency": {
@@ -563,15 +528,8 @@
                       "x-type": "Integer"
                     },
                     "price": {
-                      "anyOf": [
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "string",
-                          "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
-                        }
-                      ],
+                      "type": "string",
+                      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
                       "x-type": "Decimal"
                     }
                   },
@@ -894,8 +852,8 @@
           ]
         }
       },
-      "valid": true,
-      "reason": "a Decimal as a JSON number"
+      "valid": false,
+      "reason": "a Decimal is a string, never a JSON number"
     },
     {
       "protocol": "Types",
@@ -922,8 +880,8 @@
           ]
         }
       },
-      "valid": true,
-      "reason": "a Decimal as a JSON integer"
+      "valid": false,
+      "reason": "a Decimal is a string, never a JSON integer"
     },
     {
       "protocol": "Types",
@@ -1879,8 +1837,42 @@
           }
         ]
       },
+      "valid": false,
+      "reason": "an optional Decimal refuses a number"
+    },
+    {
+      "protocol": "Types",
+      "message": "Shapes",
+      "payload": {
+        "note": "x",
+        "maybeAmount": "1.5",
+        "maybeData": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        },
+        "priority": "low",
+        "size": "small",
+        "total": {
+          "amount": "9.99",
+          "currency": "x"
+        },
+        "tags": [
+          "x"
+        ],
+        "lines": [
+          {
+            "sku": "x",
+            "qty": 7,
+            "price": "9.99"
+          }
+        ]
+      },
       "valid": true,
-      "reason": "an optional Decimal takes a number"
+      "reason": "an optional Decimal takes a decimal string"
     },
     {
       "protocol": "Types",
@@ -2144,8 +2136,8 @@
           }
         ]
       },
-      "valid": true,
-      "reason": "a struct with a Decimal number"
+      "valid": false,
+      "reason": "a Decimal in a struct is a string, never a number"
     },
     {
       "protocol": "Types",
@@ -2309,12 +2301,46 @@
           {
             "sku": "A",
             "qty": 2,
-            "price": 1.25
+            "price": "1.25"
           }
         ]
       },
       "valid": true,
       "reason": "a list of structs"
+    },
+    {
+      "protocol": "Types",
+      "message": "Shapes",
+      "payload": {
+        "note": "x",
+        "maybeAmount": "9.99",
+        "maybeData": {
+          "a": [
+            1,
+            "b",
+            null,
+            true
+          ]
+        },
+        "priority": "low",
+        "size": "small",
+        "total": {
+          "amount": "9.99",
+          "currency": "x"
+        },
+        "tags": [
+          "x"
+        ],
+        "lines": [
+          {
+            "sku": "A",
+            "qty": 2,
+            "price": 1.25
+          }
+        ]
+      },
+      "valid": false,
+      "reason": "a Decimal in a list of structs is a string"
     },
     {
       "protocol": "Types",
@@ -2650,8 +2676,17 @@
       "payload": {
         "amount": 12.5
       },
+      "valid": false,
+      "reason": "a Decimal is a string, never a JSON number"
+    },
+    {
+      "protocol": "Refund",
+      "message": "Refund",
+      "payload": {
+        "amount": "12.50"
+      },
       "valid": true,
-      "reason": "a Decimal as a JSON number"
+      "reason": "a Decimal as a decimal string"
     },
     {
       "protocol": "Refund",

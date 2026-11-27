@@ -165,8 +165,8 @@ def json_schema(t: ParamType) -> dict[str, Any]:
 
     ``T?`` admits ``null`` (:func:`_optional_schema`); structs close over
     their fields; an ``Integer`` is bounded by ±(2^53 − 1); a ``Decimal`` is
-    a number or a plain decimal string, which normalisation turns into its
-    canonical string; a string scalar is its pattern
+    a plain decimal string, never a number, which normalisation turns into
+    its canonical string; a string scalar is its pattern
     (:data:`_STRING_PATTERNS`); a ``Ref<K>`` is :func:`_ref_schema`.
     ``x-type`` (the name of the scalar, :data:`X_TYPE_SCALARS`, as ``x-ref``
     names ``K``) is an annotation, for forms, which nothing relies on.  No
@@ -180,9 +180,9 @@ def json_schema(t: ParamType) -> dict[str, Any]:
         elif t.name == "Decimal" and t.precision is not None and t.scale is not None:
             schema = _digits_schema(t.precision, t.scale)
         elif t.name == "Decimal":
-            # Submitted as a number or a decimal string; stored as the
-            # normalised string, which the string branch admits.
-            schema = {"anyOf": [{"type": "number"}, {"type": "string", "pattern": PLAIN_DECIMAL_PATTERN}]}
+            # A string only: a JSON number is a double and cannot carry
+            # exact digits.  It is held as the normalised string.
+            schema = {"type": "string", "pattern": PLAIN_DECIMAL_PATTERN}
         elif t.name in _STRING_PATTERNS:
             schema = {"type": "string", "pattern": _STRING_PATTERNS[t.name]}
         elif t.name == "Float":
@@ -222,15 +222,14 @@ def _schema_shape(t: ParamType) -> str:
     """Which of three shapes the schema of *t* has, said from *t* alone:
 
     * one ``type`` that is a string: every type but those below;
-    * alternatives under ``anyOf`` and no ``type``: ``JSON``, a ``Decimal``
-      without digits, and ``T?`` when the schema of ``T`` is not of the
-      first shape;
+    * alternatives under ``anyOf`` and no ``type``: ``JSON``, and ``T?``
+      when the schema of ``T`` is not of the first shape;
     * a ``type`` that is a list with ``"null"`` in it: ``T?`` when the
       schema of ``T`` is of the first shape."""
     if isinstance(t, OptionalType):
         return _WIDENED if _schema_shape(t.inner) == _ONE_TYPE else _ALTERNATIVES
     if isinstance(t, ScalarType):
-        if t.name == "JSON" or (t.name == "Decimal" and (t.precision is None or t.scale is None)):
+        if t.name == "JSON":
             return _ALTERNATIVES
     return _ONE_TYPE
 
@@ -364,7 +363,8 @@ def _is_scalar_value(value: Any, t: ScalarType) -> bool:
     if name == "Decimal" and t.precision is not None and t.scale is not None:
         return has_digits(value, t.precision, t.scale)
     if name == "Decimal":
-        return _number(value) or _matches(value, _PLAIN_DECIMAL_REGEX)
+        # A string only, with or without declared digits.
+        return _matches(value, _PLAIN_DECIMAL_REGEX)
     if name == "JSON":
         # Any JSON value but ``null``: a null inside one is data.  A number
         # inside one is held to the same rule as a number alone.
@@ -384,9 +384,9 @@ def type_problem(value: Any, t: ParamType, at: list[Any]) -> dict[str, Any] | No
     struct is an object with exactly its fields; an enumeration is one of
     its strings; a ``Ref<K>`` is a URI, as the scalar ``URI`` is, whatever
     ``K``; a string scalar is its pattern (:data:`_STRING_PATTERNS`); an
-    ``Integer`` is within ±(2^53 − 1); a ``Decimal`` is a number or a plain
-    decimal string, and with declared digits a string of at most those
-    digits; ``true`` and ``false`` are never numbers.  This says exactly
+    ``Integer`` is within ±(2^53 − 1); a ``Decimal`` is a plain decimal
+    string and never a number, and with declared digits a string of at most
+    those digits; ``true`` and ``false`` are never numbers.  This says exactly
     what :func:`json_schema` writes as a schema.
     """
     if isinstance(t, OptionalType):
@@ -452,8 +452,7 @@ def normalize_value(value: Any, t: ParamType) -> Any:
     * a number, under ``Integer``, ``Float`` or inside a ``JSON`` value, as
       the double that it is, in the one form of
       :func:`flint.model.values.number_form`;
-    * a number under ``Decimal`` as the shortest decimal string that reads
-      back as its double.
+      A ``Decimal`` is a string, so it is not among them.
 
     Anything else is returned as it is.  Every value the check accepts has a
     normal form, so this never fails for one.  A number that is not finite
@@ -466,13 +465,7 @@ def normalize_value(value: Any, t: ParamType) -> Any:
         return normalize_value(value, t.inner)
     if isinstance(t, ScalarType):
         if t.name == "Decimal":
-            if is_number(value):
-                double = double_of(value)
-                if double is None:
-                    return value
-                plain = normalize_decimal(number_form(double))
-            else:
-                plain = normalize_decimal(value)
+            plain = normalize_decimal(value)
             return plain if t.scale is None else with_places(plain, t.scale)
         if t.name == "DateTime":
             return normalize_datetime(value)

@@ -176,22 +176,22 @@
     {
       "text": "0.1",
       "type": "Decimal",
-      "held": "\"0.1\""
+      "held": null
     },
     {
       "text": "1e2",
       "type": "Decimal",
-      "held": "\"100\""
+      "held": null
+    },
+    {
+      "text": "12345678901234567890123",
+      "type": "Decimal",
+      "held": null
     },
     {
       "text": "\"0.10\"",
       "type": "Decimal",
       "held": "\"0.1\""
-    },
-    {
-      "text": "12345678901234567890123",
-      "type": "Decimal",
-      "held": "\"12345678901234568000000\""
     },
     {
       "text": "\"12345678901234567890123\"",
