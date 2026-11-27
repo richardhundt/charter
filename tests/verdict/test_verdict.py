@@ -21,7 +21,8 @@ from flint.document import load, protocol_document, read_document
 from flint.engine import done, initial_record, step
 from flint.model.identity import content_hash
 from flint.model.models import Protocol
-from flint.verifier.verdict import VERIFIER, forbidden_receipts, verdict, verdict_problem
+from flint.document.verdict import verdict_problem
+from flint.verifier.verdict import VERIFIER, forbidden_receipts, verdict
 
 ROOT = Path(__file__).parents[2]
 BUDGET = 3_000

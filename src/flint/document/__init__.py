@@ -16,8 +16,9 @@ A protocol travels as data, a JSON document of two members::
   message's instruction, by the message's name; ``annotations``, the
   passed-through annotations a parameter carries, by the parameter's name
   and then the annotation's, each with its JSON argument or ``null`` for
-  none; ``verdicts``, what verifiers have said of the protocol
-  (:mod:`flint.verifier.verdict`).  Changing the head does not change the hash.
+  none; ``verdicts``, what verifiers have said of the protocol, each in
+  the form of :mod:`flint.document.verdict`.  Changing the head does not
+  change the hash.
 
 The functions:
 
@@ -45,7 +46,8 @@ The functions:
 A function named ``load`` asks for a safe verdict; a function named
 ``read`` does not.
 
-This module reads documents only.  It imports nothing of the language.
+This module reads documents only.  It imports nothing of the language and
+nothing of the verifier: a loader can be read, and ported, without either.
 
 **One protocol has one body.**  A body is accepted only when it is exactly
 the canonical form of the protocol it describes, as a JSON value: each list
@@ -64,7 +66,7 @@ from typing import Any
 
 from flint.model.identity import FORM, canonical_form, sorted_names
 from flint.model.values import kind_of, parse_json_text, same_value
-from flint.verifier.verdict import shows_safe, verdict_problem
+from flint.document.verdict import shows_safe, verdict_problem
 from flint.model.models import (
     FORM_RULE,
     Designation,

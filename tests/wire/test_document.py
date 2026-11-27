@@ -425,3 +425,47 @@ def test_the_loader_from_text_refuses_what_a_loader_must() -> None:
     for word in ("NaN", "Infinity", "-Infinity"):
         with pytest.raises(RuleBroken, match=f"{word} is not a JSON value"):
             read_text(f'{{"head": {word}}}')
+
+
+# -- what the document reader and the loader are built on ------------------------------------
+
+
+def test_the_document_reader_imports_the_model_and_nothing_of_the_verifier_or_the_language() -> None:
+    """The loader is a conformance class and the verifier is not.  So the
+    document reader, with the form of a verdict (``flint.document.verdict``),
+    reads the model and nothing else of the project: a loader can be read,
+    and ported, without the verifier and without the language."""
+    import ast
+
+    folder = ROOT / "src" / "flint" / "document"
+    files = sorted(folder.glob("*.py"))
+    assert [f.name for f in files] == ["__init__.py", "verdict.py"]
+    packages: set[str] = set()
+    for file in files:
+        tree = ast.parse(file.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom):
+                assert not node.level, "the document reader names what it imports in full"
+                if node.module.startswith("flint"):
+                    packages.add(".".join(node.module.split(".")[:2]))
+            elif isinstance(node, ast.Import):
+                assert not [a.name for a in node.names if a.name.startswith("flint")]
+    assert packages == {"flint.model", "flint.document"}
+
+
+def test_loading_the_document_reader_loads_no_module_of_the_verifier() -> None:
+    """Asked of a new interpreter, so that what other tests loaded does not
+    count."""
+    import subprocess
+    import sys
+
+    script = (
+        "import sys; import flint.document; "
+        "print(sorted(m for m in sys.modules if m.startswith(('flint.verifier', 'flint.ail', 'flint.engine', 'flint.adapters'))))"
+    )
+    done = subprocess.run(
+        [sys.executable, "-B", "-c", script], capture_output=True, text=True, timeout=60,
+        env={"PYTHONPATH": str(ROOT / "src")},
+    )
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.strip() == "[]"

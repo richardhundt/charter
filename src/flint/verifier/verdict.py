@@ -2,6 +2,9 @@
 
 A verdict is made by the reference verifier and travels in the head of the
 protocol document.  It is unsigned: that it is genuine is the caller's claim.
+The form of a verdict, and whether one shows a protocol safe, are the
+document's (:mod:`flint.document.verdict`); this module makes verdicts in
+that form.
 
 .. code-block:: json
 
@@ -39,9 +42,9 @@ runs a protocol shown safe whatever ``completes`` says.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Any
 
+from flint.document.verdict import NOT_ESTABLISHED, PROVED
 from flint.verifier.constraints.machine import Covered, coverage
 from flint.model.identity import content_hash
 from flint.verifier.line_safety import line_safety
@@ -53,10 +56,7 @@ from flint.verifier.verify import safety_text
 VERIFIER = "flint-reference/0.1"
 """What a verdict made here names as its verifier."""
 
-PROVED, REFUTED, NOT_ESTABLISHED = "proved", "refuted", "not established"
 TRANSFER = "transfer"
-
-_MEMBERS = {"protocol", "verifier", "budget", "safe", "completes"}
 
 
 def forbidden_receipts(protocol: Protocol, *, nil_only: bool = False) -> list[tuple[str, str, str]]:
@@ -115,39 +115,6 @@ def verdict(protocol: Protocol, *, max_states: int) -> dict[str, Any]:
     }
 
 
-def verdict_problem(verdict: Any) -> str | None:
-    """What is wrong with the form of *verdict*, or ``None``.  The members
-    ``safe`` may hold beside ``shown``, and ``by``, are a verifier's own;
-    only what a loader reads is checked."""
-    if not isinstance(verdict, Mapping):
-        return f"a verdict is an object, not {verdict!r}"
-    missing = sorted(_MEMBERS - set(verdict))
-    if missing:
-        return f"a verdict: '{missing[0]}' is missing"
-    extra = sorted(str(name) for name in set(verdict) - _MEMBERS)
-    if extra:
-        return f"a verdict: '{extra[0]}' is not one of its members"
-    if not isinstance(verdict["protocol"], str) or not isinstance(verdict["verifier"], str):
-        return "a verdict names its protocol and its verifier, each a string"
-    if isinstance(verdict["budget"], bool) or not isinstance(verdict["budget"], int):
-        return "a verdict's budget is a whole number"
-    safe, done = verdict["safe"], verdict["completes"]
-    if not isinstance(safe, Mapping) or not isinstance(safe.get("shown"), bool):
-        return "a verdict's 'safe' is an object whose 'shown' is true or false"
-    if safe["shown"] and not (isinstance(safe.get("by"), list) and safe["by"] and all(isinstance(c, str) for c in safe["by"])):
-        return "a verdict that shows a protocol safe names the checks that show it, in 'by'"
-    if not isinstance(done, Mapping) or done.get("verdict") not in (PROVED, REFUTED, NOT_ESTABLISHED):
-        return f"a verdict's 'completes' says '{PROVED}', '{REFUTED}' or '{NOT_ESTABLISHED}'"
-    return None
-
-
-def shows_safe(verdict: Mapping[str, Any], protocol_hash: str) -> bool:
-    """Whether *verdict* is about the protocol of *protocol_hash* and shows
-    it safe."""
-    return verdict["protocol"] == protocol_hash and verdict["safe"]["shown"] is True
-
-
 __all__ = [
-    "NOT_ESTABLISHED", "PROVED", "REFUTED", "TRANSFER", "VERIFIER", "completes", "forbidden_receipts", "shows_safe",
-    "verdict", "verdict_problem",
+    "TRANSFER", "VERIFIER", "completes", "forbidden_receipts", "verdict",
 ]
