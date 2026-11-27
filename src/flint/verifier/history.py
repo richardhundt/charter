@@ -374,7 +374,8 @@ def unbound_parameters(
     protocol: Protocol, histories: Mapping[str, History], enactment: Mapping[str, Any]
 ) -> list[str]:
     """The required public parameters not bound in *enactment*, a binding of
-    the protocol's whole key, in declaration order (R-9.10-1, R-9.10-2).
+    the protocol's whole key, in the protocol's order, which is the order
+    of names (R-9.10-1, R-9.10-2).
 
     A parameter is bound in it when some role's history (its initial
     knowledge included) carries a value of it under the enactment's values of

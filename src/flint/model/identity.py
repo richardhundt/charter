@@ -26,9 +26,11 @@ not written yet, so for now this text is the description.  In short:
   are not part of it: they travel in the head of the protocol
   document (:mod:`flint.document`), and the canonical form is its body.
 * **Order-free.**  Roles, parameters, messages, a message's parameters and
-  a struct type's fields are sorted by name, so declaration order does
-  not change the identity.  An enumeration's values are the exception:
-  their order is declared meaning and is kept.
+  a struct type's fields are in the order of names, so declaration order
+  does not change the identity.  The model already holds them so
+  (:mod:`flint.model.models`), and the canonical form writes each list as
+  the model holds it.  An enumeration's values are the exception: their
+  order is declared meaning and is kept.
 * **After composition.**  A protocol that was composed of others is hashed
   in its flattened form, so two parties that hold the same expansion agree
   on it however the composition was written.
@@ -40,12 +42,12 @@ not written yet, so for now this text is the description.  In short:
   No whitespace, UTF-8.  Strings and numbers are written as RFC
   8785 writes them (sections 3.2.2.2 and 3.2.2.3).  The members of an
   object are sorted as RFC 8785 sorts them (section 3.2.3): by the UTF-16
-  code units of their names (:func:`sorted_names`).  A protocol's form
-  holds no numbers at all.
+  code units of their names (:func:`flint.model.names.sorted_names`).  A
+  protocol's form holds no numbers at all.
 * **One order of names.**  The lists of the canonical form (roles,
   parameters, messages, the fields of a struct, kinds, role types) are
-  sorted by name in that same order, and so is every list that the engine
-  returns by name.
+  in that same order, and so is every list that the engine returns by
+  name.
 * **Versioned form.**  The document carries ``"form": "flint.protocol/1"``.
   A later canonical form has another name, so its hashes are distinct.
 
@@ -57,10 +59,10 @@ from __future__ import annotations
 import hashlib
 import math
 import re
-from collections.abc import Iterable
 from typing import Any
 
 from flint.model.models import EnumType, ListType, OptionalType, ParamType, Protocol, StructType, RefType, ScalarType
+from flint.model.names import sorted_names
 from flint.model.values import MAX_SAFE_INTEGER, double_of, is_number
 
 FORM = "flint.protocol/1"
@@ -75,38 +77,6 @@ point and digits, no exponent.  :func:`normalize_decimal` turns it into the
 normalised form."""
 
 _PLAIN_DECIMAL_RE = re.compile(PLAIN_DECIMAL_PATTERN)
-
-
-def code_units(name: str) -> bytes:
-    """The UTF-16 code units of *name*, as bytes that compare as the code
-    units do: two bytes for each unit, the high byte first.  A character
-    above U+FFFF is two units, a surrogate pair.  Half of a pair that stands
-    alone is kept as the one unit it is, so that every string has a place in
-    the order.
-
-    Where strings are held as UTF-16 (JavaScript, Java, C#), this is the
-    language's own comparison of two strings and no function is needed.
-    Python compares strings by code point, which differs when a character
-    above U+FFFF meets one from U+E000 to U+FFFF."""
-    return name.encode("utf-16-be", "surrogatepass")
-
-
-def sorted_names(names: Iterable[str]) -> list[str]:
-    """*names* in the one order of names: by UTF-16 code units, as RFC 8785
-    orders the members of an object (section 3.2.3); the shorter first when
-    one name begins the other.  Every sort of names in the canonical form,
-    in canonical JSON and in the answers of the engine is this one."""
-    return sorted(names, key=code_units)
-
-
-def _units_of_name(item: Any) -> bytes:
-    return code_units(item.name)
-
-
-def _sorted_by_name(items: Iterable[Any]) -> list[Any]:
-    """*items*, each of which has a ``name``, in the order of
-    :func:`sorted_names`.  No two have one name (the model refuses that)."""
-    return sorted(items, key=_units_of_name)
 
 
 def canonical_type(t: ParamType) -> dict[str, Any]:
@@ -131,16 +101,17 @@ def canonical_type(t: ParamType) -> dict[str, Any]:
             "type": "struct",
             "fields": [
                 {"name": f.name, "type": canonical_type(f.type)}
-                for f in _sorted_by_name(t.fields)
+                for f in t.fields
             ],
         }
     raise TypeError(f"unknown parameter type {t!r}")
 
 
 def canonical_form(protocol: Protocol) -> dict[str, Any]:
-    """The canonical JSON document of *protocol*: its semantic core, sorted."""
+    """The canonical JSON document of *protocol*: its semantic core.  Each
+    list is written as the model holds it, which is in the order of names."""
     parameters: list[dict[str, Any]] = []
-    for p in _sorted_by_name(protocol.parameters):
+    for p in protocol.parameters:
         entry: dict[str, Any] = {
             "name": p.name,
             "is": p.is_.value,
@@ -158,7 +129,7 @@ def canonical_form(protocol: Protocol) -> dict[str, Any]:
         parameters.append(entry)
 
     messages: list[dict[str, Any]] = []
-    for m in _sorted_by_name(protocol.messages):
+    for m in protocol.messages:
         by_adornment: dict[str, list[str]] = {"in": [], "out": [], "nil": []}
         for mp in m.parameters:
             by_adornment[mp.is_.value].append(mp.name)
@@ -166,9 +137,9 @@ def canonical_form(protocol: Protocol) -> dict[str, Any]:
             "name": m.name,
             "sender": m.sender,
             "receiver": m.receiver,
-            "in": sorted_names(by_adornment["in"]),
-            "out": sorted_names(by_adornment["out"]),
-            "nil": sorted_names(by_adornment["nil"]),
+            "in": by_adornment["in"],
+            "out": by_adornment["out"],
+            "nil": by_adornment["nil"],
         })
 
     document: dict[str, Any] = {
@@ -176,7 +147,7 @@ def canonical_form(protocol: Protocol) -> dict[str, Any]:
         "name": protocol.name,
         "roles": [
             {"name": r.name, "type": r.type}
-            for r in _sorted_by_name(protocol.roles)
+            for r in protocol.roles
         ],
         "parameters": parameters,
         "messages": messages,
@@ -185,11 +156,11 @@ def canonical_form(protocol: Protocol) -> dict[str, Any]:
     if len(protocol.role_types) > 0:
         document["roleTypes"] = [
             {"name": t.name, "extends": t.extends}
-            for t in _sorted_by_name(protocol.role_types)
+            for t in protocol.role_types
         ]
     # Absent, not empty, when the protocol declares no kind.
     if len(protocol.kinds) > 0:
-        document["kinds"] = sorted_names(protocol.kinds)
+        document["kinds"] = list(protocol.kinds)
     return document
 
 
@@ -460,12 +431,10 @@ __all__ = [
     "canonical_form",
     "canonical_json",
     "canonical_type",
-    "code_units",
     "content_hash",
     "float_text",
     "normalize_datetime",
     "normalize_decimal",
     "shortest_digits",
-    "sorted_names",
     "string_text",
 ]

@@ -62,7 +62,7 @@ else in it can be read against this protocol.
 follows from names and from the record and never from the order in which the
 protocol's parts were written or are held.  "By name" is the one order of
 names, the order the canonical form uses
-(``flint.model.identity.sorted_names``).
+(``flint.model.names.sorted_names``).
 
 * The message templates of ``enabled``: by the name of the message; for one
   message, by the choices of its keys, the keys taken by name and the last
@@ -128,7 +128,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from flint.model.identity import sorted_names
+from flint.model.names import sorted_names
 from flint.model.models import Designation, MessageDefinition, MessageParameter, Protocol
 from flint.model.schema import MISSING, NOT_EXPECTED, WRONG_TYPE, normalize_value, problem, type_problem
 from flint.model.values import among, same_value

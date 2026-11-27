@@ -6,6 +6,17 @@ conversion (``1`` is not ``True``, ``"in"`` is not an adornment), and every
 rule about a protocol is checked by :class:`Protocol`.  What breaks one is
 refused with :class:`RuleBroken`, which names the rule that is broken and
 holds a sentence for a person.  A list handed in is copied.
+
+**One protocol is held in one way.**  A protocol is a set of roles,
+parameters and messages, and the order in which they are written says
+nothing.  So each class puts its lists in the order of names
+(:mod:`flint.model.names`) when it is built: the roles, parameters,
+messages, role types and kinds of a protocol, and the fields of a struct.
+The parameters of a message are held as the body of a protocol document
+lists them: those adorned ``in``, then ``out``, then ``nil``, each in the
+order of names.  Two protocols with one hash are then equal, and no reader
+of a protocol can see the order in which it was written.  The values of an
+enumeration are the exception: their order is part of the type and is kept.
 """
 
 from __future__ import annotations
@@ -16,6 +27,7 @@ from enum import StrEnum
 from functools import cached_property
 from typing import Any, Literal, get_args
 
+from flint.model.names import sorted_by_name, sorted_names
 from flint.model.values import double_of, is_number
 
 
@@ -175,7 +187,8 @@ class StructField:
 
 @dataclass(frozen=True)
 class StructType:
-    """``{ amount: Decimal; currency: String; }``."""
+    """``{ amount: Decimal; currency: String; }``.  The fields are held in
+    the order of names."""
 
     fields: list[StructField]
 
@@ -186,6 +199,7 @@ class StructType:
             if struct_field.name in seen:
                 raise RuleBroken(FORM_RULE, f"a struct type: the field '{struct_field.name}' is listed twice")
             seen.append(struct_field.name)
+        object.__setattr__(self, "fields", sorted_by_name(self.fields))
 
 
 @dataclass(frozen=True)
@@ -481,7 +495,11 @@ class MessageParameter:
 class MessageDefinition:
     """A message in the protocol.  Its instruction, a text for whoever
     sends it, is not here: it is not part of the protocol's identity, and it
-    travels in the head of the protocol document."""
+    travels in the head of the protocol document.
+
+    The parameters are held as the body of a protocol document lists them:
+    those adorned ``in``, then ``out``, then ``nil``, each in the order of
+    names."""
 
     name: str
     sender: str
@@ -493,7 +511,11 @@ class MessageDefinition:
         where = f"Message '{self.name}'"
         _is(self.sender, str, f"{where}, sender", "the name of a role")
         _is(self.receiver, str, f"{where}, receiver", "the name of a role")
-        object.__setattr__(self, "parameters", _list_of(self.parameters, MessageParameter, where, "a parameter"))
+        given = _list_of(self.parameters, MessageParameter, where, "a parameter")
+        ordered: list[MessageParameter] = []
+        for adornment in (Designation.IN, Designation.OUT, Designation.NIL):
+            ordered.extend(sorted_by_name([mp for mp in given if mp.is_ is adornment]))
+        object.__setattr__(self, "parameters", ordered)
         # MSG-1, its second half: the sender is not the receiver.
         if self.sender == self.receiver:
             raise RuleBroken("MSG-1", f"Message '{self.name}': sender and receiver must differ")
@@ -506,7 +528,10 @@ class Protocol:
     what a name is, is checked by each class for its own name.  The rules
     about one parameter are checked by :class:`ParameterDefinition` and the
     first half of MSG-1 by :class:`MessageDefinition`; the others are in
-    ``_check_rules``, each marked with its identifier."""
+    ``_check_rules``, each marked with its identifier.
+
+    Each list is held in the order of names, whatever order it is handed
+    in (the module's doc)."""
 
     name: str
     roles: list[RoleDefinition]
@@ -551,7 +576,9 @@ class Protocol:
             ("kinds", str, "the name of a kind"),
             ("role_types", RoleTypeDefinition, "a role type"),
         ):
-            object.__setattr__(self, name, _list_of(getattr(self, name), kind, f"{where}, {name}", expected))
+            given = _list_of(getattr(self, name), kind, f"{where}, {name}", expected)
+            ordered = sorted_names(given) if kind is str else sorted_by_name(given)
+            object.__setattr__(self, name, ordered)
         self._check_rules()
 
     def _check_rules(self) -> None:

@@ -630,11 +630,11 @@
    "protocol": "SiblingKeys",
    "kinds": [
     [
-     "qID",
+     "aID",
      1
     ],
     [
-     "aID",
+     "qID",
      1
     ]
    ],
@@ -649,31 +649,12 @@
    "protocol": "SiblingKeys",
    "kinds": [
     [
-     "qID",
+     "aID",
      2
     ],
     [
-     "aID",
-     1
-    ]
-   ],
-   "expect": {
-    "states": 31,
-    "conflicts": 0,
-    "done": 18,
-    "good": 31
-   }
-  },
-  {
-   "protocol": "SiblingKeys",
-   "kinds": [
-    [
      "qID",
      1
-    ],
-    [
-     "aID",
-     2
     ]
    ],
    "expect": {
@@ -687,11 +668,30 @@
    "protocol": "SiblingKeys",
    "kinds": [
     [
+     "aID",
+     1
+    ],
+    [
      "qID",
+     2
+    ]
+   ],
+   "expect": {
+    "states": 31,
+    "conflicts": 0,
+    "done": 18,
+    "good": 31
+   }
+  },
+  {
+   "protocol": "SiblingKeys",
+   "kinds": [
+    [
+     "aID",
      2
     ],
     [
-     "aID",
+     "qID",
      2
     ]
    ],
@@ -706,11 +706,11 @@
    "protocol": "SiblingKeys",
    "kinds": [
     [
-     "qID",
+     "aID",
      3
     ],
     [
-     "aID",
+     "qID",
      3
     ]
    ],
@@ -725,11 +725,11 @@
    "protocol": "Listing14",
    "kinds": [
     [
-     "qID",
+     "aID",
      1
     ],
     [
-     "aID",
+     "qID",
      1
     ]
    ],
@@ -744,11 +744,11 @@
    "protocol": "Listing14",
    "kinds": [
     [
-     "qID",
+     "aID",
      2
     ],
     [
-     "aID",
+     "qID",
      2
     ]
    ],

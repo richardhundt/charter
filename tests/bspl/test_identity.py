@@ -511,7 +511,7 @@ ASTRAL = "\U00010000"       # two code units, D800 DC00: before E000 by code uni
 
 
 def test_names_are_ordered_by_utf_16_code_units():
-    from flint.model.identity import code_units, sorted_names
+    from flint.model.names import code_units, sorted_names
 
     assert sorted([PRIVATE, ASTRAL]) == [PRIVATE, ASTRAL]                  # Python's own order, by code point
     assert sorted_names([PRIVATE, ASTRAL]) == [ASTRAL, PRIVATE]            # the order of names

@@ -69,10 +69,15 @@ def _purchase_protocol() -> Protocol:
     )
 
 
+def _message(protocol: Protocol, name: str) -> MessageDefinition:
+    [found] = [m for m in protocol.messages if m.name == name]
+    return found
+
+
 class TestMessageSchema:
     def test_request_schema(self):
         proto = _purchase_protocol()
-        msg = proto.messages[0]  # Request
+        msg = _message(proto, "Request")
         schema = message_schema(msg, proto)
         assert schema["type"] == "object"
         assert "ID" in schema["properties"]
@@ -85,7 +90,7 @@ class TestMessageSchema:
 
     def test_offer_schema(self):
         proto = _purchase_protocol()
-        msg = proto.messages[1]  # Offer
+        msg = _message(proto, "Offer")
         schema = message_schema(msg, proto)
         assert set(schema["properties"].keys()) == {"price"}
         # A decimal string only; stored as the normalised string.
@@ -94,7 +99,7 @@ class TestMessageSchema:
 
     def test_reject_schema_excludes_nil_params(self):
         proto = _purchase_protocol()
-        msg = proto.messages[3]  # Reject
+        msg = _message(proto, "Reject")
         schema = message_schema(msg, proto)
         assert set(schema["properties"].keys()) == {"reason"}
         assert schema["required"] == ["reason"]
@@ -103,19 +108,19 @@ class TestMessageSchema:
 class TestValidateOutValues:
     def test_valid_values(self):
         proto = _purchase_protocol()
-        msg = proto.messages[0]  # Request
+        msg = _message(proto, "Request")
         result = validate_out_values(msg, proto, {"ID": "00000000-0000-0000-0000-000000616263", "item": "widget"})
         assert result == {"ID": "00000000-0000-0000-0000-000000616263", "item": "widget"}
 
     def test_wrong_type_raises(self):
         proto = _purchase_protocol()
-        msg = proto.messages[1]  # Offer (price: number)
+        msg = _message(proto, "Offer")  # price: number
         with pytest.raises(ValueError, match="expected type 'Decimal'"):
             validate_out_values(msg, proto, {"price": "not a number"})
 
     def test_a_decimal_is_a_string_held_as_the_normalised_string(self):
         proto = _purchase_protocol()
-        msg = proto.messages[1]  # Offer
+        msg = _message(proto, "Offer")
         assert validate_out_values(msg, proto, {"price": "42"})["price"] == "42"
         assert validate_out_values(msg, proto, {"price": "42.50"})["price"] == "42.5"
         # A JSON number is refused: it is a double and cannot carry exact digits.
@@ -139,7 +144,7 @@ class TestValidateOutValues:
 
     def test_boolean_validation(self):
         proto = _purchase_protocol()
-        msg = proto.messages[2]  # Accept
+        msg = _message(proto, "Accept")
         assert validate_out_values(msg, proto, {"accepted": True})["accepted"] is True
         with pytest.raises(ValueError, match="expected type 'Boolean'"):
             validate_out_values(msg, proto, {"accepted": "yes"})
@@ -170,6 +175,6 @@ class TestValidateOutValues:
 
     def test_number_rejects_bool(self):
         proto = _purchase_protocol()
-        msg = proto.messages[1]  # Offer
+        msg = _message(proto, "Offer")
         with pytest.raises(ValueError, match="expected type 'Decimal'"):
             validate_out_values(msg, proto, {"price": False})

@@ -890,8 +890,8 @@ def write_chain_safety() -> None:
 
 
 def in_order(protocol: Protocol, values: Mapping[str, Any]) -> dict[str, Any]:
-    """*values* with its keys in the order *protocol* declares its
-    parameters. A mapping the verifier builds may follow a set's iteration,
+    """*values* with its keys in the order in which *protocol* holds its
+    parameters, the order of names. A mapping the verifier builds may follow a set's iteration,
     which varies between runs; a vector written from it is in this fixed
     order, so a vector made anew is byte-identical (issue 117)."""
     order = [p.name for p in protocol.parameters]

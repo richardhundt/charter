@@ -347,7 +347,8 @@ def rounds(protocol: Protocol) -> Rounds:
 
 def round_keys(protocol: Protocol) -> tuple[str, ...]:
     """The round keys of *protocol*: its keys other than its entry keys
-    (:attr:`Rounds.entry`), in the order the protocol declares its keys.  A
+    (:attr:`Rounds.entry`), in the protocol's order of keys, which is the
+    order of names.  A
     protocol of one key level has none.  Every number of rounds a verdict
     carries is a count for each of them, in this order (issue 114, step 5)."""
     entry = rounds(protocol).entry

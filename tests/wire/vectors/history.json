@@ -979,7 +979,7 @@
    "question": {"ask": "enabled_candidates", "role": "arch"},
    "answer": [
     {"message": "Open", "inputs": {}, "outputs": ["id"], "nils": []},
-    {"message": "Propose", "inputs": {"id": "i1"}, "outputs": ["r", "plan"], "nils": ["ok"]}
+    {"message": "Propose", "inputs": {"id": "i1"}, "outputs": ["plan", "r"], "nils": ["ok"]}
    ]
   },
   {
@@ -1000,7 +1000,7 @@
     ]
    },
    "question": {"ask": "blockers", "role": "arch", "candidate": ["Propose", {"id": "i1", "r": "r1"}]},
-   "answer": [["r", "UnexpectedOutput"], ["plan", "UnexpectedOutput"], ["ok", "UnexpectedNil"]]
+   "answer": [["plan", "UnexpectedOutput"], ["r", "UnexpectedOutput"], ["ok", "UnexpectedNil"]]
   },
   {
    "id": "knowledgespans-use-round2",
@@ -1538,7 +1538,7 @@
     {
      "message": "Cancel",
      "inputs": {"orderId": "O1"},
-     "outputs": ["outcome", "cancellationReason"],
+     "outputs": ["cancellationReason", "outcome"],
      "nils": ["shipmentId"]
     }
    ]
@@ -1829,7 +1829,7 @@
     ]
    },
    "question": {"ask": "blockers", "role": "buyer", "candidate": ["remove", {"ID": "C1", "lineID": "L1"}]},
-   "answer": [["qty", "UnexpectedNil"], ["lineOutcome", "UnexpectedOutput"]]
+   "answer": [["lineOutcome", "UnexpectedOutput"], ["qty", "UnexpectedNil"]]
   },
   {
    "id": "cart-remove-quoted",
@@ -2489,7 +2489,7 @@
     ]
    },
    "question": {"ask": "unbound_parameters", "enactment": {"id": "i1", "r": "r1", "s": "s1"}},
-   "answer": ["x", "g"]
+   "answer": ["g", "x"]
   },
   {
    "id": "missingabove-done",

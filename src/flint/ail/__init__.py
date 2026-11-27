@@ -28,7 +28,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from flint.document import read_text
-from flint.model.identity import sorted_names
+from flint.model.names import sorted_names
 from flint.model.models import Protocol
 from flint.ail.ast import Module, ProtocolDecl
 from flint.ail.compiler import Compiler

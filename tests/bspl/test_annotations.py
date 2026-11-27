@@ -247,7 +247,7 @@ def test_personal_takes_no_argument_and_goes_with_the_other_marks() -> None:
       }
       messages { a -> b.Tell { in id; in name; out salary; out nickname; } }
     }""")["Marks"]
-    assert [p.name for p in marked.parameters if p.personal] == ["name", "salary", "nickname"]
+    assert [p.name for p in marked.parameters if p.personal] == ["name", "nickname", "salary"]
     text = to_charter(marked)
     assert "    name: String @external @personal;" in text
     assert "    salary: Decimal(12, 2) @private @personal;" in text

@@ -66,7 +66,8 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from flint.model.identity import FORM, canonical_form, sorted_names
+from flint.model.identity import FORM, canonical_form
+from flint.model.names import sorted_names
 from flint.model.values import double_of, is_number, kind_of, parse_json_text, same_value
 from flint.document.verdict import shows_safe, verdict_problem
 from flint.model.models import (

@@ -130,7 +130,7 @@ def seen_first():
     line.probe("Go", {**branch, "k": "K", "g": "G"}, append=True)
     line.probe("Y", {**branch, "g": "G", "r": "r0", "y": "Y"}, blocked=("r",))
     line.probe("Y", {**branch, "g": "G", "r": "r1", "y": "Y"}, append=True)
-    line.probe("X", {**branch, "r": "r1", "x": "X1"}, blocked=("s", "r"))
+    line.probe("X", {**branch, "r": "r1", "x": "X1"}, blocked=("r", "s"))
     line.probe("X", {"t": "T", "s": "s1", "r": "r0", "x": "X2"}, append=True)
 
 

@@ -310,7 +310,8 @@ FIXED = VECTORS["fixed"]
 def test_at_fixed_capacities(case: dict[str, Any]) -> None:
     """``RelayRows`` (section 4.1): none at (1, 1) and (2, 1) before any
     support; none at (1, 2), after 126,411 supports, marked ``slow``; a
-    conflict on ``q`` at (2, 2) in 14 supports, which replays."""
+    conflict on ``q`` at (2, 2) in 255,213 supports, marked ``slow``, which
+    replays."""
     protocol = _protocol(case["protocol"])
     kinds = tuple((k, n) for k, n in case["kinds"])
     assert safety_result(protocol, kinds, case["max_states"]) == case["expect"]
@@ -323,7 +324,9 @@ def test_at_fixed_capacities(case: dict[str, Any]) -> None:
 
 @cache
 def _series(name: str) -> Series:
-    return series(_protocol(name), max_states=CHAIN_SAFETY_BUDGET)
+    """The series of the case named *name*, at the budget of the case."""
+    [case] = [c for c in CASES if c["name"] == name]
+    return series(_protocol(case["protocol"]), max_states=case["max_states"])
 
 
 def _children(run: tuple[Step, ...], key: str) -> set[Any]:

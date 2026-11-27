@@ -26,7 +26,8 @@ from flint.model.models import Protocol
 from flint.verifier.verify import Severity, verify
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"
-ROLES = ["customer", "support", "carrier", "payments", "finance"]
+ROLES = ["carrier", "customer", "finance", "payments", "support"]
+"""The roles of the refund protocol, in the order of names."""
 
 
 @pytest.fixture
@@ -48,7 +49,7 @@ class TestRefundShape:
 
     def test_public_and_private(self, refund: Protocol):
         assert [p.name for p in refund.parameters if not p.private] == [
-            "returnId", "orderId", "item", "reason", "decision", "settlement",
+            "decision", "item", "orderId", "reason", "returnId", "settlement",
         ]
 
     def test_unsafe_differs_only_in_refunded_amount(self, refund: Protocol, refund_unsafe: Protocol):

@@ -1428,35 +1428,6 @@
     "basis": "proved",
     "keys": [
      {
-      "key": "r",
-      "pairs": [
-       [
-        "id",
-        "a",
-        "sends every start"
-       ],
-       [
-        "id",
-        "b",
-        null
-       ],
-       [
-        "id",
-        "c",
-        null
-       ],
-       [
-        "id",
-        "d",
-        null
-       ]
-      ],
-      "count": 3,
-      "safety": 4,
-      "liveness_search": 7,
-      "liveness_report": 4
-     },
-     {
       "key": "q",
       "pairs": [
        [
@@ -1494,6 +1465,35 @@
       "safety": 7,
       "liveness_search": 13,
       "liveness_report": 7
+     },
+     {
+      "key": "r",
+      "pairs": [
+       [
+        "id",
+        "a",
+        "sends every start"
+       ],
+       [
+        "id",
+        "b",
+        null
+       ],
+       [
+        "id",
+        "c",
+        null
+       ],
+       [
+        "id",
+        "d",
+        null
+       ]
+      ],
+      "count": 3,
+      "safety": 4,
+      "liveness_search": 7,
+      "liveness_report": 4
      }
     ]
    }

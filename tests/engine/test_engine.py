@@ -46,7 +46,7 @@ from flint.engine import (
 from flint.verifier.history import Block, History, Instance, blockers, enabled_candidates, is_done, is_enabled
 from flint.model.integrity import check_key_integrity
 from flint.model.models import Designation, Protocol
-from flint.model.identity import sorted_names
+from flint.model.names import sorted_names
 from flint.model.schema import normalize_value
 from flint.model.synthetic import synthetic_value
 
@@ -296,11 +296,11 @@ def test_the_engine_imports_no_schema_writer_and_no_adapter() -> None:
     assert not [node for node in froms if node.level], "the engine names what it imports in full"
     imported = {(node.module, alias.name) for node in froms if node.module.startswith("flint") for alias in node.names}
     assert imported == {
-        ("flint.model.identity", "sorted_names"),
         ("flint.model.models", "Designation"), ("flint.model.models", "MessageDefinition"),
         ("flint.model.models", "MessageParameter"), ("flint.model.models", "Protocol"),
         ("flint.model.schema", "MISSING"), ("flint.model.schema", "NOT_EXPECTED"), ("flint.model.schema", "WRONG_TYPE"),
         ("flint.model.schema", "normalize_value"), ("flint.model.schema", "problem"), ("flint.model.schema", "type_problem"),
+        ("flint.model.names", "sorted_names"),
         ("flint.model.values", "among"), ("flint.model.values", "same_value"),
     }
     others = {node.module for node in froms if not node.module.startswith("flint")}

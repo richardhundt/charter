@@ -82,7 +82,8 @@ def test_the_supply_schema_is_the_published_schema_of_the_templates_message() ->
     assert template["supply"] == ["code", "r"]
     schema = supply_schema(REVIEW, template)
     assert schema == {"$schema": DIALECT, **_object(code={"type": "string"}, r={"type": "string"})}
-    assert schema == message_schema(REVIEW.messages[0], REVIEW)
+    [submit] = [m for m in REVIEW.messages if m.name == template["message"]]
+    assert schema == message_schema(submit, REVIEW)
     assert schema["required"] == template["supply"]
 
 
@@ -204,8 +205,8 @@ def test_the_adapter_reads_the_core_and_the_core_does_not_read_it() -> None:
         for alias in node.names
     }
     assert imported == {
-        ("flint.model.identity", "sorted_names"),
         ("flint.model.models", "Designation"), ("flint.model.models", "MessageDefinition"), ("flint.model.models", "Protocol"),
+        ("flint.model.names", "sorted_names"),
         ("flint.model.schema", "JSON_SCHEMA_DIALECT"), ("flint.model.schema", "message_schema"),
     }
     for path in source.rglob("*.py"):

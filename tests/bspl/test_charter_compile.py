@@ -68,7 +68,7 @@ class TestRefund:
         """An instruction is in the head of the document, by the message's
         name, and not on the protocol."""
         document = compile_documents((PROTOCOLS_DIR / "refund.charter").read_text())["Refund"]
-        assert document["head"]["instructions"][refund.messages[0].name] == "Open a return for an item on an order."
+        assert document["head"]["instructions"]["RequestReturn"] == "Open a return for an item on an order."
         assert not hasattr(refund.messages[0], "instruction")
 
     def test_load_protocol_file_dispatches_on_suffix(self):
@@ -96,7 +96,7 @@ class TestCanonicalExamples:
         assert ping.param_defs["sessionId"].datatype == ScalarType(name="UUID")
         amount = protocols["Purchase"].param_defs["amount"]
         assert amount.datatype == ScalarType(name="Decimal")
-        assert [p.name for p in ping.key_params] == ["sessionId", "n"]
+        assert [p.name for p in ping.key_params] == ["n", "sessionId"]
 
     def test_external_lowers_to_protocol_level_in(self, protocols: dict[str, Protocol]):
         assert protocols["Fulfilment"].param_defs["orderId"].is_ is Designation.IN
@@ -123,12 +123,13 @@ class TestComposition:
         return compile_charter(source)["ReviewedCollection"]
 
     def test_normalized_shape(self, composite: Protocol):
-        assert [r.name for r in composite.roles] == ["collector", "reviewer", "collect.source"]
-        assert [p.name for p in composite.parameters] == ["itemId", "item", "review.approved"]
-        assert [m.name for m in composite.messages] == ["collect.Submit", "review.Request", "review.Decision"]
-        request = composite.messages[1]
+        # Each list is in the order of names.
+        assert [r.name for r in composite.roles] == ["collect.source", "collector", "reviewer"]
+        assert [p.name for p in composite.parameters] == ["item", "itemId", "review.approved"]
+        assert [m.name for m in composite.messages] == ["collect.Submit", "review.Decision", "review.Request"]
+        [request] = [m for m in composite.messages if m.name == "review.Request"]
         assert (request.sender, request.receiver) == ("collector", "reviewer")
-        assert [(p.name, p.is_) for p in request.parameters] == [("itemId", Designation.IN), ("item", Designation.IN)]
+        assert [(p.name, p.is_) for p in request.parameters] == [("item", Designation.IN), ("itemId", Designation.IN)]
 
     def test_external_is_dropped_once_a_component_produces_it(self, composite: Protocol):
         assert composite.param_defs["itemId"].is_ is Designation.OUT

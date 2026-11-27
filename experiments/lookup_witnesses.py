@@ -182,10 +182,12 @@ def unchecked_nil_key():
     # The compiler and validated model refuse nil keys. Exercise _agrees
     # itself on an unchecked model in which U still carries the key u.
     p = protocol(JOIN)
-    candidate_schema = p.messages[-1]
-    u, v = candidate_schema.parameters
+    [candidate_schema] = [m for m in p.messages if m.name == "Both"]
+    others = [m for m in p.messages if m.name != "Both"]
+    [u] = [a for a in candidate_schema.parameters if a.name == "u"]
+    [v] = [a for a in candidate_schema.parameters if a.name == "v"]
     changed = replace(candidate_schema, parameters=[replace(u, is_=Designation.NIL), v])
-    unchecked = {f.name: getattr(p, f.name) for f in fields(p)} | {"messages": [*p.messages[:-1], changed]}
+    unchecked = {f.name: getattr(p, f.name) for f in fields(p)} | {"messages": [*others, changed]}
     raw = object.__new__(Protocol)  # built without the model's checks, which refuse a nil key
     for name, value in unchecked.items():
         object.__setattr__(raw, name, value)

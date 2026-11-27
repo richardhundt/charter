@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
 
-from flint.model.identity import sorted_names
+from flint.model.names import sorted_names
 from flint.model.models import Designation, Protocol
 
 

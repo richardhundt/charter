@@ -92,7 +92,9 @@ def _role_type(t: RoleTypeDefinition, entries_of: Mapping[str, Any]) -> str:
 
 
 def to_charter(protocol: Protocol, head: Mapping[str, Any] | None = None) -> str:
-    """Render *protocol* as charter source text, in the order of its lists.
+    """Render *protocol* as charter source text.  The declarations are in
+    the order in which the model holds them, the order of names: the text
+    does not keep the order in which an author wrote the protocol.
 
     *head* is the content of the head of the protocol's document, or the
     head itself: the entries of role types, the instructions of messages
@@ -116,12 +118,12 @@ def to_charter(protocol: Protocol, head: Mapping[str, Any] | None = None) -> str
     bodies: Mapping[str, Any] = said.get("roleTypes", {})
     instructions: Mapping[str, str] = said.get("instructions", {})
     annotations_of: Mapping[str, Any] = said.get("annotations", {})
-    out: list[str] = [f"{KIND_KEYWORD} {k};" for k in sorted(protocol.kinds)]
+    out: list[str] = [f"{KIND_KEYWORD} {k};" for k in protocol.kinds]
     out += [
         f"{ANNOTATION_KEYWORD} {name};"
         for name in sorted({a for p in protocol.parameters for a in annotations_of.get(p.name, {})})
     ]
-    out += [_role_type(t, bodies.get(t.name, {})) for t in sorted(protocol.role_types, key=lambda t: t.name)]
+    out += [_role_type(t, bodies.get(t.name, {})) for t in protocol.role_types]
     if out:
         out.append("")
     out += [f"protocol {protocol.name} {{", "  roles {"]

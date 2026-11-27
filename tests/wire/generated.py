@@ -697,6 +697,14 @@ CHAIN_SAFETY_BUDGET = 50_000
 """The candidate supports each point of a series of ``vectors/chain_safety.json``
 may try: a deployment's (:data:`flint.verifier.search.MAX_STATES`)."""
 
+RELAY_ROWS_BUDGET = 300_000
+"""The candidate supports ``RelayRows`` may try at a point.  The search for a
+conflict tries the pairs of messages in the protocol's order, which is the
+order of names, and counts over all pairs.  In that order the conflict of
+``RelayRows`` at (2, 2) is found after 255,213 candidate supports: a pair
+with no conflict comes first.  At the budget of a deployment the search
+stops before it finds the conflict, and the verdict is ``bounded``."""
+
 CHAIN_SAFETY_PROTOCOLS: dict[str, dict[str, Any]] = {
     **{
         name: {"vector": "rounds.json"}
@@ -925,7 +933,7 @@ CHAIN_SAFETY_CASES: tuple[tuple[str, str, int, str], ...] = (
     ("Listing14", "Listing14", CHAIN_SAFETY_BUDGET, "two kinds: safe at its bounds (1, 1), its id supplied"),
     ("SiblingGate", "SiblingGate", CHAIN_SAFETY_BUDGET, "two kinds: safe at its bounds (3, 3)"),
     ("TwoKinds", "TwoKinds", CHAIN_SAFETY_BUDGET, "two kinds: safe at its bounds (3, 3)"),
-    ("RelayRows", "RelayRows", CHAIN_SAFETY_BUDGET,
+    ("RelayRows", "RelayRows", RELAY_ROWS_BUDGET,
      "two kinds: none at (1, 1), a conflict on q at (2, 2), both kinds raised together (section 4.1)"),
     ("AliasTeacher", "AliasTeacher", CHAIN_SAFETY_BUDGET,
      "two kinds: the column receipt teaches the rival row minter t, a conflict on r (section 2.4)"),
@@ -938,7 +946,7 @@ CHAIN_SAFETY_FIXED: tuple[tuple[str, tuple[int, int], int, str], ...] = (
     ("RelayRows", (1, 1), CHAIN_SAFETY_BUDGET, "none with one row and one column, no support tried"),
     ("RelayRows", (2, 1), CHAIN_SAFETY_BUDGET, "none with one column, no support tried"),
     ("RelayRows", (1, 2), 200_000, "none with one row, after every support of the pair"),
-    ("RelayRows", (2, 2), CHAIN_SAFETY_BUDGET, "a conflict on q in 14 supports (section 4.1)"),
+    ("RelayRows", (2, 2), RELAY_ROWS_BUDGET, "a conflict on q in 255,213 supports (section 4.1)"),
 )
 """The cases of ``vectors/chain_safety.json`` at fixed capacities of two kinds:
 protocol, the capacities of its two kinds, budget, why.  ``RelayRows`` at

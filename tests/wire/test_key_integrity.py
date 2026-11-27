@@ -60,7 +60,7 @@ def test_each_way_of_breaking_the_rule_is_an_error_and_the_permissive_reading_pa
     [two] = cases["two-homes"]["key_integrity"]
     assert two["context"] == {
         "parameter": "x",
-        "homes": [{"keys": ["id"], "messages": ["Top"]}, {"keys": ["id", "r"], "messages": ["Sub"]}],
+        "homes": [{"keys": ["id", "r"], "messages": ["Sub"]}, {"keys": ["id"], "messages": ["Top"]}],
     }
     [reader] = cases["reader-without-home"]["key_integrity"]
     assert reader["message"] == (

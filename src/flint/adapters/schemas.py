@@ -43,7 +43,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from flint.model.identity import sorted_names
+from flint.model.names import sorted_names
 from flint.model.models import Designation, MessageDefinition, Protocol
 from flint.model.schema import JSON_SCHEMA_DIALECT, message_schema
 

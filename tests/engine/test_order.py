@@ -7,6 +7,11 @@ however it was built: compiled from its charter, read from its document, or
 built by other code that holds its lists in another order.  (A document
 whose lists are in another order is not read at all: a body is exactly the
 canonical form, decided the same day.)
+
+Decided on 2026-11-27: the model itself holds each list of a protocol in
+the order of names, whatever order it is handed in.  The three ways to build
+the protocol below now give one value, so the tests here hold the stated
+orders, and that the order in which a protocol is written reaches nothing.
 """
 
 from __future__ import annotations
@@ -38,9 +43,9 @@ WRITTEN = compile_charter("""protocol Race {
 
 
 def _held_in_reverse(protocol: Protocol) -> Protocol:
-    """*protocol* with every list it holds in the opposite order, as other
-    code could build it.  It is the same protocol: the hash is of the
-    canonical form, which sorts."""
+    """*protocol* built again with every list handed in in the opposite
+    order, as other code could build it.  It is the same protocol, and the
+    model holds it in the same way."""
     parameters = []
     for p in reversed(protocol.parameters):
         if isinstance(p.datatype, StructType):
@@ -75,10 +80,13 @@ H = WRITTEN.content_hash
 BOX = {"w": "1", "d": "2"}
 
 
-def test_the_three_forms_are_one_protocol_held_in_three_orders() -> None:
+def test_the_three_forms_are_one_protocol_held_in_one_order() -> None:
     assert {p.content_hash for p in FORMS.values()} == {H}
-    orders = {name: [m.name for m in p.messages] for name, p in FORMS.items()}
-    assert len({tuple(order) for order in orders.values()}) == 3, orders
+    first, *others = FORMS.values()
+    for other in others:
+        assert other == first
+    assert [m.name for m in first.messages] == ["Again", "One", "Open", "Two"]
+    assert [p.name for p in first.parameters] == ["box", "id", "m", "z"]
 
 
 def test_a_document_with_its_lists_in_another_order_is_not_read() -> None:

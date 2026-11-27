@@ -211,7 +211,7 @@ def test_sibling_keys_and_listing14_are_live() -> None:
     (5, 5), every point finished; Listing 14 with its ``id`` supplied (counts
     of zero) at its one point (1, 1) (record 0025's confirmation)."""
     keys = _expect("SiblingKeys")
-    assert (keys["kinds"], keys["counts"], keys["report"], keys["search"]) == (["qID", "aID"], [2, 2], [3, 3], [5, 5])
+    assert (keys["kinds"], keys["counts"], keys["report"], keys["search"]) == (["aID", "qID"], [2, 2], [3, 3], [5, 5])
     assert keys["witness"] is None and [p[0] for p in keys["points"]] == [[t, t] for t in range(1, 6)]
     assert all(p[3] for p in keys["points"])
     listing = _expect("Listing14")

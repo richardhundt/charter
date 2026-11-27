@@ -158,7 +158,11 @@ def test_a_generated_chain(case: dict[str, Any]) -> None:
     assert compile_charter(text)["G"] == protocol
     assert not [v for v in check_key_integrity(protocol) if v.severity is Severity.ERROR]
     number = rounds(protocol)
-    assert not number.breaches and tuple(c.key for c in number.keys) == chain(protocol)
+    # The chain is in its own order, the first key under the task and each
+    # under the one before.  The counts are in the protocol's order of keys,
+    # which is the order of names, so the two orders can differ.
+    assert not number.breaches and number.chain == chain(protocol)
+    assert sorted(c.key for c in number.keys) == sorted(chain(protocol))
     assert 2 <= len(case["cases"]) <= 3
     for c in case["cases"]:
         _compare(protocol, _levels(c), c["expect"])
@@ -225,20 +229,21 @@ def test_two_kinds_beside_each_other() -> None:
     with a level below them, kinds out of the protocol's order of keys, a
     message that carries both, and the widths of one first-level key."""
     p = _protocol("SiblingKeys")
-    m = Machine(p, "qID", 2, beside=("aID", 1))
-    assert m.chain == () and m.kinds == ("qID", "aID") and m.capacities == (2, 1)
+    # The protocol's order of keys is the order of names: aID, then qID.
+    m = Machine(p, "aID", 1, beside=("qID", 2))
+    assert m.chain == () and m.kinds == ("aID", "qID") and m.capacities == (1, 2)
     assert [(s.message.name, s.position, s.copy) for s in m.slots] == [
         ("Start", (), None),
+        ("Accept", (("aID", 0),), 0),
         ("Quote", (("qID", 0),), 0),
         ("Quote", (("qID", 1),), 1),
-        ("Accept", (("aID", 0),), 0),
     ]
     with pytest.raises(ValueError, match="two kinds, not one key's"):
         _ = m.width
     with pytest.raises(ValueError, match="record 0025 does not decide that shape"):
-        Machine(p, "qID", 1, (("aID", 1),), beside=("aID", 1))
+        Machine(p, "aID", 1, (("qID", 1),), beside=("qID", 1))
     with pytest.raises(ValueError, match="not two kinds in the protocol's order of keys"):
-        Machine(p, "aID", 1, beside=("qID", 1))
+        Machine(p, "qID", 1, beside=("aID", 1))
     both = compile_charter(
         "protocol Both { roles { a: Agent; b: Agent; } bindings { t: String @key; r: String @key; s: String @key; }"
         " messages { a -> b.Open { out t; } a -> b.Row { in t; out r; } b -> a.Column { in t; out s; }"

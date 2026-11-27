@@ -30,7 +30,7 @@ def test_composite_has_no_charter_form():
 def test_printed_layout():
     source = to_charter(load_protocol_file(PROTOCOLS_DIR / "refund.charter"))
     assert source.startswith(
-        "roleType Service { }\nroleType User { }\n\nprotocol Refund {\n  roles {\n    customer: User;\n"
+        "roleType Service { }\nroleType User { }\n\nprotocol Refund {\n  roles {\n    carrier: Service;\n    customer: User;\n"
     )
     assert "    returnId: String @key;\n" in source
     assert "    support -> customer.Approve {\n      in returnId;\n      out decision;\n      out label;\n      nil rejection;\n    }\n" in source

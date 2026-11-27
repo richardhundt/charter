@@ -14,6 +14,7 @@ if __name__ == "__main__":
 from flint.ail import compile_charter
 from flint.verifier.history import Block, History, Instance, blockers, insert
 from flint.model.models import Designation as D, MessageDefinition, Protocol
+from flint.verifier.rounds import rounds
 from flint.verifier.search import verdicts
 from flint.model.synthetic import domain_size, synthetic_value
 from fork_order_checks import CYCLE, LEARNED, SIBLING, STOP
@@ -66,6 +67,7 @@ def walk(p: Protocol, palette: int) -> tuple[int, bool, set[str]]:
     incident = {r.name: 0 for r in p.roles}
     schemas = {m.name: m for m in p.messages}
     datatypes = {x.name: x.datatype for x in p.parameters}
+    root = rounds(p).entry  # the key of the task: one value; every other key takes the palette
     for m in p.messages:
         ins = keys_of(m, keys, D.IN)
         outs = keys_of(m, keys, D.OUT)
@@ -73,7 +75,7 @@ def walk(p: Protocol, palette: int) -> tuple[int, bool, set[str]]:
         names = [x.name for x in m.parameters if x.is_ != D.NIL]
         choices = []
         for name in names:
-            n = palette if name in keys and name != p.key_params[0].name else 1
+            n = palette if name in keys and name not in root else 1
             size = domain_size(datatypes[name])
             if size is not None:
                 n = min(n, size)

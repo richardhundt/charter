@@ -65,7 +65,7 @@ def test_not_covered(vector: str, name: str, why: Uncovered) -> None:
         ("rounds.json", "SharedAbove", ("r",)),
         ("rounds.json", "ThreeLevels", ("r", "q")),
         ("chain_safety.json", "OutOfOrder", ("r", "q")),
-        *(("chain_safety.json", n, ("qID", "aID")) for n in ("SiblingKeys", "Listing14")),
+        *(("chain_safety.json", n, ("aID", "qID")) for n in ("SiblingKeys", "Listing14")),
         *(
             ("chain_safety.json", n, ("r", "s"))
             for n in ("TwoKinds", "SiblingGate", "RelayRows", "RelayStop", "AliasTeacher", "AliasBlocker")
@@ -74,9 +74,10 @@ def test_not_covered(vector: str, name: str, why: Uncovered) -> None:
     ],
 )
 def test_covered(vector: str, name: str, round_keys: tuple[str, ...]) -> None:
-    """Covered, with its round keys in the chain's order (``OutOfOrder``
-    declares ``q`` before ``r``); two kinds of round (record 0025), with the
-    two in the protocol's order of keys."""
+    """Covered, with its round keys in the chain's order (in ``OutOfOrder``
+    and ``ThreeLevels`` the chain is ``r`` then ``q``, against the order of
+    names); two kinds of round (record 0025), with the two in the protocol's
+    order of keys, which is the order of names."""
     assert coverage(_protocol(vector, name)) == Covered(round_keys)
 
 

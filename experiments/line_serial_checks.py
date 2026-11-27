@@ -91,7 +91,9 @@ def views(p: Protocol, state: CrossingState) -> dict[str, History]:
 def steps(p: Protocol, state: CrossingState, synchronous: bool) -> Iterator[CrossingState]:
     sent, received = state
     h = views(p, state)
-    for i, (m, event) in enumerate(zip(p.messages, EVENTS, strict=True)):
+    schemas = {m.name: m for m in p.messages}
+    for i, event in enumerate(EVENTS):
+        m = schemas[event.message]
         bit = 1 << i
         if not sent & bit and is_enabled(p, h[m.sender], event):
             insert(p, h[m.sender], event)

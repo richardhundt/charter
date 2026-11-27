@@ -169,10 +169,11 @@ def test_kill_deep_is_refused_at_kill() -> None:
 
 def test_deep_stop_stops_at_the_task() -> None:
     """``DeepStop``'s inner level alone would be certified (no message there
-    mints nothing), but its task is not: ``b`` first learns ``t`` from a
-    round, and the certificate stops at the top."""
+    mints nothing), but its task is not: ``b`` first learns ``p1``, ``p2``
+    and ``t`` from a round, and the certificate stops at the top.  It names
+    the first of the three as ``Stop`` holds them, ``p1``."""
     found = certificate(_protocol("DeepStop"), ("r", "s"))
-    assert (found.certified, found.disturbance) == (0, Disturbance("Stop", "t"))
+    assert (found.certified, found.disturbance) == (0, Disturbance("Stop", "p1"))
     assert _expect("DeepStop")["by"] == str(ChainBy.SERIES)
 
 

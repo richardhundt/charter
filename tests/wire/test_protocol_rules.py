@@ -158,7 +158,8 @@ def test_a_message_declared_twice_is_refused() -> None:
 def test_a_parameter_twice_in_one_message_is_refused() -> None:
     [m] = _dump()["messages"]
     twice = {**m, "parameters": [*m["parameters"], {"name": "v", "is": "in"}]}
-    with pytest.raises(RuleBroken, match="Message 'Open': parameter 'v' is adorned out and in") as refused:
+    # The model holds the parameters adorned in before those adorned out.
+    with pytest.raises(RuleBroken, match="Message 'Open': parameter 'v' is adorned in and out") as refused:
         _model(messages=[twice])
     assert refused.value.rules == ["MSG-3"]
     with pytest.raises(CharterError, match="'v' appears twice in message 'Open'"):
@@ -177,9 +178,11 @@ def test_a_parameter_twice_in_one_message_is_refused() -> None:
 
 def test_a_key_of_optional_type_is_refused() -> None:
     parameters = _dump()["parameters"]
-    optional = {**parameters[0], "datatype": {"type": "optional", "inner": parameters[0]["datatype"]}}
+    [key] = [p for p in parameters if p["name"] == "id"]
+    others = [p for p in parameters if p["name"] != "id"]
+    optional = {**key, "datatype": {"type": "optional", "inner": key["datatype"]}}
     with pytest.raises(RuleBroken, match="parameter 'id': a key cannot have an optional type"):
-        _model(parameters=[optional, *parameters[1:]])
+        _model(parameters=[optional, *others])
     with pytest.raises(RuleBroken, match="parameter 'id': a key cannot have an optional type"):
         protocol_from_body(_document(parameters=_document_parameters(
             id={"type": {"type": "optional", "inner": {"type": "scalar", "name": "String"}}}

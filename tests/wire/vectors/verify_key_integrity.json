@@ -10,18 +10,10 @@
       },
       "key_integrity": [
         {
-          "message": "Parameter 'x' is bound out under more than one key: by 'Top' under ['id'] and by 'Sub' under ['id', 'r']",
+          "message": "Parameter 'x' is bound out under more than one key: by 'Sub' under ['id', 'r'] and by 'Top' under ['id']",
           "context": {
             "parameter": "x",
             "homes": [
-              {
-                "keys": [
-                  "id"
-                ],
-                "messages": [
-                  "Top"
-                ]
-              },
               {
                 "keys": [
                   "id",
@@ -29,6 +21,14 @@
                 ],
                 "messages": [
                   "Sub"
+                ]
+              },
+              {
+                "keys": [
+                  "id"
+                ],
+                "messages": [
+                  "Top"
                 ]
               }
             ]

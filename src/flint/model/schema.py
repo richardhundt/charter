@@ -33,8 +33,8 @@ from flint.model.identity import (
     PLAIN_DECIMAL_PATTERN,
     normalize_datetime,
     normalize_decimal,
-    sorted_names,
 )
+from flint.model.names import sorted_names
 from flint.model.models import (
     Designation,
     EnumType,
