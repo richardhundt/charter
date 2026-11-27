@@ -372,7 +372,7 @@ def type_digits_refusal(t: ParamType) -> str | None:
     return None
 
 
-BUILTIN_ANNOTATIONS: frozenset[str] = frozenset({"key", "fresh", "external", "role", "private", "nilable", "personal"})
+BUILTIN_ANNOTATIONS: frozenset[str] = frozenset({"key", "external", "role", "private", "nilable", "personal"})
 """The names of the built-in marks, which no passed-through annotation may
 take.  An annotation of any other name is passed through as data and read
 by nothing in the core."""

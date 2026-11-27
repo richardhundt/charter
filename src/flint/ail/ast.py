@@ -162,15 +162,6 @@ class BindingDecl:
 
 
 @dataclass(frozen=True)
-class KeyView:
-    """``Turn(sessionId, turnId);`` inside a ``keys`` block (extension)."""
-
-    name: str
-    params: tuple[str, ...]
-    span: Span
-
-
-@dataclass(frozen=True)
 class MessageParam:
     """``in reviewId;``"""
 
@@ -229,7 +220,6 @@ class ProtocolDecl:
     doc: str = ""
     roles: tuple[RoleDecl, ...] = ()
     bindings: tuple[BindingDecl, ...] = ()
-    keys: tuple[KeyView, ...] = ()
     messages: tuple[MessageDecl, ...] = ()
     includes: tuple[IncludeDecl, ...] = ()
     aliases: tuple[AliasDecl, ...] = ()

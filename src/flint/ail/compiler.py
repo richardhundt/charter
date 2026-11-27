@@ -66,8 +66,9 @@ from flint.ail.grammar import ANNOTATION_KEYWORD, KIND_KEYWORD
 BUILTIN_TYPES: frozenset[str] = frozenset(get_args(mt.ScalarName))
 
 
-# Binding annotations the core compiler understands.  ``@key`` and ``@fresh``
-# are spec; ``@external`` is this implementation's spelling of a protocol-level
+# Binding annotations the core compiler understands.  ``@key`` marks a key.
+# ``@fresh`` is not one: it meant nothing, and a key that a message makes is
+# said by ``out`` (Richard, 2026-11-27).  ``@external`` is the spelling of a protocol-level
 # ``in`` binding (one supplied from outside the enactment, such as a task id
 # the enactment is started with), which the spec has no syntax for yet.
 # ``@role(Name)`` is likewise this implementation's: the binding's value names
@@ -492,7 +493,7 @@ class Compiler:
                     raise self._error(CHARTER_RULE, f"binding '{b.name}': '@{a.name}' is written twice", b.span)
                 passed[a.name] = self._annotation_argument(b.name, a.name, a.args, b.span)
             for a in b.annotations:
-                if a.name in ("key", "fresh", "external", "private", "nilable") and a.args is not None:
+                if a.name in ("key", "external", "private", "nilable") and a.args is not None:
                     raise self._error(CHARTER_RULE, f"binding '{b.name}': @{a.name} takes no argument", b.span)
             external = any(a.name == "external" for a in b.annotations)
             personal = False

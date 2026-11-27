@@ -435,11 +435,21 @@ class TestWhatTheReviewFound:
         err = _error(self._source(key_argument=annotation.removeprefix("@key")))
         assert err.rules == ["CONF-8"] and "@key takes no argument" in err.message
 
-    @pytest.mark.parametrize("name", ["private", "nilable", "external", "fresh"])
+    @pytest.mark.parametrize("name", ["private", "nilable", "external"])
     def test_the_same_for_the_other_marks(self, name):
         source = self._source().replace("ok: Boolean;", f"ok: Boolean @{name}(1);")
         err = _error(source)
         assert err.rules == ["CONF-8"] and f"@{name} takes no argument" in err.message
+
+    def test_fresh_is_not_a_mark_of_the_language(self):
+        """Until 2026-11-27 ``@fresh`` was accepted and meant nothing.  It
+        is now an annotation like any other: refused unless the charter
+        declares it, and then passed through as data."""
+        source = self._source().replace("ok: Boolean;", "ok: Boolean @fresh;")
+        err = _error(source)
+        assert err.rules == ["CONF-8"] and "unknown annotation '@fresh'" in err.message
+        [protocol] = compile_charter("annotation fresh;\n" + source).values()
+        assert protocol.param_defs["ok"].annotations == {"fresh": None}
 
     def test_a_role_name_is_an_identifier_of_the_language(self):
         """Python's own rule for an identifier let ``_x`` through, which the

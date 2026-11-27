@@ -1,7 +1,8 @@
 """Parsita grammar for the charter language (the platform's spec v0.3, sections 5 to
 10 and 16).  There are no extension blocks: ``constraints`` and ``project``
 are not part of the language (Richard, 2026-11-26), so a charter that has
-one does not parse.
+one does not parse.  Neither is a ``keys`` block (Richard, 2026-11-27):
+nothing read it.
 
 The grammar produces the syntax tree in :mod:`flint.ail.ast`.  It
 is deliberately close to the spec's own EBNF so the two can be read side by
@@ -32,7 +33,6 @@ from flint.ail.ast import (
     DecimalType,
     IncludeDecl,
     KindDecl,
-    KeyView,
     EnumType,
     ListType,
     MessageDecl,
@@ -240,11 +240,6 @@ def _binding(r: Any) -> BindingDecl:
     return BindingDecl(name, t, tuple(annotations), span)
 
 
-def _key_view(r: Any) -> KeyView:
-    span, (name, params) = r
-    return KeyView(name, tuple(params), span)
-
-
 def _message_param(r: Any) -> MessageParam:
     span, (adornment, name) = r
     return MessageParam(Adornment(adornment), name, span)
@@ -278,13 +273,12 @@ def _protocol(r: Any) -> ProtocolDecl:
     span, (doc, name, items) = r
     roles: list[RoleDecl] = []
     bindings: list[BindingDecl] = []
-    keys: list[KeyView] = []
     messages: list[MessageDecl] = []
     includes: list[IncludeDecl] = []
     aliases: list[AliasDecl] = []
     aligns: list[AlignDecl] = []
     buckets: dict[str, list[Any]] = {
-        "roles": roles, "bindings": bindings, "keys": keys, "messages": messages,
+        "roles": roles, "bindings": bindings, "messages": messages,
         "include": includes, "aliases": aliases, "align": aligns,
     }
     for kind, value in items:
@@ -294,7 +288,7 @@ def _protocol(r: Any) -> ProtocolDecl:
             buckets[kind].extend(value)
     return ProtocolDecl(
         name=name, span=span, doc=_doc_text(doc), roles=tuple(roles), bindings=tuple(bindings),
-        keys=tuple(keys), messages=tuple(messages), includes=tuple(includes),
+        messages=tuple(messages), includes=tuple(includes),
         aliases=tuple(aliases), aligns=tuple(aligns),
     )
 
@@ -358,8 +352,6 @@ class CharterGrammar(ParserContext, whitespace=WHITESPACE):  # type: ignore[call
     annotation = ("@" >> ident & opt(_balanced("(", ")"))) > _annotation
     binding = _spanned(ident << ":" & type_expr & rep(annotation) << ";") > _binding
     bindings_block = (_kw("bindings") >> "{" >> rep(binding) << "}") > _tag("bindings")
-    key_view = _spanned(ident << "(" & repsep(ident, ",") << ")" << ";") > _key_view
-    keys_block = (_kw("keys") >> "{" >> rep(key_view) << "}") > _tag("keys")
 
     # Section 7.3: roles
     role = _spanned(ident << ":" & ident << ";") > _role
@@ -383,7 +375,7 @@ class CharterGrammar(ParserContext, whitespace=WHITESPACE):  # type: ignore[call
 
     # Section 8: protocol
     body_item = (
-        roles_block | bindings_block | keys_block | messages_block
+        roles_block | bindings_block | messages_block
         | include_item | aliases_block | align_block
     )
     protocol = _spanned(

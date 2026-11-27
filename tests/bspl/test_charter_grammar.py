@@ -100,13 +100,17 @@ class TestDeclarations:
               include Review as review;
               aliases { itemId: collect.itemId | review.itemId; }
               align { collect.collector == review.requester; }
-              keys { Item(itemId); }
             }
         """).protocols
         assert [(i.protocol, i.alias) for i in p.includes] == [("Collection", "collect"), ("Review", "review")]
         assert p.aliases[0].members == ("collect.itemId", "review.itemId")
         assert (p.aligns[0].left, p.aligns[0].right) == ("collect.collector", "review.requester")
-        assert p.keys[0].params == ("itemId",)
+
+    def test_a_keys_block_is_not_part_of_the_language(self):
+        """Until 2026-11-27 a ``keys`` block parsed and nothing read it."""
+        with pytest.raises(CharterError, match="expected 'roles' or 'bindings' or 'messages'") as refused:
+            parse_charter("protocol P { roles { a: Agent; b: Agent; } keys { Item(itemId); } }")
+        assert refused.value.rules == ["CONF-8"]
 
 
 class TestParseErrors:

@@ -289,6 +289,22 @@
       ]
     },
     {
+      "name": "a keys block",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  keys { Turn(id); }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
+      "name": "the mark @fresh",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key @fresh;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CONF-8"
+      ]
+    },
+    {
       "name": "no message, and every parameter external",
       "charter": "protocol Fixed {\n  roles {\n    a: Agent;\n    b: Agent;\n  }\n\n  bindings {\n    id: String @key @external;\n  }\n\n  messages {\n  }\n}\n",
       "answer": "refused",

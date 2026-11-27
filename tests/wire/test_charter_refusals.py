@@ -92,6 +92,9 @@ CASES: list[tuple[str, str, str, list[str]]] = [
     ("a reference to a kind that is not declared", "kind Draft;\n", "", ["CONF-8"]),
     ("an annotation that is not declared", "verdict: String;", "verdict: String @ui;", ["CONF-8"]),
     ("a type defined in terms of itself", "kind Draft;\n", "kind Draft;\ntype Loop = Loop;\n", ["CONF-8"]),
+    # Neither is part of the language (Richard, 2026-11-27): both were accepted and meant nothing.
+    ("a keys block", "  messages {", "  keys { Turn(id); }\n\n  messages {", ["CONF-8"]),
+    ("the mark @fresh", "id: String @key;", "id: String @key @fresh;", ["CONF-8"]),
 ]
 
 
