@@ -56,7 +56,7 @@
             "is": "out",
             "key": true,
             "type": {
-              "kind": "scalar",
+              "type": "scalar",
               "name": "String"
             },
             "nilable": true
@@ -66,7 +66,7 @@
             "is": "out",
             "key": false,
             "type": {
-              "kind": "scalar",
+              "type": "scalar",
               "name": "String"
             }
           },
@@ -75,7 +75,7 @@
             "is": "out",
             "key": false,
             "type": {
-              "kind": "scalar",
+              "type": "scalar",
               "name": "Integer"
             }
           }
@@ -127,7 +127,7 @@
             "is": "out",
             "key": true,
             "type": {
-              "kind": "scalar",
+              "type": "scalar",
               "name": "String"
             }
           },
@@ -136,7 +136,7 @@
             "is": "out",
             "key": false,
             "type": {
-              "kind": "scalar",
+              "type": "scalar",
               "name": "String"
             }
           },
@@ -145,7 +145,7 @@
             "is": "out",
             "key": false,
             "type": {
-              "kind": "scalar",
+              "type": "scalar",
               "name": "Integer"
             },
             "private": true,
@@ -199,7 +199,7 @@
             "is": "out",
             "key": true,
             "type": {
-              "kind": "scalar",
+              "type": "scalar",
               "name": "String"
             }
           },
@@ -208,7 +208,7 @@
             "is": "out",
             "key": false,
             "type": {
-              "kind": "scalar",
+              "type": "scalar",
               "name": "String"
             }
           },
@@ -217,7 +217,7 @@
             "is": "in",
             "key": false,
             "type": {
-              "kind": "scalar",
+              "type": "scalar",
               "name": "Integer"
             },
             "nilable": true
@@ -271,7 +271,7 @@
             "is": "out",
             "key": true,
             "type": {
-              "kind": "scalar",
+              "type": "scalar",
               "name": "String"
             }
           },
@@ -280,7 +280,7 @@
             "is": "out",
             "key": false,
             "type": {
-              "kind": "scalar",
+              "type": "scalar",
               "name": "String"
             }
           },
@@ -289,7 +289,7 @@
             "is": "out",
             "key": false,
             "type": {
-              "kind": "scalar",
+              "type": "scalar",
               "name": "Integer"
             },
             "nilable": true
@@ -323,7 +323,7 @@
           "is": "out",
           "key": true,
           "type": {
-            "kind": "scalar",
+            "type": "scalar",
             "name": "String"
           }
         },
@@ -332,7 +332,7 @@
           "is": "out",
           "key": false,
           "type": {
-            "kind": "scalar",
+            "type": "scalar",
             "name": "String"
           }
         },
@@ -341,7 +341,7 @@
           "is": "out",
           "key": false,
           "type": {
-            "kind": "scalar",
+            "type": "scalar",
             "name": "Integer"
           },
           "nilable": true
@@ -360,7 +360,7 @@
           "is": "out",
           "key": false,
           "type": {
-            "kind": "scalar",
+            "type": "scalar",
             "name": "String"
           }
         },
@@ -369,7 +369,7 @@
           "is": "out",
           "key": true,
           "type": {
-            "kind": "scalar",
+            "type": "scalar",
             "name": "String"
           }
         },
@@ -378,13 +378,13 @@
           "is": "out",
           "key": false,
           "type": {
-            "kind": "scalar",
+            "type": "scalar",
             "name": "Integer"
           },
           "nilable": true
         }
       ],
-      "hash": "sha256:0f65be55b9e9f0c34e604cb6417f0a46c290e2b286b127e5ab22ca43599a1727"
+      "hash": "sha256:2b5909f9ccf7f29d9d59ec128bcb52bba8b9668f1874e10919f9f7b61c67fdc2"
     },
     {
       "id": "composed-one-required",
@@ -398,7 +398,7 @@
           "is": "out",
           "key": false,
           "type": {
-            "kind": "scalar",
+            "type": "scalar",
             "name": "String"
           }
         },
@@ -407,7 +407,7 @@
           "is": "out",
           "key": true,
           "type": {
-            "kind": "scalar",
+            "type": "scalar",
             "name": "String"
           }
         },
@@ -416,12 +416,12 @@
           "is": "out",
           "key": false,
           "type": {
-            "kind": "scalar",
+            "type": "scalar",
             "name": "Integer"
           }
         }
       ],
-      "hash": "sha256:7c606f0d0abab78c14b65e22644b8ba29cc8a8c1ab7c0b3c7bc60073b142cf83"
+      "hash": "sha256:39843e54a3868da16a1b6f11570d544d4a7f98d2c693a1a18b345688661f6969"
     },
     {
       "id": "cart-with-nilable",
@@ -443,7 +443,7 @@
           "is": "out",
           "key": true,
           "type": {
-            "kind": "scalar",
+            "type": "scalar",
             "name": "String"
           }
         },
@@ -452,7 +452,7 @@
           "is": "out",
           "key": false,
           "type": {
-            "kind": "scalar",
+            "type": "scalar",
             "name": "String"
           }
         },
@@ -461,7 +461,7 @@
           "is": "out",
           "key": false,
           "type": {
-            "kind": "scalar",
+            "type": "scalar",
             "name": "String"
           }
         },
@@ -470,7 +470,7 @@
           "is": "out",
           "key": true,
           "type": {
-            "kind": "scalar",
+            "type": "scalar",
             "name": "String"
           }
         },
@@ -479,7 +479,7 @@
           "is": "out",
           "key": false,
           "type": {
-            "kind": "scalar",
+            "type": "scalar",
             "name": "String"
           }
         },
@@ -488,7 +488,7 @@
           "is": "out",
           "key": false,
           "type": {
-            "kind": "scalar",
+            "type": "scalar",
             "name": "Decimal"
           }
         },
@@ -497,7 +497,7 @@
           "is": "out",
           "key": false,
           "type": {
-            "kind": "scalar",
+            "type": "scalar",
             "name": "Integer"
           },
           "nilable": true
@@ -507,13 +507,13 @@
           "is": "out",
           "key": false,
           "type": {
-            "kind": "scalar",
+            "type": "scalar",
             "name": "Decimal"
           },
           "private": true
         }
       ],
-      "hash": "sha256:61e8e98553143b4af8ef1c0bb6015dab8de7144fe26357f9a85ab8ca233f889e",
+      "hash": "sha256:ee90ceaecef725c5abe63962c5bdc3675fa7714371f85ab4b7eb72958c823217",
       "incomplete": [],
       "verify": []
     },
@@ -537,7 +537,7 @@
           "is": "out",
           "key": true,
           "type": {
-            "kind": "scalar",
+            "type": "scalar",
             "name": "String"
           }
         },
@@ -546,7 +546,7 @@
           "is": "out",
           "key": false,
           "type": {
-            "kind": "scalar",
+            "type": "scalar",
             "name": "String"
           }
         },
@@ -555,7 +555,7 @@
           "is": "out",
           "key": false,
           "type": {
-            "kind": "scalar",
+            "type": "scalar",
             "name": "String"
           }
         },
@@ -564,7 +564,7 @@
           "is": "out",
           "key": true,
           "type": {
-            "kind": "scalar",
+            "type": "scalar",
             "name": "String"
           }
         },
@@ -573,7 +573,7 @@
           "is": "out",
           "key": false,
           "type": {
-            "kind": "scalar",
+            "type": "scalar",
             "name": "String"
           }
         },
@@ -582,7 +582,7 @@
           "is": "out",
           "key": false,
           "type": {
-            "kind": "scalar",
+            "type": "scalar",
             "name": "Decimal"
           }
         },
@@ -591,7 +591,7 @@
           "is": "out",
           "key": false,
           "type": {
-            "kind": "scalar",
+            "type": "scalar",
             "name": "Integer"
           }
         },
@@ -600,13 +600,13 @@
           "is": "out",
           "key": false,
           "type": {
-            "kind": "scalar",
+            "type": "scalar",
             "name": "Decimal"
           },
           "private": true
         }
       ],
-      "hash": "sha256:6b5c5c0fe68f2f2910976d6914edb2e9457a79e5407540f396007b3a43283cd8",
+      "hash": "sha256:73da20656c0fb0de2840bfba39bed66357d368c7ef69b64473c6d8d4cb80d708",
       "incomplete": [
         "qty"
       ],

@@ -1,6 +1,6 @@
 """Sentences for a person: what a problem of a ``malformed`` outcome says.
 
-The engine reports what is wrong with a transaction as data: a kind and a
+The engine reports what is wrong with a transaction as data: which problem it is and the
 place (``flint.engine``, ``malformed``).  This adapter writes one sentence
 for one problem.  A sentence is for a person to read.  It is not part of
 any answer that is compared, so its wording can change, and another
@@ -75,21 +75,21 @@ def _type_at(protocol: Protocol, at: list[Any]) -> ParamType:
 def problem_text(protocol: Protocol, transaction: Any, problem: Mapping[str, Any]) -> str:
     """One sentence for *problem*, a problem that the engine reported for
     *transaction* under *protocol*."""
-    kind, at = problem["problem"], list(problem["at"])
-    if kind == ANOTHER_PROTOCOL:
+    name, at = problem["problem"], list(problem["at"])
+    if name == ANOTHER_PROTOCOL:
         return (
             f"the transaction is for protocol {_shown(transaction['protocol'])}, "
             f"and this is protocol '{protocol.name}' ({protocol.content_hash})"
         )
-    if kind == UNKNOWN_MESSAGE:
+    if name == UNKNOWN_MESSAGE:
         return f"{_shown(transaction['message'])} is not a message of protocol '{protocol.name}'"
-    if kind == MISSING:
+    if name == MISSING:
         if len(at) == 1:
             return f"the transaction has no '{at[0]}'"
         if len(at) == 2:
             return f"{at[0]}: a value for '{at[1]}' is required"
         return f"{place_text(at[:-1])}: the field '{at[-1]}' is missing"
-    if kind == NOT_EXPECTED:
+    if name == NOT_EXPECTED:
         if len(at) == 1:
             return f"'{at[0]}' is not a member of a transaction"
         if len(at) == 2 and at[0] == "keys":
@@ -97,14 +97,14 @@ def problem_text(protocol: Protocol, transaction: Any, problem: Mapping[str, Any
         if len(at) == 2:
             return f"out: '{at[1]}' is not something that '{transaction['message']}' produces"
         return f"{place_text(at[:-1])}: '{at[-1]}' is not a field of the struct"
-    if kind == WRONG_TYPE:
+    if name == WRONG_TYPE:
         if len(at) == 0:
             return f"a transaction is an object, not {_shown(transaction)}"
         value = _value_at(transaction, at)
         if len(at) == 1:
             return f"'{at[0]}' is an object, not {_shown(value)}"
         return f"{place_text(at)}: {_shown(value)} is not of type '{describe_type(_type_at(protocol, at))}'"
-    raise ValueError(f"{kind!r} is not a kind of problem")
+    raise ValueError(f"{name!r} is not a problem the engine reports")
 
 
 def problem_texts(protocol: Protocol, transaction: Any, outcome: Mapping[str, Any]) -> list[str]:

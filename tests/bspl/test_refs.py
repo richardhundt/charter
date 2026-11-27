@@ -96,7 +96,7 @@ class TestType:
         p = _submission()
         dumped = as_dict(p)
         manuscript = next(x for x in dumped["parameters"] if x["name"] == "manuscript")
-        assert manuscript["datatype"] == {"kind": "ref", "of": "Document"}
+        assert manuscript["datatype"] == {"type": "ref", "of": "Document"}
         assert dumped["kinds"] == ["Document", "Reviewer"]
         assert from_dict(type(p), dumped) == p
 

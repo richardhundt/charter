@@ -113,23 +113,23 @@ def _sorted_by_name(items: Iterable[Any]) -> list[Any]:
 def canonical_type(t: ParamType) -> dict[str, Any]:
     """The canonical JSON document of a declared parameter type."""
     if isinstance(t, ScalarType):
-        scalar: dict[str, Any] = {"kind": "scalar", "name": t.name}
+        scalar: dict[str, Any] = {"type": "scalar", "name": t.name}
         # The digits are members only when the type declares them.
         if t.precision is not None:
             scalar["precision"] = t.precision
             scalar["scale"] = t.scale
         return scalar
     if isinstance(t, OptionalType):
-        return {"kind": "optional", "inner": canonical_type(t.inner)}
+        return {"type": "optional", "inner": canonical_type(t.inner)}
     if isinstance(t, ListType):
-        return {"kind": "list", "item": canonical_type(t.item)}
+        return {"type": "list", "item": canonical_type(t.item)}
     if isinstance(t, RefType):
-        return {"kind": "ref", "of": t.of}
+        return {"type": "ref", "of": t.of}
     if isinstance(t, EnumType):
-        return {"kind": "enum", "values": list(t.values)}
+        return {"type": "enum", "values": list(t.values)}
     if isinstance(t, StructType):
         return {
-            "kind": "struct",
+            "type": "struct",
             "fields": [
                 {"name": f.name, "type": canonical_type(f.type)}
                 for f in _sorted_by_name(t.fields)

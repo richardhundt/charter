@@ -45,13 +45,13 @@ _KIND = {ScalarType: "scalar", OptionalType: "optional", ListType: "list", Struc
 
 def as_dict(value: Any) -> Any:
     """*value* as plain data: a class of the model as a dict of its fields
-    (``is`` for the adornment; a type with its ``kind``, a scalar without
+    (``is`` for the adornment; a type with its ``type``, a scalar without
     digits it does not declare), a list item by item, an enumeration member
     as its value."""
     if is_dataclass(value) and not isinstance(value, type):
         out = {("is" if f.name == "is_" else f.name): as_dict(getattr(value, f.name)) for f in fields(value)}
         if type(value) in _KIND:
-            out = {"kind": _KIND[type(value)], **out}
+            out = {"type": _KIND[type(value)], **out}
         if isinstance(value, ScalarType):
             out = {k: v for k, v in out.items() if v is not None}
         return out
@@ -93,7 +93,7 @@ _READ: dict[type, dict[str, Any]] = {
 def from_dict(cls: type, data: Any) -> Any:
     """An instance of *cls* from *data*, a dict as :func:`as_dict` writes one
     (an instance is returned as it is).  A parameter type is read with
-    :func:`_datatype`, by its ``kind``.  A member the class does not have is
+    :func:`_datatype`, by its ``type``.  A member the class does not have is
     a ``TypeError``, from the class."""
     if not isinstance(data, dict):
         return data

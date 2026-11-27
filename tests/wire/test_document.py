@@ -145,7 +145,7 @@ def test_a_member_written_twice_in_the_text_is_refused() -> None:
     (lambda d: d["roles"][0].pop("type"), "a role: the member 'type' is missing"),
     (lambda d: d["parameters"][0].update(datatype={}), "a parameter: the member 'datatype' is not one a protocol document has"),
     (lambda d: d["parameters"][0].pop("key"), "a parameter: the member 'key' is missing"),
-    (lambda d: d["parameters"][0].update(type={"kind": "nothing"}), "parameter 'e': invalid datatype"),
+    (lambda d: d["parameters"][0].update(type={"type": "nothing"}), "parameter 'e': invalid datatype"),
     (lambda d: d["messages"][0].pop("nil"), "a message: the member 'nil' is missing"),
     (lambda d: d["messages"][0].update(instruction="x"), "a message: the member 'instruction' is not one a protocol document has"),
     (lambda d: d["messages"][0].update(out="v"), "message 'Open', 'out': a list is expected, not a string"),
@@ -172,8 +172,8 @@ def test_a_document_that_names_text_as_a_type_is_refused() -> None:
     length (decided 2026-11-24).  The model refuses it, so the document does."""
     document = _good()
     typed = next(p for p in document["parameters"] if p["name"] == "v")
-    assert typed["type"] == {"kind": "scalar", "name": "String"}
-    typed["type"] = {"kind": "scalar", "name": "Text"}
+    assert typed["type"] == {"type": "scalar", "name": "String"}
+    typed["type"] = {"type": "scalar", "name": "Text"}
     with pytest.raises(ValueError, match="Text"):
         protocol_from_body(document)
 
@@ -202,27 +202,29 @@ def test_a_document_that_names_text_as_a_type_is_refused() -> None:
     (lambda d: d.update(kinds=[1]), "Protocol 'P', kinds: the name of a kind is expected, not 1"),
     (lambda d: d.update(kinds="Document"), "kinds: a list is expected, not a string"),
     (lambda d: d["parameters"][2].update(type="String"), "parameter 'v': invalid datatype: a type: an object is expected, not a string"),
-    (lambda d: d["parameters"][2].update(type={"kind": 7}), "parameter 'v': invalid datatype: a type: the kind 7 is not one a type has"),
-    (lambda d: d["parameters"][2].update(type={"kind": "scalar", "name": 7}), "parameter 'v': invalid datatype: a scalar type: 7 is not the name of a scalar"),
-    (lambda d: d["parameters"][2].update(type={"kind": "scalar", "name": "String", "of": "x"}),
-     "parameter 'v': invalid datatype: a type of kind 'scalar': the member 'of' is not one a protocol document has"),
-    (lambda d: d["parameters"][2].update(type={"kind": "scalar", "name": "Decimal", "precision": True, "scale": 0}),
+    (lambda d: d["parameters"][2].update(type={"type": 7}), "parameter 'v': invalid datatype: a type: the 'type' 7 is not one a type has"),
+    # The earlier form of a type, with ``kind``, is refused as any type without ``type`` is.
+    (lambda d: d["parameters"][2].update(type={"kind": "scalar", "name": "String"}), "parameter 'v': invalid datatype: a type: the member 'type' is missing"),
+    (lambda d: d["parameters"][2].update(type={"type": "scalar", "name": 7}), "parameter 'v': invalid datatype: a scalar type: 7 is not the name of a scalar"),
+    (lambda d: d["parameters"][2].update(type={"type": "scalar", "name": "String", "of": "x"}),
+     "parameter 'v': invalid datatype: a type 'scalar': the member 'of' is not one a protocol document has"),
+    (lambda d: d["parameters"][2].update(type={"type": "scalar", "name": "Decimal", "precision": True, "scale": 0}),
      "parameter 'v': invalid datatype: Decimal, precision: a whole number is expected, not True"),
-    (lambda d: d["parameters"][2].update(type={"kind": "enum", "values": ["a", 1]}),
+    (lambda d: d["parameters"][2].update(type={"type": "enum", "values": ["a", 1]}),
      "parameter 'v': invalid datatype: an enumeration: a string is expected, not 1"),
-    (lambda d: d["parameters"][2].update(type={"kind": "enum", "values": "ab"}),
+    (lambda d: d["parameters"][2].update(type={"type": "enum", "values": "ab"}),
      "parameter 'v': invalid datatype: an enumeration's values: a list is expected, not a string"),
-    (lambda d: d["parameters"][2].update(type={"kind": "optional"}),
-     "parameter 'v': invalid datatype: a type of kind 'optional': the member 'inner' is missing"),
-    (lambda d: d["parameters"][2].update(type={"kind": "struct", "fields": [{"name": "n"}]}),
+    (lambda d: d["parameters"][2].update(type={"type": "optional"}),
+     "parameter 'v': invalid datatype: a type 'optional': the member 'inner' is missing"),
+    (lambda d: d["parameters"][2].update(type={"type": "struct", "fields": [{"name": "n"}]}),
      "parameter 'v': invalid datatype: a field of a struct: the member 'type' is missing"),
-    (lambda d: d["parameters"][2].update(type={"kind": "ref", "of": 9}),
+    (lambda d: d["parameters"][2].update(type={"type": "ref", "of": 9}),
      "parameter 'v': invalid datatype: a reference type: the name of a kind is expected, not 9"),
 ], ids=[
     "key 1", "key yes", "key null", "private no", "nilable 0", "role 5", "role null", "is maybe", "is true",
     "a parameter named 7", "a protocol named 3", "a role named 3", "a role's type a list", "a message named 7",
-    "a sender 1", "an adorned name 1", "a kind 1", "kinds a string", "a type that is a string", "a kind of type 7",
-    "a scalar named 7", "a member of another kind of type", "a precision true", "an enumeration value 1",
+    "a sender 1", "an adorned name 1", "a kind 1", "kinds a string", "a type that is a string", "a type 7",
+    "a type with kind and no type", "a scalar named 7", "a member of another type", "a precision true", "an enumeration value 1",
     "enumeration values a string", "an optional with no inner", "a field of a struct with no type", "a reference to 9",
 ])
 def test_a_member_of_another_json_type_is_refused(change: Any, sentence: str) -> None:
@@ -388,7 +390,7 @@ def test_a_member_written_as_null_is_refused_and_not_read_as_left_out(member: st
     had two bodies and both gave one hash; a reader that tells null from
     absent would have refused it.  A member with no value is left out."""
     document = json.loads(json.dumps(_good()))
-    document["parameters"][2]["type"] = {"kind": "scalar", "name": "Decimal", member: None}
+    document["parameters"][2]["type"] = {"type": "scalar", "name": "Decimal", member: None}
     with pytest.raises(ValueError, match=f"the member '{member}' is null; a member with no value is left out"):
         protocol_from_body(document)
 

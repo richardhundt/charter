@@ -3,9 +3,9 @@ normal form, and the JSON Schema published for others.
 
 **The check.**  A message's out values are accepted when there is a value
 for each out parameter and no other, and each is a value of its parameter's
-declared type (:func:`type_problem`, one case for each kind of type).  That
+declared type (:func:`type_problem`, one case for each ``type`` a type has).  That
 is the whole rule, and it is the engine's own: it reads the declared types,
-not a schema.  What is wrong is reported as data, a kind and a place
+not a schema.  What is wrong is reported as data, which problem it is and the place
 (:func:`problem`), and never as a text.
 
 **The schema.**  :func:`json_schema` and :func:`message_schema` write the
@@ -344,13 +344,13 @@ WRONG_TYPE = "wrong type"
 """A problem: the value at the place is not of the type that belongs there."""
 
 
-def problem(kind: str, at: list[Any]) -> dict[str, Any]:
-    """A problem, as data: its kind, and the place where it is.  The place
+def problem(name: str, at: list[Any]) -> dict[str, Any]:
+    """A problem, as data: which problem it is, and the place where it is.  The place
     is a list of steps from the top of what was checked: a string for a
     member of an object, a whole number for a position in a list.  A problem
     holds no text, not the faulty value (it is at the place) and not the
     type that was expected (the protocol has it)."""
-    return {"problem": kind, "at": list(at)}
+    return {"problem": name, "at": list(at)}
 
 
 def _is_scalar_value(value: Any, t: ScalarType) -> bool:

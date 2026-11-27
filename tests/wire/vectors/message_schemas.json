@@ -26,7 +26,7 @@
     {
       "source": "tests/conformance/fixtures/refund.charter",
       "name": "Refund",
-      "protocol_hash": "sha256:2615e8a6678c5ed8cf871f9d038779d26cb03b7f572961c050bc5bb1735d5a25",
+      "protocol_hash": "sha256:3dc5699d2017303923a5ae82bcb7d9393a75291537fc748439fd9aa903574e15",
       "messages": [
         {
           "name": "RequestReturn",
@@ -231,7 +231,7 @@
     {
       "source": "tests/conformance/fixtures/render.charter",
       "name": "Render",
-      "protocol_hash": "sha256:4c71587977895d6a25cb1ec49dfba97e323757e20bbe63210b1d2fd604339d18",
+      "protocol_hash": "sha256:a99da5624a637fb716ea688b99962123be4065957c53441d944f8dadaf0233b5",
       "messages": [
         {
           "name": "Request",
@@ -282,7 +282,7 @@
     {
       "source": "tests/wire/protocols/submission.charter",
       "name": "Submission",
-      "protocol_hash": "sha256:24847fd21cbb52d5a434c3e4eec758e4ce7aec80d927657c57c38913b2e34d92",
+      "protocol_hash": "sha256:1887df3343d45f3da2fc3b18f2560678cf7e4eceb49d62d730567b3eede74231",
       "messages": [
         {
           "name": "Submit",
@@ -340,7 +340,7 @@
     {
       "source": "tests/wire/protocols/types.charter",
       "name": "Types",
-      "protocol_hash": "sha256:bc33ab6308263c64d392e3ca7cf7cf31190fe5b71cd2d4139276694c00050cb4",
+      "protocol_hash": "sha256:5671cd1a286271ddaae9281bace4c97ec44c13c36232fef2d82410a27b31ddb3",
       "messages": [
         {
           "name": "Scalars",

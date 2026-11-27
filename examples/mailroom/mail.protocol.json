@@ -49,8 +49,8 @@
         "key": false,
         "name": "folder",
         "type": {
-          "kind": "scalar",
-          "name": "String"
+          "name": "String",
+          "type": "scalar"
         }
       },
       {
@@ -58,8 +58,8 @@
         "key": true,
         "name": "mailId",
         "type": {
-          "kind": "scalar",
-          "name": "String"
+          "name": "String",
+          "type": "scalar"
         }
       },
       {
@@ -67,8 +67,8 @@
         "key": false,
         "name": "sender",
         "type": {
-          "kind": "scalar",
-          "name": "String"
+          "name": "String",
+          "type": "scalar"
         }
       },
       {
@@ -76,8 +76,8 @@
         "key": false,
         "name": "subject",
         "type": {
-          "kind": "scalar",
-          "name": "String"
+          "name": "String",
+          "type": "scalar"
         }
       },
       {
@@ -85,8 +85,8 @@
         "key": false,
         "name": "urgent",
         "type": {
-          "kind": "scalar",
-          "name": "Boolean"
+          "name": "Boolean",
+          "type": "scalar"
         }
       }
     ],
@@ -116,7 +116,7 @@
     ]
   },
   "head": {
-    "hash": "sha256:48d742c41ba053c88f0431c17a9afb82445de267515d6f4485f4ffce6e1ac98a",
+    "hash": "sha256:667c10e4ab504e3b797c194a5d997c32792769c2a3afa6b19e38c679f618acb8",
     "verdicts": [
       {
         "budget": 3000,
@@ -124,7 +124,7 @@
           "by": "transfer",
           "verdict": "proved"
         },
-        "protocol": "sha256:48d742c41ba053c88f0431c17a9afb82445de267515d6f4485f4ffce6e1ac98a",
+        "protocol": "sha256:667c10e4ab504e3b797c194a5d997c32792769c2a3afa6b19e38c679f618acb8",
         "safe": {
           "by": [
             "transfer",

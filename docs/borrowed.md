@@ -121,6 +121,7 @@ Checked on 2026-11-24 with this repository's own `_venv`:
 | the engine says "record" where it said "state" (Richard, 2026-11-26): `initial_record`, the member `record` of `step`'s answer, the argument of each function, the refusal texts; "line" in its explanations is "record" or "enactment"; no rule and no form of a record changed | 4,198 passed (none new) | all 25 rerun without error, the twelve as on 2026-11-24; the six slow tests pass | 11,933 |
 | the type that has fields is a struct (Richard, 2026-11-26; built into 2026-11-27): `StructType`, `StructField`, `"kind": "struct"` in the canonical form, so the hash of each protocol that has such a type changed | 4,198 passed (none new) | all 25 rerun without error, the twelve as on 2026-11-24; the six slow tests pass | 11,933 |
 | an accepted outcome holds the completed message directly (Richard, 2026-11-27): `{"outcome": "accepted", "message": name, "keys", "in", "out"}`; `message` is a name in every form of the engine | 4,198 passed (none new) | all 25 rerun without error, the twelve as on 2026-11-24; the six slow tests pass | 11,936 |
+| a type says which type it is under `type` (Richard, 2026-11-27): `{"type": "struct", "fields": [...]}` where it was `"kind"`; the hash of every protocol changed; a type with no `type` is refused, the earlier form included | 4,199 passed (1 new) | all 25 rerun without error, the twelve as on 2026-11-24; the six slow tests pass | 11,938 |
 
 What the YAML cut changed in the tests, with no expected result changed:
 

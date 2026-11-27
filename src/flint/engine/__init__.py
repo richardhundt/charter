@@ -38,7 +38,7 @@ else in it can be read against this protocol.
 **decide(protocol, record, transaction)** gives one outcome:
 
 * ``accepted``: the message may be sent now and produces nothing already
-  produced.  The outcome carries the completed message beside its kind:
+  produced.  The outcome says that it is accepted and carries the completed message:
   ``{"outcome": "accepted", "message": ..., "keys": {...}, "in": {...},
   "out": {...}}``, with the name of the message, every key it carries (read
   or minted), the non-key values it read, filled in from the record, and
@@ -47,10 +47,10 @@ else in it can be read against this protocol.
 * ``duplicate``: exactly this is already in the record.
 * ``refused``: the sender may not send it now, with every reason.
 * ``malformed``: the transaction's own form is wrong, with every problem.
-  A problem is data: ``{"problem": ..., "at": [...]}``, a kind and the
-  place in the transaction where it is.  The place is a list of steps from
+  A problem is data: ``{"problem": ..., "at": [...]}``: which problem it is, and
+  the place in the transaction where it is.  The place is a list of steps from
   the top of the transaction: a string for a member of an object, a whole
-  number for a position in a list.  The five kinds are ``missing``, ``not
+  number for a position in a list.  The five problems are ``missing``, ``not
   expected``, ``wrong type``, ``another protocol`` and ``unknown message``.
   A problem holds no text: a sentence for a person is written from it
   outside the engine (``flint.adapters.texts``).
@@ -133,7 +133,7 @@ from flint.model.models import Designation, MessageDefinition, MessageParameter,
 from flint.model.schema import MISSING, NOT_EXPECTED, WRONG_TYPE, normalize_value, problem, type_problem
 from flint.model.values import among, same_value
 
-# The five kinds of outcome.  A closed set: ``OUTCOMES`` lists it.
+# The five outcomes.  A closed set: ``OUTCOMES`` lists it.
 ACCEPTED = "accepted"
 DUPLICATE = "duplicate"
 REFUSED = "refused"
@@ -152,7 +152,7 @@ ANOTHER_ENACTMENT = "another enactment"
 """Why an entry key refuses a message: the record holds another value of it."""
 REASONS = (UNKNOWN, ALREADY_KNOWN, MUST_BE_UNKNOWN, ANOTHER_ENACTMENT)
 
-# The five kinds of problem in a ``malformed`` outcome.  A closed set:
+# The five problems of a ``malformed`` outcome.  A closed set:
 # ``PROBLEMS`` lists it.  The first three are the model's, since the check
 # of a value against its type reports them too.
 ANOTHER_PROTOCOL = "another protocol"

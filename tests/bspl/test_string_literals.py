@@ -47,7 +47,7 @@ def test_a_character_is_read_as_it_is_written(value: str) -> None:
     # and it reaches the schema and the canonical form as that value
     assert json_schema(protocol.param_defs["size"].datatype)["enum"] == [value, "klein"]
     size = next(p for p in canonical_form(protocol)["parameters"] if p["name"] == "size")
-    assert size["type"] == {"kind": "enum", "values": [value, "klein"]}
+    assert size["type"] == {"type": "enum", "values": [value, "klein"]}
 
 
 @pytest.mark.parametrize(("written", "value"), [

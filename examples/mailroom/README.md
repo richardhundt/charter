@@ -30,7 +30,7 @@ def policy(templates):
 What the policy role is shown for mail `M-1`:
 
 ```json
-{ "protocol": "sha256:48d742c4…", "message": "Flag", "keys": { "mailId": "M-1" },
+{ "protocol": "sha256:667c10e4…", "message": "Flag", "keys": { "mailId": "M-1" },
   "in": { "folder": "invoices", "subject": "invoices" }, "supply": ["urgent"] }
 ```
 

@@ -57,7 +57,7 @@ def test_a_place_in_words() -> None:
 
 
 def test_an_unknown_kind_is_refused() -> None:
-    with pytest.raises(ValueError, match="'odd' is not a kind of problem"):
+    with pytest.raises(ValueError, match="'odd' is not a problem the engine reports"):
         problem_text(ORDER, transaction(), {"problem": "odd", "at": []})
 
 

@@ -194,7 +194,7 @@ def test_personal_is_on_the_parameter_and_part_of_the_hash() -> None:
     assert not _parameter(plain, "email").personal
     assert signup.content_hash != plain.content_hash
     by_name = {p["name"]: p for p in canonical_form(signup)["parameters"]}
-    assert by_name["email"] == {"name": "email", "is": "out", "key": False, "type": {"kind": "scalar", "name": "String"}, "personal": True}
+    assert by_name["email"] == {"name": "email", "is": "out", "key": False, "type": {"type": "scalar", "name": "String"}, "personal": True}
     assert "personal" not in by_name["welcome"]              # absent when it is not, so other protocols keep their hash
     assert _parameter(protocol_from_body(canonical_form(signup)), "email").personal
 

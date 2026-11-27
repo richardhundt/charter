@@ -60,7 +60,7 @@ class TestTheModelHasOnlyTheDeclaredType:
     def test_the_fields_are_the_declared_type_and_no_legacy_pair(self):
         p = ParameterDefinition(name="x", is_=Designation.OUT, datatype=OptionalType(inner=UUID))
         written = as_dict(p)
-        assert written["datatype"] == {"kind": "optional", "inner": {"kind": "scalar", "name": "UUID"}}
+        assert written["datatype"] == {"type": "optional", "inner": {"type": "scalar", "name": "UUID"}}
         assert "type" not in written and "format" not in written
         assert from_dict(ParameterDefinition, written) == p
 

@@ -171,12 +171,12 @@ def test_a_parameter_twice_in_one_message_is_refused() -> None:
 
 def test_a_key_of_optional_type_is_refused() -> None:
     parameters = _dump()["parameters"]
-    optional = {**parameters[0], "datatype": {"kind": "optional", "inner": parameters[0]["datatype"]}}
+    optional = {**parameters[0], "datatype": {"type": "optional", "inner": parameters[0]["datatype"]}}
     with pytest.raises(ValueError, match="parameter 'id': a key cannot have an optional type"):
         _model(parameters=[optional, *parameters[1:]])
     with pytest.raises(ValueError, match="parameter 'id': a key cannot have an optional type"):
         protocol_from_body(_document(parameters=_document_parameters(
-            id={"type": {"kind": "optional", "inner": {"kind": "scalar", "name": "String"}}}
+            id={"type": {"type": "optional", "inner": {"type": "scalar", "name": "String"}}}
         )))
     with pytest.raises(CharterError, match="key 'id' cannot have an optional type"):
         compile_charter(GOOD.replace("id: String @key @external;", "id: String? @key @external;"))
@@ -184,13 +184,13 @@ def test_a_key_of_optional_type_is_refused() -> None:
 
 # -- an enumeration has at least one value (spec 6.9) ---------------------------------------
 
-_EMPTY: dict[str, Any] = {"kind": "enum", "values": []}
+_EMPTY: dict[str, Any] = {"type": "enum", "values": []}
 
 @pytest.mark.parametrize("datatype", [
     _EMPTY,
-    {"kind": "optional", "inner": _EMPTY},
-    {"kind": "list", "item": _EMPTY},
-    {"kind": "struct", "fields": [{"name": "f", "type": _EMPTY}]},
+    {"type": "optional", "inner": _EMPTY},
+    {"type": "list", "item": _EMPTY},
+    {"type": "struct", "fields": [{"name": "f", "type": _EMPTY}]},
 ])
 def test_an_enumeration_with_no_values_is_refused_wherever_it_is(datatype: dict[str, Any]) -> None:
     sentence = "parameter 'v': an enumeration has at least one value"
@@ -239,7 +239,7 @@ _rule("a nilable private parameter", "InvalidAnnotation", "v: String;", "v: Stri
 _rule("a nilable @external parameter", "InvalidAnnotation", "e: String @external;", "e: String @external @nilable;",
       parameters=_parameters(e={"nilable": True}))
 _rule("a key of optional type", "TypeMismatch", "id: String @key @external;", "id: String? @key @external;",
-      parameters=_parameters(id={"datatype": {"kind": "optional", "inner": {"kind": "scalar", "name": "String"}}}))
+      parameters=_parameters(id={"datatype": {"type": "optional", "inner": {"type": "scalar", "name": "String"}}}))
 _rule("an unknown sender", "UnknownRole", "a -> b.Open", "c -> b.Open", messages=_message(*_GOOD_PARAMETERS, sender="c"))
 _rule("an unknown receiver", "UnknownRole", "a -> b.Open", "a -> c.Open", messages=_message(*_GOOD_PARAMETERS, receiver="c"))
 _rule("sender and receiver the same", "InvalidMessage", "a -> b.Open", "a -> a.Open",

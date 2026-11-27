@@ -44,7 +44,7 @@ def test_a_part_has_no_dot() -> None:
     assert is_part("Decision") and not is_part("review.Decision") and not is_part("")
 
 
-STRING = {"kind": "scalar", "name": "String"}
+STRING = {"type": "scalar", "name": "String"}
 
 
 def _sorted(body: dict[str, Any]) -> dict[str, Any]:
@@ -66,8 +66,8 @@ def _body() -> dict[str, Any]:
         "roles": [{"name": "a", "type": "Human"}, {"name": "b", "type": "Agent"}],
         "parameters": [
             {"name": "id", "is": "out", "key": True, "type": STRING},
-            {"name": "who", "is": "out", "key": False, "type": {"kind": "ref", "of": "Person"}},
-            {"name": "box", "is": "out", "key": False, "type": {"kind": "struct", "fields": [{"name": "w", "type": STRING}]}},
+            {"name": "who", "is": "out", "key": False, "type": {"type": "ref", "of": "Person"}},
+            {"name": "box", "is": "out", "key": False, "type": {"type": "struct", "fields": [{"name": "w", "type": STRING}]}},
         ],
         "messages": [{"name": "M", "sender": "a", "receiver": "b", "in": [], "out": ["box", "id", "who"], "nil": []}],
         "roleTypes": [{"name": "Human", "extends": "Agent"}],

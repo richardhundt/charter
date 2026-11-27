@@ -48,9 +48,9 @@ def _purchase_protocol() -> Protocol:
             ParameterDefinition(name="ID", is_=Designation.OUT, key=True),
             ParameterDefinition(name="item", is_=Designation.OUT),
             ParameterDefinition(name="price", is_=Designation.OUT, datatype=ScalarType(name="Decimal")),
-            from_dict(ParameterDefinition, {"name": "outcome", "is": "out", "datatype": {"kind": "scalar", "name": "String"}}),
-            from_dict(ParameterDefinition, {"name": "accepted", "is": "out", "datatype": {"kind": "scalar", "name": "Boolean"}, "private": True}),
-            from_dict(ParameterDefinition, {"name": "reason", "is": "out", "datatype": {"kind": "scalar", "name": "String"}, "private": True}),
+            from_dict(ParameterDefinition, {"name": "outcome", "is": "out", "datatype": {"type": "scalar", "name": "String"}}),
+            from_dict(ParameterDefinition, {"name": "accepted", "is": "out", "datatype": {"type": "scalar", "name": "Boolean"}, "private": True}),
+            from_dict(ParameterDefinition, {"name": "reason", "is": "out", "datatype": {"type": "scalar", "name": "String"}, "private": True}),
         ],
         messages=[
             MessageDefinition(

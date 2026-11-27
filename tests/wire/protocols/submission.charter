@@ -1,7 +1,7 @@
 kind Document;
 roleType User
-/// The Submission example of spec 6.10, verbatim: a built-in kind behind an
-/// alias, a declared kind, and an optional reference.
+/// The Submission example: a declared kind behind an alias, a second
+/// declared kind, and an optional reference.
 kind Reviewer;
 
 type Manuscript = Ref<Document>;

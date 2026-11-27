@@ -84,9 +84,9 @@ def test_canonical_form_is_the_semantic_core_sorted():
             {"name": "reviewer", "type": "User"},
         ],
         "parameters": [
-            {"name": "approved", "is": "out", "key": False, "type": {"kind": "scalar", "name": "Boolean"}},
-            {"name": "reviewId", "is": "out", "key": True, "type": {"kind": "scalar", "name": "UUID"}},
-            {"name": "subject", "is": "out", "key": False, "type": {"kind": "scalar", "name": "String"}},
+            {"name": "approved", "is": "out", "key": False, "type": {"type": "scalar", "name": "Boolean"}},
+            {"name": "reviewId", "is": "out", "key": True, "type": {"type": "scalar", "name": "UUID"}},
+            {"name": "subject", "is": "out", "key": False, "type": {"type": "scalar", "name": "String"}},
         ],
         "messages": [
             {"name": "Decision", "sender": "reviewer", "receiver": "requester",
@@ -347,16 +347,16 @@ def test_enumeration_order_is_part_of_the_identity():
     assert content_hash(compile_charter(reordered)["Triage"]) != content_hash(compile_charter(TRIAGE)["Triage"])
     form = canonical_form(compile_charter(TRIAGE)["Triage"])
     priority = next(p for p in form["parameters"] if p["name"] == "priority")
-    assert priority["type"] == {"kind": "enum", "values": ["low", "normal", "high"]}
+    assert priority["type"] == {"type": "enum", "values": ["low", "normal", "high"]}
 
 
 def test_reference_types_are_canonical_by_what_they_refer_to():
-    """Appendix C: ``Ref<K>`` is ``{"kind":"ref","of":K}``, built-in or declared kind alike."""
+    """Appendix C: ``Ref<K>`` is ``{"type":"ref","of":K}``, built-in or declared kind alike."""
     form = canonical_form(compile_charter(REFS)["Submission"])
     types = {p["name"]: p["type"] for p in form["parameters"]}
-    assert types["manuscript"] == {"kind": "ref", "of": "Document"}
-    assert types["assignee"] == {"kind": "ref", "of": "Reviewer"}
-    assert types["report"] == {"kind": "optional", "inner": {"kind": "ref", "of": "Document"}}
+    assert types["manuscript"] == {"type": "ref", "of": "Document"}
+    assert types["assignee"] == {"type": "ref", "of": "Reviewer"}
+    assert types["report"] == {"type": "optional", "inner": {"type": "ref", "of": "Document"}}
     relabelled = REFS.replace("kind Reviewer;", "kind Referee;").replace(
         "assignee: Ref<Reviewer>;", "assignee: Ref<Referee>;",
     )
@@ -521,7 +521,7 @@ def test_no_name_of_a_protocol_can_hold_such_a_character():
     them.  The order still matters for canonical JSON and for a name the
     engine is handed that the protocol does not have
     (``tests/engine/test_order.py``)."""
-    string = {"kind": "scalar", "name": "String"}
+    string = {"type": "scalar", "name": "String"}
     body = {
         "form": FORM, "name": "P", "roles": [{"name": "a", "type": "Agent"}, {"name": "b", "type": "Agent"}],
         "parameters": [{"name": "id", "is": "out", "key": True, "type": string}, {"name": ASTRAL, "is": "out", "key": False, "type": string}],

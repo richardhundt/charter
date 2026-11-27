@@ -6,13 +6,13 @@
     "scale": 2
   },
   "canonical_type": {
-    "kind": "scalar",
+    "type": "scalar",
     "name": "Decimal",
     "precision": 12,
     "scale": 2
   },
-  "protocol_hash": "sha256:d9a8723094f3eac2027d13b9b0bd8d2b53cff332e6f8219db456cf4b132d4090",
-  "plain_hash": "sha256:43d6c747d42620f4e00d8a74b16b5aceaffa618757fb327d52185740c038d371",
+  "protocol_hash": "sha256:44f4793eff273545899269e2fa0070f8e815fa9a0af4e0ba74430818f1b863eb",
+  "plain_hash": "sha256:0f5e0a2bed645845c743e617cd4a99277e7123953b647fdd6d6fb0d7ec1db2da",
   "schema": {
     "type": "string",
     "pattern": "^-?[0-9]{1,10}(\\.[0-9]{1,2})?$",
@@ -200,7 +200,7 @@
   "document_refused": [
     {
       "datatype": {
-        "kind": "scalar",
+        "type": "scalar",
         "name": "Decimal",
         "precision": 0,
         "scale": 0
@@ -209,7 +209,7 @@
     },
     {
       "datatype": {
-        "kind": "scalar",
+        "type": "scalar",
         "name": "Decimal",
         "precision": 2,
         "scale": 3
@@ -218,7 +218,7 @@
     },
     {
       "datatype": {
-        "kind": "scalar",
+        "type": "scalar",
         "name": "Decimal",
         "precision": 12
       },
@@ -226,7 +226,7 @@
     },
     {
       "datatype": {
-        "kind": "scalar",
+        "type": "scalar",
         "name": "String",
         "precision": 12,
         "scale": 2
@@ -235,7 +235,7 @@
     },
     {
       "datatype": {
-        "kind": "scalar",
+        "type": "scalar",
         "name": "Decimal",
         "precision": 1.5,
         "scale": 0
@@ -244,7 +244,7 @@
     },
     {
       "datatype": {
-        "kind": "scalar",
+        "type": "scalar",
         "name": "Decimal",
         "precision": "12",
         "scale": 2
@@ -253,7 +253,7 @@
     },
     {
       "datatype": {
-        "kind": "scalar",
+        "type": "scalar",
         "name": "Decimal",
         "precision": 39,
         "scale": 0
@@ -262,7 +262,7 @@
     },
     {
       "datatype": {
-        "kind": "scalar",
+        "type": "scalar",
         "name": "Decimal",
         "precision": 100000,
         "scale": 2

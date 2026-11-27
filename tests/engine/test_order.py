@@ -61,7 +61,7 @@ def _reversed_document(protocol: Protocol) -> dict[str, Any]:
         for adornment in ("in", "out", "nil"):
             message[adornment].reverse()
     for parameter in body["parameters"]:
-        if parameter["type"]["kind"] == "struct":
+        if parameter["type"]["type"] == "struct":
             parameter["type"]["fields"].reverse()
     return document
 

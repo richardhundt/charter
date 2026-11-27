@@ -80,14 +80,14 @@ from flint.model.models import (
 )
 
 _TYPES: dict[str, tuple[set[str], set[str]]] = {
-    "scalar": ({"kind", "name"}, {"precision", "scale"}),
-    "optional": ({"kind", "inner"}, set()),
-    "list": ({"kind", "item"}, set()),
-    "struct": ({"kind", "fields"}, set()),
-    "ref": ({"kind", "of"}, set()),
-    "enum": ({"kind", "values"}, set()),
+    "scalar": ({"type", "name"}, {"precision", "scale"}),
+    "optional": ({"type", "inner"}, set()),
+    "list": ({"type", "item"}, set()),
+    "struct": ({"type", "fields"}, set()),
+    "ref": ({"type", "of"}, set()),
+    "enum": ({"type", "values"}, set()),
 }
-"""The members of a type in the body, by its kind: required, optional."""
+"""The members of a type in the body, by its ``type``: required, optional."""
 _FIELD = ({"name", "type"}, set())
 
 _DOCUMENT = ({"head", "body"}, set())
@@ -149,19 +149,21 @@ def _type(value: Any) -> ParamType:
     writes one.  Every member has the JSON type the form gives it; nothing is
     converted."""
     value = _object(value, "a type")
-    kind = value.get("kind")
-    if not isinstance(kind, str) or kind not in _TYPES:
-        raise ValueError(f"a type: the kind {kind!r} is not one a type has")
-    t = _members(value, f"a type of kind '{kind}'", _TYPES[kind])
-    if kind == "scalar":
+    if "type" not in value:
+        raise ValueError("a type: the member 'type' is missing")
+    which = value["type"]
+    if not isinstance(which, str) or which not in _TYPES:
+        raise ValueError(f"a type: the 'type' {which!r} is not one a type has")
+    t = _members(value, f"a type '{which}'", _TYPES[which])
+    if which == "scalar":
         return ScalarType(name=t["name"], precision=t.get("precision"), scale=t.get("scale"))
-    if kind == "optional":
+    if which == "optional":
         return OptionalType(inner=_type(t["inner"]))
-    if kind == "list":
+    if which == "list":
         return ListType(item=_type(t["item"]))
-    if kind == "ref":
+    if which == "ref":
         return RefType(of=t["of"])
-    if kind == "enum":
+    if which == "enum":
         return EnumType(values=_list(t["values"], "an enumeration's values"))
     # What is left is a struct type.
     fields: list[StructField] = []

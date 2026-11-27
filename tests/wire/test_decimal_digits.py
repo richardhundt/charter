@@ -50,7 +50,7 @@ PRICED = compile_charter(_charter("Decimal(12, 2)"))["Priced"]
 
 
 def test_charter_and_document_give_one_protocol_and_its_hash() -> None:
-    from_document = protocol_from_body(_document({"kind": "scalar", "name": "Decimal", **DIGITS}))
+    from_document = protocol_from_body(_document({"type": "scalar", "name": "Decimal", **DIGITS}))
     amount = PRICED.param_defs["amount"].datatype
     assert amount == from_document.param_defs["amount"].datatype == ScalarType(name="Decimal", **DIGITS)
     assert canonical_type(amount) == V["canonical_type"]
@@ -133,7 +133,7 @@ def test_the_largest_precision_compiles_and_loads(case: dict[str, Any]) -> None:
     """Record 0032: a precision of 38 is a type in charter and in a document."""
     digits = {"precision": case["precision"], "scale": case["scale"]}
     from_charter = compile_charter(_charter(f"Decimal({case['precision']}, {case['scale']})"))["Priced"]
-    from_document = protocol_from_body(_document({"kind": "scalar", "name": "Decimal", **digits}))
+    from_document = protocol_from_body(_document({"type": "scalar", "name": "Decimal", **digits}))
     amount = from_charter.param_defs["amount"].datatype
     assert amount == from_document.param_defs["amount"].datatype == ScalarType(name="Decimal", **digits)
     assert json_schema(amount) == case["schema"]

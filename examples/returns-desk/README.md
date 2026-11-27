@@ -24,7 +24,7 @@ python examples/returns-desk/mappers.py   # the same protocol run by a driver an
 **The author** runs the verifier once. The verdict for this protocol:
 
 ```json
-{ "protocol": "sha256:055053c8…", "verifier": "flint-reference/0.1", "budget": 3000,
+{ "protocol": "sha256:8ad5482c…", "verifier": "flint-reference/0.1", "budget": 3000,
   "safe": { "shown": true, "by": ["transfer", "exposed pairs"] },
   "completes": { "verdict": "proved", "by": "transfer" } }
 ```
@@ -43,7 +43,7 @@ python examples/returns-desk/mappers.py   # the same protocol run by a driver an
 What the engine answers for a role is a list of message templates. A template names its protocol, and its message, keys and read values are fixed by the record; `supply` names what the sender writes. For support, after Alice's request:
 
 ```json
-{ "protocol": "sha256:055053c8…", "message": "Approve", "keys": { "returnId": "R-5521" },
+{ "protocol": "sha256:8ad5482c…", "message": "Approve", "keys": { "returnId": "R-5521" },
   "in": { "item": "Trail Runner shoes, size 44", "reason": "A full size too small" },
   "supply": ["decision", "label"] }
 ```
@@ -51,7 +51,7 @@ What the engine answers for a role is a list of message templates. A template na
 `fill(template, values)` makes the transaction: the template's protocol, message and keys as they are, and the values as `out`.
 
 ```json
-{ "protocol": "sha256:055053c8…", "message": "Approve", "keys": { "returnId": "R-5521" },
+{ "protocol": "sha256:8ad5482c…", "message": "Approve", "keys": { "returnId": "R-5521" },
   "out": { "decision": "approved", "label": "DHL-RET-0001" } }
 ```
 
@@ -89,7 +89,7 @@ A step in a run file:
 
 ```json
 { "role": "support",
-  "transaction": { "protocol": "sha256:055053c8…", "message": "Refund", "keys": { "returnId": "R-5521" }, "out": { "amount": "89.90" } },
+  "transaction": { "protocol": "sha256:8ad5482c…", "message": "Refund", "keys": { "returnId": "R-5521" }, "out": { "amount": "89.90" } },
   "offered": false,
   "outcome": { "outcome": "refused", "reasons": [ { "parameter": "receivedAt", "reason": "unknown" } ] },
   "done": false }
