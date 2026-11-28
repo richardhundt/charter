@@ -9,7 +9,8 @@ if __name__ == "__main__":
     signal.alarm(25)
 
 from flint.ail import Charters
-from flint.verifier.history import Block, Blocker, Instance, _home, blockers, is_enabled
+from flint.model.integrity import KeyIntegrity
+from flint.verifier.history import Block, Blocker, Instance, blockers, is_enabled
 from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.verifier.search import verdicts
@@ -50,7 +51,7 @@ def violations(protocol: Protocol) -> set[tuple[str, str]]:
     for m in protocol.messages:
         names = {mp.name for mp in m.parameters}
         for p in names - keys - external:
-            if names & keys != _home(protocol, p):
+            if names & keys != frozenset(KeyIntegrity(protocol).place(p)):
                 bad.add((m.name, p))
     return bad
 

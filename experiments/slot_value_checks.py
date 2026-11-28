@@ -3,9 +3,9 @@
 import signal
 
 from flint.ail import Charters
-from flint.verifier.history import History, Instance, _home, blockers, insert, is_enabled, known_for
+from flint.verifier.history import History, Instance, blockers, insert, is_enabled, known_for
 from flint.model.identity import canonical_json
-from flint.model.integrity import check_key_integrity
+from flint.model.integrity import KeyIntegrity
 from flint.model.schema import normalize_value, type_problem
 
 
@@ -31,8 +31,8 @@ def round_reader(type_name):
       }
     }""".replace("TYPE", type_name)
     protocol, = Charters().compile(source).values()
-    assert not check_key_integrity(protocol)
-    assert _home(protocol, "p") == {"id"}
+    assert not KeyIntegrity(protocol).violations
+    assert frozenset(KeyIntegrity(protocol).place("p")) == {"id"}
     return protocol
 
 
@@ -89,7 +89,7 @@ def equal_in_python():
     # are different instances, and the one that does not match the seed is
     # blocked.
     protocol, = Charters().compile(EXTERNAL_JSON).values()
-    assert not check_key_integrity(protocol)
+    assert not KeyIntegrity(protocol).violations
     ptype = protocol.parameter("p").type
     for original, copied in ((True, 1), ({"v": [True]}, {"v": [1]})):
         assert accepts(original, ptype) and accepts(copied, ptype)

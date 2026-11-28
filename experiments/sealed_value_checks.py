@@ -54,7 +54,7 @@ from typing import Any
 
 from flint.ail import Charters
 from flint.engine import Engine
-from flint.model.integrity import check_key_integrity
+from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.model.schema import normalize_value
@@ -71,7 +71,7 @@ def corpus() -> list[tuple[str, Protocol]]:
     found = []
     for path in sorted([*(ROOT / "tests").rglob("*.charter"), *(ROOT / "specs").rglob("*.charter"), *(ROOT / "examples").rglob("*.charter")]):
         for name, protocol in Charters().compile(path.read_text()).items():
-            if not check_key_integrity(protocol):
+            if not KeyIntegrity(protocol).violations:
                 found.append((f"{path.relative_to(ROOT)}:{name}", protocol))
     return found
 

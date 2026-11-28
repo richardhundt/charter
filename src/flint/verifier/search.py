@@ -222,7 +222,7 @@ from flint.verifier.history import (
     unextended,
 )
 from flint.model.identity import canonical_json
-from flint.model.integrity import Severity, Violation, check_key_integrity
+from flint.model.integrity import KeyIntegrity, Violation
 from flint.model.models import Adornment, ParamType
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, Broken, KeyCount, Rounds, round_keys
@@ -1134,7 +1134,7 @@ def verdicts(protocol: Protocol, *, max_states: int) -> tuple[Safety, Liveness]:
 
     **Safety** (R-17A-1), the rounds of its series given first:
 
-    * Record 0013 first (:func:`~flint.model.integrity.check_key_integrity`):
+    * Record 0013 first (:class:`~flint.model.integrity.KeyIntegrity`):
       an error, and there is no number: *bounded*, "key integrity", with no
       search.
     * A conflict found by any search is real whatever the basis: *unsafe*.
@@ -1308,7 +1308,7 @@ class _Verdicts:
         self.protocol = protocol
         self.max_states = max_states
         self.number = number_of_rounds(protocol)
-        self.integrity = tuple(v for v in check_key_integrity(protocol) if v.severity is Severity.ERROR)
+        self.integrity = tuple(KeyIntegrity(protocol).violations)
         self.counts = self.number.keys
         self.keys = round_keys(protocol)
         if self.counts and tuple(c.key for c in self.counts) != self.keys:

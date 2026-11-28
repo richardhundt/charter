@@ -92,6 +92,7 @@ Richard's choices, one at a time, from 2026-11-26:
 | M2 | A value of the model is made by its constructor, written out as plain steps: it checks what it is handed, puts a list in order, and sets each member once. No hook runs after construction and no member of a value is replaced. Built in all 13 classes; what a caller writes did not change. Given up: Python no longer refuses a later assignment to a member, and a test holds the source to it. With it, needing no decision: the document reader checks the JSON kind of every member itself (it handed 59 of 145 to the model unchecked), and a whole number written `12.0` in a body handed in as data is the number 12 | "Yes, constructors" |
 | M24 | The model's members have the specification's words: one enumeration `Adornment`, in the model, used by the language too; a parameter of a protocol has `external`; a parameter in a message has `adornment`; the declared type is `type`. No document and no hash changed. Left open and said to him: whether a body writes `"external": true`, and the names of the classes | "Yes, those names" |
 | A10 | The type classes of the syntax tree have names of their own, ending in `Expr`, and a list's item is `item` in both; the compiler imports the model's types by their names | "Yes, rename them" |
+| E6 | Key integrity has one implementation, `KeyIntegrity` in the model; the engine and the verifier read it. The three that were there agreed on 33,763 small protocols before, and the one gives the same answers after. The engine's refusal sentence changed | "Yes, one implementation" |
 | M8 | The twelve scalars are the enumeration `Scalar`. With it, a defect fixed: a scalar checks its own digits and an enumeration that it has a value, when it is made, so no type exists that is not one. One class for every scalar, as a body writes it. No document and no hash changed | "Yes, an enumeration" |
 | M10 | Follows from E2, no choice left: the charter spelling of a type left the model for the language's printer; the engine and the model hold nothing of Part II | |
 
@@ -103,12 +104,12 @@ Richard read the code and set the choices below aside for a readability pass ("I
 |---|---|---|
 | E3 | in part | The members of each outcome are now stated in one place, as typed dictionaries (`flint.engine.types`). What is left is a choice about a form: a collision names a `slot` that holds a message and keys only, so it is not a slot |
 | E5 | in part | The rules of a protocol are worked out once for an engine, and the refusal of a protocol that breaks key integrity is a named error. What is left is taste: six tables that go by the name of a message, or one record for each message |
-| E6 | yes | Key integrity is still written three times: in the engine's rules, in the model's integrity module and in the verifier's history module |
+| E6 | no, since decided | Decided and built on 2026-11-28 ("Yes, one implementation"): `KeyIntegrity` in the model works out the violations, the home and the place; the engine and the verifier read it |
 | E21 | no | `decide` calls one method for each of its stages |
 | M7 | no | Every function over the types is a `match` with a last case that refuses, and a type writes its own part of a body |
 | M8 | no, since decided | Decided and built on 2026-11-28 ("Yes, an enumeration"): `Scalar` with twelve members; a scalar checks its own digits when it is made |
 | M9 | yes | `flint.model.schema` still holds the check of a value, the normal form, the patterns and the JSON Schema, and the engine imports it |
-| M13 | yes | `flint.model.integrity` and `flint.model.synthetic` are still imported by the verifier alone |
+| M13 | in part | Since E6 the engine reads `flint.model.integrity`, so that module is the model's. Left: `flint.model.synthetic` is imported by the verifier alone, and `Violation` and `Severity` in the integrity module are the verifier's words for a report |
 | M22 | in part | The rules of a whole protocol are checked by one function for each group of rules. One function for each rule, named by its identifier, is not done |
 | M24 | no, since decided | Decided and built on 2026-11-28 ("Yes, those names"): one `Adornment`, `external` on a parameter of a protocol, `adornment` on a parameter in a message, `type` for the declared type |
 | M28 | no | `tests/wire/vectors/scalars.json` holds the final pattern of each of the six string scalars, so the composition at import is held by a vector |

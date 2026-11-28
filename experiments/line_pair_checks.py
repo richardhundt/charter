@@ -8,7 +8,7 @@ from flint.ail import Charters
 from flint.verifier.constraints import safety as safety_module
 from flint.verifier.constraints.machine import Machine
 from flint.verifier.history import History, Instance, insert, is_enabled
-from flint.model.integrity import check_key_integrity
+from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.verifier.runs import Move
@@ -99,7 +99,7 @@ def walk(protocol: Protocol, expected: set[tuple[str, str, str]]) -> None:
 
 def mixed() -> None:
     protocol, = Charters().compile(MIXED).values()
-    assert not check_key_integrity(protocol)
+    assert not KeyIntegrity(protocol).violations
     walk(protocol, {("Pa", "Pb", "p"), ("Pb", "Pa", "p")})
 
     # Make exactly the proposed list-only change in the experiment's process.
@@ -122,7 +122,7 @@ def mixed() -> None:
 
 def fresh() -> None:
     protocol, = Charters().compile(FRESH).values()
-    assert not check_key_integrity(protocol)
+    assert not KeyIntegrity(protocol).violations
     search = _Search(protocol, rounds=2, max_states=CAP, reduced=False, graph=False)
     outcome = search.run()
     assert outcome.finished
@@ -153,7 +153,7 @@ def fresh() -> None:
 
 def coincident() -> None:
     protocol, = Charters().compile(COINCIDENT).values()
-    assert not check_key_integrity(protocol)
+    assert not KeyIntegrity(protocol).violations
     walk(protocol, {("M1", "M2", "r"), ("M2", "M1", "r"), ("P", "M2", "p")})
     machine = Machine(protocol, "r", 1)
     slots = {slot.message.name: i for i, slot in enumerate(machine.slots)}

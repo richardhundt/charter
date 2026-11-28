@@ -6,8 +6,8 @@ Section numbers are those of ``docs/theory/verifying_by_constraints_proofs.md``
 same module (``flint_wire::constraints::machine``).
 
 **Covered** (:func:`coverage`), read from the protocol alone: it passes
-record 0013 (:func:`~flint.model.integrity.check_key_integrity` gives no
-error), and either every message carries the whole key and none takes one key while
+record 0013 (:class:`~flint.model.integrity.KeyIntegrity` has no
+violation), and either every message carries the whole key and none takes one key while
 minting another (one key level), or :func:`~flint.verifier.rounds.rounds` gives
 the basis *proved*: a task and its rounds, or (record 0023) one
 ``@external`` key, the only entry key, with one key minted under it, every
@@ -109,7 +109,7 @@ from enum import StrEnum
 from typing import Any
 
 from flint.verifier.history import History, Instance, Refused, insert, is_enabled
-from flint.model.integrity import Severity, check_key_integrity
+from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment, MessageDefinition, ParamType
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, rounds
@@ -141,7 +141,7 @@ class Covered:
 def coverage(protocol: Protocol) -> Covered | Uncovered:
     """Whether the constraints cover *protocol*, and why not (the module's
     doc)."""
-    if any(v.severity is Severity.ERROR for v in check_key_integrity(protocol)):
+    if not KeyIntegrity(protocol).holds():
         return Uncovered.KEY_INTEGRITY
     keys = {p.name for p in protocol.key_parameters()}
     flat = True

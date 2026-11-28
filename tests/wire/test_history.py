@@ -178,17 +178,20 @@ def test_a_candidate_is_an_instance_of_its_message() -> None:
 
 def test_the_core_reads_the_protocol_model_and_nothing_else() -> None:
     """No engine, tuple space or verifier; no store, transport, signing or
-    clock (record 0010).  Beside the model it reads the one equality of
-    values (``flint.model.values``), which itself imports nothing of the package."""
+    clock (record 0010).  Beside the model it reads the model's key
+    integrity, for the place of a parameter (``flint.model.integrity``), and
+    the one equality of values (``flint.model.values``), which itself imports
+    nothing of the package."""
     source = (ROOT / "src/flint/verifier/history.py").read_text()
     imports = [line for line in source.splitlines() if line.startswith(("import ", "from "))]
     assert [line for line in imports if line.startswith(("from flint", "import flint", "from ."))] == [
+        "from flint.model.integrity import KeyIntegrity",
         "from flint.model.models import Adornment, MessageDefinition",
         "from flint.model.protocol import Protocol",
         "from flint.model.values import among, same_value",
     ]
     assert all(line.split()[1] in {"__future__", "collections.abc", "dataclasses", "enum", "itertools", "typing",
-                                   "flint.model.models", "flint.model.protocol", "flint.model.values"}
+                                   "flint.model.integrity", "flint.model.models", "flint.model.protocol", "flint.model.values"}
                for line in imports)
     values = (ROOT / "src/flint/model/values.py").read_text()
     assert not [line for line in values.splitlines() if line.startswith(("from .", "from flint", "import flint"))]

@@ -4,7 +4,7 @@ from types import MappingProxyType
 
 from flint.ail import Charters
 from flint.engine import Engine
-from flint.model.integrity import check_key_integrity
+from flint.model.integrity import KeyIntegrity
 
 SEALED = MappingProxyType({None: None})
 
@@ -23,7 +23,7 @@ CHARTER = """protocol Visibility {
 
 def main():
     p, = Charters().compile(CHARTER).values()
-    assert not check_key_integrity(p)
+    assert not KeyIntegrity(p).violations
     root = {"id": "I"}
 
     def tx(name, **out):

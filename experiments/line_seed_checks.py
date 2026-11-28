@@ -12,7 +12,7 @@ if __name__ == "__main__":
 
 from flint.ail import Charters
 from flint.verifier.history import Block, History, Instance, Refused, blockers, insert
-from flint.model.integrity import check_key_integrity
+from flint.model.integrity import KeyIntegrity
 
 
 VECTORS = Path(__file__).resolve().parents[1] / "tests/wire/vectors"
@@ -44,7 +44,7 @@ def charter(file, name):
 class Line:
     def __init__(self, source, seeds=None, bad_home=False):
         self.protocol, = Charters().compile(source).values()
-        violations = check_key_integrity(self.protocol)
+        violations = KeyIntegrity(self.protocol).violations
         if bad_home:
             assert [(e.context["message"], e.context["parameter"]) for e in violations] == [("Use", "q")]
         else:

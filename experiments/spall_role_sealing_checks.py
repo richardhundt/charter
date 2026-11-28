@@ -9,7 +9,7 @@ from types import MappingProxyType
 from flint.engine import Engine
 from flint.engine.reading import Reading
 from flint.ail import Charters
-from flint.model.integrity import check_key_integrity
+from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment as D
 from flint.model.values import same_value
 
@@ -61,7 +61,7 @@ STOP_ABOVE = """protocol StopAbove {
 
 def protocol(source):
     p, = Charters().compile(source).values()
-    assert not check_key_integrity(p)
+    assert not KeyIntegrity(p).violations
     return p
 
 

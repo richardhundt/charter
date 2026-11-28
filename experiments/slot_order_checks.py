@@ -14,7 +14,7 @@ from flint.verifier.history import (
     is_enabled,
     unextended,
 )
-from flint.model.integrity import check_key_integrity
+from flint.model.integrity import KeyIntegrity
 
 
 REPORT_ORDER = """protocol ReportOrder {
@@ -53,7 +53,7 @@ def replay(protocol, events):
 
 def report_order():
     p, = Charters().compile(REPORT_ORDER).values()
-    assert not check_key_integrity(p)
+    assert not KeyIntegrity(p).violations
     make_p, make_q = row("P", p="P0"), row("Q", q="Q0")
     rival = row("Both", p="P1", q="Q1")
     for events in ((make_p, make_q), (make_q, make_p)):
@@ -72,7 +72,7 @@ def report_order():
 
 def round_order():
     p, = Charters().compile(ROUND_ORDER).values()
-    assert not check_key_integrity(p)
+    assert not KeyIntegrity(p).violations
     for names in (("r0", "r1"), ("r1", "r0")):
         starts = [row("Round", r=r) for r in names]
         h = replay(p, starts)

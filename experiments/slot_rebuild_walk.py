@@ -16,7 +16,6 @@ from flint.verifier.history import (
     History,
     Instance,
     Refused,
-    _home,
     blockers,
     enactments,
     entry_keys,
@@ -27,7 +26,7 @@ from flint.verifier.history import (
     tasks,
     unextended,
 )
-from flint.model.integrity import check_key_integrity
+from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment as D
 from flint.model.synthetic import synthetic_value
 
@@ -65,13 +64,13 @@ class Sigma:
 class Trial:
     def __init__(self, source, width):
         self.p, = Charters().compile(source).values()
-        assert not check_key_integrity(self.p)
+        assert not KeyIntegrity(self.p).violations
         self.keys = {p.name for p in self.p.key_parameters()}
         self.schemas = {m.name: m for m in self.p.messages}
         self.roles = [r.name for r in self.p.roles]
         self.keys_of = {m.name: self.keys & {a.name for a in m.parameters} for m in self.p.messages}
         self.outs = {m.name: {a.name for a in m.parameters if a.adornment == D.OUT} for m in self.p.messages}
-        self.home = {p.name: _home(self.p, p.name) for p in self.p.parameters if not p.key and not p.external}
+        self.home = {p.name: frozenset(KeyIntegrity(self.p).place(p.name)) for p in self.p.parameters if not p.key and not p.external}
         self.domains = {}
         for p in self.p.parameters:
             size = (1 if p.name in entry_keys(self.p) else width) if p.key else 2
@@ -233,7 +232,7 @@ def lost_home():
     # compiler now refuses (BSPL section 3.3).  The check itself is unchanged.
     for source in (LOST_HOME, LOST_HOME.replace('in q; out p;', 'in q;').replace(' p: String;', '')):
         p, = Charters().compile(source).values()
-        assert [(x.context['message'], x.context['parameter']) for x in check_key_integrity(p)] == [('Use', 'q')]
+        assert [(x.context['message'], x.context['parameter']) for x in KeyIntegrity(p).violations] == [('Use', 'q')]
         producer = Instance('Mint', {'id': 'I', 'r': 'R0', 'q': 'A'})
         other = Instance('Mint', {'id': 'I', 'r': 'R1', 'q': 'B'})
         with_outputs = any(a.adornment == D.OUT for a in p.messages[1].parameters)
@@ -246,7 +245,7 @@ def lost_home():
             h = insert(p, h, t)   # Same two endpoints on all four events.
         assert is_enabled(p, h, used) and is_enabled(p, h, rival)
         left, right = insert(p, h, used), insert(p, h, rival)
-        assert used != rival and _home(p, 'q') == {'id', 'r'} and 'r' not in used.values
+        assert used != rival and frozenset(KeyIntegrity(p).place('q')) == {'id', 'r'} and 'r' not in used.values
         def attempted_state(history):
             slots, values = set(), {}
             for row in history.instances:
@@ -254,7 +253,7 @@ def lost_home():
                 slots.add((msg.name, coord(row.values, {'id', 'r'} & row.values.keys())))
                 for a in msg.parameters:
                     if a.adornment == D.OUT and a.name not in {'id', 'r'}:
-                        values[a.name, coord(row.values, _home(p, a.name))] = row.values[a.name]
+                        values[a.name, coord(row.values, frozenset(KeyIntegrity(p).place(a.name)))] = row.values[a.name]
             return history.initial, slots, values
         assert attempted_state(left) == attempted_state(right) and left.instances != right.instances
         assert is_enabled(p, left, rival) and is_enabled(p, right, used)

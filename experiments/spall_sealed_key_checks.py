@@ -7,7 +7,7 @@ import signal
 
 from flint.ail import Charters
 from flint.engine import Engine
-from flint.model.integrity import check_key_integrity
+from flint.model.integrity import KeyIntegrity
 
 
 ECHO = """protocol Echo {
@@ -51,7 +51,7 @@ NEVER = """protocol Never {
 
 def charter(source):
     p, = Charters().compile(source).values()
-    assert check_key_integrity(p) == []
+    assert KeyIntegrity(p).violations == []
     return p
 
 

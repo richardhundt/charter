@@ -131,8 +131,8 @@ value's home).  That the record is enough for this, under key integrity, is
 checked.  ``tests/engine`` holds this module to the reference rules
 (``flint.verifier.history``) on every run of one enactment of every charter fixture.
 
-This package imports the protocol model, the check of a value against its
-type, the one equality of values, and the one order of names.  It does not import the reference
+This package imports the protocol model, its key integrity, the check of a
+value against its type, the one equality of values, and the one order of names.  It does not import the reference
 rules, the published schemas or any adapter.
 
 Its modules: :mod:`flint.engine.engine` (the class), :mod:`flint.engine.rules`

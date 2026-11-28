@@ -28,10 +28,10 @@ from typing import Any
 import pytest
 
 from flint.ail import CharterError, Charters
-from flint.engine import Engine, InvalidSeed
+from flint.engine import Engine, InvalidSeed, UnusableProtocol
 from flint.engine.reading import Reading
 from flint.verifier.history import Block, History, Instance, blockers, enabled_candidates, is_done, is_enabled
-from flint.model.integrity import check_key_integrity
+from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.model.names import sorted_names
@@ -274,9 +274,9 @@ def test_a_record_a_template_and_a_transaction_name_their_protocol() -> None:
 
 
 def test_the_engine_imports_no_schema_writer_and_no_adapter() -> None:
-    """A minimal core: the engine reads the protocol model, the check of a
-    value against its type and the equality of values, and nothing else of
-    the package."""
+    """A minimal core: the engine reads the protocol model, its key
+    integrity, the check of a value against its type and the equality of
+    values, and nothing else of the package."""
     import ast
 
     folder = ROOT / "src" / "flint" / "engine"
@@ -296,6 +296,7 @@ def test_the_engine_imports_no_schema_writer_and_no_adapter() -> None:
     assert imported == {
         ("flint.model.models", "Adornment"), ("flint.model.models", "MessageDefinition"),
         ("flint.model.models", "MessageParameter"), ("flint.model.models", "ParamType"), ("flint.model.protocol", "Protocol"),
+        ("flint.model.integrity", "KeyIntegrity"),
         ("flint.model.schema", "MISSING"), ("flint.model.schema", "NOT_EXPECTED"), ("flint.model.schema", "WRONG_TYPE"),
         ("flint.model.schema", "Problem"), ("flint.model.schema", "normalize_value"), ("flint.model.schema", "problem"), ("flint.model.schema", "type_problem"),
         ("flint.model.names", "sorted_names"),
@@ -464,7 +465,7 @@ def test_a_protocol_that_breaks_key_integrity_is_an_error() -> None:
       bindings { id: String @key @external; r: String @key; q: String; p: String; }
       messages { a -> b.Mint { in id; out r; out q; } b -> a.Use { in id; in q; out p; } }
     }""")
-    with pytest.raises(ValueError, match="breaks key integrity: 'Use' mentions 'q' without its keys"):
+    with pytest.raises(UnusableProtocol, match="breaks key integrity: Message 'Use' mentions 'q' \\(in\\) carrying the keys \\['id'\\]"):
         Engine(lost).decide({"protocol": "any", "seed": {"id": "I"}, "slots": []}, {"protocol": "any", "message": "Mint", "keys": {"id": "I"}, "out": {"r": "1", "q": "x"}})
 
 
@@ -612,7 +613,7 @@ def _reads(engine: Engine, record: dict[str, Any], transaction: dict[str, Any]) 
 
 @pytest.mark.parametrize(("where", "protocol"), CORPUS, ids=[w for w, _ in CORPUS])
 def test_the_engine_gives_what_the_reference_rules_give(where: str, protocol: Protocol) -> None:
-    if check_key_integrity(protocol):
+    if KeyIntegrity(protocol).violations:
         with pytest.raises(ValueError, match="breaks key integrity"):
             Engine(protocol)
         return

@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from flint.engine.errors import UnusableProtocol
+from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment, MessageDefinition, MessageParameter, ParamType
 from flint.model.names import sorted_names
 from flint.model.protocol import Protocol
@@ -29,7 +30,9 @@ class Rules:
     A list here is by name: that is the order of every list in an answer of
     the engine.  The order in which the protocol holds its parts is not
     read.  A protocol that breaks key integrity has no rules:
-    :class:`~flint.engine.errors.UnusableProtocol`.
+    :class:`~flint.engine.errors.UnusableProtocol`.  The model works out
+    key integrity, the home and the place
+    (:class:`~flint.model.integrity.KeyIntegrity`); the engine reads them.
     """
 
     protocol: Protocol
@@ -64,10 +67,10 @@ class Rules:
     home: dict[str, list[str]]
     """The home of a non-key that a message produces: the keys of the
     messages that produce it."""
-    place: dict[str, set[str]]
+    place: dict[str, list[str]]
     """The place of a non-key: the keys under which ``done`` asks whether
-    it is bound.  "Place" is the engine's word: the specification defines
-    the home only."""
+    it is bound.  It is the home, or for an external non-key the keys that
+    every message that mentions it carries."""
     required: list[str]
     """The parameters that a done enactment has a value for: every one that
     is not a key, private or nilable."""
@@ -94,9 +97,9 @@ class Rules:
         self.supplied = {
             name: [carried.name for carried in adorned if carried.adornment is Adornment.OUT] for name, adorned in self.parameters.items()
         }
-        self.home = self._homes()
-        self._check_every_mention_carries_the_home()
-        self.place = self._places()
+        integrity = self._key_integrity()
+        self.home = integrity.homes
+        self.place = integrity.places
         self.required = [p.name for p in protocol.parameters if not (p.key or p.private or p.nilable)]
         self.entry = self._entry_keys()
 
@@ -113,54 +116,14 @@ class Rules:
             found[name] = [carried.name for carried in adorned if carried.adornment is adornment and (carried.name in self.keys) == keys]
         return found
 
-    def _homes(self) -> dict[str, list[str]]:
-        """The home of each produced non-key.  Key integrity, its first
-        half: the messages that produce it all carry the same keys."""
-        home: dict[str, list[str]] = {}
-        for message in self.protocol.messages:
-            keys = self.carried_keys[message.name]
-            for produced in self.produced[message.name]:
-                if produced not in home:
-                    home[produced] = keys
-                elif set(home[produced]) != set(keys):
-                    raise UnusableProtocol(
-                        f"protocol '{self.protocol.name}' breaks key integrity: '{produced}' is produced under two sets of keys"
-                    )
-        return home
-
-    def _check_every_mention_carries_the_home(self) -> None:
-        """Key integrity, its second half: every message that mentions a
-        produced non-key carries the keys of its home."""
-        for message in self.protocol.messages:
-            for carried in message.parameters:
-                if carried.name in self.home and not has_all(self.carried_keys[message.name], self.home[carried.name]):
-                    raise UnusableProtocol(
-                        f"protocol '{self.protocol.name}' breaks key integrity: "
-                        f"'{message.name}' mentions '{carried.name}' without its keys"
-                    )
-
-    def _places(self) -> dict[str, set[str]]:
-        """The place of each non-key.  For a parameter that a message
-        produces, the place is its home.  An external non-key has no home,
-        since no message produces it; its place is the keys that every
-        message that mentions it carries."""
-        place: dict[str, set[str]] = {}
-        for parameter in self.protocol.parameters:
-            if parameter.name in self.keys:
-                continue
-            if parameter.name in self.home:
-                place[parameter.name] = set(self.home[parameter.name])
-                continue
-            common: set[str] = set()
-            mentioned = False
-            for message in self.protocol.messages:
-                if not any(carried.name == parameter.name for carried in message.parameters):
-                    continue
-                carried_keys = set(self.carried_keys[message.name])
-                common = common & carried_keys if mentioned else carried_keys
-                mentioned = True
-            place[parameter.name] = common
-        return place
+    def _key_integrity(self) -> KeyIntegrity:
+        """The key integrity of the protocol, which has no violation.  A
+        protocol that has one is refused, with the sentence of the first."""
+        integrity = KeyIntegrity(self.protocol)
+        if not integrity.holds():
+            first = integrity.violations[0]
+            raise UnusableProtocol(f"protocol '{self.protocol.name}' breaks key integrity: {first.message}")
+        return integrity
 
     def _entry_keys(self) -> set[str]:
         entry = {key for key in self.keys if key in self.external}

@@ -24,8 +24,8 @@ A key minted under an ``@external`` key is below it (R-4.7-3: Planning's
   defined; a key minted under itself likewise.
 * *No sibling keys together*: no message carries two keys of which neither
   is above the other.
-* *One home* (record 0013; R-11.5-1, R-11.5-2) is the verifier's
-  (``integrity.check_key_integrity``) and is not checked again here: the number
+* *One home* (record 0013; R-11.5-1, R-11.5-2) is the model's
+  (:class:`~flint.model.integrity.KeyIntegrity`) and is not checked again here: the number
   assumes it.  Only a parameter bound ``out`` under more than one key is
   reported, because "home" is then not defined and there is no number.  The
   home of a parameter no message binds ``out`` is the keys common to the

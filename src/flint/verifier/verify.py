@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from flint.verifier.analysis import ProtocolAnalysis, analyze_protocol, role_binding_params
 from flint.verifier.history import INITIAL
-from flint.model.integrity import Severity, Violation, check_key_integrity
+from flint.model.integrity import KeyIntegrity, Severity, Violation
 from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, Broken, round_keys
@@ -56,7 +56,7 @@ def check_safety(protocol: Protocol) -> list[Violation]:
     """Check the structural safety properties of the protocol."""
     violations: list[Violation] = []
     violations.extend(_check_nil_consistency(protocol))
-    violations.extend(check_key_integrity(protocol))
+    violations.extend(KeyIntegrity(protocol).violations)
     return violations
 
 

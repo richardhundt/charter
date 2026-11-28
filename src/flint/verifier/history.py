@@ -41,6 +41,7 @@ from enum import StrEnum
 from itertools import product
 from typing import Any
 
+from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment, MessageDefinition
 from flint.model.protocol import Protocol
 from flint.model.values import among, same_value
@@ -173,25 +174,6 @@ def _carried(history: History) -> Iterator[Mapping[str, Any]]:
         yield history.initial
     for s in history.instances:
         yield s.values
-
-
-def _home(protocol: Protocol, parameter: str) -> frozenset[str]:
-    """The keys of a non-key parameter's home (R-11.5-1, R-11.5-3): the key
-    of the messages that bind it ``out``, or for one no message binds
-    ``out`` (an ``@external`` one) the keys common to every message that
-    carries it.  Two homes are refused when a protocol is applied (record
-    0013); here they fail."""
-    keys = _keys(protocol)
-    producers = {
-        _keys_carried(m, keys) for m in protocol.messages
-        if any(mp.name == parameter and mp.adornment is Adornment.OUT for mp in m.parameters)
-    }
-    if len(producers) > 1:
-        raise ValueError(f"'{parameter}' has two homes {sorted(sorted(h) for h in producers)} (R-11.5-1)")
-    if producers:
-        return next(iter(producers))
-    carriers = [_keys_carried(m, keys) for m in protocol.messages if any(mp.name == parameter for mp in m.parameters)]
-    return frozenset.intersection(*carriers) if carriers else frozenset()
 
 
 def _keys_carried(message: MessageDefinition, keys: frozenset[str]) -> frozenset[str]:
@@ -384,7 +366,10 @@ def unbound_parameters(
 
     A parameter is bound in it when some role's history (its initial
     knowledge included) carries a value of it under the enactment's values of
-    its home keys.  Private and nilable parameters are never required
+    the keys of its place (:class:`~flint.model.integrity.KeyIntegrity`: its
+    home, R-11.5-1 and R-11.5-3, or for an external one the keys common to
+    every message that carries it).  A parameter with two homes has no place:
+    :class:`~flint.model.integrity.TwoHomes`.  Private and nilable parameters are never required
     (R-9.11-1).  Initial knowledge carries no key a message mints, so it is
     compared on the home keys it carries.
     """
@@ -392,11 +377,12 @@ def unbound_parameters(
     if set(enactment) != keys:
         raise ValueError(f"an enactment binds the whole key {sorted(keys)}, not {sorted(enactment)}")
     carried = [c for h in histories.values() for c in _carried(h)]
+    integrity = KeyIntegrity(protocol)
     missing: list[str] = []
     for p in protocol.parameters:
         if p.key or p.private or p.nilable:
             continue
-        place = _home(protocol, p.name)
+        place = integrity.place(p.name)
         if not any(
             p.name in c and all(same_value(c[k], enactment[k]) for k in place if k in c) for c in carried
         ):

@@ -6,8 +6,8 @@ if __name__ == "__main__":
     signal.alarm(12)
 
 from flint.ail import Charters
-from flint.verifier.history import History, Instance, _home, blockers, insert, is_enabled, known_for
-from flint.model.integrity import check_key_integrity
+from flint.verifier.history import History, Instance, blockers, insert, is_enabled, known_for
+from flint.model.integrity import KeyIntegrity
 
 from fork_line_certificate import uncertified
 from fork_order_checks import STOP, event, fork_prefix, view
@@ -46,7 +46,7 @@ CARRIER = """protocol RoundCarrier {
 
 def protocol(source):
     p, = Charters().compile(source).values()
-    assert not check_key_integrity(p)
+    assert not KeyIntegrity(p).violations
     return p
 
 
@@ -73,7 +73,7 @@ def marginals(p, histories):
             tuples.add(coord)
             for name, value in values.items():
                 if name not in keys:
-                    home = _home(p, name)
+                    home = frozenset(KeyIntegrity(p).place(name))
                     facts.add((name, frozenset((k, values[k]) for k in home), value))
         summary[role] = (tuples, facts)
     return summary

@@ -14,7 +14,6 @@ from flint.ail import Charters
 from flint.verifier.history import (
     History,
     Instance,
-    _home,
     blockers,
     enactments,
     entry_keys,
@@ -25,7 +24,7 @@ from flint.verifier.history import (
     tasks,
     unextended,
 )
-from flint.model.integrity import check_key_integrity
+from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment
 
 from line_copy_checks import EITHER
@@ -156,16 +155,16 @@ def completions(protocol, b, all_tuples, keyspace, entry, required, views):
 
 def walk(source, width):
     protocol, = Charters().compile(source).values()
-    assert not check_key_integrity(protocol)
+    assert not KeyIntegrity(protocol).violations
     roles = [r.name for r in protocol.roles]
     keys = {p.name for p in protocol.key_parameters()}
     entry = entry_keys(protocol)
     external = {p.name for p in protocol.parameters if p.external}
     seed = {p: p + '0' for p in external}
-    required = {p.name: _home(protocol, p.name) for p in protocol.parameters if not (p.key or p.private or p.nilable)}
+    required = {p.name: frozenset(KeyIntegrity(protocol).place(p.name)) for p in protocol.parameters if not (p.key or p.private or p.nilable)}
     schemas = {m.name: m for m in protocol.messages}
     outs = {m.name: {x.name for x in m.parameters if x.adornment == Adornment.OUT} for m in protocol.messages}
-    homes = {p.name: _home(protocol, p.name) for p in protocol.parameters if not p.key}
+    homes = {p.name: frozenset(KeyIntegrity(protocol).place(p.name)) for p in protocol.parameters if not p.key}
     strict = all(homes[x.name] == keys.intersection(y.name for y in m.parameters)
                  for m in protocol.messages for x in m.parameters if x.name not in keys | external)
     assert strict == (protocol.name != 'SeenFirst')
@@ -339,7 +338,7 @@ def directed():
     }"""
     protocol, = Charters().compile(source).values()
     keys, seed = {'id', 'r'}, {'id': 'I', 'e': 'E'}
-    assert _home(protocol, 'e') == keys
+    assert frozenset(KeyIntegrity(protocol).place('e')) == keys
     m = Instance('M', {**seed, 'r': 'R'})
     assert is_enabled(protocol, History(initial=seed), m)
     b = Summary()

@@ -59,7 +59,7 @@ from itertools import combinations
 
 from flint.verifier.constraints.machine import Covered, coverage
 from flint.verifier.constraints.safety import Only, safety, series
-from flint.model.integrity import check_key_integrity
+from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment, MessageDefinition
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis
@@ -219,7 +219,7 @@ def line_safety(protocol: Protocol, transfer: Safety, *, max_states: int) -> Lin
     safe.  Mutual visibility can still show the protocol safe, with no bound.
     """
     exposed = exposed_pairs(protocol)
-    key_integrity = not check_key_integrity(protocol)
+    key_integrity = KeyIntegrity(protocol).holds()
     searched = exposed_search(protocol, max_states=max_states)
     shown_by = []
     if transfer.verdict is Verdict.SAFE:
