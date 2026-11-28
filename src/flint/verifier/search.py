@@ -223,7 +223,7 @@ from flint.verifier.history import (
 )
 from flint.model.identity import canonical_json
 from flint.model.integrity import Severity, Violation, check_key_integrity
-from flint.model.models import Designation, ParamType
+from flint.model.models import Adornment, ParamType
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, Broken, KeyCount, Rounds, round_keys
 from flint.verifier.rounds import rounds as number_of_rounds
@@ -372,10 +372,10 @@ class _Search:
         self.reduced = reduced
         self.roles = [r.name for r in protocol.roles]
         self.keys = frozenset(p.name for p in protocol.key_parameters())
-        self.types = {p.name: p.datatype for p in protocol.parameters}
+        self.types = {p.name: p.type for p in protocol.parameters}
         self.receiver = {m.name: self.roles.index(m.receiver) for m in protocol.messages}
         self.taken = {
-            m.name: [mp.name for mp in m.parameters if mp.is_ is Designation.IN and mp.name in self.keys]
+            m.name: [mp.name for mp in m.parameters if mp.adornment is Adornment.IN and mp.name in self.keys]
             for m in protocol.messages
         }
         self.sender = {m.name: m.sender for m in protocol.messages}
@@ -385,7 +385,7 @@ class _Search:
         for p in protocol.parameters:
             producers = [
                 m.name for m in protocol.messages
-                if any(mp.name == p.name and mp.is_ is Designation.OUT for mp in m.parameters)
+                if any(mp.name == p.name and mp.adornment is Adornment.OUT for mp in m.parameters)
             ]
             self.producers[p.name] = len(producers)
             for i, name in enumerate(producers):
@@ -393,8 +393,8 @@ class _Search:
             if p.name in self.keys and len({self.sender[m] for m in producers}) > 1:
                 self.minters[p.name] = frozenset(producers)
         self.initial = {
-            p.name: synthetic_value(p.datatype, p.name, 0)
-            for p in protocol.parameters if p.is_ is Designation.IN
+            p.name: synthetic_value(p.type, p.name, 0)
+            for p in protocol.parameters if p.external
         }
         number = number_of_rounds(protocol)
         one = number.basis is Basis.PROVED and len(number.keys) == 1
@@ -849,7 +849,7 @@ class _Search:
         home = {k: v for k, v in t.values.items() if k in self.keys}  # R-11.5-1
         for mp in m.parameters:
             p = mp.name
-            if mp.is_ is not Designation.OUT or p in self.keys:
+            if mp.adornment is not Adornment.OUT or p in self.keys:
                 continue
             for h in histories:
                 carried = [Instance(INITIAL, h.initial), *h.instances] if h.initial else list(h.instances)
@@ -990,7 +990,7 @@ class Safety:
 def _rounds_there_are(protocol: Protocol, c: KeyCount) -> int:
     """The rounds of key *c* there are to search: its number, or its type's
     number of values when that is fewer."""
-    size = domain_size(next(p.datatype for p in protocol.parameters if p.name == c.key))
+    size = domain_size(next(p.type for p in protocol.parameters if p.name == c.key))
     return c.safety if size is None else min(size, c.safety)
 
 
@@ -1404,7 +1404,7 @@ class _Verdicts:
             self.safety_top = max(_rounds_there_are(protocol, c) for c in counts)
             if number.basis is Basis.PROVED and len(counts) == 1:
                 [c] = counts
-                size = domain_size(next(p.datatype for p in protocol.parameters if p.name == c.key))
+                size = domain_size(next(p.type for p in protocol.parameters if p.name == c.key))
                 self.liveness_top = c.liveness_search if size is None else min(size, c.liveness_search)
             else:
                 self.liveness_top = max(c.liveness_search for c in counts)
@@ -1506,7 +1506,7 @@ class _Verdicts:
         protocol, count = self.protocol, self.count
         assert count is not None
         walked = by_histories(protocol, inner, count, self.liveness_top, max_states=self.max_states)
-        size = domain_size(next(p.datatype for p in protocol.parameters if p.name == inner))
+        size = domain_size(next(p.type for p in protocol.parameters if p.name == inner))
         for x in walked.limits:
             self.liveness_searches.append(Searched(self._each(x.rounds), x.tried, x.finished))
             if x.finished:

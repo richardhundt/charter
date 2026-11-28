@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from flint.verifier.analysis import ProtocolAnalysis, analyze_protocol, role_binding_params
 from flint.verifier.history import INITIAL
 from flint.model.integrity import Severity, Violation, check_key_integrity
-from flint.model.models import Designation
+from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, Broken, round_keys
 from flint.verifier.search import (
@@ -68,7 +68,7 @@ def _check_nil_consistency(protocol: Protocol) -> list[Violation]:
     receive the same parameter elsewhere.
     """
     violations: list[Violation] = []
-    external = {p.name for p in protocol.parameters if p.is_ == Designation.IN}
+    external = {p.name for p in protocol.parameters if p.external}
     known_scopes, nil_scopes = _scopes_by_role(analyze_protocol(protocol))
     for (role, param_name), nil_entries in nil_scopes.items():
         if param_name in external:
@@ -191,7 +191,7 @@ def _check_sender_knowledge(protocol: Protocol) -> list[Violation]:
         sender = msg.sender
         facts = analysis.message_facts[msg.name]
         for mp in msg.parameters:
-            if mp.is_ == Designation.IN and mp.name not in analysis.role_knowledge[sender]:
+            if mp.adornment == Adornment.IN and mp.name not in analysis.role_knowledge[sender]:
                 violations.append(_sender_never_knows(msg.name, sender, mp.name))
         if sender not in analysis.bound_roles:
             violations.append(_sender_is_never_bound(msg.name, sender))
@@ -313,7 +313,7 @@ def _check_guarded_choice_completion(protocol: Protocol) -> list[Violation]:
     # leave a private or a nilable one unbound.
     protocol_outputs = {
         param.name for param in protocol.parameters
-        if param.is_ == Designation.OUT and not param.private and not param.nilable
+        if not param.external and not param.private and not param.nilable
     }
     if not protocol_outputs:
         return []
@@ -412,7 +412,7 @@ def _closure_with_available_messages(
     """Compute global producible and nil-covered params for remaining messages."""
     analysis = analyze_protocol(protocol)
     producible = {
-        param.name for param in protocol.parameters if param.is_ == Designation.IN
+        param.name for param in protocol.parameters if param.external
     }
     producible.update(initial_params)
     nil_covered: set[str] = set()

@@ -28,7 +28,7 @@ from flint.verifier.history import (
     unextended,
 )
 from flint.model.integrity import check_key_integrity
-from flint.model.models import Designation as D
+from flint.model.models import Adornment as D
 from flint.model.synthetic import synthetic_value
 
 from binding_mint_checks import PROJECT, SAME_BINDINGS
@@ -70,20 +70,20 @@ class Trial:
         self.schemas = {m.name: m for m in self.p.messages}
         self.roles = [r.name for r in self.p.roles]
         self.keys_of = {m.name: self.keys & {a.name for a in m.parameters} for m in self.p.messages}
-        self.outs = {m.name: {a.name for a in m.parameters if a.is_ == D.OUT} for m in self.p.messages}
-        self.home = {p.name: _home(self.p, p.name) for p in self.p.parameters if not p.key and p.is_ != D.IN}
+        self.outs = {m.name: {a.name for a in m.parameters if a.adornment == D.OUT} for m in self.p.messages}
+        self.home = {p.name: _home(self.p, p.name) for p in self.p.parameters if not p.key and not p.external}
         self.domains = {}
         for p in self.p.parameters:
             size = (1 if p.name in entry_keys(self.p) else width) if p.key else 2
-            values = [synthetic_value(p.datatype, p.name, i) for i in range(size)]
+            values = [synthetic_value(p.type, p.name, i) for i in range(size)]
             if self.p.name == 'CarryOnly' and p.name == 'p':
                 values[0] = None
             self.domains[p.name] = values
-        self.seed = {p.name: self.domains[p.name][0] for p in self.p.parameters if p.is_ == D.IN}
+        self.seed = {p.name: self.domains[p.name][0] for p in self.p.parameters if p.external}
         self.transactions = []
         for m in self.p.messages:
             names = sorted(self.keys_of[m.name] | self.outs[m.name])
-            nonkey_inputs = [a.name for a in m.parameters if a.is_ == D.IN and a.name not in self.keys]
+            nonkey_inputs = [a.name for a in m.parameters if a.adornment == D.IN and a.name not in self.keys]
             for values in product(*(self.domains[p] for p in names)):
                 tx = dict(zip(names, values, strict=True))
                 completions = [Instance(m.name, tx | dict(zip(nonkey_inputs, ins, strict=True)))
@@ -109,7 +109,7 @@ class Trial:
         values = dict(tx)
         for a in self.schemas[name].parameters:
             p = a.name
-            if p in self.keys or a.is_ != D.IN:
+            if p in self.keys or a.adornment != D.IN:
                 continue
             if p in state.seed:
                 values[p] = state.seed[p]
@@ -236,7 +236,7 @@ def lost_home():
         assert [(x.context['message'], x.context['parameter']) for x in check_key_integrity(p)] == [('Use', 'q')]
         producer = Instance('Mint', {'id': 'I', 'r': 'R0', 'q': 'A'})
         other = Instance('Mint', {'id': 'I', 'r': 'R1', 'q': 'B'})
-        with_outputs = any(a.is_ == D.OUT for a in p.messages[1].parameters)
+        with_outputs = any(a.adornment == D.OUT for a in p.messages[1].parameters)
         extra = {'p': 'P'} if with_outputs else {}
         used = Instance('Use', {'id': 'I', 'q': 'A', **extra})
         rival = Instance('Use', {'id': 'I', 'q': 'B', **extra})
@@ -253,7 +253,7 @@ def lost_home():
                 msg = next(m for m in p.messages if m.name == row.message)
                 slots.add((msg.name, coord(row.values, {'id', 'r'} & row.values.keys())))
                 for a in msg.parameters:
-                    if a.is_ == D.OUT and a.name not in {'id', 'r'}:
+                    if a.adornment == D.OUT and a.name not in {'id', 'r'}:
                         values[a.name, coord(row.values, _home(p, a.name))] = row.values[a.name]
             return history.initial, slots, values
         assert attempted_state(left) == attempted_state(right) and left.instances != right.instances

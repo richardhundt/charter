@@ -30,7 +30,7 @@ import pytest
 
 from flint.ail import Charters
 from flint.verifier.constraints.safety import Series, safety, series
-from flint.model.models import Designation
+from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, rounds
 from flint.verifier.runs import Step
@@ -163,7 +163,7 @@ def _section_4_1(protocol: Protocol, kinds: tuple[str, ...]) -> list[int]:
     neither kind's key, or, when none binds it, the messages carrying it do
     not all carry one kind's key."""
     task = next(p.name for p in protocol.key_parameters() if p.name not in kinds)
-    outside = {p.name for p in protocol.parameters if p.is_ is Designation.IN}
+    outside = {p.name for p in protocol.parameters if p.external}
 
     def of_kind(m: Any, k: str) -> bool:
         return any(mp.name == k for mp in m.parameters)
@@ -173,7 +173,7 @@ def _section_4_1(protocol: Protocol, kinds: tuple[str, ...]) -> list[int]:
             return True
         if p in kinds:
             return False
-        binders = [m for m in protocol.messages if any(mp.name == p and mp.is_ is Designation.OUT for mp in m.parameters)]
+        binders = [m for m in protocol.messages if any(mp.name == p and mp.adornment is Adornment.OUT for mp in m.parameters)]
         carriers = [m for m in protocol.messages if of_kind(m, p)]
         if binders:
             return not any(of_kind(m, k) for m in binders for k in kinds)
@@ -184,7 +184,7 @@ def _section_4_1(protocol: Protocol, kinds: tuple[str, ...]) -> list[int]:
         triples = {
             (role, mp.name)
             for m in protocol.messages if of_kind(m, k)
-            for mp in m.parameters if mp.is_ is not Designation.NIL and mp.name not in outside and task_scope(mp.name)
+            for mp in m.parameters if mp.adornment is not Adornment.NIL and mp.name not in outside and task_scope(mp.name)
             for role in (m.sender, m.receiver)
         }
         counts.append(len(triples))
@@ -226,29 +226,29 @@ def _section_2_1(protocol: Protocol, keys: tuple[str, ...]) -> list[int]:
     less the pairs with an outside witness, those whose receiver sends every
     mint of ``ki`` with ``p`` ``in``, and those where ``p`` is ``in`` on every
     mint of ``ki`` and the receiver sends every producer of ``p``."""
-    adorn = {m.name: {mp.name: mp.is_ for mp in m.parameters} for m in protocol.messages}
-    external = {p.name for p in protocol.parameters if p.is_ is Designation.IN}
+    adorn = {m.name: {mp.name: mp.adornment for mp in m.parameters} for m in protocol.messages}
+    external = {p.name for p in protocol.parameters if p.external}
     depth = {m.name: sum(1 for k in keys if k in adorn[m.name]) - 1 for m in protocol.messages}
     home: dict[str, int] = {}
     for p in protocol.parameters:
         if p.name in keys:
             continue
-        bound = [depth[m.name] for m in protocol.messages if adorn[m.name].get(p.name) is Designation.OUT]
+        bound = [depth[m.name] for m in protocol.messages if adorn[m.name].get(p.name) is Adornment.OUT]
         carried = [depth[m.name] for m in protocol.messages if p.name in adorn[m.name]]
         home[p.name] = bound[0] if bound else min(carried, default=-1)
     counts: list[int] = []
     for i in range(1, len(keys)):
         prefix = keys[:i]
-        mints = [m for m in protocol.messages if adorn[m.name].get(keys[i]) is Designation.OUT]
+        mints = [m for m in protocol.messages if adorn[m.name].get(keys[i]) is Adornment.OUT]
         kept: set[tuple[str, str]] = set()
         for m in protocol.messages:
             if depth[m.name] < i:
                 continue
             for p, a in adorn[m.name].items():
-                if a is not Designation.IN or not (p in prefix or p in home and home[p] < i):
+                if a is not Adornment.IN or not (p in prefix or p in home and home[p] < i):
                     continue
-                on_every_mint = all(adorn[x.name].get(p) is Designation.IN for x in mints)
-                producers = [x for x in protocol.messages if adorn[x.name].get(p) is Designation.OUT]
+                on_every_mint = all(adorn[x.name].get(p) is Adornment.IN for x in mints)
+                producers = [x for x in protocol.messages if adorn[x.name].get(p) is Adornment.OUT]
                 if p in external or on_every_mint and all(x.sender == m.receiver for x in mints):
                     continue
                 if on_every_mint and producers and all(x.sender == m.receiver for x in producers):
@@ -490,7 +490,7 @@ def _compared(name: str, protocol: Protocol) -> _Compared:
 def _compare(protocol: Protocol) -> _Compared:
     found = series(protocol, max_states=CHAIN_SAFETY_BUDGET)
     assert found.finished
-    sizes = [domain_size(next(p.datatype for p in protocol.parameters if p.name == k)) for k in found.chain]
+    sizes = [domain_size(next(p.type for p in protocol.parameters if p.name == k)) for k in found.chain]
     walked = 0
     for x in found.limits:
         held = _oracle(protocol, list(zip(found.chain, x.capacities, strict=True)))

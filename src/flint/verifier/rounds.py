@@ -132,7 +132,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 
-from flint.model.models import Designation, MessageDefinition
+from flint.model.models import Adornment, MessageDefinition
 from flint.model.protocol import Protocol
 from flint.model.synthetic import domain_size
 
@@ -267,7 +267,7 @@ class _KeyTree:
     keys: list[str]
     key_set: set[str]
     external: set[str]
-    adorn: dict[str, dict[str, Designation]]
+    adorn: dict[str, dict[str, Adornment]]
     """For each message, the adornment of each parameter it carries."""
     carried: dict[str, frozenset[str]]
     """For each message, the keys it carries."""
@@ -291,8 +291,8 @@ class _KeyTree:
         self.protocol = protocol
         self.keys = [p.name for p in protocol.parameters if p.key]
         self.key_set = set(self.keys)
-        self.external = {p.name for p in protocol.parameters if p.is_ is Designation.IN}
-        self.adorn = {m.name: {mp.name: mp.is_ for mp in m.parameters} for m in protocol.messages}
+        self.external = {p.name for p in protocol.parameters if p.external}
+        self.adorn = {m.name: {mp.name: mp.adornment for mp in m.parameters} for m in protocol.messages}
         self.carried = {m.name: frozenset(x for x in self.adorn[m.name] if x in self.key_set) for m in protocol.messages}
         self.breaches = []
         self.home = self._one_home_each()
@@ -317,9 +317,9 @@ class _KeyTree:
         parents: dict[str, set[frozenset[str]]] = {k: set() for k in self.keys}
         for m in self.protocol.messages:
             adorned = self.adorn[m.name]
-            taken = frozenset(x for x, a in adorned.items() if x in self.key_set and a is Designation.IN)
+            taken = frozenset(x for x, a in adorned.items() if x in self.key_set and a is Adornment.IN)
             for x, a in adorned.items():
-                if x in self.key_set and a is Designation.OUT:
+                if x in self.key_set and a is Adornment.OUT:
                     parents[x].add(taken)
         return parents
 
@@ -415,7 +415,7 @@ class _KeyTree:
         protocol, entry, inner, above = self.protocol, self.entry, self.inner, self.above
         chain = tuple(sorted(inner, key=self._depth))
         minted = all(
-            e in self.external or any(self.adorn[m.name].get(e) is Designation.OUT for m in protocol.messages) for e in entry
+            e in self.external or any(self.adorn[m.name].get(e) is Adornment.OUT for m in protocol.messages) for e in entry
         )
         if not minted or any(above[k] != {*entry, *chain[:i]} for i, k in enumerate(chain)):
             chain = ()
@@ -439,7 +439,7 @@ def round_keys(protocol: Protocol) -> tuple[str, ...]:
 
 
 def _homes(
-    protocol: Protocol, adorn: Mapping[str, Mapping[str, Designation]], carried: Mapping[str, frozenset[str]]
+    protocol: Protocol, adorn: Mapping[str, Mapping[str, Adornment]], carried: Mapping[str, frozenset[str]]
 ) -> dict[str, frozenset[frozenset[str]]]:
     """The homes of each parameter that is not a key (R-11.5-1, R-11.5-3):
     the keys of each message that binds it ``out``, or, when none does, the
@@ -448,7 +448,7 @@ def _homes(
     for p in protocol.parameters:
         if p.key:
             continue
-        bound = frozenset(carried[m.name] for m in protocol.messages if adorn[m.name].get(p.name) is Designation.OUT)
+        bound = frozenset(carried[m.name] for m in protocol.messages if adorn[m.name].get(p.name) is Adornment.OUT)
         if not bound:
             carriers = [carried[m.name] for m in protocol.messages if p.name in adorn[m.name]]
             bound = frozenset({frozenset.intersection(*carriers) if carriers else frozenset()})
@@ -459,7 +459,7 @@ def _homes(
 def _count(
     protocol: Protocol,
     k: str,
-    adorn: Mapping[str, Mapping[str, Designation]],
+    adorn: Mapping[str, Mapping[str, Adornment]],
     carried: Mapping[str, frozenset[str]],
     above: frozenset[str],
     home: Mapping[str, frozenset[str]],
@@ -468,9 +468,9 @@ def _count(
     """The candidate pairs of *k*, each with the way that leaves it out, the
     count and the numbers (the study, "The number")."""
     family = [m for m in protocol.messages if k in carried[m.name]]
-    minters = [m for m in family if adorn[m.name][k] is Designation.OUT]
+    minters = [m for m in family if adorn[m.name][k] is Adornment.OUT]
     candidates = sorted({
-        (x, m.receiver) for m in family for x, a in adorn[m.name].items() if a is Designation.IN and _is_above(x, above, home)
+        (x, m.receiver) for m in family for x, a in adorn[m.name].items() if a is Adornment.IN and _is_above(x, above, home)
     })
     pairs = tuple(Pair(x, role, _way(protocol, x, role, minters, adorn, external)) for x, role in candidates)
     return _numbers(protocol, k, pairs)
@@ -487,17 +487,17 @@ def _way(
     x: str,
     role: str,
     minters: list[MessageDefinition],
-    adorn: Mapping[str, Mapping[str, Designation]],
+    adorn: Mapping[str, Mapping[str, Adornment]],
     external: set[str],
 ) -> Way | None:
     """The way that leaves the pair of *x* and *role* out of the count, or
     none (the study, "The number")."""
     if x in external:
         return Way.EXTERNAL
-    on_every_start = all(adorn[m.name].get(x) is Designation.IN for m in minters)
+    on_every_start = all(adorn[m.name].get(x) is Adornment.IN for m in minters)
     if on_every_start and all(m.sender == role for m in minters):
         return Way.SENDS_EVERY_START
-    producers = [m for m in protocol.messages if adorn[m.name].get(x) is Designation.OUT]
+    producers = [m for m in protocol.messages if adorn[m.name].get(x) is Adornment.OUT]
     if on_every_start and producers and all(m.sender == role for m in producers):
         return Way.SENDS_EVERY_BINDING
     return None
@@ -506,7 +506,7 @@ def _way(
 def _kind_count(
     protocol: Protocol,
     k: str,
-    adorn: Mapping[str, Mapping[str, Designation]],
+    adorn: Mapping[str, Mapping[str, Adornment]],
     carried: Mapping[str, frozenset[str]],
     task: frozenset[str],
     home: Mapping[str, frozenset[str]],
@@ -518,7 +518,7 @@ def _kind_count(
         (x, role)
         for m in protocol.messages if k in carried[m.name]
         for x, a in adorn[m.name].items()
-        if a is not Designation.NIL and x not in external and (x in task or x in home and home[x] <= task)
+        if a is not Adornment.NIL and x not in external and (x in task or x in home and home[x] <= task)
         for role in (m.sender, m.receiver)
     })
     return _numbers(protocol, k, tuple(Pair(x, role, None) for x, role in candidates))
@@ -527,5 +527,5 @@ def _kind_count(
 def _numbers(protocol: Protocol, k: str, pairs: tuple[Pair, ...]) -> KeyCount:
     """The count of *k*, its pairs kept, and the numbers (the module's doc)."""
     d = sum(1 for p in pairs if p.way is None)
-    size = domain_size(next(p.datatype for p in protocol.parameters if p.name == k)) or 0
+    size = domain_size(next(p.type for p in protocol.parameters if p.name == k)) or 0
     return KeyCount(k, pairs, d, 1 + d, max(1 + 2 * d, size), max(1 + d, size))

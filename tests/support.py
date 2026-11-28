@@ -23,7 +23,7 @@ from jsonschema.protocols import Validator
 from flint.ail.printer import describe_type
 from flint.model.schema import _ecma_regex, json_schema, normalize_value, type_problem
 from flint.model.models import (
-    Designation,
+    Adornment,
     EnumType,
     ListType,
     MessageDefinition,
@@ -45,12 +45,22 @@ _KIND = {ScalarType: "scalar", OptionalType: "optional", ListType: "list", Struc
 
 def as_dict(value: Any) -> Any:
     """*value* as plain data: a class of the model as a dict of the fields it
-    is built from (``is`` for the adornment; a type with its ``type``, a
-    scalar without digits it does not declare), a list item by item, an
-    enumeration member as its value.  The hash of a protocol is not among
-    them: it is worked out when a protocol is built and is not handed in."""
+    is built from, a list item by item, an enumeration member as its value.
+    Two members are written as a body writes them: a parameter of a protocol
+    has ``is``, ``in`` when it is external and ``out`` when it is not, and a
+    parameter in a message has ``is`` for its adornment.  A type has its
+    ``type``, and a scalar no digits that it does not declare.  The hash of
+    a protocol is not among the members: it is worked out when a protocol is
+    built and is not handed in."""
+    if isinstance(value, ParameterDefinition):
+        return {
+            "name": value.name, "is": "in" if value.external else "out", "key": value.key, "type": as_dict(value.type),
+            "role": value.role, "private": value.private, "nilable": value.nilable, "personal": value.personal,
+        }
+    if isinstance(value, MessageParameter):
+        return {"name": value.name, "is": value.adornment.value}
     if is_dataclass(value) and not isinstance(value, type):
-        out = {("is" if f.name == "is_" else f.name): as_dict(getattr(value, f.name)) for f in fields(value) if f.init}
+        out = {f.name: as_dict(getattr(value, f.name)) for f in fields(value) if f.init}
         if type(value) in _KIND:
             out = {"type": _KIND[type(value)], **out}
         if isinstance(value, ScalarType):
@@ -69,12 +79,20 @@ def _each(cls: type, items: Any) -> Any:
     return [from_dict(cls, item) for item in items] if isinstance(items, (list, tuple)) else items
 
 
-def _datatype(value: Any) -> Any:
+def _type(value: Any) -> Any:
     return type_from_body(value) if isinstance(value, dict) else value
 
 
+def _external(value: Any) -> Any:
+    """``in`` is external and ``out`` is not; anything else is handed on as
+    it is, for the model to refuse."""
+    if value in ("in", "out"):
+        return value == "in"
+    return value
+
+
 def _adornment(value: Any) -> Any:
-    return Designation(value) if isinstance(value, str) and not isinstance(value, Designation) else value
+    return Adornment(value) if isinstance(value, str) and not isinstance(value, Adornment) else value
 
 
 _READ: dict[type, dict[str, Any]] = {
@@ -84,24 +102,32 @@ _READ: dict[type, dict[str, Any]] = {
         "messages": lambda v: _each(MessageDefinition, v),
         "role_types": lambda v: _each(RoleTypeDefinition, v),
     },
-    ParameterDefinition: {"is": _adornment, "datatype": _datatype},
+    ParameterDefinition: {"is": _external, "type": _type},
     MessageDefinition: {"parameters": lambda v: _each(MessageParameter, v)},
     MessageParameter: {"is": _adornment},
-    StructField: {"type": _datatype},
+    StructField: {"type": _type},
 }
+
+_MEMBER: dict[type, dict[str, str]] = {
+    ParameterDefinition: {"is": "external"},
+    MessageParameter: {"is": "adornment"},
+}
+"""The member of the class that a name in a dict stands for, where the two
+differ."""
 
 
 def from_dict(cls: type, data: Any) -> Any:
     """An instance of *cls* from *data*, a dict as :func:`as_dict` writes one
     (an instance is returned as it is).  A parameter type is read with
-    :func:`_datatype`, by its ``type``.  A member the class does not have is
+    :func:`_type`, by its ``type``.  A member the class does not have is
     a ``TypeError``, from the class."""
     if not isinstance(data, dict):
         return data
     if cls in _KIND:
         return type_from_body(data)
     read = _READ.get(cls, {})
-    return cls(**{("is_" if k == "is" else k): read.get(k, lambda v: v)(v) for k, v in data.items()})
+    member = _MEMBER.get(cls, {})
+    return cls(**{member.get(k, k): read.get(k, lambda v: v)(v) for k, v in data.items()})
 
 
 
@@ -158,7 +184,7 @@ def validate_out_values(message: MessageDefinition, protocol: Protocol, values: 
     of the reference."""
     if not isinstance(values, dict):
         raise ValueError(f"Message '{message.name}': the values are an object, not {values!r}")
-    outs = [mp.name for mp in message.parameters if mp.is_ is Designation.OUT]
+    outs = [mp.name for mp in message.parameters if mp.adornment is Adornment.OUT]
     for name in outs:
         if name not in values:
             raise ValueError(f"Message '{message.name}': a value for '{name}' is required")
@@ -166,9 +192,9 @@ def validate_out_values(message: MessageDefinition, protocol: Protocol, values: 
     if extra:
         raise ValueError(f"Message '{message.name}': '{extra[0]}' is not a parameter the message produces")
     for name in outs:
-        declared = protocol.parameter(name).datatype
+        declared = protocol.parameter(name).type
         found = type_problem(values[name], declared, [name])
         if found is not None:
             place = ".".join(str(step) for step in found["at"])
             raise ValueError(f"Parameter '{name}': expected type '{describe_type(declared)}'; {found['problem']} at {place}")
-    return {name: normalize_value(value, protocol.parameter(name).datatype) for name, value in values.items()}
+    return {name: normalize_value(value, protocol.parameter(name).type) for name, value in values.items()}

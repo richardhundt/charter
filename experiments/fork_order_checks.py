@@ -11,7 +11,7 @@ if __name__ == "__main__":
 from flint.ail import Charters
 from flint.verifier.history import Block, History, Instance, Refused, agrees, blockers, insert, is_enabled
 from flint.model.integrity import check_key_integrity
-from flint.model.models import Designation
+from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.verifier.search import Verdict, verdicts
 
@@ -94,7 +94,7 @@ def fork_prefix(p: Protocol, rows: Sequence[Instance]) -> dict[Key, list[Instanc
     for instance in rows:
         m = schemas[instance.message]
         taken = tuple(sorted((x.name, instance.values[x.name]) for x in m.parameters
-                             if x.name in keys and x.is_ == Designation.IN))
+                             if x.name in keys and x.adornment == Adornment.IN))
         whole = tuple(sorted((k, v) for k, v in instance.values.items() if k in keys))
         if not taken:
             assert not lines and is_enabled(p, History(), instance)
@@ -168,7 +168,7 @@ def earliest_legal_deliveries(p: Protocol, rows: Sequence[Instance]) -> bool:
             outgoing = schemas[candidate.message]
             if receiver != outgoing.sender:
                 continue
-            if not any(mp.name in row.values and mp.is_ in (Designation.OUT, Designation.NIL)
+            if not any(mp.name in row.values and mp.adornment in (Adornment.OUT, Adornment.NIL)
                        for mp in outgoing.parameters):
                 continue
             if agrees(p, row, candidate):

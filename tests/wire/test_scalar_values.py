@@ -75,7 +75,7 @@ protocol Keyed {{
     [open_] = [m for m in protocol.messages if m.name == "Open"]
     for case in VECTORS[name]["accepted"]:
         bound = validate_out_values(open_, protocol, {"k": case["value"]})
-        assert bound == {"k": normalize_value(case["value"], protocol.parameter("k").datatype)} == {"k": case["normalised"]}, case["reason"]
+        assert bound == {"k": normalize_value(case["value"], protocol.parameter("k").type)} == {"k": case["normalised"]}, case["reason"]
 
 
 PROTOCOL = Charters().compile("""

@@ -13,7 +13,7 @@ from enum import StrEnum
 from typing import Any
 
 from flint.model.names import sorted_names
-from flint.model.models import Designation
+from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 
 
@@ -65,7 +65,7 @@ def check_key_integrity(protocol: Protocol) -> list[Violation]:
     return violations
 
 
-Mention = tuple[str, Designation]
+Mention = tuple[str, Adornment]
 """A message that mentions a parameter, by its name, and the adornment."""
 
 Home = tuple[list[str], list[str]]
@@ -79,7 +79,7 @@ def _carried_keys(protocol: Protocol) -> dict[str, list[str]]:
     carried: dict[str, list[str]] = {}
     for message in protocol.messages:
         carried[message.name] = sorted_names(
-            adorned.name for adorned in message.parameters if adorned.name in key_names and adorned.is_ != Designation.NIL
+            adorned.name for adorned in message.parameters if adorned.name in key_names and adorned.adornment != Adornment.NIL
         )
     return carried
 
@@ -91,7 +91,7 @@ def _mentions(protocol: Protocol, parameter: str) -> list[Mention]:
     for message in protocol.messages:
         for adorned in message.parameters:
             if adorned.name == parameter:
-                mentions.append((message.name, adorned.is_))
+                mentions.append((message.name, adorned.adornment))
     return mentions
 
 
@@ -100,7 +100,7 @@ def _homes(mentions: list[Mention], carried: dict[str, list[str]]) -> list[Home]
     carry it, in the order of the protocol's messages."""
     homes: list[Home] = []
     for name, adornment in mentions:
-        if adornment != Designation.OUT:
+        if adornment != Adornment.OUT:
             continue
         placed = False
         for keys, messages in homes:

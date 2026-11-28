@@ -26,7 +26,7 @@ from flint.verifier.history import (
     unextended,
 )
 from flint.model.integrity import check_key_integrity
-from flint.model.models import Designation
+from flint.model.models import Adornment
 
 from line_copy_checks import EITHER
 from line_seed_checks import CO_OUTPUT, charter
@@ -108,9 +108,9 @@ class Summary:
             else:
                 addr = p, coord
                 known = who in self.knows.get(addr, ()) and (
-                    mp.is_ != Designation.IN or self.bind[addr] == row.values[p]
+                    mp.adornment != Adornment.IN or self.bind[addr] == row.values[p]
                 )
-            if (mp.is_ == Designation.IN) != known:
+            if (mp.adornment == Adornment.IN) != known:
                 errors.append(p)
         return errors
 
@@ -160,11 +160,11 @@ def walk(source, width):
     roles = [r.name for r in protocol.roles]
     keys = {p.name for p in protocol.key_parameters()}
     entry = entry_keys(protocol)
-    external = {p.name for p in protocol.parameters if p.is_ == Designation.IN}
+    external = {p.name for p in protocol.parameters if p.external}
     seed = {p: p + '0' for p in external}
     required = {p.name: _home(protocol, p.name) for p in protocol.parameters if not (p.key or p.private or p.nilable)}
     schemas = {m.name: m for m in protocol.messages}
-    outs = {m.name: {x.name for x in m.parameters if x.is_ == Designation.OUT} for m in protocol.messages}
+    outs = {m.name: {x.name for x in m.parameters if x.adornment == Adornment.OUT} for m in protocol.messages}
     homes = {p.name: _home(protocol, p.name) for p in protocol.parameters if not p.key}
     strict = all(homes[x.name] == keys.intersection(y.name for y in m.parameters)
                  for m in protocol.messages for x in m.parameters if x.name not in keys | external)
@@ -175,8 +175,8 @@ def walk(source, width):
     keyspace = [frozenset(zip(knames, vs, strict=True)) for vs in product(*(domains[k] for k in knames))]
     ordinary, probes = [], []
     for m in protocol.messages:
-        names = [x.name for x in m.parameters if x.is_ != Designation.NIL]
-        ins = [x.name for x in m.parameters if x.is_ == Designation.IN and x.name not in keys]
+        names = [x.name for x in m.parameters if x.adornment != Adornment.NIL]
+        ins = [x.name for x in m.parameters if x.adornment == Adornment.IN and x.name not in keys]
         for vs in product(*(domains[p] for p in names)):
             values = dict(zip(names, vs, strict=True))
             ordinary.append(Instance(m.name, values))
@@ -216,7 +216,7 @@ def walk(source, width):
             values = dict(c)
             for mp in schema.parameters:
                 p = mp.name
-                if p not in keys and mp.is_ != Designation.NIL:
+                if p not in keys and mp.adornment != Adornment.NIL:
                     values[p] = seed[p] if p in seed else b.bind[p, c]
             reconstructed.observe(values, (schema.sender, schema.receiver), keys)
         assert b == reconstructed  # Bind, seed and occupied slots recover the other two tables.

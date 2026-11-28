@@ -141,7 +141,7 @@ class Diagnostics:
         ``keys`` or ``out``: the type of the parameter that the second step
         names, and from there the type of a list's item for each position
         and of a struct's field for each name."""
-        declared = self.protocol.parameter(at[1]).datatype
+        declared = self.protocol.parameter(at[1]).type
         for step in at[2:]:
             while isinstance(declared, OptionalType):
                 declared = declared.inner

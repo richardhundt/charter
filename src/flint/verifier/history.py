@@ -41,7 +41,7 @@ from enum import StrEnum
 from itertools import product
 from typing import Any
 
-from flint.model.models import Designation, MessageDefinition
+from flint.model.models import Adornment, MessageDefinition
 from flint.model.protocol import Protocol
 from flint.model.values import among, same_value
 
@@ -152,7 +152,7 @@ def _keys(protocol: Protocol) -> frozenset[str]:
 
 def _bound(m: MessageDefinition) -> frozenset[str]:
     """The parameters an instance of *m* carries a value of."""
-    return frozenset(mp.name for mp in m.parameters if mp.is_ is not Designation.NIL)
+    return frozenset(mp.name for mp in m.parameters if mp.adornment is not Adornment.NIL)
 
 
 def _check_candidate(m: MessageDefinition, t: Instance) -> None:
@@ -161,7 +161,7 @@ def _check_candidate(m: MessageDefinition, t: Instance) -> None:
     extra = set(t.values) - _bound(m)
     if extra:
         raise ValueError(f"{m.name}: values for {sorted(extra)}, which the message does not carry")
-    missing = [mp.name for mp in m.parameters if mp.is_ is Designation.IN and mp.name not in t.values]
+    missing = [mp.name for mp in m.parameters if mp.adornment is Adornment.IN and mp.name not in t.values]
     if missing:
         raise ValueError(f"{m.name}: no value for the in parameters {missing}")
 
@@ -184,7 +184,7 @@ def _home(protocol: Protocol, parameter: str) -> frozenset[str]:
     keys = _keys(protocol)
     producers = {
         _keys_carried(m, keys) for m in protocol.messages
-        if any(mp.name == parameter and mp.is_ is Designation.OUT for mp in m.parameters)
+        if any(mp.name == parameter and mp.adornment is Adornment.OUT for mp in m.parameters)
     }
     if len(producers) > 1:
         raise ValueError(f"'{parameter}' has two homes {sorted(sorted(h) for h in producers)} (R-11.5-1)")
@@ -207,9 +207,9 @@ def _agrees(protocol: Protocol, carried: Mapping[str, Any], t: Instance) -> bool
     keys = _keys(protocol)
     for mp in m.parameters:
         p = mp.name
-        if p not in carried or mp.is_ is Designation.NIL:
+        if p not in carried or mp.adornment is Adornment.NIL:
             continue  # carried by one only, or nil in either (R-11.2-1, reading 2)
-        if mp.is_ is Designation.OUT and p not in keys:
+        if mp.adornment is Adornment.OUT and p not in keys:
             continue  # a non-key out of t (R-11.2-1, reading 1)
         if p not in t.values:
             return False  # a key t mints, new to the sender (R-11.2-2)
@@ -244,11 +244,11 @@ def blockers(protocol: Protocol, history: History, candidate: Instance) -> list[
     found: list[Blocker] = []
     for mp in m.parameters:
         known = known_for(protocol, history, candidate, mp.name)
-        if mp.is_ is Designation.IN and not known:
+        if mp.adornment is Adornment.IN and not known:
             found.append(Blocker(mp.name, Block.UNSATISFIED_INPUT))
-        elif mp.is_ is Designation.OUT and known:
+        elif mp.adornment is Adornment.OUT and known:
             found.append(Blocker(mp.name, Block.UNEXPECTED_OUTPUT))
-        elif mp.is_ is Designation.NIL and known:
+        elif mp.adornment is Adornment.NIL and known:
             found.append(Blocker(mp.name, Block.UNEXPECTED_NIL))
     return found
 
@@ -271,10 +271,10 @@ def enabled_candidates(protocol: Protocol, history: History, role: str) -> list[
     for m in protocol.messages:
         if m.sender != role:
             continue
-        ins = [mp.name for mp in m.parameters if mp.is_ is Designation.IN]
+        ins = [mp.name for mp in m.parameters if mp.adornment is Adornment.IN]
         choices = [_distinct(c[p] for c in carried if p in c) for p in ins]
-        outputs = tuple(mp.name for mp in m.parameters if mp.is_ is Designation.OUT)
-        nils = tuple(mp.name for mp in m.parameters if mp.is_ is Designation.NIL)
+        outputs = tuple(mp.name for mp in m.parameters if mp.adornment is Adornment.OUT)
+        nils = tuple(mp.name for mp in m.parameters if mp.adornment is Adornment.NIL)
         for values in product(*choices):
             candidate = Instance(m.name, dict(zip(ins, values, strict=True)))
             if is_enabled(protocol, history, candidate):
@@ -346,7 +346,7 @@ def give(protocol: Protocol, history: History, initial: Mapping[str, Any]) -> Hi
     another value of an ``@external`` parameter.  The same row again
     changes nothing: *history* is returned as it is.  *initial* names
     ``@external`` parameters only, or it fails (``ValueError``)."""
-    external = {p.name for p in protocol.parameters if p.is_ is Designation.IN}
+    external = {p.name for p in protocol.parameters if p.external}
     extra = set(initial) - external
     if extra:
         raise ValueError(f"{protocol.name}: initial knowledge of {sorted(extra)}, which are not @external")
@@ -488,7 +488,7 @@ def never_together(protocol: Protocol) -> tuple[str, ...]:
     ever exist in it (record 0022): they are not all ``@external`` and no
     message carries them all.  Empty otherwise."""
     entry = entry_keys(protocol)
-    external = {p.name for p in protocol.parameters if p.is_ is Designation.IN}
+    external = {p.name for p in protocol.parameters if p.external}
     if entry <= external or any(entry <= _bound(m) for m in protocol.messages):
         return ()
     return tuple(p.name for p in protocol.key_parameters() if p.name in entry)
@@ -510,13 +510,13 @@ def entry_keys(protocol: Protocol) -> frozenset[str]:
     (the platform's record 0041), so each binding of the ``@external`` keys is its
     own enactment.  How a caller names an enactment is not specified."""
     keys = _keys(protocol)
-    external = {p.name for p in protocol.key_parameters() if p.is_ is Designation.IN}
+    external = {p.name for p in protocol.key_parameters() if p.external}
     minted = {
         mp.name
         for m in protocol.messages
-        if not any(mp.name in keys and mp.is_ is Designation.IN for mp in m.parameters)
+        if not any(mp.name in keys and mp.adornment is Adornment.IN for mp in m.parameters)
         for mp in m.parameters
-        if mp.name in keys and mp.is_ is Designation.OUT
+        if mp.name in keys and mp.adornment is Adornment.OUT
     }
     return frozenset(external | minted)
 

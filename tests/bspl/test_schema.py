@@ -6,7 +6,7 @@ from flint.ail import Charters
 
 from flint.model.models import (
     ScalarType,
-    Designation,
+    Adornment,
     MessageDefinition,
     MessageParameter,
     ParameterDefinition,
@@ -25,44 +25,44 @@ def _purchase_protocol() -> Protocol:
             RoleDefinition(name="S", type="Agent"),
         ],
         parameters=[
-            ParameterDefinition(name="ID", is_=Designation.OUT, key=True, datatype=ScalarType(name="UUID")),
-            ParameterDefinition(name="item", is_=Designation.OUT, datatype=ScalarType(name="String")),
-            ParameterDefinition(name="price", is_=Designation.OUT, datatype=ScalarType(name="Decimal")),
-            ParameterDefinition(name="accepted", is_=Designation.OUT, datatype=ScalarType(name="Boolean")),
-            ParameterDefinition(name="reason", is_=Designation.OUT, datatype=ScalarType(name="String")),
+            ParameterDefinition(name="ID", key=True, type=ScalarType(name="UUID")),
+            ParameterDefinition(name="item", type=ScalarType(name="String")),
+            ParameterDefinition(name="price", type=ScalarType(name="Decimal")),
+            ParameterDefinition(name="accepted", type=ScalarType(name="Boolean")),
+            ParameterDefinition(name="reason", type=ScalarType(name="String")),
         ],
         messages=[
             MessageDefinition(
                 name="Request", sender="B", receiver="S",
                 parameters=[
-                    MessageParameter(name="ID", is_=Designation.OUT),
-                    MessageParameter(name="item", is_=Designation.OUT),
+                    MessageParameter(name="ID", adornment=Adornment.OUT),
+                    MessageParameter(name="item", adornment=Adornment.OUT),
                 ],
             ),
             MessageDefinition(
                 name="Offer", sender="S", receiver="B",
                 parameters=[
-                    MessageParameter(name="ID", is_=Designation.IN),
-                    MessageParameter(name="item", is_=Designation.IN),
-                    MessageParameter(name="price", is_=Designation.OUT),
+                    MessageParameter(name="ID", adornment=Adornment.IN),
+                    MessageParameter(name="item", adornment=Adornment.IN),
+                    MessageParameter(name="price", adornment=Adornment.OUT),
                 ],
             ),
             MessageDefinition(
                 name="Accept", sender="B", receiver="S",
                 parameters=[
-                    MessageParameter(name="ID", is_=Designation.IN),
-                    MessageParameter(name="price", is_=Designation.IN),
-                    MessageParameter(name="accepted", is_=Designation.OUT),
-                    MessageParameter(name="reason", is_=Designation.NIL),
+                    MessageParameter(name="ID", adornment=Adornment.IN),
+                    MessageParameter(name="price", adornment=Adornment.IN),
+                    MessageParameter(name="accepted", adornment=Adornment.OUT),
+                    MessageParameter(name="reason", adornment=Adornment.NIL),
                 ],
             ),
             MessageDefinition(
                 name="Reject", sender="B", receiver="S",
                 parameters=[
-                    MessageParameter(name="ID", is_=Designation.IN),
-                    MessageParameter(name="price", is_=Designation.IN),
-                    MessageParameter(name="accepted", is_=Designation.NIL),
-                    MessageParameter(name="reason", is_=Designation.OUT),
+                    MessageParameter(name="ID", adornment=Adornment.IN),
+                    MessageParameter(name="price", adornment=Adornment.IN),
+                    MessageParameter(name="accepted", adornment=Adornment.NIL),
+                    MessageParameter(name="reason", adornment=Adornment.OUT),
                 ],
             ),
         ],
@@ -157,15 +157,15 @@ class TestValidateOutValues:
                 RoleDefinition(name="B", type="Agent"),
             ],
             parameters=[
-                ParameterDefinition(name="ID", is_=Designation.OUT, key=True),
-                ParameterDefinition(name="count", is_=Designation.OUT, datatype=ScalarType(name="Integer")),
+                ParameterDefinition(name="ID", key=True),
+                ParameterDefinition(name="count", type=ScalarType(name="Integer")),
             ],
             messages=[
                 MessageDefinition(
                     name="Init", sender="A", receiver="B",
                     parameters=[
-                        MessageParameter(name="ID", is_=Designation.OUT),
-                        MessageParameter(name="count", is_=Designation.OUT),
+                        MessageParameter(name="ID", adornment=Adornment.OUT),
+                        MessageParameter(name="count", adornment=Adornment.OUT),
                     ],
                 ),
             ],

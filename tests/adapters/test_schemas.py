@@ -27,7 +27,7 @@ from flint.adapters.schemas import Schemas
 from flint.ail import Charters
 from flint.engine import Engine
 from flint.model.integrity import check_key_integrity
-from flint.model.models import Designation
+from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.model.schema import message_schema, normalize_value
 from flint.model.synthetic import synthetic_value
@@ -206,7 +206,7 @@ def test_the_adapter_reads_the_core_and_the_core_does_not_read_it() -> None:
         for alias in node.names
     }
     assert imported == {
-        ("flint.model.models", "Designation"), ("flint.model.models", "MessageDefinition"), ("flint.model.protocol", "Protocol"),
+        ("flint.model.models", "Adornment"), ("flint.model.models", "MessageDefinition"), ("flint.model.protocol", "Protocol"),
         ("flint.engine.types", "Template"),     # the shape of a message template, as a typed dictionary
         ("flint.model.names", "sorted_names"),
         ("flint.model.schema", "JSON_SCHEMA_DIALECT"), ("flint.model.schema", "JsonSchema"), ("flint.model.schema", "message_schema"),
@@ -243,9 +243,9 @@ def test_on_every_fixture_the_schemas_agree_with_the_engine(protocol: Protocol) 
     each message template is filled in from a small palette.  Each filled
     template is a document its supply schema and the union accept, and never
     malformed; and one that is accepted extends the walk."""
-    types = {p.name: p.datatype for p in protocol.parameters}
+    types = {p.name: p.type for p in protocol.parameters}
     keys = {p.name for p in protocol.parameters if p.key}
-    external = [p.name for p in protocol.parameters if p.is_ is Designation.IN]
+    external = [p.name for p in protocol.parameters if p.external]
     seed = {name: normalize_value(synthetic_value(types[name], name, 0), types[name]) for name in external}
     by_name = {m.name: m for m in protocol.messages}
     start = Engine(protocol).initial_record(seed)

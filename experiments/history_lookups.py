@@ -20,7 +20,7 @@ from flint.verifier.history import (
     blockers,
     enabled_candidates,
 )
-from flint.model.models import Designation as D
+from flint.model.models import Adornment as D
 
 
 def carried(history):
@@ -28,7 +28,7 @@ def carried(history):
 
 
 def compatible(rows, keys, message, values):
-    take = [p.name for p in message.parameters if p.name in keys and p.is_ != D.NIL]
+    take = [p.name for p in message.parameters if p.name in keys and p.adornment != D.NIL]
     return [row for row in rows if all(
         k not in row or (k in values and row[k] == values[k]) for k in take
     )]
@@ -44,7 +44,7 @@ def options(rows, parameter):
 
 def as_blockers(message, known):
     reasons = {D.IN: Block.UNSATISFIED_INPUT, D.OUT: Block.UNEXPECTED_OUTPUT, D.NIL: Block.UNEXPECTED_NIL}
-    return [Blocker(p.name, reasons[p.is_]) for p in message.parameters if (p.name in known) != (p.is_ == D.IN)]
+    return [Blocker(p.name, reasons[p.adornment]) for p in message.parameters if (p.name in known) != (p.adornment == D.IN)]
 
 
 def answers(protocol, history, candidate):
@@ -55,7 +55,7 @@ def answers(protocol, history, candidate):
     exact_rows = [row for row in eligible if _agrees(protocol, row, candidate)]
     one = {p.name for p in message.parameters if any(p.name in row for row in exact_rows)}
     two = {p.name for p in message.parameters if any(
-        p.name in row and (p.is_ != D.IN or row[p.name] == candidate.values[p.name]) for row in eligible
+        p.name in row and (p.adornment != D.IN or row[p.name] == candidate.values[p.name]) for row in eligible
     )}
     return blockers(protocol, history, candidate), as_blockers(message, one), as_blockers(message, two)
 
@@ -67,11 +67,11 @@ def key_first(protocol, history, role):
     for m in protocol.messages:
         if m.sender != role:
             continue
-        ins = [p.name for p in m.parameters if p.is_ == D.IN]
+        ins = [p.name for p in m.parameters if p.adornment == D.IN]
         taken = [k for k in ins if k in keys]
         others = [q for q in ins if q not in keys]
-        outputs = tuple(p.name for p in m.parameters if p.is_ == D.OUT)
-        nils = tuple(p.name for p in m.parameters if p.is_ == D.NIL)
+        outputs = tuple(p.name for p in m.parameters if p.adornment == D.OUT)
+        nils = tuple(p.name for p in m.parameters if p.adornment == D.NIL)
         for coordinates in product(*(options(rows, k) for k in taken)):
             key_values = dict(zip(taken, coordinates, strict=True))
             eligible = compatible(rows, keys, m, key_values)
@@ -93,13 +93,13 @@ def compare(protocol, role, history, tally):
     assert len(expected) == len(actual) and all(c in actual for c in expected), (expected, actual)
     rows = carried(history)
     keys = {p.name for p in protocol.key_parameters()}
-    types = {p.name: p.datatype for p in protocol.parameters}
+    types = {p.name: p.type for p in protocol.parameters}
     for m in protocol.messages:
         if m.sender != role:
             continue
-        ins = [p.name for p in m.parameters if p.is_ == D.IN]
+        ins = [p.name for p in m.parameters if p.adornment == D.IN]
         others = [p for p in ins if p not in keys]
-        minted = [p.name for p in m.parameters if p.is_ == D.OUT and p.name in keys]
+        minted = [p.name for p in m.parameters if p.adornment == D.OUT and p.name in keys]
         # Include caller-supplied, possibly wrong inputs. Also probe concrete out keys.
         choices = []
         for p in ins:

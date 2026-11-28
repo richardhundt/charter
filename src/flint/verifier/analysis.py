@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass, field
 
-from flint.model.models import Designation
+from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 
 
@@ -37,7 +37,7 @@ def analyze_protocol(protocol: Protocol) -> ProtocolAnalysis:
     """Compute monotonic closure of role knowledge and dynamic role bindings."""
     facts_by_message = message_facts(protocol)
     external = {
-        param.name for param in protocol.parameters if param.is_ == Designation.IN
+        param.name for param in protocol.parameters if param.external
     }
     knowledge: dict[str, set[str]] = {
         role.name: set(external) for role in protocol.roles
@@ -104,13 +104,13 @@ def message_facts(protocol: Protocol) -> dict[str, MessageFacts]:
         for mp in msg.parameters:
             if protocol.parameter(mp.name).key:
                 key_scope.add(mp.name)
-                if mp.is_ == Designation.OUT:
+                if mp.adornment == Adornment.OUT:
                     has_fresh_key = True
-            if mp.is_ == Designation.IN:
+            if mp.adornment == Adornment.IN:
                 in_params.add(mp.name)
-            elif mp.is_ == Designation.OUT:
+            elif mp.adornment == Adornment.OUT:
                 out_params.add(mp.name)
-            elif mp.is_ == Designation.NIL:
+            elif mp.adornment == Adornment.NIL:
                 nil_params.add(mp.name)
 
         result[msg.name] = MessageFacts(
@@ -142,7 +142,7 @@ def initial_bound_roles(protocol: Protocol) -> set[str]:
     seeded_role_params = {
         param.role
         for param in protocol.parameters
-        if param.role is not None and param.is_ == Designation.IN
+        if param.role is not None and param.external
     }
     return {
         role.name

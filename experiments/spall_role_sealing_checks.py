@@ -10,7 +10,7 @@ from flint.engine import Engine
 from flint.engine.reading import Reading
 from flint.ail import Charters
 from flint.model.integrity import check_key_integrity
-from flint.model.models import Designation as D
+from flint.model.models import Adornment as D
 from flint.model.values import same_value
 
 
@@ -75,7 +75,7 @@ def projection(p, s, roles, token=SEALED):
             def teaches(other):
                 schema = schemas[other['message']]
                 return (bool(roles & {schema.sender, schema.receiver})
-                        and any(a.name == name and a.is_ != D.NIL for a in schema.parameters)
+                        and any(a.name == name and a.adornment != D.NIL for a in schema.parameters)
                         and all(k in other['keys'] and same_value(other['keys'][k], v)
                                 for k, v in slot['keys'].items()))
             out[name] = value if any(teaches(other) for other in s['slots']) else token

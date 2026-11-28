@@ -12,7 +12,7 @@ from pathlib import Path
 from flint.ail import Charters
 from flint.verifier.history import History, Instance, Refused, insert, is_done, is_enabled
 from flint.model.integrity import check_key_integrity
-from flint.model.models import Designation
+from flint.model.models import Adornment
 from flint.verifier.search import verdicts
 from flint.model.synthetic import synthetic_value
 
@@ -47,15 +47,15 @@ TOKEN = """protocol TokenChoice {
 
 def walk(protocol, sizes):
     keys = {p.name for p in protocol.key_parameters()}
-    domains = {p.name: [synthetic_value(p.datatype, p.name, i) for i in range(sizes.get(p.name, 1))]
+    domains = {p.name: [synthetic_value(p.type, p.name, i) for i in range(sizes.get(p.name, 1))]
                for p in protocol.parameters}
-    seed = {p.name: domains[p.name][0] for p in protocol.parameters if p.is_ == Designation.IN}
+    seed = {p.name: domains[p.name][0] for p in protocol.parameters if p.external}
     rows = []
     owners = []
     outputs = {}
     for msg in protocol.messages:
-        outputs[msg.name] = {a.name for a in msg.parameters if a.is_ == Designation.OUT}
-        carried = [a.name for a in msg.parameters if a.is_ != Designation.NIL]
+        outputs[msg.name] = {a.name for a in msg.parameters if a.adornment == Adornment.OUT}
+        carried = [a.name for a in msg.parameters if a.adornment != Adornment.NIL]
         for values in product(*(domains[p] for p in carried)):
             rows.append(Instance(msg.name, dict(zip(carried, values, strict=True))))
             owners.append((msg.sender, msg.receiver))
@@ -122,7 +122,7 @@ def main():
         base = walk(p, {})
         # Exercise multiple entries on flat protocols and both minted keys on
         # the irregular ones, keeping the outer task fixed for the latter.
-        varied = {k.name: 2 for k in p.key_parameters() if k.is_ != Designation.IN}
+        varied = {k.name: 2 for k in p.key_parameters() if not k.external}
         if len(p.key_parameters()) > 1:
             varied.pop("t", None)
             varied.pop("id", None)

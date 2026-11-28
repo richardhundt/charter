@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from flint.engine.errors import UnusableProtocol
-from flint.model.models import Designation, MessageDefinition, MessageParameter, ParamType
+from flint.model.models import Adornment, MessageDefinition, MessageParameter, ParamType
 from flint.model.names import sorted_names
 from flint.model.protocol import Protocol
 
@@ -81,18 +81,18 @@ class Rules:
         self.messages = {message.name: message for message in protocol.messages}
         self.message_names = sorted_names(self.messages)
         self.parameters = {message.name: self._by_name(message) for message in protocol.messages}
-        self.types = {parameter.name: parameter.datatype for parameter in protocol.parameters}
+        self.types = {parameter.name: parameter.type for parameter in protocol.parameters}
         self.keys = {parameter.name for parameter in protocol.parameters if parameter.key}
-        self.external = {parameter.name for parameter in protocol.parameters if parameter.is_ is Designation.IN}
-        self.taken = self._names_of_each_message(Designation.IN, keys=True)
-        self.minted = self._names_of_each_message(Designation.OUT, keys=True)
-        self.read = self._names_of_each_message(Designation.IN, keys=False)
-        self.produced = self._names_of_each_message(Designation.OUT, keys=False)
+        self.external = {parameter.name for parameter in protocol.parameters if parameter.external}
+        self.taken = self._names_of_each_message(Adornment.IN, keys=True)
+        self.minted = self._names_of_each_message(Adornment.OUT, keys=True)
+        self.read = self._names_of_each_message(Adornment.IN, keys=False)
+        self.produced = self._names_of_each_message(Adornment.OUT, keys=False)
         self.carried_keys = {
             name: [carried.name for carried in adorned if carried.name in self.keys] for name, adorned in self.parameters.items()
         }
         self.supplied = {
-            name: [carried.name for carried in adorned if carried.is_ is Designation.OUT] for name, adorned in self.parameters.items()
+            name: [carried.name for carried in adorned if carried.adornment is Adornment.OUT] for name, adorned in self.parameters.items()
         }
         self.home = self._homes()
         self._check_every_mention_carries_the_home()
@@ -105,12 +105,12 @@ class Rules:
         by_name = {carried.name: carried for carried in message.parameters}
         return [by_name[name] for name in sorted_names(by_name)]
 
-    def _names_of_each_message(self, adornment: Designation, *, keys: bool) -> dict[str, list[str]]:
+    def _names_of_each_message(self, adornment: Adornment, *, keys: bool) -> dict[str, list[str]]:
         """For each message, the names of its parameters that have
         *adornment* and that are keys, or are not."""
         found: dict[str, list[str]] = {}
         for name, adorned in self.parameters.items():
-            found[name] = [carried.name for carried in adorned if carried.is_ is adornment and (carried.name in self.keys) == keys]
+            found[name] = [carried.name for carried in adorned if carried.adornment is adornment and (carried.name in self.keys) == keys]
         return found
 
     def _homes(self) -> dict[str, list[str]]:

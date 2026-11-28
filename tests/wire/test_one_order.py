@@ -35,7 +35,7 @@ from flint.ail.printer import Printer
 from flint.document import ProtocolDocument
 from flint.model.protocol import Protocol
 from flint.model.models import (
-    Designation,
+    Adornment,
     EnumType,
     MessageDefinition,
     MessageParameter,
@@ -80,7 +80,7 @@ def _names(items: list) -> list[str]:
 
 
 def _adorned(message: MessageDefinition) -> list[tuple[str, str]]:
-    return [(mp.is_.value, mp.name) for mp in message.parameters]
+    return [(mp.adornment.value, mp.name) for mp in message.parameters]
 
 
 def test_a_compiled_protocol_is_held_in_the_order_of_names() -> None:
@@ -109,9 +109,9 @@ def test_the_parameters_of_a_message_are_held_as_the_body_lists_them() -> None:
 
 def test_the_fields_of_a_struct_are_in_the_order_of_names_and_the_values_of_an_enumeration_keep_theirs() -> None:
     p = Charters().compile(WRITTEN)["Tangle"]
-    box = p.parameter("box").datatype
+    box = p.parameter("box").type
     assert isinstance(box, StructType) and _names(box.fields) == ["d", "w"]
-    level = p.parameter("level").datatype
+    level = p.parameter("level").type
     assert level == EnumType(values=["low", "high", "between"])
     assert level != EnumType(values=["between", "high", "low"])
     inner = StructType(fields=[StructField("z", ScalarType(name="String")), StructField("a", ScalarType(name="String"))])
@@ -130,20 +130,20 @@ def _by_hand(reverse: bool) -> Protocol:
         name="Hand",
         roles=given([RoleDefinition("a", "Maker"), RoleDefinition("b")]),
         parameters=given([
-            ParameterDefinition(name="id", is_=Designation.OUT, key=True, datatype=string),
-            ParameterDefinition(name="pair", is_=Designation.OUT, datatype=StructType(fields=given([
+            ParameterDefinition(name="id", key=True, type=string),
+            ParameterDefinition(name="pair", type=StructType(fields=given([
                 StructField("left", string), StructField("right", string),
             ]))),
-            ParameterDefinition(name="word", is_=Designation.OUT, datatype=string, nilable=True),
+            ParameterDefinition(name="word", type=string, nilable=True),
         ]),
         messages=given([
             MessageDefinition(name="Give", sender="a", receiver="b", parameters=given([
-                MessageParameter("id", Designation.OUT), MessageParameter("pair", Designation.OUT),
-                MessageParameter("word", Designation.NIL),
+                MessageParameter("id", Adornment.OUT), MessageParameter("pair", Adornment.OUT),
+                MessageParameter("word", Adornment.NIL),
             ])),
             MessageDefinition(name="Say", sender="b", receiver="a", parameters=given([
-                MessageParameter("id", Designation.IN), MessageParameter("pair", Designation.IN),
-                MessageParameter("word", Designation.OUT),
+                MessageParameter("id", Adornment.IN), MessageParameter("pair", Adornment.IN),
+                MessageParameter("word", Adornment.OUT),
             ])),
         ]),
         kinds=given(["Apple", "Zebra"]),

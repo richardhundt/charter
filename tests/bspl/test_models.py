@@ -6,7 +6,7 @@ from tests.support import as_dict, from_dict
 from flint.model.models import (
     RuleBroken,
     ScalarType,
-    Designation,
+    Adornment,
     MessageDefinition,
     MessageParameter,
     ParameterDefinition,
@@ -25,33 +25,33 @@ def _make_purchase_protocol(**overrides):
             RoleDefinition(name="S", type="Agent"),
         ],
         parameters=[
-            ParameterDefinition(name="ID", is_=Designation.OUT, key=True),
-            ParameterDefinition(name="item", is_=Designation.OUT),
-            ParameterDefinition(name="price", is_=Designation.OUT, datatype=ScalarType(name="Decimal")),
-            ParameterDefinition(name="accepted", is_=Designation.OUT, datatype=ScalarType(name="Boolean")),
+            ParameterDefinition(name="ID", key=True),
+            ParameterDefinition(name="item"),
+            ParameterDefinition(name="price", type=ScalarType(name="Decimal")),
+            ParameterDefinition(name="accepted", type=ScalarType(name="Boolean")),
         ],
         messages=[
             MessageDefinition(
                 name="Request", sender="B", receiver="S",
                 parameters=[
-                    MessageParameter(name="ID", is_=Designation.OUT),
-                    MessageParameter(name="item", is_=Designation.OUT),
+                    MessageParameter(name="ID", adornment=Adornment.OUT),
+                    MessageParameter(name="item", adornment=Adornment.OUT),
                 ],
             ),
             MessageDefinition(
                 name="Offer", sender="S", receiver="B",
                 parameters=[
-                    MessageParameter(name="ID", is_=Designation.IN),
-                    MessageParameter(name="item", is_=Designation.IN),
-                    MessageParameter(name="price", is_=Designation.OUT),
+                    MessageParameter(name="ID", adornment=Adornment.IN),
+                    MessageParameter(name="item", adornment=Adornment.IN),
+                    MessageParameter(name="price", adornment=Adornment.OUT),
                 ],
             ),
             MessageDefinition(
                 name="Accept", sender="B", receiver="S",
                 parameters=[
-                    MessageParameter(name="ID", is_=Designation.IN),
-                    MessageParameter(name="price", is_=Designation.IN),
-                    MessageParameter(name="accepted", is_=Designation.OUT),
+                    MessageParameter(name="ID", adornment=Adornment.IN),
+                    MessageParameter(name="price", adornment=Adornment.IN),
+                    MessageParameter(name="accepted", adornment=Adornment.OUT),
                 ],
             ),
         ],
@@ -76,12 +76,12 @@ class TestProtocolValidation:
                     RoleDefinition(name="B", type="Agent"),
                 ],
                 parameters=[
-                    ParameterDefinition(name="x", is_=Designation.OUT),
+                    ParameterDefinition(name="x"),
                 ],
                 messages=[
                     MessageDefinition(
                         name="M", sender="A", receiver="B",
-                        parameters=[MessageParameter(name="x", is_=Designation.OUT)],
+                        parameters=[MessageParameter(name="x", adornment=Adornment.OUT)],
                     ),
                 ],
             )
@@ -92,7 +92,7 @@ class TestProtocolValidation:
                 messages=[
                     MessageDefinition(
                         name="Bad", sender="X", receiver="S",
-                        parameters=[MessageParameter(name="ID", is_=Designation.OUT)],
+                        parameters=[MessageParameter(name="ID", adornment=Adornment.OUT)],
                     ),
                 ],
             )
@@ -103,7 +103,7 @@ class TestProtocolValidation:
                 messages=[
                     MessageDefinition(
                         name="Bad", sender="B", receiver="S",
-                        parameters=[MessageParameter(name="unknown", is_=Designation.OUT)],
+                        parameters=[MessageParameter(name="unknown", adornment=Adornment.OUT)],
                     ),
                 ],
             )
@@ -112,7 +112,7 @@ class TestProtocolValidation:
         with pytest.raises(RuleBroken, match="sender and receiver must differ"):
             MessageDefinition(
                 name="Bad", sender="B", receiver="B",
-                parameters=[MessageParameter(name="x", is_=Designation.OUT)],
+                parameters=[MessageParameter(name="x", adornment=Adornment.OUT)],
             )
 
     def test_param_role_referencing_nonexistent_role_raises(self):
@@ -124,15 +124,15 @@ class TestProtocolValidation:
                     RoleDefinition(name="B", type="Agent"),
                 ],
                 parameters=[
-                    ParameterDefinition(name="ID", is_=Designation.OUT, key=True),
-                    ParameterDefinition(name="x", is_=Designation.OUT, role="Ghost"),
+                    ParameterDefinition(name="ID", key=True),
+                    ParameterDefinition(name="x", role="Ghost"),
                 ],
                 messages=[
                     MessageDefinition(
                         name="M", sender="A", receiver="B",
                         parameters=[
-                            MessageParameter(name="ID", is_=Designation.OUT),
-                            MessageParameter(name="x", is_=Designation.OUT),
+                            MessageParameter(name="ID", adornment=Adornment.OUT),
+                            MessageParameter(name="x", adornment=Adornment.OUT),
                         ],
                     ),
                 ],
@@ -158,11 +158,11 @@ class TestProtocolValidation:
         assert [p.name for p in proto.key_parameters()] == ["ID"]
 
 
-class TestDesignation:
+class TestAdornment:
     def test_values(self):
-        assert Designation.IN == "in"
-        assert Designation.OUT == "out"
-        assert Designation.NIL == "nil"
+        assert Adornment.IN == "in"
+        assert Adornment.OUT == "out"
+        assert Adornment.NIL == "nil"
 
 
 class TestWellFormedAsBsplSaysIt:
@@ -170,8 +170,8 @@ class TestWellFormedAsBsplSaysIt:
     2026-11-26 (Richard: "Yes, refuse both"): ``PRO-2`` and ``MSG-7`` of the
     specification."""
 
-    KEY = ParameterDefinition(name="id", is_=Designation.OUT, key=True)
-    OPEN = MessageDefinition(name="Open", sender="a", receiver="b", parameters=[MessageParameter(name="id", is_=Designation.OUT)])
+    KEY = ParameterDefinition(name="id", key=True)
+    OPEN = MessageDefinition(name="Open", sender="a", receiver="b", parameters=[MessageParameter(name="id", adornment=Adornment.OUT)])
     TWO = [RoleDefinition(name="a"), RoleDefinition(name="b")]
 
     @pytest.mark.parametrize("roles", [[], [RoleDefinition(name="a")]], ids=["no role", "one role"])
@@ -190,31 +190,31 @@ class TestWellFormedAsBsplSaysIt:
         declaration must be out in at least one reference".  ``x`` is read
         and tested for, and never produced."""
         use = MessageDefinition(name="Use", sender="b", receiver="a", parameters=[
-            MessageParameter(name="id", is_=Designation.IN), MessageParameter(name="x", is_=Designation.IN)])
+            MessageParameter(name="id", adornment=Adornment.IN), MessageParameter(name="x", adornment=Adornment.IN)])
         clear = MessageDefinition(name="Clear", sender="b", receiver="a", parameters=[
-            MessageParameter(name="id", is_=Designation.IN), MessageParameter(name="x", is_=Designation.NIL)])
+            MessageParameter(name="id", adornment=Adornment.IN), MessageParameter(name="x", adornment=Adornment.NIL)])
         with pytest.raises(RuleBroken, match="Parameter 'x' is not external and no message adorns it out"):
-            Protocol(name="P", roles=self.TWO, parameters=[self.KEY, ParameterDefinition(name="x", is_=Designation.OUT)],
+            Protocol(name="P", roles=self.TWO, parameters=[self.KEY, ParameterDefinition(name="x")],
                      messages=[self.OPEN, use, clear])
 
     def test_a_key_that_no_message_adorns_out_is_refused(self):
         with pytest.raises(RuleBroken, match="Parameter 'round' is not external and no message adorns it out"):
             Protocol(name="P", roles=self.TWO,
-                     parameters=[self.KEY, ParameterDefinition(name="round", is_=Designation.OUT, key=True)], messages=[self.OPEN])
+                     parameters=[self.KEY, ParameterDefinition(name="round", key=True)], messages=[self.OPEN])
 
     def test_a_parameter_that_no_message_mentions_is_refused_for_the_same_cause(self):
         with pytest.raises(RuleBroken, match="Parameter 'spare' is not external and no message adorns it out"):
-            Protocol(name="P", roles=self.TWO, parameters=[self.KEY, ParameterDefinition(name="spare", is_=Designation.OUT)],
+            Protocol(name="P", roles=self.TWO, parameters=[self.KEY, ParameterDefinition(name="spare")],
                      messages=[self.OPEN])
 
     def test_an_external_parameter_needs_no_producer(self):
         """Its value is in the seed; a message may only adorn it in."""
-        key = ParameterDefinition(name="id", is_=Designation.IN, key=True)
-        given = ParameterDefinition(name="spec", is_=Designation.IN)
-        note = ParameterDefinition(name="note", is_=Designation.OUT)
+        key = ParameterDefinition(name="id", external=True, key=True)
+        given = ParameterDefinition(name="spec", external=True)
+        note = ParameterDefinition(name="note")
         read = MessageDefinition(name="Read", sender="a", receiver="b", parameters=[
-            MessageParameter(name="id", is_=Designation.IN), MessageParameter(name="spec", is_=Designation.IN),
-            MessageParameter(name="note", is_=Designation.OUT)])
+            MessageParameter(name="id", adornment=Adornment.IN), MessageParameter(name="spec", adornment=Adornment.IN),
+            MessageParameter(name="note", adornment=Adornment.OUT)])
         assert Protocol(name="P", roles=self.TWO, parameters=[key, given, note], messages=[read]).name == "P"
 
 
@@ -235,14 +235,17 @@ class TestWhatTheModelRefusedTooLittleOf:
             EnumType(values=["x", "y", "x"])
 
     def test_a_parameter_of_a_protocol_is_in_or_out_and_never_nil(self):
+        string = {"type": "scalar", "name": "String"}
         with pytest.raises(RuleBroken, match="a parameter of a protocol is in or out, not nil"):
-            ParameterDefinition(name="p", is_=Designation.NIL)
+            ParameterDefinition.from_body({"name": "p", "is": "nil", "key": False, "type": string})
+        assert ParameterDefinition.from_body({"name": "p", "is": "in", "key": False, "type": string}).external is True
+        assert ParameterDefinition.from_body({"name": "p", "is": "out", "key": False, "type": string}).external is False
 
     def test_the_model_holds_nothing_of_the_head(self):
         """An annotation, an instruction and the entries of a role type are
         in the head of the document: the model's classes do not take them."""
         with pytest.raises(TypeError):
-            ParameterDefinition(name="p", is_=Designation.OUT, annotations={"retention": 30})
+            ParameterDefinition(name="p", annotations={"retention": 30})
         with pytest.raises(TypeError):
             MessageDefinition(name="M", sender="a", receiver="b", parameters=[], instruction="x")
         with pytest.raises(TypeError):

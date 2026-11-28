@@ -12,7 +12,7 @@ from flint.ail import Charters
 from flint.ail import Charters
 from flint.model.models import (
     ScalarType,
-    Designation,
+    Adornment,
     MessageDefinition,
     MessageParameter,
     ParameterDefinition,
@@ -45,47 +45,47 @@ def _purchase_protocol() -> Protocol:
             RoleDefinition(name="S", type="Agent"),
         ],
         parameters=[
-            ParameterDefinition(name="ID", is_=Designation.OUT, key=True),
-            ParameterDefinition(name="item", is_=Designation.OUT),
-            ParameterDefinition(name="price", is_=Designation.OUT, datatype=ScalarType(name="Decimal")),
-            from_dict(ParameterDefinition, {"name": "outcome", "is": "out", "datatype": {"type": "scalar", "name": "String"}}),
-            from_dict(ParameterDefinition, {"name": "accepted", "is": "out", "datatype": {"type": "scalar", "name": "Boolean"}, "private": True}),
-            from_dict(ParameterDefinition, {"name": "reason", "is": "out", "datatype": {"type": "scalar", "name": "String"}, "private": True}),
+            ParameterDefinition(name="ID", key=True),
+            ParameterDefinition(name="item"),
+            ParameterDefinition(name="price", type=ScalarType(name="Decimal")),
+            from_dict(ParameterDefinition, {"name": "outcome", "is": "out", "type": {"type": "scalar", "name": "String"}}),
+            from_dict(ParameterDefinition, {"name": "accepted", "is": "out", "type": {"type": "scalar", "name": "Boolean"}, "private": True}),
+            from_dict(ParameterDefinition, {"name": "reason", "is": "out", "type": {"type": "scalar", "name": "String"}, "private": True}),
         ],
         messages=[
             MessageDefinition(
                 name="Request", sender="B", receiver="S",
                 parameters=[
-                    MessageParameter(name="ID", is_=Designation.OUT),
-                    MessageParameter(name="item", is_=Designation.OUT),
+                    MessageParameter(name="ID", adornment=Adornment.OUT),
+                    MessageParameter(name="item", adornment=Adornment.OUT),
                 ],
             ),
             MessageDefinition(
                 name="Offer", sender="S", receiver="B",
                 parameters=[
-                    MessageParameter(name="ID", is_=Designation.IN),
-                    MessageParameter(name="item", is_=Designation.IN),
-                    MessageParameter(name="price", is_=Designation.OUT),
+                    MessageParameter(name="ID", adornment=Adornment.IN),
+                    MessageParameter(name="item", adornment=Adornment.IN),
+                    MessageParameter(name="price", adornment=Adornment.OUT),
                 ],
             ),
             MessageDefinition(
                 name="Accept", sender="B", receiver="S",
                 parameters=[
-                    MessageParameter(name="ID", is_=Designation.IN),
-                    MessageParameter(name="price", is_=Designation.IN),
+                    MessageParameter(name="ID", adornment=Adornment.IN),
+                    MessageParameter(name="price", adornment=Adornment.IN),
                     from_dict(MessageParameter, {"name": "outcome", "is": "out"}),
-                    MessageParameter(name="accepted", is_=Designation.OUT),
-                    MessageParameter(name="reason", is_=Designation.NIL),
+                    MessageParameter(name="accepted", adornment=Adornment.OUT),
+                    MessageParameter(name="reason", adornment=Adornment.NIL),
                 ],
             ),
             MessageDefinition(
                 name="Reject", sender="B", receiver="S",
                 parameters=[
-                    MessageParameter(name="ID", is_=Designation.IN),
-                    MessageParameter(name="price", is_=Designation.IN),
+                    MessageParameter(name="ID", adornment=Adornment.IN),
+                    MessageParameter(name="price", adornment=Adornment.IN),
                     from_dict(MessageParameter, {"name": "outcome", "is": "out"}),
-                    MessageParameter(name="accepted", is_=Designation.NIL),
-                    MessageParameter(name="reason", is_=Designation.OUT),
+                    MessageParameter(name="accepted", adornment=Adornment.NIL),
+                    MessageParameter(name="reason", adornment=Adornment.OUT),
                 ],
             ),
         ],
@@ -100,55 +100,55 @@ def _negotiation_protocol() -> Protocol:
             RoleDefinition(name="S", type="Agent"),
         ],
         parameters=[
-            ParameterDefinition(name="ID", is_=Designation.OUT, key=True),
-            ParameterDefinition(name="item", is_=Designation.OUT),
-            ParameterDefinition(name="round", is_=Designation.OUT, key=True, datatype=ScalarType(name="Integer")),
-            ParameterDefinition(name="price", is_=Designation.OUT, datatype=ScalarType(name="Decimal")),
-            ParameterDefinition(name="accepted", is_=Designation.OUT, datatype=ScalarType(name="Boolean")),
-            ParameterDefinition(name="counter", is_=Designation.OUT, datatype=ScalarType(name="Decimal")),
-            ParameterDefinition(name="deal", is_=Designation.OUT, datatype=ScalarType(name="Boolean")),
+            ParameterDefinition(name="ID", key=True),
+            ParameterDefinition(name="item"),
+            ParameterDefinition(name="round", key=True, type=ScalarType(name="Integer")),
+            ParameterDefinition(name="price", type=ScalarType(name="Decimal")),
+            ParameterDefinition(name="accepted", type=ScalarType(name="Boolean")),
+            ParameterDefinition(name="counter", type=ScalarType(name="Decimal")),
+            ParameterDefinition(name="deal", type=ScalarType(name="Boolean")),
         ],
         messages=[
             MessageDefinition(
                 name="Propose", sender="B", receiver="S",
                 parameters=[
-                    MessageParameter(name="ID", is_=Designation.OUT),
-                    MessageParameter(name="item", is_=Designation.OUT),
+                    MessageParameter(name="ID", adornment=Adornment.OUT),
+                    MessageParameter(name="item", adornment=Adornment.OUT),
                 ],
             ),
             MessageDefinition(
                 name="Offer", sender="S", receiver="B",
                 parameters=[
-                    MessageParameter(name="ID", is_=Designation.IN),
-                    MessageParameter(name="round", is_=Designation.OUT),
-                    MessageParameter(name="price", is_=Designation.OUT),
+                    MessageParameter(name="ID", adornment=Adornment.IN),
+                    MessageParameter(name="round", adornment=Adornment.OUT),
+                    MessageParameter(name="price", adornment=Adornment.OUT),
                 ],
             ),
             MessageDefinition(
                 name="Accept", sender="B", receiver="S",
                 parameters=[
-                    MessageParameter(name="ID", is_=Designation.IN),
-                    MessageParameter(name="round", is_=Designation.IN),
-                    MessageParameter(name="price", is_=Designation.IN),
-                    MessageParameter(name="accepted", is_=Designation.OUT),
-                    MessageParameter(name="counter", is_=Designation.NIL),
+                    MessageParameter(name="ID", adornment=Adornment.IN),
+                    MessageParameter(name="round", adornment=Adornment.IN),
+                    MessageParameter(name="price", adornment=Adornment.IN),
+                    MessageParameter(name="accepted", adornment=Adornment.OUT),
+                    MessageParameter(name="counter", adornment=Adornment.NIL),
                 ],
             ),
             MessageDefinition(
                 name="Counter", sender="B", receiver="S",
                 parameters=[
-                    MessageParameter(name="ID", is_=Designation.IN),
-                    MessageParameter(name="round", is_=Designation.IN),
-                    MessageParameter(name="price", is_=Designation.IN),
-                    MessageParameter(name="accepted", is_=Designation.NIL),
-                    MessageParameter(name="counter", is_=Designation.OUT),
+                    MessageParameter(name="ID", adornment=Adornment.IN),
+                    MessageParameter(name="round", adornment=Adornment.IN),
+                    MessageParameter(name="price", adornment=Adornment.IN),
+                    MessageParameter(name="accepted", adornment=Adornment.NIL),
+                    MessageParameter(name="counter", adornment=Adornment.OUT),
                 ],
             ),
             MessageDefinition(
                 name="Close", sender="B", receiver="S",
                 parameters=[
-                    MessageParameter(name="ID", is_=Designation.IN),
-                    MessageParameter(name="deal", is_=Designation.OUT),
+                    MessageParameter(name="ID", adornment=Adornment.IN),
+                    MessageParameter(name="deal", adornment=Adornment.OUT),
                 ],
             ),
         ],
@@ -193,14 +193,14 @@ class TestSafetyChecks:
                 ],
                 parameters=[
                     from_dict(ParameterDefinition, {"name": "ID", "is": "out", "key": True}),
-                    ParameterDefinition(name="x", is_=Designation.OUT),
+                    ParameterDefinition(name="x"),
                 ],
                 messages=[
                     MessageDefinition(
                         name="M1", sender="A", receiver="B",
                         parameters=[
-                            MessageParameter(name="ID", is_=Designation.IN),
-                            MessageParameter(name="x", is_=Designation.OUT),
+                            MessageParameter(name="ID", adornment=Adornment.IN),
+                            MessageParameter(name="x", adornment=Adornment.OUT),
                         ],
                     ),
                 ],
@@ -226,15 +226,15 @@ class TestCompletenessChecks:
                 ],
                 parameters=[
                     from_dict(ParameterDefinition, {"name": "ID", "is": "out", "key": True}),
-                    ParameterDefinition(name="x", is_=Designation.OUT),
-                    ParameterDefinition(name="orphan", is_=Designation.OUT),
+                    ParameterDefinition(name="x"),
+                    ParameterDefinition(name="orphan"),
                 ],
                 messages=[
                     MessageDefinition(
                         name="M1", sender="A", receiver="B",
                         parameters=[
-                            MessageParameter(name="ID", is_=Designation.OUT),
-                            MessageParameter(name="x", is_=Designation.OUT),
+                            MessageParameter(name="ID", adornment=Adornment.OUT),
+                            MessageParameter(name="x", adornment=Adornment.OUT),
                         ],
                     ),
                 ],
@@ -256,7 +256,7 @@ class TestCompletenessChecks:
                 MessageDefinition(
                     name="M1", sender="A", receiver="B",
                     parameters=[
-                        MessageParameter(name="ID", is_=Designation.OUT),
+                        MessageParameter(name="ID", adornment=Adornment.OUT),
                     ],
                 ),
             ],
@@ -295,38 +295,38 @@ class TestEnactabilityChecks:
             ],
             parameters=[
                 from_dict(ParameterDefinition, {"name": "ID", "is": "out", "key": True}),
-                ParameterDefinition(name="secret", is_=Designation.OUT),
+                ParameterDefinition(name="secret"),
                 from_dict(ParameterDefinition, {"name": "result", "is": "out"}),
             ],
             messages=[
                 MessageDefinition(
                     name="Start", sender="A", receiver="B",
                     parameters=[
-                        MessageParameter(name="ID", is_=Designation.OUT),
+                        MessageParameter(name="ID", adornment=Adornment.OUT),
                     ],
                 ),
                 # A sends ID to C
                 MessageDefinition(
                     name="Notify", sender="A", receiver="C",
                     parameters=[
-                        MessageParameter(name="ID", is_=Designation.IN),
+                        MessageParameter(name="ID", adornment=Adornment.IN),
                     ],
                 ),
                 # C produces secret, sends to B
                 MessageDefinition(
                     name="Whisper", sender="C", receiver="B",
                     parameters=[
-                        MessageParameter(name="ID", is_=Designation.IN),
-                        MessageParameter(name="secret", is_=Designation.OUT),
+                        MessageParameter(name="ID", adornment=Adornment.IN),
+                        MessageParameter(name="secret", adornment=Adornment.OUT),
                     ],
                 ),
                 # A tries to use secret but never received it
                 MessageDefinition(
                     name="Use", sender="A", receiver="B",
                     parameters=[
-                        MessageParameter(name="ID", is_=Designation.IN),
-                        MessageParameter(name="secret", is_=Designation.IN),
-                        MessageParameter(name="result", is_=Designation.OUT),
+                        MessageParameter(name="ID", adornment=Adornment.IN),
+                        MessageParameter(name="secret", adornment=Adornment.IN),
+                        MessageParameter(name="result", adornment=Adornment.OUT),
                     ],
                 ),
             ],
@@ -348,9 +348,9 @@ class TestEnactabilityChecks:
                 RoleDefinition(name="Worker", type="Agent"),
             ],
             parameters=[
-                ParameterDefinition(name="taskId", is_=Designation.OUT, key=True),
+                ParameterDefinition(name="taskId", key=True),
                 ParameterDefinition(
-                    name="assignee", is_=Designation.OUT, role="Worker"
+                    name="assignee", role="Worker"
                 ),
                 from_dict(ParameterDefinition, {"name": "result", "is": "out"}),
             ],
@@ -358,17 +358,17 @@ class TestEnactabilityChecks:
                 MessageDefinition(
                     name="Complete", sender="Worker", receiver="Manager",
                     parameters=[
-                        MessageParameter(name="taskId", is_=Designation.OUT),
-                        MessageParameter(name="result", is_=Designation.OUT),
+                        MessageParameter(name="taskId", adornment=Adornment.OUT),
+                        MessageParameter(name="result", adornment=Adornment.OUT),
                     ],
                 ),
                 # the binding of Worker comes only after Worker has sent
                 MessageDefinition(
                     name="Assign", sender="Manager", receiver="Worker",
                     parameters=[
-                        MessageParameter(name="taskId", is_=Designation.IN),
-                        MessageParameter(name="result", is_=Designation.IN),
-                        MessageParameter(name="assignee", is_=Designation.OUT),
+                        MessageParameter(name="taskId", adornment=Adornment.IN),
+                        MessageParameter(name="result", adornment=Adornment.IN),
+                        MessageParameter(name="assignee", adornment=Adornment.OUT),
                     ],
                 ),
             ],
@@ -390,19 +390,19 @@ class TestEnactabilityChecks:
                 RoleDefinition(name="Worker", type="Agent"),
             ],
             parameters=[
-                ParameterDefinition(name="taskId", is_=Designation.OUT, key=True),
+                ParameterDefinition(name="taskId", key=True),
                 ParameterDefinition(
-                    name="assignee", is_=Designation.OUT, role="Worker"
+                    name="assignee", role="Worker"
                 ),
-                ParameterDefinition(name="task", is_=Designation.OUT),
+                ParameterDefinition(name="task"),
             ],
             messages=[
                 MessageDefinition(
                     name="Assign", sender="Manager", receiver="Worker",
                     parameters=[
-                        MessageParameter(name="taskId", is_=Designation.OUT),
-                        MessageParameter(name="assignee", is_=Designation.OUT),
-                        MessageParameter(name="task", is_=Designation.OUT),
+                        MessageParameter(name="taskId", adornment=Adornment.OUT),
+                        MessageParameter(name="assignee", adornment=Adornment.OUT),
+                        MessageParameter(name="task", adornment=Adornment.OUT),
                     ],
                 ),
             ],
@@ -434,14 +434,14 @@ class TestLivenessChecks:
             ],
             parameters=[
                 from_dict(ParameterDefinition, {"name": "ID", "is": "out", "key": True}),
-                ParameterDefinition(name="phantom", is_=Designation.OUT),
+                ParameterDefinition(name="phantom"),
                 from_dict(ParameterDefinition, {"name": "result", "is": "out"}),
             ],
             messages=[
                 MessageDefinition(
                     name="Start", sender="A", receiver="B",
                     parameters=[
-                        MessageParameter(name="ID", is_=Designation.OUT),
+                        MessageParameter(name="ID", adornment=Adornment.OUT),
                     ],
                 ),
                 # Unreachable: it requires phantom, which only Later produces,
@@ -449,17 +449,17 @@ class TestLivenessChecks:
                 MessageDefinition(
                     name="Unreachable", sender="A", receiver="B",
                     parameters=[
-                        MessageParameter(name="ID", is_=Designation.IN),
-                        MessageParameter(name="phantom", is_=Designation.IN),
-                        MessageParameter(name="result", is_=Designation.OUT),
+                        MessageParameter(name="ID", adornment=Adornment.IN),
+                        MessageParameter(name="phantom", adornment=Adornment.IN),
+                        MessageParameter(name="result", adornment=Adornment.OUT),
                     ],
                 ),
                 MessageDefinition(
                     name="Later", sender="B", receiver="A",
                     parameters=[
-                        MessageParameter(name="ID", is_=Designation.IN),
-                        MessageParameter(name="result", is_=Designation.IN),
-                        MessageParameter(name="phantom", is_=Designation.OUT),
+                        MessageParameter(name="ID", adornment=Adornment.IN),
+                        MessageParameter(name="result", adornment=Adornment.IN),
+                        MessageParameter(name="phantom", adornment=Adornment.OUT),
                     ],
                 ),
             ],
@@ -480,29 +480,29 @@ class TestLivenessChecks:
             ],
             parameters=[
                 from_dict(ParameterDefinition, {"name": "ID", "is": "out", "key": True}),
-                ParameterDefinition(name="decision", is_=Designation.OUT),
-                ParameterDefinition(name="receipt", is_=Designation.OUT),
+                ParameterDefinition(name="decision"),
+                ParameterDefinition(name="receipt"),
             ],
             messages=[
                 MessageDefinition(
                     name="Start", sender="A", receiver="B",
                     parameters=[
-                        MessageParameter(name="ID", is_=Designation.OUT),
+                        MessageParameter(name="ID", adornment=Adornment.OUT),
                     ],
                 ),
                 MessageDefinition(
                     name="Accept", sender="A", receiver="B",
                     parameters=[
-                        MessageParameter(name="ID", is_=Designation.IN),
-                        MessageParameter(name="decision", is_=Designation.OUT),
-                        MessageParameter(name="receipt", is_=Designation.OUT),
+                        MessageParameter(name="ID", adornment=Adornment.IN),
+                        MessageParameter(name="decision", adornment=Adornment.OUT),
+                        MessageParameter(name="receipt", adornment=Adornment.OUT),
                     ],
                 ),
                 MessageDefinition(
                     name="Reject", sender="A", receiver="B",
                     parameters=[
-                        MessageParameter(name="ID", is_=Designation.IN),
-                        MessageParameter(name="decision", is_=Designation.OUT),
+                        MessageParameter(name="ID", adornment=Adornment.IN),
+                        MessageParameter(name="decision", adornment=Adornment.OUT),
                     ],
                 ),
             ],

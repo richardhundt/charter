@@ -32,7 +32,7 @@ from flint.engine import Engine, InvalidSeed
 from flint.engine.reading import Reading
 from flint.verifier.history import Block, History, Instance, blockers, enabled_candidates, is_done, is_enabled
 from flint.model.integrity import check_key_integrity
-from flint.model.models import Designation
+from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.model.names import sorted_names
 from flint.model.schema import normalize_value
@@ -294,7 +294,7 @@ def test_the_engine_imports_no_schema_writer_and_no_adapter() -> None:
         if node.module.startswith("flint") and not node.module.startswith("flint.engine") for alias in node.names
     }
     assert imported == {
-        ("flint.model.models", "Designation"), ("flint.model.models", "MessageDefinition"),
+        ("flint.model.models", "Adornment"), ("flint.model.models", "MessageDefinition"),
         ("flint.model.models", "MessageParameter"), ("flint.model.models", "ParamType"), ("flint.model.protocol", "Protocol"),
         ("flint.model.schema", "MISSING"), ("flint.model.schema", "NOT_EXPECTED"), ("flint.model.schema", "WRONG_TYPE"),
         ("flint.model.schema", "Problem"), ("flint.model.schema", "normalize_value"), ("flint.model.schema", "problem"), ("flint.model.schema", "type_problem"),
@@ -501,7 +501,7 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
     # normalised when it is accepted.
     domains = {
         p.name: [
-            normalize_value(synthetic_value(p.datatype, p.name, i), p.datatype)
+            normalize_value(synthetic_value(p.type, p.name, i), p.type)
             for i in range(1 if p.name in rules.entry else wide if p.key else values)
         ]
         for p in protocol.parameters
@@ -510,10 +510,10 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
     messages = {m.name: m for m in protocol.messages}
     rows: list[Instance] = []
     for m in protocol.messages:
-        carried = [a.name for a in m.parameters if a.is_ is not Designation.NIL]
+        carried = [a.name for a in m.parameters if a.adornment is not Adornment.NIL]
         for chosen in product(*(domains[name] if name not in rules.external else [seed[name]] for name in carried)):
             rows.append(Instance(m.name, dict(zip(carried, chosen, strict=True))))
-    outputs = [{a.name for a in messages[t.message].parameters if a.is_ is Designation.OUT} for t in rows]
+    outputs = [{a.name for a in messages[t.message].parameters if a.adornment is Adornment.OUT} for t in rows]
 
     def trimmed(t: Instance) -> dict[str, Any]:
         return {

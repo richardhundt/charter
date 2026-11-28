@@ -28,7 +28,7 @@ from flint.document import ProtocolDocument
 from flint.engine import Engine
 from flint.model.identity import canonical_json, hash_of
 from flint.model.models import (
-    Designation,
+    Adornment,
     EnumType,
     MessageDefinition,
     MessageParameter,
@@ -109,7 +109,7 @@ def test_a_changed_protocol_is_built_again_and_has_its_own_hash() -> None:
     assert renamed.content_hash != protocol.content_hash
     assert renamed.content_hash == hash_of(canonical_json(renamed.to_body()))
     wider = replace(protocol, parameters=[
-        replace(p, datatype=EnumType(values=["yes", "no", "later"])) if p.name == "answer" else p for p in protocol.parameters
+        replace(p, type=EnumType(values=["yes", "no", "later"])) if p.name == "answer" else p for p in protocol.parameters
     ])
     assert wider.content_hash not in (protocol.content_hash, renamed.content_hash)
     assert wider != protocol
@@ -143,7 +143,7 @@ def test_what_has_no_hash_is_not_a_protocol() -> None:
     rule of the form."""
     protocol = _small()
     broken = [
-        replace(p, datatype=EnumType(values=["yes", "\ud800"])) if p.name == "answer" else p for p in protocol.parameters
+        replace(p, type=EnumType(values=["yes", "\ud800"])) if p.name == "answer" else p for p in protocol.parameters
     ]
     with pytest.raises(RuleBroken, match="half of a surrogate pair") as refused:
         replace(protocol, parameters=broken)
@@ -155,8 +155,8 @@ def test_a_protocol_that_breaks_a_rule_is_refused_before_any_hash() -> None:
         Protocol(
             name="NoKey",
             roles=[RoleDefinition("a"), RoleDefinition("b")],
-            parameters=[ParameterDefinition(name="word", is_=Designation.OUT)],
-            messages=[MessageDefinition("Say", "a", "b", [MessageParameter("word", Designation.OUT)])],
+            parameters=[ParameterDefinition(name="word")],
+            messages=[MessageDefinition("Say", "a", "b", [MessageParameter("word", Adornment.OUT)])],
         )
     assert refused.value.rules == ["PAR-1"]
 

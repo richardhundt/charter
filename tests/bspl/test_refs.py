@@ -77,9 +77,9 @@ class TestType:
     def test_compiles_and_prints_both_ways(self):
         p = _submission()
         assert p.kinds == ["Document", "Reviewer"]
-        assert p.parameter("manuscript").datatype == DOCUMENT
-        assert p.parameter("assignee").datatype == REVIEWER
-        assert p.parameter("report").datatype == OptionalType(inner=DOCUMENT)
+        assert p.parameter("manuscript").type == DOCUMENT
+        assert p.parameter("assignee").type == REVIEWER
+        assert p.parameter("report").type == OptionalType(inner=DOCUMENT)
         printed = Printer(p).text()
         assert printed.startswith("kind Document;\nkind Reviewer;\nroleType User { }\n\nprotocol Submission {\n")
         assert "    manuscript: Ref<Document>;\n" in printed
@@ -95,7 +95,7 @@ class TestType:
         p = _submission()
         dumped = as_dict(p)
         manuscript = next(x for x in dumped["parameters"] if x["name"] == "manuscript")
-        assert manuscript["datatype"] == {"type": "ref", "of": "Document"}
+        assert manuscript["type"] == {"type": "ref", "of": "Document"}
         assert dumped["kinds"] == ["Document", "Reviewer"]
         assert from_dict(type(p), dumped) == p
 
@@ -106,7 +106,7 @@ class TestType:
         assert len({as_document.content_hash, as_report.content_hash, as_uri.content_hash}) == 3
 
     def test_there_is_no_bare_ref_and_uri_is_the_pointer_to_anything(self):
-        assert Charters().compile(_with("", "x: URI;"))["P"].parameter("x").datatype == URI
+        assert Charters().compile(_with("", "x: URI;"))["P"].parameter("x").type == URI
         err = _refused(_with("", "x: Ref;"))
         assert (err.rules, err.message) == (["CONF-8"], "unknown type 'Ref'")
 
@@ -138,7 +138,7 @@ class TestKindDeclarations:
 
     def test_a_kind_may_be_named_through_an_alias(self):
         p = Charters().compile(_with("kind Reviewer;\ntype Assignee = Ref<Reviewer>?;", "assignee: Assignee;"))["P"]
-        assert p.parameter("assignee").datatype == OptionalType(inner=REVIEWER)
+        assert p.parameter("assignee").type == OptionalType(inner=REVIEWER)
         assert p.kinds == ["Reviewer"]
 
     def test_an_undeclared_kind_is_an_error_naming_it(self):
@@ -262,8 +262,8 @@ class TestValues:
 class TestDocument:
     def test_document_protocol_agrees_with_charter(self):
         p = Protocol.from_body(_submission().to_body())
-        assert p.parameter("manuscript").datatype == DOCUMENT
-        assert p.parameter("assignee").datatype == REVIEWER
+        assert p.parameter("manuscript").type == DOCUMENT
+        assert p.parameter("assignee").type == REVIEWER
         assert p.kinds == ["Document", "Reviewer"]
         assert "    assignee: Ref<Reviewer>;\n" in Printer(p).text()
 

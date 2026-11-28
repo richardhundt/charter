@@ -7,7 +7,7 @@ from itertools import product
 from flint.ail import Charters
 from flint.verifier.history import History, Instance, insert, is_enabled
 from flint.model.integrity import check_key_integrity
-from flint.model.models import Designation
+from flint.model.models import Adornment
 
 from line_seed_checks import charter
 
@@ -40,9 +40,9 @@ class Check:
         self.protocol, = Charters().compile(source).values()
         assert not check_key_integrity(self.protocol)
         self.keys = {p.name for p in self.protocol.key_parameters()}
-        self.seed = {p.name: p.name for p in self.protocol.parameters if p.is_ == Designation.IN}
+        self.seed = {p.name: p.name for p in self.protocol.parameters if p.external}
         self.messages = {m.name: m for m in self.protocol.messages}
-        self.outputs = {m.name: {p.name for p in m.parameters if p.is_ == Designation.OUT}
+        self.outputs = {m.name: {p.name for p in m.parameters if p.adornment == Adornment.OUT}
                         for m in self.protocol.messages}
 
     def view(self, rows, role):
@@ -109,7 +109,7 @@ def run_fixture(source, size):
     check = Check(source)
     instances = []
     for msg in check.messages.values():
-        cols = [p.name for p in msg.parameters if p.is_ != Designation.NIL]
+        cols = [p.name for p in msg.parameters if p.adornment != Adornment.NIL]
         choices = [[f"{p}{i}" for i in range(size)] if p in ("r", "s") else [p] for p in cols]
         instances.extend(Instance(msg.name, dict(zip(cols, vals, strict=True))) for vals in product(*choices))
     seen = {0}

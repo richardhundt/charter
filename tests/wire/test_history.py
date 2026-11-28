@@ -183,7 +183,7 @@ def test_the_core_reads_the_protocol_model_and_nothing_else() -> None:
     source = (ROOT / "src/flint/verifier/history.py").read_text()
     imports = [line for line in source.splitlines() if line.startswith(("import ", "from "))]
     assert [line for line in imports if line.startswith(("from flint", "import flint", "from ."))] == [
-        "from flint.model.models import Designation, MessageDefinition",
+        "from flint.model.models import Adornment, MessageDefinition",
         "from flint.model.protocol import Protocol",
         "from flint.model.values import among, same_value",
     ]

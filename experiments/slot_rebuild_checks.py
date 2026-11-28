@@ -20,7 +20,7 @@ from pathlib import Path
 from flint.ail import Charters
 from flint.verifier.history import History, Instance, _home, is_enabled
 from flint.model.integrity import check_key_integrity
-from flint.model.models import Designation
+from flint.model.models import Adornment
 from flint.model.synthetic import synthetic_value
 from fork_order_checks import STOP, LEARNED
 
@@ -31,18 +31,18 @@ ROOT = Path(__file__).resolve().parents[1]
 def check(protocol, sizes):
     assert not check_key_integrity(protocol), protocol.name
     keys = {p.name for p in protocol.key_parameters()}
-    external = {p.name for p in protocol.parameters if p.is_ is Designation.IN}
-    domains = {p.name: [synthetic_value(p.datatype, p.name, i) for i in range(sizes.get(p.name, 1))] for p in protocol.parameters}
+    external = {p.name for p in protocol.parameters if p.external}
+    domains = {p.name: [synthetic_value(p.type, p.name, i) for i in range(sizes.get(p.name, 1))] for p in protocol.parameters}
     seed = {name: domains[name][0] for name in external}
     messages = {m.name: m for m in protocol.messages}
     home = {p.name: _home(protocol, p.name) for p in protocol.parameters if p.name not in keys and p.name not in external}
     rows, ends, outputs = [], [], []
     for m in protocol.messages:
-        carried = [a.name for a in m.parameters if a.is_ is not Designation.NIL]
+        carried = [a.name for a in m.parameters if a.adornment is not Adornment.NIL]
         for values in product(*(domains[n] for n in carried)):
             rows.append(Instance(m.name, dict(zip(carried, values, strict=True))))
             ends.append((m.sender, m.receiver))
-            outputs.append({a.name for a in m.parameters if a.is_ is Designation.OUT})
+            outputs.append({a.name for a in m.parameters if a.adornment is Adornment.OUT})
     rivals = [{j for j, u in enumerate(rows) if j != i and outputs[i] & outputs[j]
                and all(u.values[k] == t.values[k] for k in keys.intersection(u.values, t.values))} for i, t in enumerate(rows)]
 
@@ -67,7 +67,7 @@ def check(protocol, sizes):
             m, bound = messages[name], dict(key_tuple)
             row = dict(bound)
             for a in m.parameters:
-                if a.is_ is Designation.NIL or a.name in keys:
+                if a.adornment is Adornment.NIL or a.name in keys:
                     continue
                 if a.name in external:
                     row[a.name] = seed[a.name]

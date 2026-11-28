@@ -179,7 +179,7 @@ def test_a_key_of_optional_type_is_refused() -> None:
     parameters = _dump()["parameters"]
     [key] = [p for p in parameters if p["name"] == "id"]
     others = [p for p in parameters if p["name"] != "id"]
-    optional = {**key, "datatype": {"type": "optional", "inner": key["datatype"]}}
+    optional = {**key, "type": {"type": "optional", "inner": key["type"]}}
     with pytest.raises(RuleBroken, match="parameter 'id': a key cannot have an optional type"):
         _model(parameters=[optional, *others])
     with pytest.raises(RuleBroken, match="parameter 'id': a key cannot have an optional type"):
@@ -194,18 +194,18 @@ def test_a_key_of_optional_type_is_refused() -> None:
 
 _EMPTY: dict[str, Any] = {"type": "enum", "values": []}
 
-@pytest.mark.parametrize("datatype", [
+@pytest.mark.parametrize("declared", [
     _EMPTY,
     {"type": "optional", "inner": _EMPTY},
     {"type": "list", "item": _EMPTY},
     {"type": "struct", "fields": [{"name": "f", "type": _EMPTY}]},
 ])
-def test_an_enumeration_with_no_values_is_refused_wherever_it_is(datatype: dict[str, Any]) -> None:
+def test_an_enumeration_with_no_values_is_refused_wherever_it_is(declared: dict[str, Any]) -> None:
     sentence = "parameter 'v': an enumeration has at least one value"
     with pytest.raises(RuleBroken, match=sentence):
-        _model(parameters=_parameters(v={"datatype": datatype}))
+        _model(parameters=_parameters(v={"type": declared}))
     with pytest.raises(RuleBroken, match=sentence):
-        Protocol.from_body(_document(parameters=_document_parameters(v={"type": datatype})))
+        Protocol.from_body(_document(parameters=_document_parameters(v={"type": declared})))
 
 
 # -- every refusal of the compiler that is a rule about a protocol --------------------------
@@ -247,7 +247,7 @@ _rule("a nilable private parameter", "PAR-6", "v: String;", "v: String @private 
 _rule("a nilable @external parameter", "PAR-6", "e: String @external;", "e: String @external @nilable;",
       parameters=_parameters(e={"nilable": True}))
 _rule("a key of optional type", "PAR-4", "id: String @key @external;", "id: String? @key @external;",
-      parameters=_parameters(id={"datatype": {"type": "optional", "inner": {"type": "scalar", "name": "String"}}}))
+      parameters=_parameters(id={"type": {"type": "optional", "inner": {"type": "scalar", "name": "String"}}}))
 _rule("an unknown sender", "MSG-1", "a -> b.Open", "c -> b.Open", messages=_message(*_GOOD_PARAMETERS, sender="c"))
 _rule("an unknown receiver", "MSG-1", "a -> b.Open", "a -> c.Open", messages=_message(*_GOOD_PARAMETERS, receiver="c"))
 _rule("sender and receiver the same", "MSG-1", "a -> b.Open", "a -> a.Open",

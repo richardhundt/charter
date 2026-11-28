@@ -102,7 +102,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from flint.model.models import Designation
+from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.verifier.runs import Witness
 from flint.model.synthetic import domain_size
@@ -165,14 +165,14 @@ def persistent(protocol: Protocol, inner: str) -> bool:
     module's doc)."""
     required = {
         p.name for p in protocol.parameters
-        if not (p.key or p.private or p.nilable) and p.is_ is not Designation.IN
+        if not (p.key or p.private or p.nilable) and not p.external
     }
     local: set[str] = set()
     starts: list[set[str]] = []
     for m in protocol.messages:
         if not any(mp.name == inner for mp in m.parameters):
             continue
-        outs = {mp.name for mp in m.parameters if mp.is_ is Designation.OUT}
+        outs = {mp.name for mp in m.parameters if mp.adornment is Adornment.OUT}
         local |= required & outs
         if inner in outs:
             starts.append(outs)

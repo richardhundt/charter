@@ -205,7 +205,7 @@ def series(protocol: Protocol, *, max_states: int, only: Only | None = None) -> 
     if not keys:
         raise ValueError(f"the keys of protocol '{protocol.name}' form neither a chain nor two kinds of round")
     counts = {c.key: c.safety for c in number.keys}
-    types = {p.name: p.datatype for p in protocol.parameters}
+    types = {p.name: p.type for p in protocol.parameters}
     bounds = tuple(
         counts[k] if (size := domain_size(types[k])) is None else min(size, counts[k]) for k in keys
     )

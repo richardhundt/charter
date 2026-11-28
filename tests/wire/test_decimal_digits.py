@@ -50,14 +50,14 @@ PRICED = Charters().compile(_charter("Decimal(12, 2)"))["Priced"]
 
 def test_charter_and_document_give_one_protocol_and_its_hash() -> None:
     from_document = Protocol.from_body(_document({"type": "scalar", "name": "Decimal", **DIGITS}))
-    amount = PRICED.parameter("amount").datatype
-    assert amount == from_document.parameter("amount").datatype == ScalarType(name="Decimal", **DIGITS)
+    amount = PRICED.parameter("amount").type
+    assert amount == from_document.parameter("amount").type == ScalarType(name="Decimal", **DIGITS)
     assert amount.to_body() == V["canonical_type"]
     assert PRICED.content_hash == from_document.content_hash == V["protocol_hash"]
     plain = Charters().compile(_charter("Decimal"))["Priced"]
     assert plain.content_hash == V["plain_hash"] != V["protocol_hash"]
     # A plain Decimal's dump and canonical form carry no digits.
-    assert plain.parameter("amount").datatype == ScalarType(name="Decimal")
+    assert plain.parameter("amount").type == ScalarType(name="Decimal")
     assert describe_type(amount) == "Decimal(12, 2)"
     assert Charters().compile(Printer(PRICED).text())["Priced"] == PRICED
     # Two spellings of one number are one type.
@@ -65,7 +65,7 @@ def test_charter_and_document_give_one_protocol_and_its_hash() -> None:
 
 
 def test_the_schema_is_the_records() -> None:
-    assert json_schema(PRICED.parameter("amount").datatype) == V["schema"]
+    assert json_schema(PRICED.parameter("amount").type) == V["schema"]
     for case in V["patterns"]:
         assert digits_pattern(case["precision"], case["scale"]) == case["pattern"]
 
@@ -82,7 +82,7 @@ def test_values_within_the_digits_are_bound_normalised_and_others_refused() -> N
 def test_a_value_is_kept_with_exactly_the_declared_places() -> None:
     """Flint, 2026-11-25: the normal form of ``Decimal(p, s)`` has ``s`` digits
     after the point, and no point when ``s`` is 0.  One number, one spelling."""
-    amount = PRICED.parameter("amount").datatype
+    amount = PRICED.parameter("amount").type
     for case in V["accepted"]:
         assert normalize_value(case["value"], amount) == case["bound"]
     for case in V["places"]:
@@ -92,7 +92,7 @@ def test_a_value_is_kept_with_exactly_the_declared_places() -> None:
 
 
 def test_the_normal_form_is_a_value_of_the_type_and_its_own_normal_form() -> None:
-    amount = PRICED.parameter("amount").datatype
+    amount = PRICED.parameter("amount").type
     cases = [(amount, c["bound"]) for c in V["accepted"]] + [
         (ScalarType(name="Decimal", precision=c["precision"], scale=c["scale"]), c["bound"]) for c in V["places"]
     ]
@@ -133,8 +133,8 @@ def test_the_largest_precision_compiles_and_loads(case: dict[str, Any]) -> None:
     digits = {"precision": case["precision"], "scale": case["scale"]}
     from_charter = Charters().compile(_charter(f"Decimal({case['precision']}, {case['scale']})"))["Priced"]
     from_document = Protocol.from_body(_document({"type": "scalar", "name": "Decimal", **digits}))
-    amount = from_charter.parameter("amount").datatype
-    assert amount == from_document.parameter("amount").datatype == ScalarType(name="Decimal", **digits)
+    amount = from_charter.parameter("amount").type
+    assert amount == from_document.parameter("amount").type == ScalarType(name="Decimal", **digits)
     assert json_schema(amount) == case["schema"]
 
 

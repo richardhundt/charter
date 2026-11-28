@@ -57,10 +57,10 @@ class TestRefundShape:
         # settlement aside and the one difference is Refunded's amount.
         shared = {"decision", "settlement"}
         good = {
-            m.name: {p.name: p.is_ for p in m.parameters if p.name not in shared}
+            m.name: {p.name: p.adornment for p in m.parameters if p.name not in shared}
             for m in refund.messages
         }
-        bad = {m.name: {p.name: p.is_ for p in m.parameters} for m in refund_unsafe.messages}
+        bad = {m.name: {p.name: p.adornment for p in m.parameters} for m in refund_unsafe.messages}
         assert good.keys() == bad.keys()
         diffs = {name for name in good if good[name] != bad[name]}
         assert diffs == {"Refunded"}

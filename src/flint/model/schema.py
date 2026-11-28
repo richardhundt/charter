@@ -36,7 +36,7 @@ from flint.model.identity import (
 )
 from flint.model.names import sorted_names
 from flint.model.models import (
-    Designation,
+    Adornment,
     EnumType,
     is_json_value,
     ListType,
@@ -566,9 +566,9 @@ def message_schema(message: MessageDefinition, protocol: Protocol) -> JsonSchema
     required: list[str] = []
 
     for mp in message.parameters:
-        if mp.is_ != Designation.OUT:
+        if mp.adornment != Adornment.OUT:
             continue
-        properties[mp.name] = json_schema(protocol.parameter(mp.name).datatype)
+        properties[mp.name] = json_schema(protocol.parameter(mp.name).type)
         required.append(mp.name)
     required = sorted_names(required)
 

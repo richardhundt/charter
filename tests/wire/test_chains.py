@@ -173,7 +173,7 @@ def test_what_the_family_holds() -> None:
     key in most, a count of 2 or more in most; three or four roles."""
     drawn = [_drawn(c["seed"]) for c in GENERATED]
     depth = [len(chain(p)) for p in drawn]
-    finite = [any(domain_size(next(q.datatype for q in p.parameters if q.name == k)) for k in chain(p)) for p in drawn]
+    finite = [any(domain_size(next(q.type for q in p.parameters if q.name == k)) for k in chain(p)) for p in drawn]
     counts = [max(c.count for c in rounds(p).keys) for p in drawn]
     assert len(drawn) == 40
     assert depth.count(3) == 12 and depth.count(2) == 28
@@ -196,7 +196,7 @@ def test_a_drawn_pair_of_kinds(case: dict[str, Any]) -> None:
     assert not [v for v in check_key_integrity(protocol) if v.severity is Severity.ERROR]
     number = rounds(protocol)
     assert two_kinds(protocol) and not number.breaches and tuple(c.key for c in number.keys) == chain(protocol)
-    sizes = [domain_size(next(q.datatype for q in protocol.parameters if q.name == k)) for k in chain(protocol)]
+    sizes = [domain_size(next(q.type for q in protocol.parameters if q.name == k)) for k in chain(protocol)]
     fits = [c for c in SIBLING_CAPACITIES if all(s is None or n <= s for n, s in zip(c, sizes, strict=True))]
     assert [tuple(n for _, n in _levels(c)) for c in case["cases"]] == fits and len(fits) >= 2
     for c in case["cases"]:
@@ -208,9 +208,9 @@ def test_what_the_family_of_kinds_holds() -> None:
     round key in 37, both unlimited in 3; three or four roles; a second
     minter of a kind's key in 8, a conflict the graphs find in 9."""
     drawn = [_drawn(c["seed"], "siblings") for c in SIBLINGS]
-    supplied = [any(p.is_.value == "in" for p in d.parameters if p.name == "t") for d in drawn]
-    finite = [any(domain_size(q.datatype) for q in d.parameters if q.name in ("r", "s")) for d in drawn]
-    unlimited = [all(domain_size(q.datatype) is None for q in d.parameters if q.name in ("r", "s")) for d in drawn]
+    supplied = [any(p.external for p in d.parameters if p.name == "t") for d in drawn]
+    finite = [any(domain_size(q.type) for q in d.parameters if q.name in ("r", "s")) for d in drawn]
+    unlimited = [all(domain_size(q.type) is None for q in d.parameters if q.name in ("r", "s")) for d in drawn]
     rival = [any(m.name == "OtherMint" for m in d.messages) for d in drawn]
     conflicts = [any(c["expect"]["conflicts"] for c in s["cases"]) for s in SIBLINGS]
     assert len(drawn) == 40

@@ -45,7 +45,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from flint.engine.types import Template
-from flint.model.models import Designation, MessageDefinition
+from flint.model.models import Adornment, MessageDefinition
 from flint.model.names import sorted_names
 from flint.model.protocol import Protocol
 from flint.model.schema import JSON_SCHEMA_DIALECT, JsonSchema, message_schema
@@ -122,7 +122,7 @@ class Schemas:
         if message is None:
             raise ValueError(f"a message template: {template['message']!r} is not a message of protocol '{protocol.name}'")
         # by name, as the engine lists them in a template
-        produced = sorted_names(carried.name for carried in message.parameters if carried.is_ is Designation.OUT)
+        produced = sorted_names(carried.name for carried in message.parameters if carried.adornment is Adornment.OUT)
         if list(template["supply"]) != produced:
             raise ValueError(
                 f"a message template: '{message.name}' of protocol '{protocol.name}' produces {produced}, "

@@ -47,7 +47,7 @@ from typing import Any
 from flint.document.verdict import NOT_ESTABLISHED, PROVED
 from flint.verifier.constraints.machine import Covered, coverage
 from flint.verifier.line_safety import line_safety
-from flint.model.models import Designation
+from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import round_keys
 from flint.verifier.search import Life, Liveness, Safety, Verdict, verdicts
@@ -64,14 +64,14 @@ def forbidden_receipts(protocol: Protocol, *, nil_only: bool = False) -> list[tu
     message receives another that carries a parameter the message forbids:
     adorned ``out`` or ``nil`` in it, or ``nil`` alone with *nil_only*.  A
     message carries what it adorns ``in`` or ``out``.  Sorted."""
-    forbidden = (Designation.NIL,) if nil_only else (Designation.OUT, Designation.NIL)
+    forbidden = (Adornment.NIL,) if nil_only else (Adornment.OUT, Adornment.NIL)
     found = set()
     for m in protocol.messages:
         for a in m.parameters:
-            if a.is_ not in forbidden:
+            if a.adornment not in forbidden:
                 continue
             for n in protocol.messages:
-                if n.receiver == m.sender and any(b.name == a.name and b.is_ is not Designation.NIL for b in n.parameters):
+                if n.receiver == m.sender and any(b.name == a.name and b.adornment is not Adornment.NIL for b in n.parameters):
                     found.add((m.name, a.name, n.name))
     return sorted(found)
 

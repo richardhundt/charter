@@ -67,7 +67,7 @@ from flint.verifier.history import (
     unbound_parameters,
     unextended,
 )
-from flint.model.models import Designation
+from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, round_keys, rounds
 from flint.verifier.search import Conflict, Life, Move, Rests, Searched, Step, Verdict, Witness, search, verdicts
@@ -133,8 +133,8 @@ def _replay(protocol: Protocol, run: tuple[Step, ...]) -> tuple[dict[str, Histor
     then in flight.  Returns the histories before the last step, a send, and
     the instance that step sends."""
     keys = {p.name for p in protocol.key_parameters()}
-    initial = {p.name: synthetic_value(p.datatype, p.name, 0) for p in protocol.parameters if p.is_ is Designation.IN}
-    types = {p.name: p.datatype for p in protocol.parameters}
+    initial = {p.name: synthetic_value(p.type, p.name, 0) for p in protocol.parameters if p.external}
+    types = {p.name: p.type for p in protocol.parameters}
     histories = {r.name: History((), initial) for r in protocol.roles}
     flight: list[Instance] = []
     for i, step in enumerate(run):
@@ -152,7 +152,7 @@ def _replay(protocol: Protocol, run: tuple[Step, ...]) -> tuple[dict[str, Histor
         [c] = found
         values = dict(c.inputs)
         for p in c.outputs:
-            producers = [x.name for x in protocol.messages if any(mp.name == p and mp.is_ is Designation.OUT for mp in x.parameters)]
+            producers = [x.name for x in protocol.messages if any(mp.name == p and mp.adornment is Adornment.OUT for mp in x.parameters)]
             if p in keys and p not in step.keys:
                 continue  # a key the second of a mint conflict mints and has no value of
             values[p] = step.keys[p] if p in keys else synthetic_value(types[p], p, producers.index(m.name))
@@ -185,7 +185,7 @@ def conflict_replays(protocol: Protocol, conflict: Conflict) -> None:
         return
     sender = {m.name: m.sender for m in protocol.messages}
     m = next(x for x in protocol.messages if x.name == conflict.second.message)
-    minted = {mp.name for mp in m.parameters if mp.is_ is Designation.OUT and mp.name in keys}
+    minted = {mp.name for mp in m.parameters if mp.adornment is Adornment.OUT and mp.name in keys}
     assert sender[conflict.second.message] == conflict.sender != sender[conflict.first.message]
     assert last.message == conflict.second.message
     assert {p: last.values[p] for p in conflict.second.values} == dict(conflict.second.values)
@@ -204,8 +204,8 @@ def witness_replays(protocol: Protocol, witness: Witness) -> None:
     value (another entry enactment), or mints a key of a finite type with
     every value used under its parent."""
     keys = {p.name for p in protocol.key_parameters()}
-    types = {p.name: p.datatype for p in protocol.parameters}
-    initial = {p.name: synthetic_value(p.datatype, p.name, 0) for p in protocol.parameters if p.is_ is Designation.IN}
+    types = {p.name: p.type for p in protocol.parameters}
+    initial = {p.name: synthetic_value(p.type, p.name, 0) for p in protocol.parameters if p.external}
     histories = {r.name: History((), initial) for r in protocol.roles}
     flight: list[Instance] = []
 
@@ -219,7 +219,7 @@ def witness_replays(protocol: Protocol, witness: Witness) -> None:
             if p not in keys:
                 producers = [
                     x.name for x in protocol.messages
-                    if any(mp.name == p and mp.is_ is Designation.OUT for mp in x.parameters)
+                    if any(mp.name == p and mp.adornment is Adornment.OUT for mp in x.parameters)
                 ]
                 out[p] = synthetic_value(types[p], p, producers.index(c.message))
                 continue
@@ -291,7 +291,7 @@ def safety_top(protocol: Protocol) -> int:
     if number.basis is Basis.NOT_NEEDED:
         return 1
     [c] = number.keys  # one round key: a chain's series is the constraints' own
-    size = domain_size(next(p.datatype for p in protocol.parameters if p.name == c.key))
+    size = domain_size(next(p.type for p in protocol.parameters if p.name == c.key))
     return c.safety if size is None else min(size, c.safety)
 
 
@@ -344,7 +344,7 @@ def liveness_by_search(
         top = 1
         if proved:
             [c] = number.keys
-            size = domain_size(next(p.datatype for p in protocol.parameters if p.name == c.key))
+            size = domain_size(next(p.type for p in protocol.parameters if p.name == c.key))
             top = c.liveness_search if size is None else min(size, c.liveness_search)
     reach = top if last is None else min(top, last)
     for n in range(1, reach + 1):
@@ -395,9 +395,9 @@ def _parents(protocol: Protocol) -> dict[str, frozenset[str]]:
     keys = {p.name for p in protocol.key_parameters()}
     parent: dict[str, frozenset[str]] = {}
     for m in protocol.messages:
-        taken = frozenset(mp.name for mp in m.parameters if mp.is_ is Designation.IN and mp.name in keys)
+        taken = frozenset(mp.name for mp in m.parameters if mp.adornment is Adornment.IN and mp.name in keys)
         for mp in m.parameters:
-            if mp.is_ is Designation.OUT and mp.name in keys and taken:
+            if mp.adornment is Adornment.OUT and mp.name in keys and taken:
                 parent[mp.name] = taken
     return parent
 
@@ -591,12 +591,12 @@ def rules_graph(protocol: Protocol, levels: Sequence[tuple[str, int]], limit: in
     capacity = dict(levels)
     assert chain(protocol) == tuple(capacity), chain(protocol)
     keys = frozenset(p.name for p in protocol.key_parameters())
-    types = {p.name: p.datatype for p in protocol.parameters}
+    types = {p.name: p.type for p in protocol.parameters}
     roles = [r.name for r in protocol.roles]
     sender = {m.name: m.sender for m in protocol.messages}
     receiver = {m.name: roles.index(m.receiver) for m in protocol.messages}
     taken = {
-        m.name: [mp.name for mp in m.parameters if mp.is_ is Designation.IN and mp.name in keys]
+        m.name: [mp.name for mp in m.parameters if mp.adornment is Adornment.IN and mp.name in keys]
         for m in protocol.messages
     }
     place: dict[tuple[str, str], int] = {}
@@ -604,13 +604,13 @@ def rules_graph(protocol: Protocol, levels: Sequence[tuple[str, int]], limit: in
     for p in protocol.parameters:
         producers = [
             m.name for m in protocol.messages
-            if any(mp.name == p.name and mp.is_ is Designation.OUT for mp in m.parameters)
+            if any(mp.name == p.name and mp.adornment is Adornment.OUT for mp in m.parameters)
         ]
         for i, name in enumerate(producers):
             place[(p.name, name)] = i
         if p.name in keys and len({sender[m] for m in producers}) > 1:
             minters[p.name] = frozenset(producers)
-    initial = {p.name: synthetic_value(p.datatype, p.name, 0) for p in protocol.parameters if p.is_ is Designation.IN}
+    initial = {p.name: synthetic_value(p.type, p.name, 0) for p in protocol.parameters if p.external}
     index = {k: {json.dumps(synthetic_value(types[k], k, n), sort_keys=True): n for n in range(c)} for k, c in levels}
     instances: list[Instance] = []
     ids: dict[str, int] = {}
@@ -661,7 +661,7 @@ def rules_graph(protocol: Protocol, levels: Sequence[tuple[str, int]], limit: in
         m = next(x for x in protocol.messages if x.name == t.message)
         home = {k: v for k, v in t.values.items() if k in keys}
         for mp in m.parameters:
-            if mp.is_ is not Designation.OUT or mp.name in keys:
+            if mp.adornment is not Adornment.OUT or mp.name in keys:
                 continue
             for h in hs:
                 carried = [Instance(INITIAL, h.initial), *h.instances] if h.initial else list(h.instances)
@@ -762,7 +762,7 @@ def write_chains() -> None:
     for seed in CHAIN_SEEDS:
         text = chained(seed)
         protocol = Charters().compile(text)["G"]
-        sizes = [domain_size(next(p.datatype for p in protocol.parameters if p.name == k)) for k in chain(protocol)]
+        sizes = [domain_size(next(p.type for p in protocol.parameters if p.name == k)) for k in chain(protocol)]
         found: list[dict[str, Any]] = []
         for capacities in CHAIN_CAPACITIES[len(sizes)]:
             if any(size is not None and n > size for n, size in zip(capacities, sizes, strict=True)):
@@ -777,7 +777,7 @@ def write_chains() -> None:
     for seed in range(1, 201):
         text = siblings(seed)
         protocol = Charters().compile(text)["G"]
-        sizes = [domain_size(next(p.datatype for p in protocol.parameters if p.name == k)) for k in chain(protocol)]
+        sizes = [domain_size(next(p.type for p in protocol.parameters if p.name == k)) for k in chain(protocol)]
         fits = [c for c in SIBLING_CAPACITIES if all(size is None or n <= size for n, size in zip(c, sizes, strict=True))]
         levels = [list(zip(chain(protocol), c, strict=True)) for c in fits]
         graphs = [machine_graph(protocol, lv, CHAIN_LIMIT) for lv in levels]

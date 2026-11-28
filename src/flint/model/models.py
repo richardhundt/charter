@@ -512,13 +512,17 @@ class RoleTypeDefinition:
         return {"name": self.name, "extends": self.extends}
 
 
-class Designation(StrEnum):
+class Adornment(StrEnum):
+    """The adornment of a parameter in a message: ``in``, the sender reads
+    it; ``out``, the sender produces it; ``nil``, the sender does not know
+    it (MSG-3)."""
+
     IN = "in"
     OUT = "out"
     NIL = "nil"
 
     @classmethod
-    def from_body(cls, value: object, where: str) -> Designation:
+    def from_body(cls, value: object, where: str) -> Adornment:
         written = read_string(value, f"{where}, 'is'")
         if written not in ("in", "out", "nil"):
             raise RuleBroken(FORM_RULE, f"{where}: 'is' is '{written}', not in, out or nil")
@@ -670,16 +674,17 @@ def nilable_refusal(nilable: bool, key: bool, private: bool, external: bool) -> 
 
 @dataclass(init=False)
 class ParameterDefinition:
-    """A parameter of a protocol.
-
-    ``is_`` is ``in`` for an external parameter and ``out`` otherwise.
-    ``datatype`` is the declared type.
-    """
+    """A parameter of a protocol, with its declared type and its marks."""
 
     name: str
-    is_: Designation
+    type: ParamType
+    """The declared type."""
     key: bool
-    datatype: ParamType
+    external: bool
+    """An *external* parameter: its value is given before the first message,
+    in the seed of a record.  A body writes ``"is": "in"`` for it, and
+    ``"is": "out"`` for every other parameter, as BSPL adorns the parameters
+    of a protocol."""
     role: str | None
     private: bool
     """A *private* parameter (BSPL): bound, carried and known like any other,
@@ -698,9 +703,9 @@ class ParameterDefinition:
     def __init__(
         self,
         name: str,
-        is_: Designation,
+        type: ParamType = STRING_TYPE,
         key: bool = False,
-        datatype: ParamType = STRING_TYPE,
+        external: bool = False,
         role: str | None = None,
         private: bool = False,
         nilable: bool = False,
@@ -708,11 +713,7 @@ class ParameterDefinition:
     ) -> None:
         check_name(name, "a parameter")
         where = f"parameter '{name}'"
-        _is(is_, Designation, where, "in or out")
-        if is_ is Designation.NIL:
-            # nil is an adornment of a parameter in a message; a parameter of a
-            # protocol is given from outside (in) or produced by a message (out)
-            raise RuleBroken(FORM_RULE, f"{where}: a parameter of a protocol is in or out, not nil")
+        _is(external, bool, f"{where}, external", "true or false")
         _is(key, bool, f"{where}, key", "true or false")
         _is(private, bool, f"{where}, private", "true or false")
         _is(nilable, bool, f"{where}, nilable", "true or false")
@@ -720,31 +721,31 @@ class ParameterDefinition:
         reason = personal_refusal(personal, key)
         if reason is not None:
             raise RuleBroken("PAR-5", f"parameter '{name}': {reason}")
-        _is_type(datatype, where)
+        _is_type(type, where)
         if role is not None:
             _is(role, str, f"{where}, role", "the name of a role")
         # PAR-2: a key is not private.
         if key and private:
             raise RuleBroken("PAR-2", f"parameter '{name}': a key is public and cannot be private")
-        reason = nilable_refusal(nilable, key, private, is_ is Designation.IN)
+        reason = nilable_refusal(nilable, key, private, external)
         if reason is not None:
             # PAR-3: a key is not nilable.  PAR-6: a nilable parameter is
             # neither private nor external.
             if key:
                 raise RuleBroken("PAR-3", f"parameter '{name}': {reason}")
             raise RuleBroken("PAR-6", f"parameter '{name}': {reason}")
-        reason = type_digits_refusal(datatype)
+        reason = type_digits_refusal(type)
         if reason is not None:
             raise RuleBroken(FORM_RULE, f"parameter '{name}': {reason}")
-        if has_empty_enumeration(datatype):
+        if has_empty_enumeration(type):
             raise RuleBroken(FORM_RULE, f"parameter '{name}': {EMPTY_ENUMERATION}")
         # PAR-4: a key value identifies an enactment, and null identifies nothing.
-        if key and isinstance(datatype, OptionalType):
+        if key and isinstance(type, OptionalType):
             raise RuleBroken("PAR-4", f"parameter '{name}': a key cannot have an optional type")
         self.name = name
-        self.is_ = is_
+        self.type = type
         self.key = key
-        self.datatype = datatype
+        self.external = external
         self.role = role
         self.private = private
         self.nilable = nilable
@@ -757,7 +758,7 @@ class ParameterDefinition:
         )
         name = read_string(members["name"], "a parameter, name")
         try:
-            datatype = type_from_body(members["type"])
+            declared = type_from_body(members["type"])
         except RuleBroken as broken:
             raise RuleBroken(broken.rules[0], f"parameter '{name}': invalid datatype: {broken}") from broken
         role = None
@@ -768,11 +769,16 @@ class ParameterDefinition:
         for mark in ("private", "nilable", "personal"):
             if mark in members:
                 marks[mark] = read_boolean(members[mark], f"parameter '{name}', {mark}")
+        written = Adornment.from_body(members["is"], f"parameter '{name}'")
+        if written is Adornment.NIL:
+            # nil is an adornment of a parameter in a message; a parameter of a
+            # protocol is given from outside (in) or produced by a message (out)
+            raise RuleBroken(FORM_RULE, f"parameter '{name}': a parameter of a protocol is in or out, not nil")
         return cls(
             name=name,
-            is_=Designation.from_body(members["is"], f"parameter '{name}'"),
+            type=declared,
             key=read_boolean(members["key"], f"parameter '{name}', key"),
-            datatype=datatype,
+            external=written is Adornment.IN,
             role=role,
             private=marks["private"],
             nilable=marks["nilable"],
@@ -784,9 +790,9 @@ class ParameterDefinition:
         parameter names none: a protocol without them keeps its hash."""
         body: ParameterBody = {
             "name": self.name,
-            "is": self.is_.value,    # type: ignore[typeddict-item]  # the constructor refuses nil
+            "is": "in" if self.external else "out",
             "key": self.key,
-            "type": self.datatype.to_body(),
+            "type": self.type.to_body(),
         }
         if self.role is not None:
             body["role"] = self.role
@@ -804,13 +810,13 @@ class MessageParameter:
     """A parameter in the list of a message, with its adornment (MSG-3)."""
 
     name: str
-    is_: Designation
+    adornment: Adornment
 
-    def __init__(self, name: str, is_: Designation) -> None:
+    def __init__(self, name: str, adornment: Adornment) -> None:
         _is(name, str, "a message's parameter", "a name")
-        _is(is_, Designation, f"a message's parameter '{name}'", "in, out or nil")
+        _is(adornment, Adornment, f"a message's parameter '{name}'", "in, out or nil")
         self.name = name
-        self.is_ = is_
+        self.adornment = adornment
 
 
 @dataclass(init=False)
@@ -835,10 +841,10 @@ class MessageDefinition:
         _is(receiver, str, f"{where}, receiver", "the name of a role")
         given = list_of(parameters, MessageParameter, where, "a parameter")
         ordered: list[MessageParameter] = []
-        for adornment in (Designation.IN, Designation.OUT, Designation.NIL):
+        for adornment in (Adornment.IN, Adornment.OUT, Adornment.NIL):
             carried: list[MessageParameter] = []
             for mp in given:
-                if mp.is_ is adornment:
+                if mp.adornment is adornment:
                     carried.append(mp)
             ordered.extend(sorted_by_name(carried))
         # MSG-1, its second half: the sender is not the receiver.
@@ -854,10 +860,10 @@ class MessageDefinition:
         members = read_members(entry, "a message", required=("name", "sender", "receiver", "in", "out", "nil"))
         name = read_string(members["name"], "a message, name")
         parameters: list[MessageParameter] = []
-        for adornment in (Designation.IN, Designation.OUT, Designation.NIL):
+        for adornment in (Adornment.IN, Adornment.OUT, Adornment.NIL):
             for carried in read_list(members[adornment.value], f"message '{name}', '{adornment.value}'"):
                 where = f"message '{name}', a parameter under '{adornment.value}'"
-                parameters.append(MessageParameter(name=read_string(carried, where), is_=adornment))
+                parameters.append(MessageParameter(name=read_string(carried, where), adornment=adornment))
         return cls(
             name=name,
             sender=read_string(members["sender"], f"message '{name}', sender"),
@@ -870,7 +876,7 @@ class MessageDefinition:
         names."""
         carried: dict[str, list[str]] = {"in": [], "out": [], "nil": []}
         for parameter in self.parameters:
-            carried[parameter.is_.value].append(parameter.name)
+            carried[parameter.adornment.value].append(parameter.name)
         return {
             "name": self.name,
             "sender": self.sender,

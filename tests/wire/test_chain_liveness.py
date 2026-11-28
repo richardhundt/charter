@@ -307,7 +307,7 @@ def _named(protocol: Protocol, w: Witness) -> Named:
     number whose value it takes (a finite type's values repeat past its
     size)."""
     levels = _levels(protocol)
-    types = {p.name: p.datatype for p in protocol.parameters}
+    types = {p.name: p.type for p in protocol.parameters}
     index = {k: {json.dumps(synthetic_value(types[k], k, n)): n for n in reversed(range(32))} for k in levels}
     return frozenset(
         (s.message, tuple((k, index[k][json.dumps(s.keys[k])]) for k in levels if k in s.keys), int(str(s.move) == "receive"))
@@ -395,7 +395,7 @@ def test_two_kinds_against_the_rules(name: str, protocol: Protocol) -> None:
     compared at (``vectors/chains.json``), with report capacities of one of
     each kind and of the search's.  At least one is walked."""
     kinds, report, search = degrees(protocol)
-    sizes = [domain_size(next(p.datatype for p in protocol.parameters if p.name == k)) for k in kinds]
+    sizes = [domain_size(next(p.type for p in protocol.parameters if p.name == k)) for k in kinds]
     more = tuple(r if n is not None else r + 1 for r, n in zip(report, sizes, strict=True))
     further = tuple(s if n is not None else s + 1 for s, n in zip(search, sizes, strict=True))
     asked = {(report, search), (more, further)}
@@ -418,7 +418,7 @@ def test_how_far_the_rules_reach_for_two_kinds() -> None:
     more: list[str] = []
     for name, protocol in _two_kinds():
         kinds, _, search = degrees(protocol)
-        sizes = [domain_size(next(p.datatype for p in protocol.parameters if p.name == k)) for k in kinds]
+        sizes = [domain_size(next(p.type for p in protocol.parameters if p.name == k)) for k in kinds]
         if _kinds_graph(name, search) is None:
             continue
         at.append(name)
@@ -444,7 +444,7 @@ def _bound(name: str) -> tuple[bool | None, bool | None, list[int]]:
     not finish, and the counts."""
     protocol = dict(_chains())[name]
     chain, report, search = degrees(protocol)
-    sizes = [domain_size(next(p.datatype for p in protocol.parameters if p.name == k)) for k in chain]
+    sizes = [domain_size(next(p.type for p in protocol.parameters if p.name == k)) for k in chain]
     counts = {c.key: c.count for c in rounds(protocol).keys}
 
     def failed(r: tuple[int, ...], s: tuple[int, ...]) -> bool | None:
@@ -475,7 +475,7 @@ def test_how_far_the_bound_reaches() -> None:
     both = [(b, p) for b, p in found if b[1] is not None]
     finite = [
         p for _, p in both
-        if all(domain_size(next(q.datatype for q in p.parameters if q.name == k)) for k in rounds(p).chain)
+        if all(domain_size(next(q.type for q in p.parameters if q.name == k)) for k in rounds(p).chain)
     ]
     assert (len(found), len(both), len(finite)) == (28, 13, 3)
     assert sum(max(b[2]) >= 1 for b, _ in both) == 12

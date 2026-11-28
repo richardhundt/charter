@@ -33,7 +33,7 @@ from flint.ail import Charters
 from flint.verifier.history import History, Instance, is_enabled
 from flint.verifier.constraints.machine import Covered, coverage
 from flint.verifier.line_safety import Check, Exposed, _by_constraints, exposed_pairs, exposed_search, line_safety
-from flint.model.models import Designation
+from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.verifier.search import Verdict, verdicts
 from flint.model.synthetic import synthetic_value
@@ -182,19 +182,19 @@ def doubles_on_one_line(
     """
     keys = {p.name for p in protocol.key_parameters()}
     domains = {
-        p.name: [synthetic_value(p.datatype, p.name, i) for i in range(sizes.get(p.name, 1))]
+        p.name: [synthetic_value(p.type, p.name, i) for i in range(sizes.get(p.name, 1))]
         for p in protocol.parameters
     }
-    seed = {p.name: domains[p.name][0] for p in protocol.parameters if p.is_ is Designation.IN}
+    seed = {p.name: domains[p.name][0] for p in protocol.parameters if p.external}
     rows: list[Instance] = []
     ends: list[tuple[str, str]] = []
     outputs: list[set[str]] = []
     for message in protocol.messages:
-        carried = [a.name for a in message.parameters if a.is_ is not Designation.NIL]
+        carried = [a.name for a in message.parameters if a.adornment is not Adornment.NIL]
         for values in product(*(domains[name] for name in carried)):
             rows.append(Instance(message.name, dict(zip(carried, values, strict=True))))
             ends.append((message.sender, message.receiver))
-            outputs.append({a.name for a in message.parameters if a.is_ is Designation.OUT})
+            outputs.append({a.name for a in message.parameters if a.adornment is Adornment.OUT})
     rivals = [
         {
             j for j, u in enumerate(rows)

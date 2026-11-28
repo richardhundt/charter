@@ -23,7 +23,7 @@ from flint.verifier.constraints.histories import Walk
 from flint.verifier.constraints.machine import Covered, Machine, ReplayError, Uncovered, coverage
 from flint.verifier.constraints.safety import safety
 from flint.verifier.constraints.sets import Budget, Sets
-from flint.model.models import Designation
+from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 
 ROOT = Path(__file__).parents[2]
@@ -86,7 +86,7 @@ def _rivals(p: Protocol) -> bool:
     senders: dict[str, set[str]] = {}
     for m in p.messages:
         for mp in m.parameters:
-            if mp.is_ is Designation.OUT:
+            if mp.adornment is Adornment.OUT:
                 senders.setdefault(mp.name, set()).add(m.sender)
     return any(len(s) > 1 for s in senders.values())
 

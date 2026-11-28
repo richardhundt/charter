@@ -10,7 +10,7 @@ if __name__ == "__main__":
 
 from flint.ail import Charters
 from flint.verifier.history import Block, Blocker, Instance, _home, blockers, is_enabled
-from flint.model.models import Designation
+from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.verifier.search import verdicts
 
@@ -45,7 +45,7 @@ LOCAL_NIL = """protocol LocalNil {
 def violations(protocol: Protocol) -> set[tuple[str, str]]:
     """All SK-ext failures for protocols that already satisfy key integrity."""
     keys = {p.name for p in protocol.key_parameters()}
-    external = {p.name for p in protocol.parameters if p.is_ == Designation.IN}
+    external = {p.name for p in protocol.parameters if p.external}
     bad = set()
     for m in protocol.messages:
         names = {mp.name for mp in m.parameters}

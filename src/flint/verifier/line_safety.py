@@ -60,7 +60,7 @@ from itertools import combinations
 from flint.verifier.constraints.machine import Covered, coverage
 from flint.verifier.constraints.safety import Only, safety, series
 from flint.model.integrity import check_key_integrity
-from flint.model.models import Designation, MessageDefinition
+from flint.model.models import Adornment, MessageDefinition
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis
 from flint.verifier.rounds import rounds as number_of_rounds
@@ -92,7 +92,7 @@ class Exposed:
 
 
 def _produced(message: MessageDefinition) -> set[str]:
-    return {p.name for p in message.parameters if p.is_ is Designation.OUT}
+    return {p.name for p in message.parameters if p.adornment is Adornment.OUT}
 
 
 def _visible(a: MessageDefinition, b: MessageDefinition) -> bool:

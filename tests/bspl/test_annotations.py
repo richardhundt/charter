@@ -20,7 +20,7 @@ from flint.ail import CharterError, Charters, Printer
 from flint.document import load, ProtocolDocument
 from flint.engine import Engine
 from flint.model.protocol import Protocol
-from flint.model.models import BUILTIN_ANNOTATIONS, Designation, ParameterDefinition
+from flint.model.models import BUILTIN_ANNOTATIONS, Adornment, ParameterDefinition
 from flint.verifier.verdict import verdict
 
 CHARTER = """annotation retention;
@@ -223,7 +223,7 @@ def test_a_personal_parameter_is_never_a_key() -> None:
     sentence = "a key is read by every step and can never be withheld, so it cannot be personal"
     assert _refused(CHARTER.replace("id: String @key;", "id: String @key @personal;")) == f"PAR-5: binding 'id': {sentence}"
     with pytest.raises(ValueError, match=f"parameter 'id': {sentence}"):
-        ParameterDefinition(name="id", is_=Designation.OUT, key=True, personal=True)
+        ParameterDefinition(name="id", key=True, personal=True)
     body = _signup().to_body()
     for entry in body["parameters"]:
         if entry["name"] == "id":
@@ -232,7 +232,7 @@ def test_a_personal_parameter_is_never_a_key() -> None:
         Protocol.from_body(body)
     for wrong in ("yes", 1, None):
         with pytest.raises(ValueError, match="parameter 'email', personal: true or false is expected"):
-            ParameterDefinition(name="email", is_=Designation.OUT, personal=wrong)
+            ParameterDefinition(name="email", personal=wrong)
 
 
 def test_personal_takes_no_argument_and_goes_with_the_other_marks() -> None:

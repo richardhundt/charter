@@ -29,7 +29,7 @@ from typing import Any, get_args
 from flint.model import models as mt
 from flint.model.models import (
     DIGITS_ARGUMENTS,
-    Designation,
+    Adornment,
     MessageDefinition,
     MessageParameter,
     ParameterDefinition,
@@ -44,7 +44,6 @@ from flint.model.models import (
 )
 from flint.model.protocol import Protocol
 from flint.ail.ast import (
-    Adornment,
     AliasDecl,
     AlignDecl,
     BindingDecl,
@@ -852,22 +851,22 @@ class _Compilation:
         for p in flat.params.values():
             parameters.append(ParameterDefinition(
                 name=p.name,
-                is_=Designation.IN if p.external else Designation.OUT,
-                key=p.key, datatype=self._lower_type(p.type), role=p.role, private=p.private, nilable=p.nilable,
+                external=p.external,
+                key=p.key, type=self._lower_type(p.type), role=p.role, private=p.private, nilable=p.nilable,
                 personal=p.personal,
             ))
         messages = [
             MessageDefinition(
                 name=m.name, sender=m.sender, receiver=m.receiver,
                 parameters=[
-                    MessageParameter(name=n, is_=Designation(ad.value))
+                    MessageParameter(name=n, adornment=ad)
                     for ad, n in m.params
                 ],
             )
             for m in flat.messages
         ]
         kinds = sorted({
-            r.of for p in parameters for r in ref_types(p.datatype)
+            r.of for p in parameters for r in ref_types(p.type)
         })
         protocol = Protocol(
             name=decl.name, roles=roles, parameters=parameters, messages=messages, kinds=kinds, role_types=role_types,

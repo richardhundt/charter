@@ -3,16 +3,16 @@ import json, re, signal, subprocess, sys
 signal.alarm(40)
 sys.path.insert(0, "experiments")
 from flint.ail import Charters
-from flint.model.models import Designation as D
+from flint.model.models import Adornment as D
 from fork_line_certificate import uncertified
 
 def one_line_gap(p):
     """Pairs (m, p, n): sender of m receives n, n carries a parameter m tests nil."""
     found = set()
     for m in p.messages:
-        for g in (x.name for x in m.parameters if x.is_ == D.NIL):
+        for g in (x.name for x in m.parameters if x.adornment == D.NIL):
             for n in p.messages:
-                if n.receiver == m.sender and any(x.name == g and x.is_ != D.NIL for x in n.parameters):
+                if n.receiver == m.sender and any(x.name == g and x.adornment != D.NIL for x in n.parameters):
                     found.add((m.name, g, n.name))
     return found
 
@@ -38,10 +38,10 @@ for src, text in texts.items():
         failed += 1
         continue
     for name, p in protos.items():
-        sig = (name, tuple((m.name, tuple((x.name, str(x.is_)) for x in m.parameters)) for m in p.messages))
+        sig = (name, tuple((m.name, tuple((x.name, str(x.adornment)) for x in m.parameters)) for m in p.messages))
         if sig in seen: continue
         seen[sig] = src
-        nils = sum(1 for m in p.messages for x in m.parameters if x.is_ == D.NIL)
+        nils = sum(1 for m in p.messages for x in m.parameters if x.adornment == D.NIL)
         try:
             fork = uncertified(p)
         except Exception as e:

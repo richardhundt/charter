@@ -30,7 +30,7 @@ from flint.document import ProtocolDocument
 from flint.engine import Engine
 from flint.model import models
 from flint.model.models import (
-    Designation,
+    Adornment,
     EnumType,
     ListType,
     MessageDefinition,
@@ -178,7 +178,7 @@ def test_using_a_protocol_changes_nothing_of_it(path: str) -> None:
         verdict(protocol, max_states=200)
         for message in protocol.messages:
             message_schema(message, protocol)
-        if not [p for p in protocol.parameters if p.is_ is Designation.IN]:
+        if not [p for p in protocol.parameters if p.external]:
             try:
                 record = Engine(protocol).initial_record({})
                 for role in protocol.roles:
@@ -198,15 +198,15 @@ def test_two_values_with_equal_members_are_equal() -> None:
         [StructField("a", ScalarType("String")), StructField("b", ScalarType("String"))]
     )
     assert RoleDefinition("a") == RoleDefinition("a", "Agent") != RoleDefinition("a", "Human")
-    assert MessageParameter("id", Designation.IN) != MessageParameter("id", Designation.OUT)
+    assert MessageParameter("id", Adornment.IN) != MessageParameter("id", Adornment.OUT)
     assert ScalarType("String") != RefType("String")
 
 
 @pytest.mark.parametrize("value", [
     ScalarType("String"), OptionalType(ScalarType("String")), ListType(ScalarType("String")), RefType("Draft"),
     EnumType(["a"]), StructField("a", ScalarType("String")), StructType([]), RoleDefinition("a"), RoleTypeDefinition("Human"),
-    MessageParameter("id", Designation.OUT), ParameterDefinition("id", Designation.OUT, key=True),
-    MessageDefinition("Say", "a", "b", [MessageParameter("id", Designation.OUT)]),
+    MessageParameter("id", Adornment.OUT), ParameterDefinition("id", key=True),
+    MessageDefinition("Say", "a", "b", [MessageParameter("id", Adornment.OUT)]),
 ], ids=lambda v: type(v).__name__)
 def test_a_value_is_not_a_member_of_a_set_or_a_key_of_a_table(value: object) -> None:
     with pytest.raises(TypeError, match="unhashable"):
@@ -225,14 +225,14 @@ def test_a_constructor_that_refuses_makes_no_value() -> None:
         ScalarType("Text")
     assert refused.value.rules == ["CONF-1"]
     with pytest.raises(RuleBroken, match="a key is public and cannot be private") as refused:
-        ParameterDefinition("id", Designation.OUT, key=True, private=True)
+        ParameterDefinition("id", key=True, private=True)
     assert refused.value.rules == ["PAR-2"]
     # Two faults: the kind of a member is checked before the rules about it.
     with pytest.raises(RuleBroken, match="true or false is expected") as refused:
-        ParameterDefinition("id", Designation.OUT, key=True, private="yes")  # type: ignore[arg-type]
+        ParameterDefinition("id", key=True, private="yes")  # type: ignore[arg-type]
     assert refused.value.rules == ["CONF-1"]
     with pytest.raises(RuleBroken, match="sender and receiver must differ") as refused:
-        MessageDefinition("Say", "a", "a", [MessageParameter("id", Designation.OUT)])
+        MessageDefinition("Say", "a", "a", [MessageParameter("id", Adornment.OUT)])
     assert refused.value.rules == ["MSG-1"]
 
 
@@ -245,14 +245,14 @@ def test_a_constructor_copies_a_list_that_it_is_handed() -> None:
     enumeration = EnumType(values)
     values.append("later")
     assert enumeration.values == ["low", "high"]
-    carried = [MessageParameter("id", Designation.OUT)]
+    carried = [MessageParameter("id", Adornment.OUT)]
     message = MessageDefinition("Say", "a", "b", carried)
     carried.clear()
     assert [mp.name for mp in message.parameters] == ["id"]
 
 
 def test_a_changed_value_is_made_again_by_the_constructor() -> None:
-    parameter = ParameterDefinition("id", Designation.OUT, key=True)
+    parameter = ParameterDefinition("id", key=True)
     assert replace(parameter, name="other").name == "other"
     with pytest.raises(RuleBroken) as refused:
         replace(parameter, private=True)

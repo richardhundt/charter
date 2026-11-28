@@ -10,9 +10,9 @@ happen in :mod:`flint.ail.compiler`.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import StrEnum
 
 from flint.ail.errors import Span
+from flint.model.models import Adornment
 
 # --- Types ------------------------------------------------------------------
 
@@ -85,12 +85,6 @@ class Annotation:
 
 
 Literal = str | int | float | bool
-
-
-class Adornment(StrEnum):
-    IN = "in"
-    OUT = "out"
-    NIL = "nil"
 
 
 # --- Top-level declarations -------------------------------------------------

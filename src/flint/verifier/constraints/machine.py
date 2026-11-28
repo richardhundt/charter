@@ -110,7 +110,7 @@ from typing import Any
 
 from flint.verifier.history import History, Instance, Refused, insert, is_enabled
 from flint.model.integrity import Severity, check_key_integrity
-from flint.model.models import Designation, MessageDefinition, ParamType
+from flint.model.models import Adornment, MessageDefinition, ParamType
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, rounds
 from flint.verifier.runs import Conflict, Move, Step
@@ -146,8 +146,8 @@ def coverage(protocol: Protocol) -> Covered | Uncovered:
     keys = {p.name for p in protocol.key_parameters()}
     flat = True
     for m in protocol.messages:
-        carried = {mp.name: mp.is_ for mp in m.parameters if mp.name in keys}
-        nested = Designation.IN in carried.values() and Designation.OUT in carried.values()
+        carried = {mp.name: mp.adornment for mp in m.parameters if mp.name in keys}
+        nested = Adornment.IN in carried.values() and Adornment.OUT in carried.values()
         flat = flat and carried.keys() == keys and not nested
     if flat:
         return Covered(())
@@ -204,15 +204,15 @@ class Slot:
         return self.position[0][1] if self.position else None
 
 
-def _adorned(message: MessageDefinition, adornment: Designation) -> frozenset[str]:
+def _adorned(message: MessageDefinition, adornment: Adornment) -> frozenset[str]:
     """The parameters that *message* carries with *adornment*."""
-    return frozenset(carried.name for carried in message.parameters if carried.is_ is adornment)
+    return frozenset(carried.name for carried in message.parameters if carried.adornment is adornment)
 
 
 def _slot(message: MessageDefinition, position: Position) -> Slot:
     return Slot(
         message, position,
-        _adorned(message, Designation.IN), _adorned(message, Designation.OUT), _adorned(message, Designation.NIL),
+        _adorned(message, Adornment.IN), _adorned(message, Adornment.OUT), _adorned(message, Adornment.NIL),
     )
 
 
@@ -276,14 +276,14 @@ class Machine:
         self.inner = inner
         self.limit = limit
         self.keys = frozenset(p.name for p in protocol.key_parameters())
-        self.types = {p.name: p.datatype for p in protocol.parameters}
+        self.types = {p.name: p.type for p in protocol.parameters}
         levels = self._levels(below, beside)
         self.chain = tuple(k for k, _ in levels) if beside is None else ()
         self.kinds = tuple(k for k, _ in levels) if beside is not None else ()
         self.capacities = tuple(n for _, n in levels)
         self._check_capacities(levels)
         self.initial = {
-            p.name: synthetic_value(p.datatype, p.name, 0) for p in protocol.parameters if p.is_ is Designation.IN
+            p.name: synthetic_value(p.type, p.name, 0) for p in protocol.parameters if p.external
         }
         at = self._messages_by_round_keys()
         self.positions = tuple(self._tree(()))
@@ -347,7 +347,7 @@ class Machine:
         place: dict[tuple[str, str], int] = {}
         for p in self.protocol.parameters:
             producers = [m.name for m in self.protocol.messages if any(
-                mp.name == p.name and mp.is_ is Designation.OUT for mp in m.parameters
+                mp.name == p.name and mp.adornment is Adornment.OUT for mp in m.parameters
             )]
             for n, name in enumerate(producers):
                 place[(p.name, name)] = n
@@ -548,13 +548,13 @@ class _Replay:
         inputs = self._inputs(n, m, keys, mine)
         if isinstance(inputs, _Failed):
             return inputs
-        minted = [mp.name for mp in m.parameters if mp.is_ is Designation.OUT and mp.name in machine.keys]
+        minted = [mp.name for mp in m.parameters if mp.adornment is Adornment.OUT and mp.name in machine.keys]
         reached = self._second_minting(n, m, mine, inputs, minted)
         if reached is not None:
             return reached
         values = {**inputs, **{k: keys[k] for k in minted}}
         for p in m.parameters:
-            if p.is_ is Designation.OUT and p.name not in machine.keys:
+            if p.adornment is Adornment.OUT and p.name not in machine.keys:
                 values[p.name] = synthetic_value(machine.types[p.name], p.name, machine.place[(p.name, m.name)])
         t = Instance(m.name, values)
         if not is_enabled(machine.protocol, mine, t):
@@ -579,7 +579,7 @@ class _Replay:
         inputs: dict[str, Any] = {}
         for mp in m.parameters:
             p = mp.name
-            if mp.is_ is not Designation.IN:
+            if mp.adornment is not Adornment.IN:
                 continue
             if p in keys:
                 inputs[p] = keys[p]
@@ -619,7 +619,7 @@ class _Replay:
         """A conflict on a non-key: an earlier send has produced, at the
         same keys, a parameter that *t* produces."""
         for p in m.parameters:
-            if p.is_ is not Designation.OUT or p.name in self.machine.keys:
+            if p.adornment is not Adornment.OUT or p.name in self.machine.keys:
                 continue
             for at, _, prior in self.sent:
                 if p.name in prior.values and all(

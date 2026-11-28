@@ -55,7 +55,7 @@ from typing import Any
 from flint.ail import Charters
 from flint.engine import Engine
 from flint.model.integrity import check_key_integrity
-from flint.model.models import Designation
+from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.model.schema import normalize_value
 from flint.model.synthetic import synthetic_value
@@ -82,16 +82,16 @@ class Shape:
     def __init__(self, protocol: Protocol) -> None:
         self.protocol = protocol
         self.keys = {p.name for p in protocol.parameters if p.key}
-        self.types = {p.name: p.datatype for p in protocol.parameters}
+        self.types = {p.name: p.type for p in protocol.parameters}
         self.messages = {m.name: m for m in protocol.messages}
         self.carries = {
-            m.name: {a.name for a in m.parameters if a.is_ is not Designation.NIL} for m in protocol.messages
+            m.name: {a.name for a in m.parameters if a.adornment is not Adornment.NIL} for m in protocol.messages
         }
         # The home of a produced non-key: the keys of a message that produces it.
         self.home: dict[str, set[str]] = {}
         for m in protocol.messages:
             for a in m.parameters:
-                if a.is_ is Designation.OUT and a.name not in self.keys:
+                if a.adornment is Adornment.OUT and a.name not in self.keys:
                     self.home.setdefault(a.name, {b.name for b in m.parameters if b.name in self.keys})
 
     def knows(self, state: dict[str, Any], role: str, parameter: str, slot: dict[str, Any]) -> bool:
@@ -152,7 +152,7 @@ def without_reads(template_or_message: dict[str, Any]) -> dict[str, Any]:
 
 def check(where: str, shape: Shape, counts: dict[str, int], deadline: float, one_token: bool) -> None:
     protocol = shape.protocol
-    external = [p.name for p in protocol.parameters if p.is_ is Designation.IN]
+    external = [p.name for p in protocol.parameters if p.external]
     seed = {n: normalize_value(synthetic_value(shape.types[n], n, 0), shape.types[n]) for n in external}
     start = Engine(protocol).initial_record(seed)
     seen = {json.dumps(start, sort_keys=True, default=float)}
@@ -188,8 +188,8 @@ def check(where: str, shape: Shape, counts: dict[str, int], deadline: float, one
             for m in protocol.messages:
                 if m.sender != role.name:
                     continue
-                reads = [a.name for a in m.parameters if a.is_ is Designation.IN and a.name in shape.keys]
-                supply = [a.name for a in m.parameters if a.is_ is Designation.OUT]
+                reads = [a.name for a in m.parameters if a.adornment is Adornment.IN and a.name in shape.keys]
+                supply = [a.name for a in m.parameters if a.adornment is Adornment.OUT]
                 for chosen in product(*(seen_keys.get(k, [])[:2] for k in reads)):
                     out = {n: synthetic_value(shape.types[n], n, 0) for n in supply}
                     transactions.append({"protocol": state["protocol"], "message": m.name, "keys": dict(zip(reads, chosen, strict=True)), "out": out})
@@ -207,7 +207,7 @@ def check(where: str, shape: Shape, counts: dict[str, int], deadline: float, one
                     # An exact repeat of a message that produces a non-key cannot be told from a
                     # second production; one that produces only keys is compared by its keys alone.
                     produces = [a.name for a in shape.messages[transaction["message"]].parameters
-                                if a.is_ is Designation.OUT and a.name not in shape.keys]
+                                if a.adornment is Adornment.OUT and a.name not in shape.keys]
                     assert blind_outcome["outcome"] == ("refused" if produces else "duplicate"), (where, transaction, blind_outcome)
                     if produces:
                         # refused exactly as the same message with another produced value is refused in the clear

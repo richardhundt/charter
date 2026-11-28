@@ -49,8 +49,8 @@ def _held_in_reverse(protocol: Protocol) -> Protocol:
     model holds it in the same way."""
     parameters = []
     for p in reversed(protocol.parameters):
-        if isinstance(p.datatype, StructType):
-            p = replace(p, datatype=StructType(fields=list(reversed(p.datatype.fields))))
+        if isinstance(p.type, StructType):
+            p = replace(p, type=StructType(fields=list(reversed(p.type.fields))))
         parameters.append(p)
     messages = [replace(m, parameters=list(reversed(m.parameters))) for m in reversed(protocol.messages)]
     return replace(protocol, roles=list(reversed(protocol.roles)), parameters=parameters, messages=messages)

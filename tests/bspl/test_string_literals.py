@@ -35,7 +35,7 @@ def _compile(size: str, desk: str = '"north"') -> Protocol:
 
 
 def _values(protocol: Protocol) -> list[str]:
-    return protocol.parameter("size").datatype.values
+    return protocol.parameter("size").type.values
 
 
 @pytest.mark.parametrize("value", ["Größe", "返品 ✓", "naïve café", "😀", "Ω", "a b"])
@@ -45,7 +45,7 @@ def test_a_character_is_read_as_it_is_written(value: str) -> None:
     head = Charters().documents(_charter(f'"{value}" | "klein"', desk=f'"{value}"'))["P"]["head"]
     assert head["roleTypes"] == {"Human": {"desk": value}}
     # and it reaches the schema and the canonical form as that value
-    assert json_schema(protocol.parameter("size").datatype)["enum"] == [value, "klein"]
+    assert json_schema(protocol.parameter("size").type)["enum"] == [value, "klein"]
     size = next(p for p in protocol.to_body()["parameters"] if p["name"] == "size")
     assert size["type"] == {"type": "enum", "values": [value, "klein"]}
 
@@ -83,4 +83,4 @@ def test_the_printer_writes_the_value_and_it_compiles_back() -> None:
     assert '    size: "Größe" | "a\\"b" | "line\\nbreak";' in printed.splitlines()
     assert Charters().compile(printed)["P"] == protocol
     assert Charters().documents(printed)["P"] == document
-    assert describe_type(protocol.parameter("size").datatype) == '"Größe" | "a\\"b" | "line\\nbreak"'
+    assert describe_type(protocol.parameter("size").type) == '"Größe" | "a\\"b" | "line\\nbreak"'

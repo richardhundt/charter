@@ -315,7 +315,7 @@ def _levels(protocol: Protocol) -> tuple[tuple[str, ...], tuple[str, ...], tuple
         raise ValueError(f"the keys of protocol '{protocol.name}' form neither a chain nor two kinds of round")
     each = {c.key: c.count for c in number.keys}
     counts = tuple(each[k] for k in keys)
-    sizes = tuple(domain_size(next(p.datatype for p in protocol.parameters if p.name == k)) for k in keys)
+    sizes = tuple(domain_size(next(p.type for p in protocol.parameters if p.name == k)) for k in keys)
     return number.chain, number.kinds, counts, sizes
 
 

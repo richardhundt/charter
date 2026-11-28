@@ -23,7 +23,7 @@ from flint.model.identity import string_text
 from flint.document.types import Entry, HeadContent
 from flint.model.models import (
     AGENT,
-    Designation,
+    Adornment,
     EnumType,
     ListType,
     MessageDefinition,
@@ -181,7 +181,7 @@ class Printer:
         marks = ""
         if parameter.key:
             marks += " @key"
-        if parameter.is_ is Designation.IN:
+        if parameter.external:
             marks += " @external"
         if parameter.role is not None:
             marks += f" @role({parameter.role})"
@@ -198,7 +198,7 @@ class Printer:
                 marks += f" @{name}"
             else:
                 marks += f" @{name}({json.dumps(argument, ensure_ascii=False, sort_keys=True)})"
-        return f"    {parameter.name}: {describe_type(parameter.datatype)}{marks};"
+        return f"    {parameter.name}: {describe_type(parameter.type)}{marks};"
 
     def _messages(self) -> list[str]:
         """The messages, with an empty line between two."""
@@ -217,7 +217,7 @@ class Printer:
             lines.append(f"    /// {line}".rstrip())
         lines.append(f"    {message.sender} -> {message.receiver}.{message.name} {{")
         for carried in message.parameters:
-            lines.append(f"      {carried.is_.value} {carried.name};")
+            lines.append(f"      {carried.adornment.value} {carried.name};")
         lines.append("    }")
         return lines
 

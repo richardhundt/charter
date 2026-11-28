@@ -13,7 +13,7 @@ if __name__ == "__main__":
 
 from flint.ail import Charters
 from flint.verifier.history import Block, History, Instance, blockers, insert
-from flint.model.models import Designation as D, MessageDefinition
+from flint.model.models import Adornment as D, MessageDefinition
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import rounds
 from flint.verifier.search import verdicts
@@ -25,7 +25,7 @@ CAP = 1_000
 
 
 def keys_of(m: MessageDefinition, keys: set[str], mode: D) -> frozenset[str]:
-    return frozenset(p.name for p in m.parameters if p.name in keys and p.is_ == mode)
+    return frozenset(p.name for p in m.parameters if p.name in keys and p.adornment == mode)
 
 
 def uncertified(p: Protocol) -> set[tuple[str, str, str]]:
@@ -37,11 +37,11 @@ def uncertified(p: Protocol) -> set[tuple[str, str, str]]:
         if not read:  # Guarded initial Open on the only root.
             continue
         minted = keys_of(m, keys, D.OUT)
-        for guard in (x.name for x in m.parameters if x.is_ == D.NIL):
+        for guard in (x.name for x in m.parameters if x.adornment == D.NIL):
             for n in p.messages:
                 if m.sender not in (n.sender, n.receiver):
                     continue
-                if not any(x.name == guard and x.is_ != D.NIL for x in n.parameters):
+                if not any(x.name == guard and x.adornment != D.NIL for x in n.parameters):
                     continue
                 taken, new = keys_of(n, keys, D.IN), keys_of(n, keys, D.OUT)
                 whole = taken | new
@@ -59,7 +59,7 @@ type Node = tuple[tuple[str, object], ...]
 
 def walk(p: Protocol, palette: int) -> tuple[int, bool, set[str]]:
     keys = {x.name for x in p.key_parameters()}
-    assert all(x.is_ != D.IN for x in p.key_parameters()), "this control walks minted roots only"
+    assert all(not x.external for x in p.key_parameters()), "this control walks minted roots only"
     events = []
     reads: list[Node] = []
     writes: list[Node] = []
@@ -67,13 +67,13 @@ def walk(p: Protocol, palette: int) -> tuple[int, bool, set[str]]:
     parents: dict[Node, Node] = {}
     incident = {r.name: 0 for r in p.roles}
     schemas = {m.name: m for m in p.messages}
-    datatypes = {x.name: x.datatype for x in p.parameters}
+    datatypes = {x.name: x.type for x in p.parameters}
     root = rounds(p).entry  # the key of the task: one value; every other key takes the palette
     for m in p.messages:
         ins = keys_of(m, keys, D.IN)
         outs = keys_of(m, keys, D.OUT)
         assert len(outs) <= 1
-        names = [x.name for x in m.parameters if x.is_ != D.NIL]
+        names = [x.name for x in m.parameters if x.adornment != D.NIL]
         choices = []
         for name in names:
             n = palette if name in keys and name not in root else 1

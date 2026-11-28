@@ -42,7 +42,7 @@ from flint.model.identity import FORM, canonical_json, hash_of
 from flint.model.models import (
     AGENT,
     FORM_RULE,
-    Designation,
+    Adornment,
     MessageDefinition,
     ParameterDefinition,
     RoleDefinition,
@@ -232,7 +232,7 @@ class Protocol:
                 raise RuleBroken(FORM_RULE, f"Kind '{kind}' is listed twice")
             declared.add(kind)
         for parameter in self.parameters:
-            for reference in ref_types(parameter.datatype):
+            for reference in ref_types(parameter.type):
                 if reference.of not in declared:
                     raise RuleBroken(
                         FORM_RULE, f"Parameter '{parameter.name}': Ref<{reference.of}> names a kind the protocol does not declare"
@@ -258,7 +258,7 @@ class Protocol:
         return {parameter.name for parameter in self.parameters if parameter.key}
 
     def _external_names(self) -> set[str]:
-        return {parameter.name for parameter in self.parameters if parameter.is_ is Designation.IN}
+        return {parameter.name for parameter in self.parameters if parameter.external}
 
     def _check_keys(self) -> None:
         """PAR-1: at least one key [BSPL section 2, "Uniqueness"; BSPL L3].
@@ -275,7 +275,7 @@ class Protocol:
                 has_external_key = True
         if not has_external_key:
             for parameter in self.parameters:
-                if parameter.is_ is Designation.IN:
+                if parameter.external:
                     raise RuleBroken(
                         "PAR-7",
                         f"Parameter '{parameter.name}' is external and no key is: an external value needs an external key",
@@ -292,29 +292,29 @@ class Protocol:
             raise RuleBroken("MSG-1", f"Message '{message.name}': sender '{message.sender}' not in roles")
         if message.receiver not in roles:
             raise RuleBroken("MSG-1", f"Message '{message.name}': receiver '{message.receiver}' not in roles")
-        adorned: dict[str, Designation] = {}
+        adorned: dict[str, Adornment] = {}
         for carried in message.parameters:
             # MSG-2: a parameter of a message is one of the protocol's, and
             # is in the message once.  MSG-3: it has one adornment.
             if carried.name not in parameters:
                 raise RuleBroken("MSG-2", f"Message '{message.name}': parameter '{carried.name}' not defined in protocol")
             if carried.name in adorned:
-                if adorned[carried.name] is not carried.is_:
+                if adorned[carried.name] is not carried.adornment:
                     raise RuleBroken(
                         "MSG-3",
-                        f"Message '{message.name}': parameter '{carried.name}' is adorned {adorned[carried.name]} and {carried.is_}",
+                        f"Message '{message.name}': parameter '{carried.name}' is adorned {adorned[carried.name]} and {carried.adornment}",
                     )
                 raise RuleBroken("MSG-2", f"Message '{message.name}': parameter '{carried.name}' appears twice")
-            adorned[carried.name] = carried.is_
+            adorned[carried.name] = carried.adornment
             # MSG-5: no key is adorned nil [LoST III-C].
-            if carried.is_ is Designation.NIL and carried.name in keys:
+            if carried.adornment is Adornment.NIL and carried.name in keys:
                 raise RuleBroken("MSG-5", f"Message '{message.name}': key '{carried.name}' must not be adorned nil")
             # MSG-6: an external parameter is in wherever a message carries
             # it [BSPL section 3.3: such parameters "can take no adornment
             # other than in"].
-            if carried.is_ is not Designation.IN and carried.name in external:
+            if carried.adornment is not Adornment.IN and carried.name in external:
                 raise RuleBroken(
-                    "MSG-6", f"Message '{message.name}': external parameter '{carried.name}' must not be adorned {carried.is_}"
+                    "MSG-6", f"Message '{message.name}': external parameter '{carried.name}' must not be adorned {carried.adornment}"
                 )
         # MSG-4: every message carries a key [BSPL L3].
         carries_a_key = False
@@ -332,10 +332,10 @@ class Protocol:
         produced: set[str] = set()
         for message in self.messages:
             for carried in message.parameters:
-                if carried.is_ is Designation.OUT:
+                if carried.adornment is Adornment.OUT:
                     produced.add(carried.name)
         for parameter in self.parameters:
-            if parameter.is_ is not Designation.IN and parameter.name not in produced:
+            if not parameter.external and parameter.name not in produced:
                 raise RuleBroken(
                     "MSG-7",
                     f"Parameter '{parameter.name}' is not external and no message adorns it out, so it can never have a value",

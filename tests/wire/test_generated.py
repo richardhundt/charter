@@ -196,7 +196,7 @@ def _outside_against_the_search(seed: int) -> tuple[int, ...]:
     within :data:`ORACLE_LIMIT`."""
     protocol = _outside_protocol(seed)
     safety, liveness = _outside_verdicts(seed)
-    size = domain_size(next(p.datatype for p in protocol.parameters if p.name == "r"))
+    size = domain_size(next(p.type for p in protocol.parameters if p.name == "r"))
     finished: list[int] = []
     for n in range(1, min(2, size or 2) + 1):
         found = by_constraints(protocol, "r", rounds=n, max_states=ORACLE_LIMIT)

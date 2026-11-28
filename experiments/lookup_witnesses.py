@@ -11,7 +11,7 @@ from collections import Counter
 from flint.ail import Charters
 from flint.verifier.history import Block, Blocker, History, Instance, enabled_candidates, insert, is_enabled
 from flint.model.integrity import check_key_integrity
-from flint.model.models import Designation
+from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.verifier.search import Verdict, verdicts
 from history_lookups import answers, key_first
@@ -187,7 +187,7 @@ def unchecked_nil_key():
     others = [m for m in p.messages if m.name != "Both"]
     [u] = [a for a in candidate_schema.parameters if a.name == "u"]
     [v] = [a for a in candidate_schema.parameters if a.name == "v"]
-    changed = replace(candidate_schema, parameters=[replace(u, is_=Designation.NIL), v])
+    changed = replace(candidate_schema, parameters=[replace(u, adornment=Adornment.NIL), v])
     unchecked = {f.name: getattr(p, f.name) for f in fields(p) if f.init} | {"messages": [*others, changed]}
     raw = object.__new__(Protocol)  # built without the model's checks, which refuse a nil key
     for name, value in unchecked.items():

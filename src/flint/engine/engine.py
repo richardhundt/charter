@@ -38,7 +38,7 @@ from flint.engine.types import (
     Transaction,
     Values,
 )
-from flint.model.models import Designation, MessageDefinition
+from flint.model.models import Adornment, MessageDefinition
 from flint.model.names import sorted_names
 from flint.model.protocol import Protocol
 from flint.model.schema import normalize_value, problem, type_problem
@@ -307,11 +307,11 @@ class Engine:
         reasons: list[Reason] = []
         for carried in self.rules.parameters[message.name]:
             known = self._knows(view, message, candidate, carried.name)
-            if carried.is_ is Designation.IN and not known:
+            if carried.adornment is Adornment.IN and not known:
                 reasons.append({"parameter": carried.name, "reason": UNKNOWN})
-            elif carried.is_ is Designation.OUT and known:
+            elif carried.adornment is Adornment.OUT and known:
                 reasons.append({"parameter": carried.name, "reason": ALREADY_KNOWN})
-            elif carried.is_ is Designation.NIL and known:
+            elif carried.adornment is Adornment.NIL and known:
                 reasons.append({"parameter": carried.name, "reason": MUST_BE_UNKNOWN})
         return reasons
 
@@ -330,9 +330,9 @@ class Engine:
         of the message and every non-key that it produces."""
         for carried in message.parameters:
             name = carried.name
-            if name not in row or carried.is_ is Designation.NIL:
+            if name not in row or carried.adornment is Adornment.NIL:
                 continue
-            if carried.is_ is Designation.OUT and name not in self.rules.keys:
+            if carried.adornment is Adornment.OUT and name not in self.rules.keys:
                 continue
             if name not in candidate or not same_value(row[name], candidate[name]):
                 return False

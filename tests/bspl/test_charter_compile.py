@@ -7,7 +7,7 @@ import pytest
 from flint.ail import CharterError, Charters, Printer
 from flint.verifier.history import History, Instance, insert
 from flint.ail import Charters
-from flint.model.models import Designation, ScalarType
+from flint.model.models import Adornment, ScalarType
 from flint.model.protocol import Protocol
 from flint.verifier.verify import verify
 
@@ -60,9 +60,9 @@ class TestRefund:
         assert verify(refund) == []
 
     def test_types_are_the_declared_types(self, refund: Protocol):
-        assert refund.parameter("shippedAt").datatype == ScalarType(name="DateTime")
-        assert refund.parameter("amount").datatype == ScalarType(name="Decimal")
-        assert refund.parameter("orderId").datatype == ScalarType(name="String")
+        assert refund.parameter("shippedAt").type == ScalarType(name="DateTime")
+        assert refund.parameter("amount").type == ScalarType(name="Decimal")
+        assert refund.parameter("orderId").type == ScalarType(name="String")
 
     def test_doc_comment_becomes_instruction(self, refund: Protocol):
         """An instruction is in the head of the document, by the message's
@@ -93,14 +93,14 @@ class TestCanonicalExamples:
 
     def test_type_aliases_resolve_to_builtins(self, protocols: dict[str, Protocol]):
         ping = protocols["PingPong"]
-        assert ping.parameter("sessionId").datatype == ScalarType(name="UUID")
+        assert ping.parameter("sessionId").type == ScalarType(name="UUID")
         amount = protocols["Purchase"].parameter("amount")
-        assert amount.datatype == ScalarType(name="Decimal")
+        assert amount.type == ScalarType(name="Decimal")
         assert [p.name for p in ping.key_parameters()] == ["n", "sessionId"]
 
     def test_external_lowers_to_protocol_level_in(self, protocols: dict[str, Protocol]):
-        assert protocols["Fulfilment"].parameter("orderId").is_ is Designation.IN
-        assert protocols["Purchase"].parameter("orderId").is_ is Designation.OUT
+        assert protocols["Fulfilment"].parameter("orderId").external
+        assert not protocols["Purchase"].parameter("orderId").external
 
     def test_a_role_keeps_its_declared_type(self, protocols: dict[str, Protocol]):
         assert _role(protocols["Purchase"], "bank").type == "Service"
@@ -129,10 +129,10 @@ class TestComposition:
         assert [m.name for m in composite.messages] == ["collect.Submit", "review.Decision", "review.Request"]
         [request] = [m for m in composite.messages if m.name == "review.Request"]
         assert (request.sender, request.receiver) == ("collector", "reviewer")
-        assert [(p.name, p.is_) for p in request.parameters] == [("item", Designation.IN), ("itemId", Designation.IN)]
+        assert [(p.name, p.adornment) for p in request.parameters] == [("item", Adornment.IN), ("itemId", Adornment.IN)]
 
     def test_external_is_dropped_once_a_component_produces_it(self, composite: Protocol):
-        assert composite.parameter("itemId").is_ is Designation.OUT
+        assert not composite.parameter("itemId").external
         assert composite.parameter("itemId").key is True
 
     def test_a_declared_role_type_keeps_its_name_and_its_chain(self, composite: Protocol):
@@ -311,7 +311,7 @@ class TestErrors:
         assert refused.rules == ["CONF-8"]
         assert "unknown type 'Text'" in str(refused)
         p = _compile_one("id: UUID @key; body: String;", "a -> b.M { out id; out body; }")
-        assert p.parameter("body").datatype == ScalarType(name="String")
+        assert p.parameter("body").type == ScalarType(name="String")
 
     def test_cyclic_type_alias(self):
         err = _error("type A = B; type B = A; " + MINIMAL.format(bindings="id: A @key;", messages="a -> b.M { out id; }"))

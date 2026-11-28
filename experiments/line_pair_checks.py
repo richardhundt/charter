@@ -9,7 +9,7 @@ from flint.verifier.constraints import safety as safety_module
 from flint.verifier.constraints.machine import Machine
 from flint.verifier.history import History, Instance, insert, is_enabled
 from flint.model.integrity import check_key_integrity
-from flint.model.models import Designation
+from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.verifier.runs import Move
 from flint.verifier.search import _Search
@@ -51,8 +51,8 @@ def walk(protocol: Protocol, expected: set[tuple[str, str, str]]) -> None:
     events = [Instance(m.name, {p.name: p.name for p in m.parameters}) for m in protocol.messages]
     receivers = [m.receiver for m in protocol.messages]
     senders = [m.sender for m in protocol.messages]
-    outs = [{p.name for p in m.parameters if p.is_ == Designation.OUT} for m in protocol.messages]
-    seed = {p.name: p.name for p in protocol.parameters if p.is_ == Designation.IN}
+    outs = [{p.name for p in m.parameters if p.adornment == Adornment.OUT} for m in protocol.messages]
+    seed = {p.name: p.name for p in protocol.parameters if p.external}
     for synchronous in (False, True):
         pending = deque([(0, 0)])
         seen = set(pending)

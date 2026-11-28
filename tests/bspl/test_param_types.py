@@ -13,7 +13,7 @@ from flint.ail import CharterError, Charters, Printer
 from flint.verifier.history import History, Instance, enabled_candidates, insert
 from flint.model.models import (
     RuleBroken,
-    Designation,
+    Adornment,
     ListType,
     OptionalType,
     ParamType,
@@ -48,19 +48,20 @@ def accepts(value: Any, t: ParamType) -> bool:
 
 
 class TestTheModelHasOnlyTheDeclaredType:
-    def test_the_older_type_and_format_keys_are_refused(self):
-        """The platform converted them; here the class has no such field, so a stray
-        ``type`` is not silently read as ``String``."""
-        with pytest.raises(TypeError, match="unexpected keyword argument 'type'"):
-            ParameterDefinition(name="when", is_=Designation.OUT, type="string")  # type: ignore[call-arg]
+    def test_the_older_type_and_format_pair_is_refused(self):
+        """The platform wrote a type as two strings, ``type`` and ``format``,
+        and converted them.  Here ``type`` is the declared type and nothing
+        is converted: a string is refused, and the class has no ``format``."""
+        with pytest.raises(RuleBroken, match="a parameter type is expected, not 'string'"):
+            ParameterDefinition(name="when", type="string")  # type: ignore[arg-type]
         with pytest.raises(TypeError, match="unexpected keyword argument 'format'"):
-            ParameterDefinition(name="when", is_=Designation.OUT, format="date")  # type: ignore[call-arg]
+            ParameterDefinition(name="when", format="date")  # type: ignore[call-arg]
 
     def test_the_fields_are_the_declared_type_and_no_legacy_pair(self):
-        p = ParameterDefinition(name="x", is_=Designation.OUT, datatype=OptionalType(inner=UUID))
+        p = ParameterDefinition(name="x", type=OptionalType(inner=UUID))
         written = as_dict(p)
-        assert written["datatype"] == {"type": "optional", "inner": {"type": "scalar", "name": "UUID"}}
-        assert "type" not in written and "format" not in written
+        assert written["type"] == {"type": "optional", "inner": {"type": "scalar", "name": "UUID"}}
+        assert "datatype" not in written and "format" not in written
         assert from_dict(ParameterDefinition, written) == p
 
 
@@ -262,11 +263,11 @@ protocol Typed {
 
     def test_declared_types_survive_compile_and_print(self):
         typed = Charters().compile(self.SOURCE)["Typed"]
-        assert typed.parameter("note").datatype == OptionalType(inner=ScalarType(name="String"))
-        assert typed.parameter("tags").datatype == ListType(item=ScalarType(name="String"))
-        assert typed.parameter("total").datatype == MONEY
-        assert typed.parameter("reviewer").datatype == RefType(of="Person")
-        assert typed.parameter("body").datatype == ScalarType(name="String")
+        assert typed.parameter("note").type == OptionalType(inner=ScalarType(name="String"))
+        assert typed.parameter("tags").type == ListType(item=ScalarType(name="String"))
+        assert typed.parameter("total").type == MONEY
+        assert typed.parameter("reviewer").type == RefType(of="Person")
+        assert typed.parameter("body").type == ScalarType(name="String")
         printed = Printer(typed).text()
         assert "    total: { amount: Decimal; currency: String; };\n" in printed
         assert Charters().compile(printed)["Typed"] == typed
@@ -379,27 +380,27 @@ class TestEnum:
         from flint.model.models import EnumType
 
         p = self._triage()
-        assert p.parameter("priority").datatype == EnumType(values=["low", "normal", "high"])
-        assert p.parameter("decision").datatype == EnumType(values=["approve", "reject"])
-        assert p.parameter("note").datatype == OptionalType(inner=EnumType(values=["short", "long"]))
+        assert p.parameter("priority").type == EnumType(values=["low", "normal", "high"])
+        assert p.parameter("decision").type == EnumType(values=["approve", "reject"])
+        assert p.parameter("note").type == OptionalType(inner=EnumType(values=["short", "long"]))
 
     def test_json_schema_and_description(self):
         p = self._triage()
-        assert json_schema(p.parameter("decision").datatype) == {"type": "string", "enum": ["approve", "reject"]}
+        assert json_schema(p.parameter("decision").type) == {"type": "string", "enum": ["approve", "reject"]}
         # An optional enumeration lists null among its values: ``enum`` is read
         # beside ``type``, and both must admit it.
-        assert json_schema(p.parameter("note").datatype) == {"type": ["string", "null"], "enum": ["short", "long", None]}
-        assert describe_type(p.parameter("priority").datatype) == '"low" | "normal" | "high"'
+        assert json_schema(p.parameter("note").type) == {"type": ["string", "null"], "enum": ["short", "long", None]}
+        assert describe_type(p.parameter("priority").type) == '"low" | "normal" | "high"'
         decide = next(m for m in p.messages if m.name == "Decide")
         assert message_schema(decide, p)["properties"]["decision"]["enum"] == ["approve", "reject"]
 
     def test_values_outside_the_set_are_rejected(self):
         p = self._triage()
-        decision = p.parameter("decision").datatype
+        decision = p.parameter("decision").type
         assert accepts("approve", decision)
         assert not accepts("maybe", decision)
         assert not accepts(None, decision)
-        assert accepts(None, p.parameter("note").datatype)
+        assert accepts(None, p.parameter("note").type)
 
         decide = next(m for m in p.messages if m.name == "Decide")
         assert validate_out_values(decide, p, {"decision": "reject", "note": None}) == {"decision": "reject", "note": None}

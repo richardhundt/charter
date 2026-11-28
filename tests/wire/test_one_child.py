@@ -329,7 +329,7 @@ the other 13 fit at neither within the limit."""
 
 def _named(protocol: Protocol, w: Witness) -> Named:
     chain = rounds(protocol).chain
-    types = {p.name: p.datatype for p in protocol.parameters}
+    types = {p.name: p.type for p in protocol.parameters}
     index: dict[str, dict[str, int]] = {k: {} for k in chain}
     for k in chain:
         for n in range(32):
@@ -354,7 +354,7 @@ def test_the_rules_capacities() -> None:
     for name, capacities in RULES.items():
         protocol = _drawn()[int(name[5:])] if name.startswith("seed ") else _protocol(name)
         chain, _, search = degrees(protocol)
-        sizes = [domain_size(next(p.datatype for p in protocol.parameters if p.name == k)) for k in chain]
+        sizes = [domain_size(next(p.type for p in protocol.parameters if p.name == k)) for k in chain]
         assert capacities in (search, tuple(2 if n is None else n for n in sizes)), name
         assert certificate(protocol, chain).certified, name
 
@@ -374,7 +374,7 @@ def test_against_the_rules(name: str, capacities: tuple[int, ...]) -> None:
     found = _found(name, budget)
     assert found.finished
     chain, report, _ = degrees(protocol)
-    sizes = [domain_size(next(p.datatype for p in protocol.parameters if p.name == k)) for k in chain]
+    sizes = [domain_size(next(p.type for p in protocol.parameters if p.name == k)) for k in chain]
     counts = {c.key: c.count for c in rounds(protocol).keys}
     graph = rules_graph(protocol, list(zip(chain, capacities, strict=True)), GRAPH_LIMIT)
     assert graph is not None, name
@@ -463,7 +463,7 @@ def test_depth_one_is_todays(name: str) -> None:
     assert today.witness is not None and reduced.capacities is not None
     assert ("exact" if reduced.exact else "by the bound") == str(today.rests)
     [k] = rounds(protocol).keys
-    size = domain_size(next(p.datatype for p in protocol.parameters if p.name == k.key))
+    size = domain_size(next(p.type for p in protocol.parameters if p.name == k.key))
     bound = 1 + k.count if size is None else min(size, 1 + k.count)
     if not reduced.exact:
         limit = bound

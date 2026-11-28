@@ -37,7 +37,7 @@ import pytest
 from flint.ail import Charters
 from flint.model.identity import canonical_json
 from flint.model.models import (
-    Designation,
+    Adornment,
     EnumType,
     ListType,
     OptionalType,
@@ -124,7 +124,7 @@ def _protocols() -> list[tuple[str, Protocol]]:
 
 def _base(protocol: Protocol, message: str) -> dict[str, Any]:
     msg = next(m for m in protocol.messages if m.name == message)
-    return {mp.name: sample(protocol.parameter(mp.name).datatype) for mp in msg.parameters if mp.is_ == Designation.OUT}
+    return {mp.name: sample(protocol.parameter(mp.name).type) for mp in msg.parameters if mp.adornment == Adornment.OUT}
 
 
 # (protocol, message, overrides, valid, reason)
