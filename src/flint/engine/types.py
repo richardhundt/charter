@@ -67,6 +67,15 @@ class Record(TypedDict):
     slots: list[Slot]
 
 
+class RecordRefused(TypedDict):
+    """The answer of an engine for a record whose form is wrong: the rules
+    of the specification's section 9.1 that the record breaks, one or more
+    of them and no other."""
+
+    record: Literal["refused"]
+    rules: list[str]
+
+
 class Transaction(TypedDict):
     """What a sender hands in."""
 
@@ -158,6 +167,7 @@ class Step(TypedDict):
 __all__ = [
     "ACCEPTED", "ALREADY_KNOWN", "ANOTHER_ENACTMENT", "ANOTHER_PROTOCOL", "CONFLICT", "DUPLICATE", "MALFORMED", "MISSING",
     "MUST_BE_UNKNOWN", "NOT_EXPECTED", "OUTCOMES", "PROBLEMS", "REASONS", "REFUSED", "UNKNOWN", "UNKNOWN_MESSAGE", "WRONG_TYPE",
-    "Accepted", "Collision", "Conflict", "Duplicate", "Malformed", "Outcome", "Problem", "Reason", "Record", "Refused",
+    "Accepted", "Collision", "Conflict", "Duplicate", "Malformed", "Outcome", "Problem", "Reason", "Record", "RecordRefused",
+    "Refused",
     "Slot", "Step", "Template", "Transaction", "Values",
 ]

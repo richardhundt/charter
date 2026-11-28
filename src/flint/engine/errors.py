@@ -13,7 +13,7 @@ apart can catch that.
 
 from __future__ import annotations
 
-from flint.engine.types import Problem
+from flint.engine.types import Problem, RecordRefused
 
 
 class EngineError(ValueError):
@@ -26,7 +26,27 @@ class UnusableProtocol(EngineError):
 
 
 class InvalidRecord(EngineError):
-    """A record whose form is wrong, or that is of another protocol."""
+    """A record whose form is wrong, or that is of another protocol: it
+    breaks one of the rules ``REC-1`` to ``REC-8`` of the specification.
+
+    ``rules`` names the rule that is broken, by its identifier, as a list
+    of one.  The text is a sentence for a person and is not part of any
+    answer that is compared.  :meth:`answer` is the engine's answer for
+    such a record, as data: every engine refuses it, and none gives an
+    outcome for it.
+
+    The values inside a record are not looked at (``REC-9``): they are the
+    caller's to keep as the engine made them."""
+
+    rules: list[str]
+
+    def __init__(self, rule: str, sentence: str) -> None:
+        super().__init__(sentence)
+        self.rules = [rule]
+
+    def answer(self) -> RecordRefused:
+        """``{"record": "refused", "rules": [...]}``."""
+        return {"record": "refused", "rules": list(self.rules)}
 
 
 class InvalidSeed(EngineError):

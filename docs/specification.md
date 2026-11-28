@@ -1,6 +1,6 @@
 # Agent Interaction Language: specification
 
-**Status:** draft of 2026-11-27, in two parts. Written: section 1; sections 2 to 5 of Part I; sections 11 to 13 and Appendix B of Part II. No rule has a vector yet, because the form of a vector (section 10) is not written. Richard has not reviewed the text.
+**Status:** draft of 2026-11-28, in two parts. Written: section 1; sections 2 to 5 of Part I, statements that are decided for sections 6 and 7, and a first pass of section 9; sections 11 to 13 and Appendix B of Part II. The form of a vector (section 10) is not written. Richard has not reviewed the text.
 
 ## 1. About this document
 
@@ -273,6 +273,216 @@ These terms are definitions. They are not rules.
 
 Note: key integrity is not a rule of this section. A protocol that has no key integrity gets no safe verdict (section 8), so a loader refuses it (CONF-4).
 
+## 9. The engine
+
+**Status of this section:** draft of 2026-11-28, first pass. Written: the record (9.1), the transaction (9.2), the outcome (9.4), the next record (9.5) and the order of each list (9.8). Not written: what a role knows (9.3), the message templates of a role (9.6) and whether a record is done (9.7). Richard decided what an engine does with a record of the wrong form (REC-10); he has not reviewed the rest of the text.
+
+An engine is a set of functions. Each function takes JSON values and returns a JSON value. An engine is made for one protocol, which this section calls "the protocol".
+
+Note: CONF-3 applies to each function. A function reads its inputs and the protocol, and nothing else.
+
+### 9.1 The record
+
+A record is the state of one enactment. A record is a JSON object.
+
+**REC-1.** A record MUST have exactly three members: `protocol`, `seed` and `slots`. [ours]
+
+**REC-2.** The member `protocol` MUST be the hash of the protocol. [ours]
+
+**REC-3.** The member `seed` MUST be an object. The seed MUST have one member for each external parameter of the protocol, under the name of the parameter. The seed MUST have no other member. [BSPL §3.3]
+
+**REC-4.** The member `slots` MUST be a list. Each item of the list MUST be a slot. [ours]
+
+A slot is one accepted message. A slot is a JSON object.
+
+**REC-5.** A slot MUST have exactly three members: `message`, `keys` and `out`. [ours]
+
+**REC-6.** The member `message` of a slot MUST be the name of a message of the protocol. [ours]
+
+**REC-7.** The member `keys` of a slot MUST be an object. It MUST have one member for each key of the message (section 5.5), under the name of the key. It MUST have no other member. [ours]
+
+**REC-8.** The member `out` of a slot MUST be an object. It MUST have one member for each output of the message that is not a key, under the name of the parameter. It MUST have no other member. [ours]
+
+**REC-9.** Each value in the seed and in a slot MUST be a value of the type of its parameter, in its normal form (section 6). [ours]
+
+**REC-10.** If a record breaks one of the rules REC-1 to REC-8, an engine MUST refuse the record. For such a record, an engine MUST NOT return an outcome, a record or a list of message templates. [ours]
+
+The answer of an engine that refuses a record is a JSON object: `{"record": "refused", "rules": [...]}`. The member `rules` has the form that section 3.1 defines for the answer of a loader.
+
+Note: an engine does not have to find every rule that a record breaks. An engine passes a vector for a refused record if its answer contains one or more of the rules that the record breaks and no other rule.
+
+Note: an engine does not have to check REC-9. The values in a record are the values that an engine put there when it accepted the messages (OUT-3, ENG-2). The caller keeps the record and is responsible for those values. This document defines no answer for a record that breaks REC-9 and no other rule.
+
+Note: a caller that needs to know that a record was not changed can sign the record or keep a chain of hashes. That is outside this document.
+
+Example: a record of a protocol with the external key `id`, after the message `Left` was accepted.
+
+```json
+{"protocol": "sha256:5f0c…",
+ "seed": {"id": "R-1"},
+ "slots": [{"message": "Left", "keys": {"id": "R-1"}, "out": {"p": "from a"}}]}
+```
+
+Note: a record with an empty list of slots is the record of an enactment before the first message.
+
+Note: a slot does not contain the values of the inputs that are not keys. It does not contain the sender or a time.
+
+Note: a key that a message mints is under `keys` in the slot, with the other keys of the message.
+
+Note: the slots are in the order in which the messages were accepted (ENG-2). No rule that accepts or refuses a message reads that order.
+
+### 9.2 The transaction
+
+A transaction is what a sender gives to the engine. A transaction is a JSON object.
+
+**TRN-1.** A transaction MUST have exactly four members: `protocol`, `message`, `keys` and `out`. [ours]
+
+**TRN-2.** The member `protocol` MUST be the hash of the protocol. [ours]
+
+**TRN-3.** The member `message` MUST be the name of a message of the protocol. [ours]
+
+**TRN-4.** The member `keys` MUST be an object. It MUST have one member for each key that is an input of the message, under the name of the key. It MUST have no other member. [ours]
+
+**TRN-5.** The member `out` MUST be an object. It MUST have one member for each output of the message, under the name of the parameter. It MUST have no other member. [ours]
+
+**TRN-6.** Each value under `keys` and under `out` MUST be a value of the type of its parameter (section 6). [ours]
+
+Example: a transaction for the message `Right`, which has the input `id` and the output `p`.
+
+```json
+{"protocol": "sha256:5f0c…", "message": "Right", "keys": {"id": "R-1"}, "out": {"p": "from b"}}
+```
+
+Note: a transaction has no value for an input that is not a key. The engine reads that value from the record.
+
+Note: a key that the message mints is an output, so it is under `out` in the transaction [BSPL §3.4.2]. In the slot, it is under `keys`.
+
+Note: a value in a transaction does not have to be in its normal form. The engine puts each value in its normal form (OUT-3).
+
+Note: a transaction that breaks a rule of this section is not an error. Its outcome is `malformed` (OUT-4).
+
+### 9.4 The outcome of a transaction
+
+The first function of an engine takes a record and a transaction. It returns an outcome. An outcome is a JSON object.
+
+**OUT-1.** An outcome MUST have the member `outcome`. The value MUST be one of the five words in the table. An outcome MUST have the other members that the table gives for that word, and no other member. [ours]
+
+| `outcome` | Meaning | Other members |
+|---|---|---|
+| `accepted` | The sender can send the message now, and the message produces nothing that the record already has. | `message`, `keys`, `in`, `out` |
+| `duplicate` | The record already has a slot that is equal to this message. | none |
+| `refused` | The sender cannot send the message now. | `reasons` |
+| `malformed` | The transaction breaks a rule of section 9.2. | `problems` |
+| `conflict` | The sender can send the message now, but the message produces a value that the record already has. | `collisions` |
+
+**OUT-2.** The outcome MUST be the first of these that applies: `malformed` (OUT-4); `refused` because of another enactment (OUT-6); `duplicate` (OUT-5); `refused` for any other reason (OUT-6); `conflict` (OUT-7); `accepted`. [ours]
+
+**OUT-3.** In an `accepted` outcome, `message` MUST be the name of the message. `keys` MUST have the value of each key of the message. `in` MUST have the value of each input that is not a key, as the record has it. `out` MUST have the value of each output that is not a key. Each value MUST be in its normal form (section 6). [ours]
+
+Example:
+
+```json
+{"outcome": "accepted", "message": "Right", "keys": {"id": "R-1"}, "in": {}, "out": {"p": "from b"}}
+```
+
+#### Malformed
+
+**OUT-4.** If the transaction breaks a rule of section 9.2, the outcome MUST be `malformed`. The member `problems` MUST be a list of one or more problems. A problem MUST be an object with exactly two members: `problem` and `at`. [ours]
+
+| `problem` | Meaning | `at` |
+|---|---|---|
+| `missing` | A member that the form requires is not there. | The place where the member belongs. |
+| `not expected` | A member is there, and the form has no such member. | The place of the member. |
+| `wrong type` | The value is not of the type that belongs at the place. | The place of the value. |
+| `another protocol` | The member `protocol` is not the hash of the protocol. | `["protocol"]` |
+| `unknown message` | The member `message` is not the name of a message of the protocol. | `["message"]` |
+
+A place is a list of steps from the top of the transaction. A step is a string for a member of an object, or a whole number for a position in a list. The first position is 0.
+
+The problems of a transaction are found in four stages. The list contains the problems of the first stage that finds one or more.
+
+1. The transaction is not an object: one problem, `wrong type` at `[]`. Otherwise: `missing` for each of the four members that is not there, and `not expected` for each other member.
+2. `another protocol`, if TRN-2 is broken.
+3. `unknown message`, if TRN-3 is broken.
+4. For `keys` and then for `out`: `wrong type` at the member if it is not an object; otherwise `missing` for each name that TRN-4 or TRN-5 requires and that is not there, and `not expected` for each other name. Then, for each value that is there under a required name: `wrong type` if the value is not of the type of its parameter. For a value of a struct type or a list type, section 6 gives the one place that is reported.
+
+Example: the transaction has no `keys`, and it has a member `extra`.
+
+```json
+{"outcome": "malformed",
+ "problems": [{"problem": "missing", "at": ["keys"]}, {"problem": "not expected", "at": ["extra"]}]}
+```
+
+Note: a problem contains no text, no copy of the value and no name of the expected type. The value is at the place, and the protocol has the type.
+
+#### Duplicate
+
+**OUT-5.** If the record has a slot with the same message, with `keys` equal to the keys of the transaction and with `out` equal to its outputs that are not keys, the outcome MUST be `duplicate`. Equality is the equality of section 6, after each value is put in its normal form. [ours]
+
+Note: a sender that does not know whether the engine received a transaction can send the transaction again. The second outcome is `duplicate`, and the record does not change.
+
+#### Refused
+
+**OUT-6.** In a `refused` outcome, the member `reasons` MUST be a list of one or more reasons. A reason MUST be an object with exactly two members: `parameter`, which is the name of a parameter of the message, and `reason`, which is one of the four words in the table. [ours]
+
+| `reason` | Meaning | Source |
+|---|---|---|
+| `unknown` | The parameter is an input, and the sender does not know a value. | LoST III-A |
+| `already known` | The parameter is an output, and the sender already knows a value. | LoST III-A |
+| `must be unknown` | The parameter is adorned `nil`, and the sender knows a value. | LoST III-A |
+| `another enactment` | The parameter is an entry key, and the record has another value for it. | ours |
+
+Section 9.3 defines what a sender knows. That section is not written.
+
+Note: a record is the state of one enactment. An entry key has one value in a record. A transaction that has another value for an entry key belongs to another enactment, and thus to another record.
+
+#### Conflict
+
+**OUT-7.** In a `conflict` outcome, the member `collisions` MUST be a list of one or more collisions. A collision MUST be an object with exactly three members: `parameter`, `message` and `keys`. `parameter` is the name of a parameter that the message of the transaction produces. `message` and `keys` are the members `message` and `keys` of the slot that already produced it. [ours]
+
+Example:
+
+```json
+{"outcome": "conflict",
+ "collisions": [{"parameter": "p", "message": "Left", "keys": {"id": "R-1"}}]}
+```
+
+Section 9.3 defines when a message produces what a slot already produced. That section is not written.
+
+Note: a collision does not contain the values that the slot produced. The sender of the transaction has not seen them.
+
+Note: a safe verdict says that no enactment of the protocol produces one value twice (section 8, which is not written; the basis of that statement belongs there). The outcome `conflict` protects the record for every protocol that the engine is given, with a safe verdict or without one.
+
+### 9.5 The next record
+
+The second function of an engine takes a record and an outcome that the first function returned for that record. It returns a record.
+
+**ENG-1.** If the outcome is not `accepted`, the function MUST return the record without a change. [ours]
+
+**ENG-2.** If the outcome is `accepted`, the function MUST return the record with one more slot at the end of `slots`. The slot MUST have the members `message`, `keys` and `out` of the outcome. The members `protocol` and `seed` MUST NOT change, and no other slot MUST change. [ours]
+
+Note: the function does not read the protocol, and it applies no rule. A caller that keeps the accepted outcomes can make the record again from the first record.
+
+Note: the member `in` of an accepted outcome is not in the slot.
+
+Note: this document defines the function for an outcome that the first function returned for the same record. It defines no answer for another outcome.
+
+### 9.8 The order of each list
+
+Each list in an answer of an engine has one order. The order follows from names and from the record. It does not follow from the order in which a protocol document has its parts.
+
+"By name" is the order that section 7 defines for names.
+
+**ORD-1.** The reasons of a `refused` outcome MUST be in the order of the names of their parameters. [ours]
+
+**ORD-2.** The problems of a `malformed` outcome MUST be in this order: in stage 1, the `missing` problems by name and then the `not expected` problems by name; in stage 4, the problems of the names under `keys`, then those under `out`, in each the `missing` problems by name and then the `not expected` problems by name; then the `wrong type` problems of the values under `keys` by name, then those under `out` by name. [ours]
+
+**ORD-3.** The collisions of a `conflict` outcome MUST be in the order of their slots in the record. The collisions with one slot MUST be in the order of the names of their parameters. [ours]
+
+**ORD-4.** The slots of a record MUST be in the order in which the messages were accepted. [ours]
+
+Note: section 9.6 gives the order of the message templates of a role. That section is not written.
+
 ## Sections of Part I that are not written
 
 | Section | Subject |
@@ -280,7 +490,7 @@ Note: key integrity is not a rule of this section. A protocol that has no key in
 | 6 | Types, normal forms and equality of values |
 | 7 | The protocol document: body, hash, head |
 | 8 | Safety, completion, the verdict and the loader |
-| 9 | The engine: record, transaction, outcome and the rules of each function |
+| 9 | The engine, the parts that the first pass does not have: what a role knows (9.3), the message templates of a role (9.6), whether a record is done (9.7) |
 | 10 | The form of a vector |
 | Appendix A | Where the rules depart from BSPL and LoST |
 

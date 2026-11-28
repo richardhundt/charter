@@ -44,7 +44,12 @@ the member ``content_hash``, which every protocol has from the moment it is
 built (:mod:`flint.model.protocol`).  No call of the engine works a hash
 out; the engine has no hashing of its own.  A record that names another
 protocol is an error (``InvalidRecord``), as a record of the wrong form is:
-the caller handed in a record that is not this protocol's.  A transaction that names
+the caller handed in a record that is not this protocol's.  The error names
+the rule of the specification that the record breaks (``REC-1`` to
+``REC-8``), and its ``answer()`` is the engine's answer for such a record as
+data: ``{"record": "refused", "rules": [...]}``.  The values inside a
+record are not checked (``REC-9``): the engine made them when it accepted
+the messages, and the caller keeps them.  A transaction that names
 another protocol is ``malformed``, with that as its one problem: nothing
 else in it can be read against this protocol.
 

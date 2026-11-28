@@ -9,8 +9,8 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from flint.engine.errors import InvalidOutcome, InvalidRecord, InvalidSeed, InvalidTemplate, InvalidValues, UnknownRole
-from flint.engine.reading import RECORD_MEMBERS, Reading, Row, same_at
+from flint.engine.errors import InvalidOutcome, InvalidSeed, InvalidTemplate, InvalidValues, UnknownRole
+from flint.engine.reading import Reading, Row, same_at
 from flint.engine.rules import MessageRules, Rules, has_all
 from flint.engine.types import (
     ACCEPTED,
@@ -218,10 +218,8 @@ class Engine:
         replayed by folding this over it.  A *record* or an *outcome* whose
         form is wrong is an error: the form is checked, member by member,
         and what a member holds is not."""
-        if not isinstance(record, Mapping) or set(record) != RECORD_MEMBERS or not isinstance(record["slots"], list):
-            raise InvalidRecord(
-                "the record: an object with exactly 'protocol', 'seed' and 'slots', the last a list, is expected"
-            )
+        Reading._check_rec_1(record)
+        Reading._check_rec_4(record["slots"])
         if not isinstance(outcome, Mapping) or outcome.get("outcome") not in OUTCOMES:
             raise InvalidOutcome(f"an outcome: an object whose 'outcome' is one of {', '.join(OUTCOMES)} is expected")
         if outcome["outcome"] != ACCEPTED:

@@ -54,7 +54,9 @@ class Reading:
 
     A record is the caller's to hand in whole.  What is wrong with its form
     is not an outcome of a transaction: the constructor refuses it with
-    :class:`~flint.engine.errors.InvalidRecord`.
+    :class:`~flint.engine.errors.InvalidRecord`, which names the rule that
+    the record breaks (``REC-1`` to ``REC-8`` of the specification).  The
+    values inside a record are not looked at (``REC-9``).
     """
 
     rules: Rules
@@ -62,39 +64,80 @@ class Reading:
     slots: list[Slot]
 
     def __init__(self, rules: Rules, record: object) -> None:
-        if not isinstance(record, Mapping) or set(record) != RECORD_MEMBERS:
-            raise InvalidRecord("the record: an object with exactly 'protocol', 'seed' and 'slots' is expected")
-        if record["protocol"] != rules.hash:
-            raise InvalidRecord(
-                f"the record is of protocol {record['protocol']!r}, and this is protocol '{rules.protocol.name}' ({rules.hash})"
-            )
-        seed, slots = record["seed"], record["slots"]
-        if not isinstance(seed, Mapping) or set(seed) != rules.external:
-            raise InvalidRecord(
-                f"the record: the seed has a value for each external parameter and no other: {sorted_names(rules.external)}"
-            )
-        if not isinstance(slots, list):
-            raise InvalidRecord("the record: 'slots' is a list")
+        self._check_rec_1(record)
+        self._check_rec_2(rules, record)    # type: ignore[arg-type]  # REC-1 holds
+        seed, slots = record["seed"], record["slots"]    # type: ignore[index]
+        self._check_rec_3(rules, seed)
+        self._check_rec_4(slots)
         for slot in slots:
-            self._check_slot(rules, slot)
+            self._check_rec_5(slot)
+            self._check_rec_6(rules, slot)
+            self._check_rec_7(rules, slot)
+            self._check_rec_8(rules, slot)
         self.rules = rules
-        self.seed = seed    # type: ignore[assignment]  # its form was checked above
+        self.seed = seed
         self.slots = slots
 
+    # -- the rules of a record's form, one check for each ------------------------
+
     @staticmethod
-    def _check_slot(rules: Rules, slot: object) -> None:
+    def _check_rec_1(record: object) -> None:
+        """REC-1: a record has exactly ``protocol``, ``seed`` and ``slots``."""
+        if not isinstance(record, Mapping) or set(record) != RECORD_MEMBERS:
+            raise InvalidRecord("REC-1", "the record: an object with exactly 'protocol', 'seed' and 'slots' is expected")
+
+    @staticmethod
+    def _check_rec_2(rules: Rules, record: Mapping[str, Any]) -> None:
+        """REC-2: ``protocol`` is the hash of the protocol."""
+        if record["protocol"] != rules.hash:
+            raise InvalidRecord(
+                "REC-2", f"the record is of protocol {record['protocol']!r}, and this is protocol '{rules.protocol.name}' ({rules.hash})"
+            )
+
+    @staticmethod
+    def _check_rec_3(rules: Rules, seed: object) -> None:
+        """REC-3: the seed has a member for each external parameter and no
+        other."""
+        if not isinstance(seed, Mapping) or set(seed) != rules.external:
+            raise InvalidRecord(
+                "REC-3", f"the record: the seed has a value for each external parameter and no other: {sorted_names(rules.external)}"
+            )
+
+    @staticmethod
+    def _check_rec_4(slots: object) -> None:
+        """REC-4: ``slots`` is a list."""
+        if not isinstance(slots, list):
+            raise InvalidRecord("REC-4", "the record: 'slots' is a list")
+
+    @staticmethod
+    def _check_rec_5(slot: object) -> None:
+        """REC-5: a slot has exactly ``message``, ``keys`` and ``out``."""
         if not isinstance(slot, Mapping) or set(slot) != SLOT_MEMBERS:
-            raise InvalidRecord("the record: a slot is an object with exactly 'message', 'keys' and 'out'")
+            raise InvalidRecord("REC-5", "the record: a slot is an object with exactly 'message', 'keys' and 'out'")
+
+    @staticmethod
+    def _check_rec_6(rules: Rules, slot: Mapping[str, Any]) -> None:
+        """REC-6: the ``message`` of a slot is a message of the protocol."""
         name = slot["message"]
         if not isinstance(name, str) or name not in rules.messages:
-            raise InvalidRecord(f"the record: a slot names {name!r}, which is not a message of the protocol")
-        message = rules.messages[name]
-        keys, out = slot["keys"], slot["out"]
-        if not isinstance(keys, Mapping) or set(keys) != set(message.carried_keys):
-            raise InvalidRecord(f"the record: a slot of '{name}' has a value for each key the message carries and no other")
-        if not isinstance(out, Mapping) or set(out) != set(message.produced):
+            raise InvalidRecord("REC-6", f"the record: a slot names {name!r}, which is not a message of the protocol")
+
+    @staticmethod
+    def _check_rec_7(rules: Rules, slot: Mapping[str, Any]) -> None:
+        """REC-7: the ``keys`` of a slot has a member for each key of the
+        message and no other."""
+        name, keys = slot["message"], slot["keys"]
+        if not isinstance(keys, Mapping) or set(keys) != set(rules.messages[name].carried_keys):
+            raise InvalidRecord("REC-7", f"the record: a slot of '{name}' has a value for each key the message carries and no other")
+
+    @staticmethod
+    def _check_rec_8(rules: Rules, slot: Mapping[str, Any]) -> None:
+        """REC-8: the ``out`` of a slot has a member for each non-key that
+        the message produces and no other."""
+        name, out = slot["message"], slot["out"]
+        if not isinstance(out, Mapping) or set(out) != set(rules.messages[name].produced):
             raise InvalidRecord(
-                f"the record: a slot of '{name}' has a value for each non-key the message produces and no other"
+                "REC-8", f"the record: a slot of '{name}' has a value for each non-key the message produces and no other"
             )
 
     def lookup(self, parameter: str, keys: Mapping[str, Any]) -> Looked:

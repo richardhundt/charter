@@ -466,7 +466,7 @@ def test_each_rule_of_section_5_has_one_check_named_by_its_identifier() -> None:
     message alone, checked when the message is made, and one about the
     roles of the protocol."""
     text = SPECIFICATION.read_text(encoding="utf-8")
-    section_5 = text[text.index("## 5. The model"):text.index("## Sections of Part I that are not written")]
+    section_5 = text[text.index("## 5. The model"):text.index("## 9. The engine")]
     rules = set(re.findall(r"^\*\*([A-Z]+-[0-9]+)\.\*\*", section_5, flags=re.MULTILINE))
     assert rules == set(LOADER_RULES) - {"CONF-1", "CONF-4"} | {"PRO-1"}
 
