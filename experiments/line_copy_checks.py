@@ -8,7 +8,7 @@ import signal
 if __name__ == "__main__":
     signal.alarm(20)
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.history import Block, Blocker, History, Instance, blockers, insert
 from flint.model.integrity import check_key_integrity
 from flint.model.protocol import Protocol
@@ -46,7 +46,7 @@ CAP = 300
 
 
 def protocol(source: str, expected: str) -> Protocol:
-    p, = compile_charter(source).values()
+    p, = Charters().compile(source).values()
     assert not check_key_integrity(p)
     safety, life = verdicts(p, max_states=CAP)
     assert safety.verdict == expected, safety

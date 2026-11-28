@@ -16,7 +16,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.document import load, ProtocolDocument
 from flint.engine import Engine
 from flint.model.protocol import Protocol
@@ -28,7 +28,7 @@ BUDGET = 3_000
 
 
 def _one(source: str) -> Protocol:
-    (protocol,) = compile_charter(source).values()
+    (protocol,) = Charters().compile(source).values()
     return protocol
 
 
@@ -270,7 +270,7 @@ def test_one_verdict_that_shows_safety_is_enough_and_completion_is_not_looked_at
 def _corpus() -> list[tuple[str, Protocol]]:
     found: list[tuple[str, Protocol]] = []
     for path in sorted([*(ROOT / "tests").rglob("*.charter"), *(ROOT / "specs").rglob("*.charter")]):
-        for name, protocol in compile_charter(path.read_text()).items():
+        for name, protocol in Charters().compile(path.read_text()).items():
             found.append((f"{path.relative_to(ROOT)}:{name}", protocol))
     return found
 

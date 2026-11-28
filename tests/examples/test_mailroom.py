@@ -115,7 +115,7 @@ def test_with_flints_fixture_as_it_is_the_policy_is_shown_only_the_folder():
     """The platform's fixture, where the policy role is told the mail's id and its
     folder and nothing else: the template has no subject, so the rule cannot
     be a function of it."""
-    fixture = flint.ail.compile_charter(FIXTURE.read_text())["Mail"]
+    fixture = flint.ail.Charters().compile(FIXTURE.read_text())["Mail"]
     record = flint.engine.Engine(fixture).initial_record({})
     [arrive] = flint.engine.Engine(fixture).enabled(record, "mailer")
     record = flint.engine.Engine(fixture).step(record, flint.engine.Engine.fill(arrive, {"mailId": "M-1", "sender": "ada@example.org", "subject": "invoices"}))["record"]

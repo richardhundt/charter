@@ -25,7 +25,7 @@ from pathlib import Path
 
 import pytest
 
-from flint.ail import compile_documents
+from flint.ail import Charters
 from flint.document import ProtocolDocument
 from flint.engine import Engine
 from flint.model import models
@@ -171,7 +171,7 @@ def test_using_a_protocol_changes_nothing_of_it(path: str) -> None:
     """Every charter of the project: after the verifier, the engine and the
     schemas have read a protocol, it is equal to a copy made before, list by
     list and member by member."""
-    for document in compile_documents((ROOT / path).read_text(encoding="utf-8")).values():
+    for document in Charters().documents((ROOT / path).read_text(encoding="utf-8")).values():
         protocol = ProtocolDocument.from_json(document).protocol
         before = copy.deepcopy(protocol)
         assert before == protocol and before is not protocol

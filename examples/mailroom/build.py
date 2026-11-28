@@ -10,8 +10,8 @@ import json
 import sys
 from pathlib import Path
 
-import flint.ail
 import flint.verifier.verdict
+from flint.ail import Charters
 from flint.document import Document, ProtocolDocument
 
 HERE = Path(__file__).parent
@@ -26,7 +26,7 @@ def build() -> Document:
     # The compiler makes the document: the body, and a head with the hash
     # and the instructions.  The verifier reads the protocol and gives a
     # verdict, which is added to the document.
-    document = ProtocolDocument.from_json(flint.ail.compile_documents(source)["Mail"])
+    document = ProtocolDocument.from_json(Charters().documents(source)["Mail"])
     verdict = flint.verifier.verdict.verdict(document.protocol, max_states=BUDGET)
     return document.with_verdict(verdict).to_json()
 

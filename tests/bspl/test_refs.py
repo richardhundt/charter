@@ -25,7 +25,7 @@ import pytest
 
 
 from tests.support import as_dict, both_accept, from_dict
-from flint.ail import CharterError, compile_charter, parse_charter, to_charter
+from flint.ail import CharterError, Charters, parse_charter, to_charter
 from flint.ail.ast import KindDecl
 from flint.model.protocol import Protocol
 from flint.model.models import ListType, MessageDefinition, OptionalType, ParamType, RefType, ScalarType
@@ -44,7 +44,7 @@ FORMER_BUILTINS = ["Document", "Blob", "Transaction", "Protocol", "Entity"]
 
 
 def _submission() -> Protocol:
-    return compile_charter(REFS)["Submission"]
+    return Charters().compile(REFS)["Submission"]
 
 
 def _message(p: Protocol, name: str) -> MessageDefinition:
@@ -69,7 +69,7 @@ protocol P {{
 
 def _refused(source: str) -> CharterError:
     with pytest.raises(CharterError) as info:
-        compile_charter(source)
+        Charters().compile(source)
     return info.value
 
 
@@ -85,7 +85,7 @@ class TestType:
         assert "    manuscript: Ref<Document>;\n" in printed
         assert "    assignee: Ref<Reviewer>;\n" in printed
         assert "    report: Ref<Document>?;\n" in printed
-        assert compile_charter(printed)["Submission"] == p
+        assert Charters().compile(printed)["Submission"] == p
 
     def test_describe(self):
         assert describe_type(DOCUMENT) == "Ref<Document>"
@@ -100,13 +100,13 @@ class TestType:
         assert from_dict(type(p), dumped) == p
 
     def test_the_kind_is_part_of_the_protocols_identity(self):
-        as_document = compile_charter(_with("kind Document;\nkind Report;", "x: Ref<Document>;"))["P"]
-        as_report = compile_charter(_with("kind Document;\nkind Report;", "x: Ref<Report>;"))["P"]
-        as_uri = compile_charter(_with("", "x: URI;"))["P"]
+        as_document = Charters().compile(_with("kind Document;\nkind Report;", "x: Ref<Document>;"))["P"]
+        as_report = Charters().compile(_with("kind Document;\nkind Report;", "x: Ref<Report>;"))["P"]
+        as_uri = Charters().compile(_with("", "x: URI;"))["P"]
         assert len({as_document.content_hash, as_report.content_hash, as_uri.content_hash}) == 3
 
     def test_there_is_no_bare_ref_and_uri_is_the_pointer_to_anything(self):
-        assert compile_charter(_with("", "x: URI;"))["P"].parameter("x").datatype == URI
+        assert Charters().compile(_with("", "x: URI;"))["P"].parameter("x").datatype == URI
         err = _refused(_with("", "x: Ref;"))
         assert (err.rules, err.message) == (["CONF-8"], "unknown type 'Ref'")
 
@@ -127,17 +127,17 @@ class TestKindDeclarations:
         err = _refused(_with("", f"x: Ref<{kind}>;"))
         assert err.rules == ["CONF-8"]
         assert err.message == f"unknown kind '{kind}' in Ref<{kind}>: declare it with 'kind {kind};'"
-        assert compile_charter(_with(f"kind {kind};", f"x: Ref<{kind}>;"))["P"].kinds == [kind]
+        assert Charters().compile(_with(f"kind {kind};", f"x: Ref<{kind}>;"))["P"].kinds == [kind]
 
     def test_only_the_kinds_a_protocol_names_enter_it(self):
         source = _with("kind Reviewer;\nkind Editor;\nkind Unused;\nkind Entity;",
                        "assignee: { lead: Ref<Reviewer>; second: Ref<Editor>[]; extra: Ref<Entity>?; };")
-        p = compile_charter(source)["P"]
+        p = Charters().compile(source)["P"]
         assert p.kinds == ["Editor", "Entity", "Reviewer"]
-        assert compile_charter(to_charter(p))["P"] == p
+        assert Charters().compile(to_charter(p))["P"] == p
 
     def test_a_kind_may_be_named_through_an_alias(self):
-        p = compile_charter(_with("kind Reviewer;\ntype Assignee = Ref<Reviewer>?;", "assignee: Assignee;"))["P"]
+        p = Charters().compile(_with("kind Reviewer;\ntype Assignee = Ref<Reviewer>?;", "assignee: Assignee;"))["P"]
         assert p.parameter("assignee").datatype == OptionalType(inner=REVIEWER)
         assert p.kinds == ["Reviewer"]
 
@@ -175,11 +175,11 @@ class TestKindDeclarations:
         assert err.message == "'Reviewer' is a kind, not a type; a binding refers to one as Ref<Reviewer>"
 
     def test_library_modules_share_kinds(self):
-        library = parse_charter("kind Reviewer;\n" + _with("", "assignee: Ref<Reviewer>;").replace("protocol P", "protocol Q"))
-        p = compile_charter(_with("kind Reviewer;"), [library])["P"]
+        library = Charters("kind Reviewer;\n" + _with("", "assignee: Ref<Reviewer>;").replace("protocol P", "protocol Q"))
+        p = library.compile(_with("kind Reviewer;"))["P"]
         assert p.kinds == ["Reviewer"]
         # A kind declared only in the library resolves too.
-        assert compile_charter(_with(""), [library])["P"].kinds == ["Reviewer"]
+        assert library.compile(_with(""))["P"].kinds == ["Reviewer"]
 
     def test_the_model_checks_the_kinds_line_up(self):
         p = _submission()

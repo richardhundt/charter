@@ -31,7 +31,7 @@ from typing import Any, Callable
 
 import pytest
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.document import check, check_text, load, ProtocolDocument
 from flint.model.identity import canonical_json
 from flint.model.models import RuleBroken
@@ -76,7 +76,7 @@ protocol Review {
 def _good() -> dict[str, Any]:
     """The document of ``Review``, with a verdict of the reference verifier
     in its head.  The loader accepts it."""
-    protocol = compile_charter(REVIEW)["Review"]
+    protocol = Charters().compile(REVIEW)["Review"]
     return ProtocolDocument(protocol, {"verdicts": [verdict(protocol, max_states=3000)]}).to_json()
 
 

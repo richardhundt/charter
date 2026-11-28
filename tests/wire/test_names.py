@@ -16,7 +16,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.document import ProtocolDocument
 from flint.model.protocol import Protocol
 from flint.model.models import RuleBroken, is_name, is_part
@@ -132,7 +132,7 @@ def test_composition_writes_names_of_several_parts_and_they_are_names() -> None:
     """The names that an ``include`` writes for the included protocol's own
     roles, parameters and messages: the alias, a dot, the name."""
     source = (ROOT / "tests" / "bspl" / "protocols" / "composition.charter").read_text(encoding="utf-8")
-    composed = [p for p in compile_charter(source).values() if any("." in m.name for m in p.messages)]
+    composed = [p for p in Charters().compile(source).values() if any("." in m.name for m in p.messages)]
     assert composed, "the fixture has a composed protocol"
     for protocol in composed:
         names = [protocol.name] + [r.name for r in protocol.roles] + [p.name for p in protocol.parameters] + [m.name for m in protocol.messages]

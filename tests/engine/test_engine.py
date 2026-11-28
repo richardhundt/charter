@@ -27,7 +27,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import CharterError, compile_charter
+from flint.ail import CharterError, Charters
 from flint.engine import Engine, InvalidSeed
 from flint.engine.reading import Reading
 from flint.verifier.history import Block, History, Instance, blockers, enabled_candidates, is_done, is_enabled
@@ -42,7 +42,7 @@ ROOT = Path(__file__).parents[2]
 
 
 def _one(source: str) -> Protocol:
-    (protocol,) = compile_charter(source).values()
+    (protocol,) = Charters().compile(source).values()
     return protocol
 
 
@@ -478,7 +478,7 @@ _WHY = {Block.UNSATISFIED_INPUT: "unknown", Block.UNEXPECTED_OUTPUT: "already kn
 def _corpus() -> list[tuple[str, Protocol]]:
     found: list[tuple[str, Protocol]] = []
     for path in sorted([*(ROOT / "tests").rglob("*.charter"), *(ROOT / "specs").rglob("*.charter")]):
-        for name, protocol in compile_charter(path.read_text()).items():
+        for name, protocol in Charters().compile(path.read_text()).items():
             found.append((f"{path.relative_to(ROOT)}:{name}", protocol))
     return found
 

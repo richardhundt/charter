@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from tests.support import as_dict, both_accept, from_dict
-from flint.ail import CharterError, compile_charter, to_charter
+from flint.ail import CharterError, Charters, to_charter
 from flint.verifier.history import History, Instance, enabled_candidates, insert
 from flint.model.models import (
     RuleBroken,
@@ -101,7 +101,7 @@ class TestJsonSchema:
         assert json_schema(RefType(of="Reviewer"))["x-ref"] == "Reviewer"
 
     def test_message_schema_uses_declared_types(self):
-        [p] = compile_charter("""
+        [p] = Charters().compile("""
             roleType User
             protocol P {
               roles { a: Agent; b: User; }
@@ -210,7 +210,7 @@ class TestValueChecking:
         assert not accepts({"amount": "9.5", "currency": "EUR", "x": 1}, MONEY)
 
     def test_validate_out_values_names_the_charter_type(self):
-        [p] = compile_charter("""
+        [p] = Charters().compile("""
             roleType User
             protocol P {
               roles { a: Agent; b: User; }
@@ -261,7 +261,7 @@ protocol Typed {
 """
 
     def test_declared_types_survive_compile_and_print(self):
-        typed = compile_charter(self.SOURCE)["Typed"]
+        typed = Charters().compile(self.SOURCE)["Typed"]
         assert typed.parameter("note").datatype == OptionalType(inner=ScalarType(name="String"))
         assert typed.parameter("tags").datatype == ListType(item=ScalarType(name="String"))
         assert typed.parameter("total").datatype == MONEY
@@ -269,11 +269,11 @@ protocol Typed {
         assert typed.parameter("body").datatype == ScalarType(name="String")
         printed = to_charter(typed)
         assert "    total: { amount: Decimal; currency: String; };\n" in printed
-        assert compile_charter(printed)["Typed"] == typed
+        assert Charters().compile(printed)["Typed"] == typed
 
     def test_out_on_external_is_refused(self):
         with pytest.raises(CharterError) as info:
-            compile_charter("""
+            Charters().compile("""
                 roleType User
                 protocol P {
                   roles { a: Agent; b: User; }
@@ -303,7 +303,7 @@ class TestNullIsAValue:
 
     @pytest.fixture
     def notes(self):
-        return compile_charter(self.SOURCE)["Notes"]
+        return Charters().compile(self.SOURCE)["Notes"]
 
     OPEN = Instance("Open", {"id": "00000000-0000-0000-0000-0000004e2d31", "note": None})
 
@@ -325,7 +325,7 @@ class TestNullIsAValue:
 
     def test_optional_key_is_refused(self):
         with pytest.raises(CharterError) as info:
-            compile_charter("""
+            Charters().compile("""
                 roleType User
                 protocol P {
                   roles { a: Agent; b: User; }
@@ -373,7 +373,7 @@ protocol Triage {
 
 class TestEnum:
     def _triage(self):
-        return compile_charter(ENUM_SOURCE)["Triage"]
+        return Charters().compile(ENUM_SOURCE)["Triage"]
 
     def test_inline_and_aliased_enumerations_compile(self):
         from flint.model.models import EnumType
@@ -411,15 +411,14 @@ class TestEnum:
         printed = to_charter(p)
         assert 'priority: "low" | "normal" | "high";' in printed
         assert 'note: ("short" | "long")?;' in printed or 'note: "short" | "long"?;' in printed
-        assert compile_charter(printed)["Triage"] == p
+        assert Charters().compile(printed)["Triage"] == p
 
     def test_repeated_values_are_an_error(self):
         broken = ENUM_SOURCE.replace('"low" | "normal" | "high"', '"low" | "high" | "low"')
         with pytest.raises(CharterError, match="repeats the value 'low'"):
-            compile_charter(broken)
+            Charters().compile(broken)
 
     def test_enumerations_in_composition_must_match_exactly(self):
-        from flint.ail import compile_charter as compile_all
 
         source = ENUM_SOURCE + """
 protocol Review {
@@ -452,6 +451,6 @@ protocol Audited {
 }
 """
         with pytest.raises(CharterError, match="decision"):
-            compile_all(source)
+            Charters().compile(source)
         agreeing = source.replace('("approve" | "reject" | "defer") @external', 'Decision @external')
-        assert "Audited" in compile_all(agreeing)
+        assert "Audited" in Charters().compile(agreeing)

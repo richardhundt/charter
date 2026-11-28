@@ -6,7 +6,7 @@ from collections.abc import Sequence
 if __name__ == "__main__":
     signal.alarm(20)
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.history import Block, Blocker, History, Instance, Refusal, Refused, blockers, insert, is_enabled
 from flint.model.integrity import check_key_integrity
 from flint.model.protocol import Protocol
@@ -45,7 +45,7 @@ SIBLING_CONFLICT = CONFLICT.replace("ForkConflict", "SiblingConflict").replace(
 
 
 def verified(text: str) -> Protocol:
-    [p] = compile_charter(text).values()
+    [p] = Charters().compile(text).values()
     assert not check_key_integrity(p)
     safe, life = verdicts(p, max_states=2_500)
     assert safe.verdict == "safe", (p.name, safe)

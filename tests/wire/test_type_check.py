@@ -20,7 +20,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.model.models import (
     EnumType,
     ListType,
@@ -112,7 +112,7 @@ def test_the_place_starts_where_the_caller_says() -> None:
     }
 
 
-ORDER = compile_charter("""protocol Order {
+ORDER = Charters().compile("""protocol Order {
   roles { a: Agent; b: Agent; }
   bindings { id: String @key; total: { amount: Decimal; currency: String; }; tags: String[]; }
   messages { a -> b.Place { out id; out total; out tags; } }

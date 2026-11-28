@@ -4,7 +4,7 @@ import signal
 from collections import deque
 from unittest.mock import patch
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.constraints import safety as safety_module
 from flint.verifier.constraints.machine import Machine
 from flint.verifier.history import History, Instance, insert, is_enabled
@@ -98,7 +98,7 @@ def walk(protocol: Protocol, expected: set[tuple[str, str, str]]) -> None:
 
 
 def mixed() -> None:
-    protocol, = compile_charter(MIXED).values()
+    protocol, = Charters().compile(MIXED).values()
     assert not check_key_integrity(protocol)
     walk(protocol, {("Pa", "Pb", "p"), ("Pb", "Pa", "p")})
 
@@ -121,7 +121,7 @@ def mixed() -> None:
 
 
 def fresh() -> None:
-    protocol, = compile_charter(FRESH).values()
+    protocol, = Charters().compile(FRESH).values()
     assert not check_key_integrity(protocol)
     search = _Search(protocol, rounds=2, max_states=CAP, reduced=False, graph=False)
     outcome = search.run()
@@ -152,7 +152,7 @@ def fresh() -> None:
 
 
 def coincident() -> None:
-    protocol, = compile_charter(COINCIDENT).values()
+    protocol, = Charters().compile(COINCIDENT).values()
     assert not check_key_integrity(protocol)
     walk(protocol, {("M1", "M2", "r"), ("M2", "M1", "r"), ("P", "M2", "p")})
     machine = Machine(protocol, "r", 1)

@@ -10,7 +10,7 @@ import signal
 if __name__ == "__main__":
     signal.alarm(15)
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.history import Block, History, Instance, Refused, blockers, insert
 from flint.model.integrity import check_key_integrity
 
@@ -43,7 +43,7 @@ def charter(file, name):
 
 class Line:
     def __init__(self, source, seeds=None, bad_home=False):
-        self.protocol, = compile_charter(source).values()
+        self.protocol, = Charters().compile(source).values()
         violations = check_key_integrity(self.protocol)
         if bad_home:
             assert [(e.context["message"], e.context["parameter"]) for e in violations] == [("Use", "q")]

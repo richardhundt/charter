@@ -28,7 +28,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.constraints.safety import Series, safety, series
 from flint.model.models import Designation
 from flint.model.protocol import Protocol
@@ -71,13 +71,13 @@ def _protocol(name: str) -> Protocol:
 @cache
 def _drawn(seed: int) -> Protocol:
     case = next(c for c in GENERATED if c["seed"] == seed)
-    return compile_charter("\n".join(case["protocol"]["charter"]) + "\n")["G"]
+    return Charters().compile("\n".join(case["protocol"]["charter"]) + "\n")["G"]
 
 
 @cache
 def _drawn_kinds(seed: int) -> Protocol:
     case = next(c for c in SIBLINGS if c["seed"] == seed)
-    return compile_charter("\n".join(case["protocol"]["charter"]) + "\n")["G"]
+    return Charters().compile("\n".join(case["protocol"]["charter"]) + "\n")["G"]
 
 
 def _chains() -> list[tuple[str, Protocol]]:

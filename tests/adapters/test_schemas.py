@@ -24,7 +24,7 @@ from typing import Any
 import pytest
 
 from flint.adapters.schemas import Schemas
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.engine import Engine
 from flint.model.integrity import check_key_integrity
 from flint.model.models import Designation
@@ -38,7 +38,7 @@ DIALECT = "https://json-schema.org/draft/2020-12/schema"
 
 
 def _one(source: str) -> Protocol:
-    (protocol,) = compile_charter(source).values()
+    (protocol,) = Charters().compile(source).values()
     return protocol
 
 
@@ -229,7 +229,7 @@ SECONDS = 20.0
 def _fixtures() -> list[Any]:
     found = []
     for path in sorted([*(ROOT / "tests").rglob("*.charter"), *(ROOT / "specs").rglob("*.charter")]):
-        for name, protocol in compile_charter(path.read_text()).items():
+        for name, protocol in Charters().compile(path.read_text()).items():
             if check_key_integrity(protocol):       # the engine refuses it; the engine's tests hold that
                 continue
             found.append(pytest.param(protocol, id=f"{path.relative_to(ROOT)}:{name}"))

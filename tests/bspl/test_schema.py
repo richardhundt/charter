@@ -2,7 +2,7 @@
 
 import pytest
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 
 from flint.model.models import (
     ScalarType,
@@ -129,7 +129,7 @@ class TestValidateOutValues:
                 validate_out_values(msg, proto, {"price": number})
 
     def test_an_integer_beyond_two_to_the_53_is_refused_with_the_reason(self):
-        [proto] = compile_charter("""
+        [proto] = Charters().compile("""
             roleType User
             protocol Typed {
               roles { a: User; b: Agent; }

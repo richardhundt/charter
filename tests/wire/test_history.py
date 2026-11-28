@@ -19,7 +19,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.history import (
     History,
     Instance,
@@ -49,8 +49,8 @@ def _protocol(name: str) -> Protocol:
     if "vector" in spec:
         spec = json.loads((Path(__file__).parent / "vectors" / spec["vector"]).read_text())["protocols"][name]
     if "fixture" in spec:
-        return compile_charter((ROOT / spec["fixture"]).read_text())[spec["name"]]
-    return compile_charter("\n".join(spec["charter"]) + "\n")[name]
+        return Charters().compile((ROOT / spec["fixture"]).read_text())[spec["name"]]
+    return Charters().compile("\n".join(spec["charter"]) + "\n")[name]
 
 
 def _instance(raw: list[Any]) -> Instance:

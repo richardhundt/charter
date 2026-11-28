@@ -125,7 +125,7 @@ def compare(protocol, role, history, tally):
 
 
 def main():
-    from flint.ail import compile_charter
+    from flint.ail import Charters
     from flint.verifier.search import _Search
 
     wire_tests = Path(__file__).resolve().parents[1] / "tests/wire"
@@ -142,7 +142,7 @@ def main():
     for vector, names in fixtures.items():
         specs = json.loads((wire_tests / "vectors" / f"{vector}.json").read_text())["protocols"]
         protocols.extend((name, vector_protocol(name, specs[name])) for name in names)
-    protocols.extend((f"seed {seed}", compile_charter(charter(seed))["G"]) for seed in SEEDS[:10])
+    protocols.extend((f"seed {seed}", Charters().compile(charter(seed))["G"]) for seed in SEEDS[:10])
     tally = Counter()
     for name, protocol in protocols:
         walk = _Search(protocol, rounds=2, max_states=1_000, reduced=False, graph=False)

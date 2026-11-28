@@ -8,7 +8,7 @@ if __name__ == "__main__":
 from collections import deque
 from collections.abc import Iterator
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.history import Block, Blocker, History, Instance, blockers, insert, is_done, is_enabled
 from flint.model.integrity import check_key_integrity
 from flint.model.protocol import Protocol
@@ -65,7 +65,7 @@ EVENTS = (
 
 
 def safe(source: str) -> Protocol:
-    protocol, = compile_charter(source).values()
+    protocol, = Charters().compile(source).values()
     assert not check_key_integrity(protocol)
     safety, _life = verdicts(protocol, max_states=CAP)
     assert safety.verdict == "safe"
@@ -125,7 +125,7 @@ def crossing() -> None:
 
 
 def retry_cross() -> None:
-    p, = compile_charter(RETRY_CROSS).values()
+    p, = Charters().compile(RETRY_CROSS).values()
     assert not check_key_integrity(p)
     safety, life = verdicts(p, max_states=2_000)
     assert (safety.verdict, life.verdict) == ("safe", "live")

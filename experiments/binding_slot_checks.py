@@ -3,7 +3,7 @@
 import signal
 from itertools import combinations
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.history import History, Instance, blockers, insert, is_enabled
 
 from binding_state_walk import Summary, tuple_of
@@ -24,7 +24,7 @@ SEED_ECHO = """protocol SeedEcho {
 
 
 def observe(source, seed, events):
-    protocol, = compile_charter(source).values()
+    protocol, = Charters().compile(source).values()
     keys = {p.name for p in protocol.key_parameters()}
     histories = {r.name: History(initial=seed) for r in protocol.roles}
     state = Summary()

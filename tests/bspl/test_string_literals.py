@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import pytest
 
-from flint.ail import CharterError, compile_charter, compile_documents, to_charter
+from flint.ail import CharterError, Charters, to_charter
 from flint.model.protocol import Protocol
 from flint.ail.printer import describe_type
 from flint.model.schema import json_schema
@@ -31,7 +31,7 @@ protocol P {{
 
 
 def _compile(size: str, desk: str = '"north"') -> Protocol:
-    return compile_charter(_charter(size, desk))["P"]
+    return Charters().compile(_charter(size, desk))["P"]
 
 
 def _values(protocol: Protocol) -> list[str]:
@@ -42,7 +42,7 @@ def _values(protocol: Protocol) -> list[str]:
 def test_a_character_is_read_as_it_is_written(value: str) -> None:
     protocol = _compile(f'"{value}" | "klein"', desk=f'"{value}"')
     assert _values(protocol) == [value, "klein"]
-    head = compile_documents(_charter(f'"{value}" | "klein"', desk=f'"{value}"'))["P"]["head"]
+    head = Charters().documents(_charter(f'"{value}" | "klein"', desk=f'"{value}"'))["P"]["head"]
     assert head["roleTypes"] == {"Human": {"desk": value}}
     # and it reaches the schema and the canonical form as that value
     assert json_schema(protocol.parameter("size").datatype)["enum"] == [value, "klein"]
@@ -71,16 +71,16 @@ def test_the_escaped_and_the_plain_spelling_are_one_protocol() -> None:
         "a line break inside the quotes", "a tab inside the quotes"])
 def test_what_is_not_a_json_string_is_refused(written: str) -> None:
     with pytest.raises(CharterError) as refused:
-        compile_charter(_charter(f'{written} | "klein"'))
+        Charters().compile(_charter(f'{written} | "klein"'))
     assert refused.value.rules == ["CONF-8"]
 
 
 def test_the_printer_writes_the_value_and_it_compiles_back() -> None:
     protocol = _compile('"Größe" | "a\\"b" | "line\\nbreak"', desk='"返品 ✓"')
-    document = compile_documents(_charter('"Größe" | "a\\"b" | "line\\nbreak"', desk='"返品 ✓"'))["P"]
+    document = Charters().documents(_charter('"Größe" | "a\\"b" | "line\\nbreak"', desk='"返品 ✓"'))["P"]
     printed = to_charter(protocol, document["head"])
     assert printed.splitlines()[0] == 'roleType Human { desk: "返品 ✓"; }'
     assert '    size: "Größe" | "a\\"b" | "line\\nbreak";' in printed.splitlines()
-    assert compile_charter(printed)["P"] == protocol
-    assert compile_documents(printed)["P"] == document
+    assert Charters().compile(printed)["P"] == protocol
+    assert Charters().documents(printed)["P"] == document
     assert describe_type(protocol.parameter("size").datatype) == '"Größe" | "a\\"b" | "line\\nbreak"'

@@ -16,7 +16,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import CharterError, compile_charter, compile_documents, library_from_sources, to_charter
+from flint.ail import CharterError, Charters, to_charter
 from flint.document import load, ProtocolDocument
 from flint.engine import Engine
 from flint.model.protocol import Protocol
@@ -44,12 +44,12 @@ protocol Signup {
 
 
 def _signup(source: str = CHARTER) -> Protocol:
-    return compile_charter(source)["Signup"]
+    return Charters().compile(source)["Signup"]
 
 
 def _refused(source: str) -> str:
     with pytest.raises(CharterError) as raised:
-        compile_charter(source)
+        Charters().compile(source)
     return f"{raised.value.rules[0]}: {raised.value.message}"
 
 
@@ -59,7 +59,7 @@ def _parameter(protocol: Protocol, name: str) -> ParameterDefinition:
 
 def _document(source: str = CHARTER, name: str = "Signup") -> dict[str, Any]:
     """The protocol document that the compiler makes of *source*."""
-    return compile_documents(source)[name]
+    return Charters().documents(source)[name]
 
 
 def _annotations(source: str = CHARTER, name: str = "Signup") -> dict[str, Any]:
@@ -99,7 +99,7 @@ def test_a_declared_annotation_is_on_the_parameter_with_its_json_argument() -> N
 def test_an_argument_is_one_json_value_and_prints_back_as_it_was(written: str, argument: Any) -> None:
     source = CHARTER.replace("note: String @purpose @reviewed(true);", f"note: String {written};")
     assert _annotations(source)["note"] == {"purpose": argument}
-    assert compile_documents(_printed(source))["Signup"] == _document(source)
+    assert Charters().documents(_printed(source))["Signup"] == _document(source)
 
 
 def test_what_is_not_a_declared_annotation_is_refused() -> None:
@@ -134,13 +134,13 @@ def test_a_built_in_annotation_is_not_one_to_declare(name: str) -> None:
 
 
 def test_an_annotation_declared_in_a_library_is_one_annotation() -> None:
-    library = library_from_sources("annotation retention;\nannotation purpose;\nannotation reviewed;\n")
+    library = Charters("annotation retention;\nannotation purpose;\nannotation reviewed;\n")
     body = CHARTER.split("\n\n", 1)[1]                      # the protocol, without its own declarations
     assert "annotation" not in body
     assert _refused(body).startswith("CONF-8")
-    assert compile_charter(body, library)["Signup"] == _signup()
+    assert library.compile(body)["Signup"] == _signup()
     # declared here and in the library: nominal, without a body, so one annotation
-    assert compile_charter(CHARTER, library)["Signup"] == _signup()
+    assert library.compile(CHARTER)["Signup"] == _signup()
 
 
 # -- what travels where ------------------------------------------------------------------------------
@@ -198,7 +198,7 @@ def test_the_printer_declares_each_annotation_once_ahead_of_the_protocol() -> No
     assert text.splitlines()[:4] == ["annotation purpose;", "annotation retention;", "annotation reviewed;", ""]
     assert '    email: String @personal @purpose("support") @retention({"basis": "contract", "days": 30});' in text
     assert "    note: String @purpose @reviewed(true);" in text
-    assert compile_charter(text)["Signup"] == _signup()
+    assert Charters().compile(text)["Signup"] == _signup()
     assert _printed(text) == text
     # Without the head the printer writes the protocol alone.
     assert "annotation" not in to_charter(_signup()) and "@purpose" not in to_charter(_signup())
@@ -237,7 +237,7 @@ def test_a_personal_parameter_is_never_a_key() -> None:
 
 def test_personal_takes_no_argument_and_goes_with_the_other_marks() -> None:
     assert _refused(CHARTER.replace("@personal ", "@personal(true) ")) == "CONF-8: binding 'email': @personal takes no argument"
-    marked = compile_charter("""protocol Marks {
+    marked = Charters().compile("""protocol Marks {
       roles { a: Agent; b: Agent; }
       bindings {
         id: String @key @external;
@@ -252,7 +252,7 @@ def test_personal_takes_no_argument_and_goes_with_the_other_marks() -> None:
     assert "    name: String @external @personal;" in text
     assert "    salary: Decimal(12, 2) @private @personal;" in text
     assert "    nickname: String @nilable @personal;" in text
-    assert compile_charter(text)["Marks"] == marked
+    assert Charters().compile(text)["Marks"] == marked
 
 
 def test_in_a_composition_an_aliased_binding_is_personal_when_either_is_and_carries_the_annotations_of_both() -> None:
@@ -279,7 +279,7 @@ protocol Both {
 }
 """
     composed = parts.replace("RETENTION", '@retention({"days": 7})')
-    both = compile_charter(composed)["Both"]
+    both = Charters().compile(composed)["Both"]
     assert _parameter(both, "email").personal
     assert _annotations(composed, "Both")["email"] == {"purpose": "contact", "retention": {"days": 7}}
     assert _refused(parts.replace("RETENTION", '@purpose("billing")')) == (

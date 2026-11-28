@@ -4,7 +4,7 @@ import signal
 from itertools import combinations
 from types import MappingProxyType
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.engine import Engine
 from flint.model.integrity import check_key_integrity
 from flint.model.values import same_value
@@ -17,7 +17,7 @@ MAX_STATES = 100
 
 
 def charter(source):
-    (protocol,) = compile_charter(source).values()
+    (protocol,) = Charters().compile(source).values()
     assert not check_key_integrity(protocol)
     return protocol
 

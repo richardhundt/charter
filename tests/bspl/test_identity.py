@@ -19,13 +19,13 @@ from pathlib import Path
 
 import pytest
 
-from flint.ail import compile_charter, compile_documents
+from flint.ail import Charters
 from flint.model.identity import (
     FORM,
     canonical_json,
 )
 from flint.model.protocol import Protocol
-from flint.ail import load_protocol_file
+from flint.ail import Charters
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"
 VECTORS_PATH = Path(__file__).parent / "vectors" / "content_hash.json"
@@ -65,7 +65,7 @@ protocol Review {
 
 
 def _review(source: str = REVIEW):
-    return compile_charter(source)["Review"]
+    return Charters().compile(source)["Review"]
 
 
 # ── The form ─────────────────────────────────────────────────────────
@@ -127,7 +127,7 @@ def test_doc_comments_and_layout_do_not_change_the_hash():
     assert _review(squeezed).content_hash == _review().content_hash
     # The instruction is in the head of the compiled document, not in the
     # protocol: the two charters compile to one protocol.
-    [document] = compile_documents(documented).values()
+    [document] = Charters().documents(documented).values()
     assert document["head"]["instructions"] == {"Request": "Ask for a review of the subject."}
     assert _review(documented) == _review()
 
@@ -181,10 +181,10 @@ def test_a_narrower_role_type_is_another_protocol_and_its_body_is_metadata():
 
 def test_a_printed_charter_has_the_identity_of_its_protocol():
     """A protocol printed to charter and compiled again has one identity."""
-    from flint.ail import to_charter
+    from flint.ail import Charters, to_charter
 
-    purchase = load_protocol_file(PROTOCOLS_DIR / "purchase.charter")
-    [reprinted] = compile_charter(to_charter(purchase)).values()
+    purchase = Charters().read_file(PROTOCOLS_DIR / "purchase.charter")
+    [reprinted] = Charters().compile(to_charter(purchase)).values()
     assert reprinted.content_hash == purchase.content_hash
 
 
@@ -211,7 +211,7 @@ def test_semantic_edits_change_the_hash(edit: tuple[str, str]):
     old, new = edit
     assert old in REVIEW
     edited = REVIEW.replace(old, new)
-    protocols = compile_charter(edited)
+    protocols = Charters().compile(edited)
     [protocol] = protocols.values()
     assert protocol.content_hash != _review().content_hash
 
@@ -220,15 +220,15 @@ def test_adornment_swap_changes_the_hash():
     """``in`` and ``out`` of the same name are different protocols."""
     swapped = REVIEW.replace("      in reviewId;\n      out approved;", "      in reviewId;\n      in approved;")
     swapped = swapped.replace("      out subject;", "      out subject;\n      out approved;")
-    [protocol] = compile_charter(swapped).values()
+    [protocol] = Charters().compile(swapped).values()
     assert protocol.content_hash != _review().content_hash
 
 
 def test_composite_hashes_by_its_normalized_form():
-    composite = compile_charter(COMPOSITION)["ReviewedCollection"]
+    composite = Charters().compile(COMPOSITION)["ReviewedCollection"]
     form = composite.to_body()
     assert any("." in m["name"] for m in form["messages"]), "namespaced names survive normalization"
-    assert composite.content_hash != compile_charter(COMPOSITION)["Review"].content_hash
+    assert composite.content_hash != Charters().compile(COMPOSITION)["Review"].content_hash
 
 
 # ── Conformance vectors ──────────────────────────────────────────────
@@ -309,10 +309,10 @@ protocol Quote {
 def _vector_sources() -> list[tuple[str, str, str]]:
     """``(vector id, charter source, protocol name)`` for every vector."""
     vectors: list[tuple[str, str, str]] = []
-    for name in compile_charter(CANONICAL):
+    for name in Charters().compile(CANONICAL):
         vectors.append((f"canonical:{name}", CANONICAL, name))
     vectors.append(("refund:Refund", REFUND, "Refund"))
-    for name in compile_charter(COMPOSITION):
+    for name in Charters().compile(COMPOSITION):
         vectors.append((f"composition:{name}", COMPOSITION, name))
     vectors.append(("enum:Triage", TRIAGE, "Triage"))
     vectors.append(("refs:Submission", REFS, "Submission"))
@@ -323,18 +323,18 @@ def _vector_sources() -> list[tuple[str, str, str]]:
 def test_private_is_in_the_form_only_when_set():
     """Appendix C: a parameter carries ``"private": true`` only when it is
     private, so a protocol without private parameters keeps its hash."""
-    form = compile_charter(QUOTE)["Quote"].to_body()
+    form = Charters().compile(QUOTE)["Quote"].to_body()
     private = {p["name"]: p.get("private") for p in form["parameters"]}
     assert private == {"quoteId": None, "item": None, "outcome": None, "price": True, "refusal": True}
     public = QUOTE.replace(" @private", "")
-    assert compile_charter(public)["Quote"].content_hash != compile_charter(QUOTE)["Quote"].content_hash
+    assert Charters().compile(public)["Quote"].content_hash != Charters().compile(QUOTE)["Quote"].content_hash
 
 
 def test_private_false_is_left_out_of_a_body_and_never_written():
     """One protocol has one body (decided on 2026-11-26): a mark that is
     false is left out, and a body that writes ``private: false`` is not the
     canonical form, so it is not read."""
-    document = compile_charter(QUOTE)["Quote"].to_body()
+    document = Charters().compile(QUOTE)["Quote"].to_body()
     absent = Protocol.from_body(document)
     assert absent.parameter("item").private is False
     assert all("private" not in p for p in document["parameters"] if p["name"] == "item")
@@ -349,15 +349,15 @@ def test_private_false_is_left_out_of_a_body_and_never_written():
 def test_enumeration_order_is_part_of_the_identity():
     """Spec 6.9: the value list is declared meaning, so reordering it is a different protocol."""
     reordered = TRIAGE.replace('"low" | "normal" | "high"', '"high" | "normal" | "low"')
-    assert compile_charter(reordered)["Triage"].content_hash != compile_charter(TRIAGE)["Triage"].content_hash
-    form = compile_charter(TRIAGE)["Triage"].to_body()
+    assert Charters().compile(reordered)["Triage"].content_hash != Charters().compile(TRIAGE)["Triage"].content_hash
+    form = Charters().compile(TRIAGE)["Triage"].to_body()
     priority = next(p for p in form["parameters"] if p["name"] == "priority")
     assert priority["type"] == {"type": "enum", "values": ["low", "normal", "high"]}
 
 
 def test_reference_types_are_canonical_by_what_they_refer_to():
     """Appendix C: ``Ref<K>`` is ``{"type":"ref","of":K}``, built-in or declared kind alike."""
-    form = compile_charter(REFS)["Submission"].to_body()
+    form = Charters().compile(REFS)["Submission"].to_body()
     types = {p["name"]: p["type"] for p in form["parameters"]}
     assert types["manuscript"] == {"type": "ref", "of": "Document"}
     assert types["assignee"] == {"type": "ref", "of": "Reviewer"}
@@ -365,31 +365,31 @@ def test_reference_types_are_canonical_by_what_they_refer_to():
     relabelled = REFS.replace("kind Reviewer;", "kind Referee;").replace(
         "assignee: Ref<Reviewer>;", "assignee: Ref<Referee>;",
     )
-    assert compile_charter(relabelled)["Submission"].content_hash != compile_charter(REFS)["Submission"].content_hash
+    assert Charters().compile(relabelled)["Submission"].content_hash != Charters().compile(REFS)["Submission"].content_hash
 
 
 def test_declared_kinds_are_part_of_the_identity():
     """Appendix C: the protocol document lists its declared kinds, sorted, and
     only when it has any, so a protocol without them hashes as before."""
-    submission = compile_charter(REFS)["Submission"]
+    submission = Charters().compile(REFS)["Submission"]
     assert submission.to_body()["kinds"] == ["Document", "Reviewer"]
     assert "kinds" not in _review().to_body()
     # A declaration the protocol does not use is not part of it.
     padded = "kind Unused;\n" + REFS
-    assert compile_charter(padded)["Submission"].content_hash == submission.content_hash
+    assert Charters().compile(padded)["Submission"].content_hash == submission.content_hash
     # Two kinds in either declaration order are one identity.
     two = REFS.replace("kind Reviewer;", "kind Reviewer;\nkind Editor;").replace(
         "report: Ref<Document>?;", "report: Ref<Document>?;\n    editor: Ref<Editor>?;",
     ).replace("out report;", "out report;\n      out editor;")
     swapped = two.replace("kind Reviewer;\nkind Editor;", "kind Editor;\nkind Reviewer;")
-    assert compile_charter(two)["Submission"].to_body()["kinds"] == ["Document", "Editor", "Reviewer"]
-    assert compile_charter(two)["Submission"].content_hash == compile_charter(swapped)["Submission"].content_hash
+    assert Charters().compile(two)["Submission"].to_body()["kinds"] == ["Document", "Editor", "Reviewer"]
+    assert Charters().compile(two)["Submission"].content_hash == Charters().compile(swapped)["Submission"].content_hash
 
 
 def build_vectors() -> dict:
     entries = []
     for vector_id, source, name in _vector_sources():
-        protocol = compile_charter(source)[name]
+        protocol = Charters().compile(source)[name]
         entries.append({
             "id": vector_id,
             "source": source,

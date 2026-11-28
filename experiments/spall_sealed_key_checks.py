@@ -5,7 +5,7 @@ No search: at most six accepted slots per state, with a 12-second alarm.
 from copy import deepcopy
 import signal
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.engine import Engine
 from flint.model.integrity import check_key_integrity
 
@@ -50,7 +50,7 @@ NEVER = """protocol Never {
 
 
 def charter(source):
-    p, = compile_charter(source).values()
+    p, = Charters().compile(source).values()
     assert check_key_integrity(p) == []
     return p
 

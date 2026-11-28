@@ -18,7 +18,7 @@ from typing import Any
 import pytest
 from jsonschema import Draft202012Validator
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.model.models import ScalarType
 from flint.model.schema import json_schema, normalize_value
 from tests.support import both_accept, validate_out_values
@@ -64,7 +64,7 @@ def test_a_key_scope_is_matched_normalised(name: str) -> None:
     """A key bound from each accepted value is reached by a key scope that
     spells it as the vector does, not only as it is bound: a key scope is
     normalised as the values are (spec 6.8; issue 134)."""
-    protocol = compile_charter(f"""
+    protocol = Charters().compile(f"""
 roleType User
 protocol Keyed {{
   roles {{ a: Agent; b: User; }}
@@ -78,7 +78,7 @@ protocol Keyed {{
         assert bound == {"k": normalize_value(case["value"], protocol.parameter("k").datatype)} == {"k": case["normalised"]}, case["reason"]
 
 
-PROTOCOL = compile_charter("""
+PROTOCOL = Charters().compile("""
 roleType User
 protocol Stamp {
   roles { clerk: Agent; desk: User; }

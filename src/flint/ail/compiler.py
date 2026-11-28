@@ -58,10 +58,11 @@ from flint.ail.ast import (
     RefType,
     RoleTypeDecl,
     StructType,
+    TypeDecl,
     TypeExpr,
 )
 from flint.ail.errors import CHARTER_RULE, CharterError, Span
-from flint.document import ProtocolDocument
+from flint.document import Document, ProtocolDocument
 from flint.model.values import parse_json_text
 from flint.ail.grammar import ANNOTATION_KEYWORD, KIND_KEYWORD
 
@@ -159,11 +160,63 @@ MARKS_WITHOUT_ARGUMENT = ("key", "external", "private", "nilable", "personal")
 
 
 class Compiler:
-    """Compiles the protocols of one module.
+    """Compiles charters against one library.
 
-    ``library`` supplies further modules whose protocols, types and role
-    types are available to this one (for ``include`` and for type names);
-    the module's own declarations take precedence.
+    The library is charters whose protocols, types, kinds, annotations and
+    role types are available to every charter that is compiled (for
+    ``include`` and for the names of types).  The compiler is made from the
+    library and checks it once: the same type, or the same role type, in two
+    charters of the library is refused there, and is not a silent pick.
+
+    A charter's own declarations come before the library's.
+    """
+
+    library: list[Module]
+    library_types: dict[str, tuple[TypeDecl, Module]]
+    """Each type that the library declares, with the charter that declares it."""
+    library_role_types: dict[str, tuple[RoleTypeDecl, Module]]
+    """Each role type that the library declares, with the charter that declares it."""
+
+    def __init__(self, library: Sequence[Module] = ()) -> None:
+        self.library = list(library)
+        self.library_types = {}
+        self.library_role_types = {}
+        for module in self.library:
+            for declared in module.types:
+                if declared.name in BUILTIN_TYPES or declared.name in self.library_types:
+                    raise CharterError(
+                        CHARTER_RULE, f"type '{declared.name}' is declared twice in the library", declared.span, module.source,
+                    )
+                self.library_types[declared.name] = (declared, module)
+            for declared in module.role_types:
+                if declared.name in BUILTIN_ROLE_TYPES or declared.name in self.library_role_types:
+                    raise CharterError(
+                        CHARTER_RULE, f"roleType '{declared.name}' is declared twice in the library", declared.span, module.source,
+                    )
+                self.library_role_types[declared.name] = (declared, module)
+
+    def compile(self, module: Module, source: str | None = None) -> dict[str, Protocol]:
+        """Every protocol that the charter *module* declares, by name.
+        *source* is the text of the charter, for the places of refusals,
+        when the module does not hold it."""
+        return _Compilation(self, module, source).compile_all()
+
+    def compile_documents(self, module: Module, source: str | None = None) -> dict[str, Document]:
+        """The protocol document of every protocol that *module* declares,
+        by name, each without a verdict."""
+        return _Compilation(self, module, source).compile_all_documents()
+
+    def compile_one(self, module: Module, name: str, source: str | None = None) -> Protocol:
+        """The protocol *name* of the charter *module*, or of the library."""
+        return _Compilation(self, module, source).compile(name)
+
+
+class _Compilation:
+    """One charter being compiled against the library of a compiler.
+
+    It holds what the charter and the library declare together, the
+    charter's own declarations first, and each protocol that it has
+    flattened.  It is made for one charter and kept by nobody.
     """
 
     module: Module
@@ -172,6 +225,7 @@ class Compiler:
     """The text that the places of refusals are in.  While a protocol of the
     library is flattened, it is the text of that protocol's module."""
 
+    _compiler: Compiler
     # What the module and the library declare beside protocols.
     _type_aliases: dict[str, TypeExpr]
     _kinds: set[str]
@@ -183,15 +237,10 @@ class Compiler:
     # The text that a declaration's places are in, by the declaration's identity.
     _origin: dict[int, str | None]
 
-    def __init__(
-        self,
-        module: Module,
-        library: Sequence[Module] | None = None,
-        *,
-        source: str | None = None,
-    ) -> None:
+    def __init__(self, compiler: Compiler, module: Module, source: str | None = None) -> None:
+        self._compiler = compiler
         self.module = module
-        self.library = list(library or [])
+        self.library = compiler.library
         self.source = source if source is not None else module.source
         self._type_aliases = {}
         self._kinds = set()
@@ -202,12 +251,12 @@ class Compiler:
         self._origin = {}
         self._collect_declarations()
 
-    # -- public ------------------------------------------------------------
+    # -- what the compiler asks of it ------------------------------------------
 
     def compile_all(self) -> dict[str, Protocol]:
         return {p.name: self.compile(p.name) for p in self.module.protocols}
 
-    def compile_all_documents(self) -> dict[str, dict[str, Any]]:
+    def compile_all_documents(self) -> dict[str, Document]:
         return {p.name: self.compile_document(p.name) for p in self.module.protocols}
 
     def compile(self, name: str) -> Protocol:
@@ -215,14 +264,14 @@ class Compiler:
         describes."""
         return self._compiled(name)[0]
 
-    def compile_document(self, name: str) -> dict[str, Any]:
+    def compile_document(self, name: str) -> Document:
         """The protocol document of the protocol *name*, without a verdict:
         the body, and a head with the hash, the entries of the role types,
         the instructions of the messages and the passed-through annotations
         of the parameters.  This is what a compiler makes."""
         return self._compiled(name)[1]
 
-    def _compiled(self, name: str) -> tuple[Protocol, dict[str, Any]]:
+    def _compiled(self, name: str) -> tuple[Protocol, Document]:
         decl = self._find_protocol(name, None)
         flat = self._flatten(decl, ())
         try:
@@ -263,11 +312,9 @@ class Compiler:
         self._declare_own_role_types()
         for protocol in self.module.protocols:
             self._origin[id(protocol)] = self.module.source
-        library_types: set[str] = set()
-        library_role_types: set[str] = set()
+        self._declare_library_types()
+        self._declare_library_role_types()
         for module in self.library:
-            self._declare_library_types(module, library_types)
-            self._declare_library_role_types(module, library_role_types)
             for protocol in module.protocols:
                 self._origin.setdefault(id(protocol), module.source)
         self._declare_kinds()
@@ -315,29 +362,19 @@ class Compiler:
         self._role_type_metadata[declared.name] = self._role_type_body(declared, source)
         self._origin[id(declared)] = source
 
-    def _declare_library_types(self, module: Module, library_types: set[str]) -> None:
-        """The types of one library module.  *library_types* holds the names
-        that the library modules before it declare."""
-        for declared in module.types:
-            if declared.name in BUILTIN_TYPES or declared.name in library_types:
-                raise self._error(
-                    CHARTER_RULE, f"type '{declared.name}' is declared twice in the library", declared.span, module.source,
-                )
-            library_types.add(declared.name)
-            if declared.name not in self._type_aliases:
-                self._type_aliases[declared.name] = declared.type
+    def _declare_library_types(self) -> None:
+        """The types of the library, but for those that the charter declares
+        itself."""
+        for name, (declared, module) in self._compiler.library_types.items():
+            if name not in self._type_aliases:
+                self._type_aliases[name] = declared.type
                 self._origin[id(declared)] = module.source
 
-    def _declare_library_role_types(self, module: Module, library_role_types: set[str]) -> None:
-        """The role types of one library module.  *library_role_types* holds
-        the names that the library modules before it declare."""
-        for declared in module.role_types:
-            if declared.name in BUILTIN_ROLE_TYPES or declared.name in library_role_types:
-                raise self._error(
-                    CHARTER_RULE, f"roleType '{declared.name}' is declared twice in the library", declared.span, module.source,
-                )
-            library_role_types.add(declared.name)
-            if declared.name not in self._role_type_bases:
+    def _declare_library_role_types(self) -> None:
+        """The role types of the library, but for those that the charter
+        declares itself."""
+        for name, (declared, module) in self._compiler.library_role_types.items():
+            if name not in self._role_type_bases:
                 self._declare_role_type(declared, module.source)
 
     def _declare_kinds(self) -> None:
@@ -479,9 +516,9 @@ class Compiler:
             case NamedType(name=name):
                 return mt.ScalarType(name=name)    # one of BUILTIN_TYPES: every other name was expanded or refused
             case OptionalType(inner=inner):
-                return mt.OptionalType(inner=Compiler._lower_type(inner))
+                return mt.OptionalType(inner=_Compilation._lower_type(inner))
             case ListType(inner=inner):
-                return mt.ListType(item=Compiler._lower_type(inner))
+                return mt.ListType(item=_Compilation._lower_type(inner))
             case RefType(of=of):
                 return mt.RefType(of=of)
             case EnumType(values=values):
@@ -491,7 +528,7 @@ class Compiler:
             case StructType(fields=fields):
                 lowered: list[mt.StructField] = []
                 for name, field_type in fields:
-                    lowered.append(mt.StructField(name=name, type=Compiler._lower_type(field_type)))
+                    lowered.append(mt.StructField(name=name, type=_Compilation._lower_type(field_type)))
                 return mt.StructType(fields=lowered)
             case _:
                 raise TypeError(f"{t!r} is not a type of the syntax tree")
@@ -873,8 +910,8 @@ class _Composition:
     composite's own declarations.
     """
 
-    # The compiler, for refusals and for the rules of types and role types.
-    _compiler: Compiler
+    # The compilation, for refusals and for the rules of types and role types.
+    _compilation: _Compilation
     # What the composite declares itself.
     _own: _Flat
     # Each included protocol, by the alias of its include.
@@ -890,8 +927,8 @@ class _Composition:
     _roles: dict[str, _Role]
     _params: dict[str, _Param]
 
-    def __init__(self, compiler: Compiler, own: _Flat, components: dict[str, _Flat]) -> None:
-        self._compiler = compiler
+    def __init__(self, compilation: _Compilation, own: _Flat, components: dict[str, _Flat]) -> None:
+        self._compilation = compilation
         self._own = own
         self._components = components
         self._classes = []
@@ -902,7 +939,7 @@ class _Composition:
         self._params = {}
 
     def _error(self, message: str, span: Span | None) -> CharterError:
-        return self._compiler._error(CHARTER_RULE, message, span)
+        return self._compilation._error(CHARTER_RULE, message, span)
 
     def _declarations(self, namespace: str) -> _Flat:
         """What the composite itself declares, or what a component does."""
@@ -1026,7 +1063,7 @@ class _Composition:
             self._roles[name] = _Role(name, role.type, span or role.span)
             return
         current = self._roles[name]
-        joined = self._compiler._role_types_compatible(current.type, role.type, span)
+        joined = self._compilation._role_types_compatible(current.type, role.type, span)
         if joined is None:
             raise self._error(f"role '{name}' aliases incompatible role types '{current.type}' and '{role.type}'", span)
         self._roles[name] = _Role(name, joined, span or role.span)
@@ -1038,7 +1075,7 @@ class _Composition:
             self._params[name] = replace(param, name=name, span=span or param.span)
             return
         current = self._params[name]
-        joined = Compiler._types_compatible(current.type, param.type)
+        joined = _Compilation._types_compatible(current.type, param.type)
         if joined is None:
             raise self._error(f"binding '{name}' aliases incompatible types", span)
         if current.key != param.key:

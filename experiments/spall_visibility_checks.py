@@ -2,7 +2,7 @@
 import signal
 from types import MappingProxyType
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.engine import Engine
 from flint.model.integrity import check_key_integrity
 
@@ -22,7 +22,7 @@ CHARTER = """protocol Visibility {
 
 
 def main():
-    p, = compile_charter(CHARTER).values()
+    p, = Charters().compile(CHARTER).values()
     assert not check_key_integrity(p)
     root = {"id": "I"}
 

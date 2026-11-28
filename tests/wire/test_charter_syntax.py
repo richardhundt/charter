@@ -24,7 +24,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import CharterError, check_charter, compile_charter, compile_documents, parse_charter
+from flint.ail import CharterError, Charters, parse_charter
 
 VECTORS_PATH = Path(__file__).parent / "vectors" / "charter_syntax.json"
 
@@ -159,7 +159,7 @@ def test_the_vectors_file_is_what_the_cases_build() -> None:
 @pytest.mark.parametrize(("name", "text"), ACCEPTED, ids=[n for n, _ in ACCEPTED])
 def test_a_text_that_the_grammar_matches_is_accepted(name: str, text: str) -> None:
     parse_charter(text)
-    assert check_charter(text) == {"charter": "accepted"}
+    assert Charters().check(text) == {"charter": "accepted"}
 
 
 @pytest.mark.parametrize(("name", "text"), REFUSED, ids=[n for n, _ in REFUSED])
@@ -168,12 +168,12 @@ def test_a_text_with_a_fault_of_syntax_is_refused_by_the_rule_of_the_charter(nam
         parse_charter(text)
     assert refused.value.rules == ["CONF-8"]
     assert refused.value.span is not None
-    assert check_charter(text) == {"charter": "refused", "rules": ["CONF-8"]}
+    assert Charters().check(text) == {"charter": "refused", "rules": ["CONF-8"]}
 
 
 def test_the_empty_text_compiles_to_no_protocol() -> None:
-    assert compile_charter("") == {}
-    assert compile_charter("// only a comment\n") == {}
+    assert Charters().compile("") == {}
+    assert Charters().compile("// only a comment\n") == {}
 
 
 def test_the_language_package_loads_nothing_but_the_standard_library() -> None:
@@ -201,7 +201,7 @@ def test_an_argument_is_the_text_between_its_parentheses() -> None:
     """B.3: a parenthesis inside a quoted part does not count, and the
     parentheses of the argument itself are not part of it."""
     [text] = [t for n, t in ACCEPTED if n.startswith("B.3: an annotation with no argument")]
-    head = compile_documents(text)["P"]["head"]
+    head = Charters().documents(text)["P"]["head"]
     assert head["annotations"] == {"v": {"n": None, "n2": {"p": ")", "q": ["(x)", 1]}}}
 
 

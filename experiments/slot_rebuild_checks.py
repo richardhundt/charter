@@ -17,7 +17,7 @@ import signal
 from itertools import product
 from pathlib import Path
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.history import History, Instance, _home, is_enabled
 from flint.model.integrity import check_key_integrity
 from flint.model.models import Designation
@@ -106,10 +106,10 @@ def check(protocol, sizes):
 
 if __name__ == "__main__":
     signal.alarm(60)
-    stop, = compile_charter(STOP).values()
-    learned, = compile_charter(LEARNED).values()
+    stop, = Charters().compile(STOP).values()
+    learned, = Charters().compile(LEARNED).values()
     integrity = json.loads((ROOT / "tests/wire/vectors/verify_key_integrity.json").read_text())
-    refund = compile_charter((ROOT / "tests/bspl/protocols/refund.charter").read_text())["Refund"]
+    refund = Charters().compile((ROOT / "tests/bspl/protocols/refund.charter").read_text())["Refund"]
     for protocol, sizes in (
         (stop, {"r": 2, "ask": 2, "bid": 2, "counter": 2, "stop": 2}),
         (stop, {"id": 2, "r": 2, "bid": 2}),

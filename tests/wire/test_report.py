@@ -20,7 +20,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.model.protocol import Protocol
 from flint.verifier.search import MAX_STATES
 from flint.verifier.verify import Report, report, rounds_text
@@ -214,8 +214,8 @@ def _protocol(name: str) -> Protocol:
     if "vector" in spec:
         spec = json.loads((HERE / spec["vector"]).read_text())["protocols"][name]
     if "fixture" in spec:
-        return compile_charter((ROOT / spec["fixture"]).read_text())[spec["name"]]
-    return compile_charter("\n".join(spec["charter"]) + "\n")[name]
+        return Charters().compile((ROOT / spec["fixture"]).read_text())[spec["name"]]
+    return Charters().compile("\n".join(spec["charter"]) + "\n")[name]
 
 
 def _expect(r: Report) -> dict[str, Any]:

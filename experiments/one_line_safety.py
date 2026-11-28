@@ -9,7 +9,7 @@ from collections import deque
 from itertools import combinations, product
 from pathlib import Path
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.history import History, Instance, Refused, insert, is_done, is_enabled
 from flint.model.integrity import check_key_integrity
 from flint.model.models import Designation
@@ -110,11 +110,11 @@ def walk(protocol, sizes):
 
 def main():
     root = Path(__file__).resolve().parents[1]
-    canonical = compile_charter((root / "tests/bspl/protocols/canonical.charter").read_text())
+    canonical = Charters().compile((root / "tests/bspl/protocols/canonical.charter").read_text())
     programs = [EITHER, THIRD, ONE_WAY, TOKEN, MIXED, SPLIT_SEED, CO_OUTPUT,
                 charter("rounds.json", "TwoParents"),
                 charter("safety.json", "SeenFirst").replace("c -> b.Y", "c -> a.Y")]
-    protocols = [next(iter(compile_charter(source).values())) for source in programs]
+    protocols = [next(iter(Charters().compile(source).values())) for source in programs]
     protocols.insert(1, canonical["BuyerOrSellerOffer"])
     for p in protocols:
         assert not check_key_integrity(p)
@@ -144,7 +144,7 @@ def main():
     else:
         raise AssertionError("a missing output key was inserted")
     print("EitherOpens symbolic Ask enabled, insert refused on missing id")
-    p, = compile_charter(OPEN_ONLY).values()
+    p, = Charters().compile(OPEN_ONLY).values()
     for size in (1, 2, 3):
         assert walk(p, {"id": size}) == (True, 2**size, set(), 0)
     print("OpenOnly at 1, 2, 3 entry values: 2, 4, 8 states; one instance per task")

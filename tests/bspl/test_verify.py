@@ -8,8 +8,8 @@ from typing import Any
 import pytest
 
 from tests.support import as_dict, from_dict
-from flint.ail import compile_charter
-from flint.ail import load_protocol_file
+from flint.ail import Charters
+from flint.ail import Charters
 from flint.model.models import (
     ScalarType,
     Designation,
@@ -177,7 +177,7 @@ class TestSafetyChecks:
         """Spec 30.5: RfqWithBid (buyer) and QuoteGenerated (seller) both
         declare ``out price`` at the same scope; no structural check finds
         anything."""
-        proto = load_protocol_file(PROTOCOLS_DIR / "offer.charter")
+        proto = Charters().read_file(PROTOCOLS_DIR / "offer.charter")
         assert verify(proto) == []
 
     def test_key_not_produced(self):
@@ -279,7 +279,7 @@ class TestEnactabilityChecks:
     def test_the_refund_draft_s_received_lacks_sender_knowledge(self):
         """The draft's carrier is never told returnId or label, which
         Received takes ``in``."""
-        draft = load_protocol_file(PROTOCOLS_DIR / "refund_draft.charter")
+        draft = Charters().read_file(PROTOCOLS_DIR / "refund_draft.charter")
         checks = {(v.check, v.context.get("message"), v.context.get("parameter")) for v in verify(draft)}
         assert ("enactability:sender_knowledge", "Received", "returnId") in checks
         assert ("enactability:sender_knowledge", "Received", "label") in checks
@@ -526,5 +526,5 @@ class TestLivenessChecks:
 
 def test_the_shopping_cart_verifies_clean() -> None:
     """The talk's Shopping Cart passes every structural check."""
-    cart = compile_charter((ROOT / "tests/wire/fixtures/cart.charter").read_text())["Cart"]
+    cart = Charters().compile((ROOT / "tests/wire/fixtures/cart.charter").read_text())["Cart"]
     assert verify(cart) == []

@@ -13,10 +13,10 @@ from typing import Any
 
 import pytest
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.engine import Engine, PROBLEMS
 
-ORDER = compile_charter("""protocol Order {
+ORDER = Charters().compile("""protocol Order {
   roles { a: Agent; b: Agent; }
   bindings {
     id: String @key; total: { amount: Decimal; currency: String; }; tags: String[]; n: Integer; note: String?; done: Boolean;

@@ -25,7 +25,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.constraints.histories import liveness as by_histories
 from flint.verifier.constraints.machine import Covered, coverage
 from flint.verifier.constraints.safety import safety as by_constraints
@@ -51,7 +51,7 @@ through it and no further; within it the search must finish."""
 @cache
 def _protocol(seed: int) -> Protocol:
     case = next(c for c in CASES if c["seed"] == seed)
-    return compile_charter("\n".join(case["protocol"]["charter"]) + "\n")["G"]
+    return Charters().compile("\n".join(case["protocol"]["charter"]) + "\n")["G"]
 
 
 @cache
@@ -70,7 +70,7 @@ def test_the_generator_draws_the_file(case: dict[str, Any]) -> None:
     """The generator gives the file's text, and the compiler a covered protocol."""
     text = charter(case["seed"])
     assert text.splitlines() == case["protocol"]["charter"]
-    assert compile_charter(text)["G"] == _protocol(case["seed"])
+    assert Charters().compile(text)["G"] == _protocol(case["seed"])
     assert isinstance(coverage(_protocol(case["seed"])), Covered)
 
 
@@ -144,7 +144,7 @@ OUTSIDE = OUTSIDE_VECTORS["cases"]
 @cache
 def _outside_protocol(seed: int) -> Protocol:
     case = next(c for c in OUTSIDE if c["seed"] == seed)
-    return compile_charter("\n".join(case["protocol"]["charter"]) + "\n")["G"]
+    return Charters().compile("\n".join(case["protocol"]["charter"]) + "\n")["G"]
 
 
 @cache

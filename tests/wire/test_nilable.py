@@ -23,9 +23,9 @@ from typing import Any
 
 import pytest
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.history import History, is_complete, unbound_parameters
-from flint.ail import CharterError
+from flint.ail import CharterError, Charters
 from flint.ail.printer import to_charter
 from flint.model.protocol import Protocol
 from flint.verifier.verify import verify
@@ -62,7 +62,7 @@ def _document(*, key: dict[str, Any] | None = None, qty: dict[str, Any] | None =
     """``Line`` as its canonical document (``Protocol.to_body``),
     with members added to ``lineId`` and to ``qty``.  A ``qty`` taken ``in``
     is adorned ``in`` in ``Add`` as well."""
-    document = compile_charter(ONE.format(key="", qty=""))["Line"].to_body()
+    document = Charters().compile(ONE.format(key="", qty=""))["Line"].to_body()
     changes = {"lineId": key or {}, "qty": qty or {}}
     document["parameters"] = [{**p, **changes.get(p["name"], {})} for p in document["parameters"]]
     if (qty or {}).get("is") == "in":
@@ -178,7 +178,7 @@ def _observe(case: dict[str, Any]) -> dict[str, Any]:
         return {"refused": None, "parameters": _parameters(protocol)}
     source = case["charter"]
     try:
-        protocol = compile_charter(source)[case.get("protocol", "Line")]
+        protocol = Charters().compile(source)[case.get("protocol", "Line")]
     except CharterError as err:
         line, column = err.span.line_col(source) if err.span else (0, 0)
         return {"refused": {"rules": err.rules, "message": err.message, "line": line, "column": column}}
@@ -239,14 +239,14 @@ def test_the_vectors_say_what_the_rules_say() -> None:
 
 
 def test_the_printer_writes_it_back() -> None:
-    cart = compile_charter(CART.read_text())["Cart"]
+    cart = Charters().compile(CART.read_text())["Cart"]
     printed = to_charter(cart)
     assert "qty: Integer @nilable;" in printed
-    assert compile_charter(printed)["Cart"].content_hash == cart.content_hash
+    assert Charters().compile(printed)["Cart"].content_hash == cart.content_hash
 
 
 def test_completion_skips_it_and_nothing_else() -> None:
-    cart = compile_charter(CART.read_text())["Cart"]
+    cart = Charters().compile(CART.read_text())["Cart"]
     without_outcome = History(initial={k: v for k, v in REMOVED_LINE.items() if k != "lineOutcome"})
     assert unbound_parameters(cart, {"buyer": without_outcome}, LINE) == ["lineOutcome"]
     assert not is_complete(cart, {"buyer": without_outcome}, LINE)

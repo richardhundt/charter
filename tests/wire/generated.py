@@ -52,7 +52,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.search import verdicts
 
 VECTOR = Path(__file__).parent / "vectors" / "generated.json"
@@ -482,7 +482,7 @@ def expect(seed: int, draw: Callable[[int], str] = charter) -> dict[str, Any]:
     """The vector's case for *seed*: its protocol, as *draw* draws it, and the
     verdicts :func:`verdicts` gives it at :data:`BUDGET`."""
     text = draw(seed)
-    safety, liveness = verdicts(compile_charter(text)["G"], max_states=BUDGET)
+    safety, liveness = verdicts(Charters().compile(text)["G"], max_states=BUDGET)
     return {
         "seed": seed,
         "protocol": {"charter": text.splitlines()},

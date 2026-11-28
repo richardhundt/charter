@@ -22,7 +22,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.document import ProtocolDocument
 from flint.engine import Engine
 from flint.model.models import StructType
@@ -31,7 +31,7 @@ from flint.model.schema import message_schema
 
 # Declared against the order of names on purpose: messages, parameters and
 # the fields of the struct.
-WRITTEN = compile_charter("""protocol Race {
+WRITTEN = Charters().compile("""protocol Race {
   roles { a: Agent; b: Agent; c: Agent; }
   bindings { id: String @key; z: String; m: String; box: { w: String; d: String; }; }
   messages {
@@ -172,7 +172,7 @@ def test_the_choices_of_a_key_follow_the_record_and_not_names() -> None:
     """Two enactments cannot share a line, so the choices of one key are
     shown on a protocol whose key below the entry key takes several values:
     they come in the order in which the role first saw them."""
-    rounds = compile_charter("""protocol Rounds {
+    rounds = Charters().compile("""protocol Rounds {
       roles { a: Agent; b: Agent; }
       bindings { id: String @key; r: String @key; note: String; reply: String; }
       messages { a -> b.Ask { out id; } a -> b.Round { in id; out r; out note; } b -> a.Reply { in id; in r; out reply; } }

@@ -18,7 +18,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.history import (
     History,
     Instance,
@@ -66,7 +66,7 @@ def test_what_is_not_a_json_value_is_not_compared() -> None:
 
 
 def _one(source: str) -> Protocol:
-    (protocol,) = compile_charter(source).values()
+    (protocol,) = Charters().compile(source).values()
     return protocol
 
 

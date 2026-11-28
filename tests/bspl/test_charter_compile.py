@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from flint.ail import CharterError, compile_charter, compile_documents, library_from_sources, load_charter_file, to_charter
+from flint.ail import CharterError, Charters, to_charter
 from flint.verifier.history import History, Instance, insert
-from flint.ail import load_protocol_file
+from flint.ail import Charters
 from flint.model.models import Designation, ScalarType
 from flint.model.protocol import Protocol
 from flint.verifier.verify import verify
@@ -34,13 +34,13 @@ NO_KEY = """protocol NoKey {
 """
 
 
-def _compile_one(bindings: str, messages: str, **kwargs) -> Protocol:
-    return compile_charter(MINIMAL.format(bindings=bindings, messages=messages), **kwargs)["P"]
+def _compile_one(bindings: str, messages: str) -> Protocol:
+    return Charters().compile(MINIMAL.format(bindings=bindings, messages=messages))["P"]
 
 
 def _error(source: str) -> CharterError:
     with pytest.raises(CharterError) as info:
-        compile_charter(source)
+        Charters().compile(source)
     return info.value
 
 
@@ -54,7 +54,7 @@ def _role(protocol: Protocol, name: str):
 class TestRefund:
     @pytest.fixture
     def refund(self) -> Protocol:
-        return load_charter_file(PROTOCOLS_DIR / "refund.charter")
+        return Charters().compile_file(PROTOCOLS_DIR / "refund.charter")
 
     def test_compiles_and_verifies_clean(self, refund: Protocol):
         assert verify(refund) == []
@@ -67,18 +67,18 @@ class TestRefund:
     def test_doc_comment_becomes_instruction(self, refund: Protocol):
         """An instruction is in the head of the document, by the message's
         name, and not on the protocol."""
-        document = compile_documents((PROTOCOLS_DIR / "refund.charter").read_text())["Refund"]
+        document = Charters().documents((PROTOCOLS_DIR / "refund.charter").read_text())["Refund"]
         assert document["head"]["instructions"]["RequestReturn"] == "Open a return for an item on an order."
         assert not hasattr(refund.messages[0], "instruction")
 
     def test_load_protocol_file_dispatches_on_suffix(self):
-        assert load_protocol_file(PROTOCOLS_DIR / "refund.charter").name == "Refund"
+        assert Charters().read_file(PROTOCOLS_DIR / "refund.charter").name == "Refund"
 
 
 class TestCanonicalExamples:
     @pytest.fixture(scope="class")
     def protocols(self) -> dict[str, Protocol]:
-        return compile_charter((PROTOCOLS_DIR / "canonical.charter").read_text())
+        return Charters().compile((PROTOCOLS_DIR / "canonical.charter").read_text())
 
     def test_five_verify_clean(self, protocols: dict[str, Protocol]):
         assert set(protocols) == {"PingPong", "Purchase", "Review", "Approval", "Fulfilment", "BuyerOrSellerOffer"}
@@ -109,8 +109,8 @@ class TestCanonicalExamples:
     def test_multi_protocol_file_needs_a_name(self):
         # The caller's mistake, not the charter's: no rule is named.
         with pytest.raises(ValueError, match="pass name="):
-            load_charter_file(PROTOCOLS_DIR / "canonical.charter")
-        assert load_charter_file(PROTOCOLS_DIR / "canonical.charter", name="Approval").name == "Approval"
+            Charters().compile_file(PROTOCOLS_DIR / "canonical.charter")
+        assert Charters().compile_file(PROTOCOLS_DIR / "canonical.charter", name="Approval").name == "Approval"
 
 
 class TestComposition:
@@ -120,7 +120,7 @@ class TestComposition:
 
     @pytest.fixture(scope="class")
     def composite(self, source: str) -> Protocol:
-        return compile_charter(source)["ReviewedCollection"]
+        return Charters().compile(source)["ReviewedCollection"]
 
     def test_normalized_shape(self, composite: Protocol):
         # Each list is in the order of names.
@@ -159,8 +159,8 @@ class TestComposition:
         assert "review.approved" not in knows(source)
 
     def test_align_is_equivalent_to_aliases(self, source: str):
-        library = library_from_sources(source)
-        aligned = compile_charter("""
+        library = Charters(source)
+        aligned = library.compile("""
             protocol Aligned {
               include Collection as collect;
               include Review as review;
@@ -170,53 +170,51 @@ class TestComposition:
                 collect.item == review.item;
               }
             }
-        """, library)["Aligned"]
+        """)["Aligned"]
         assert [r.name for r in aligned.roles] == ["collect.collector", "collect.source", "review.reviewer"]
         assert [p.name for p in aligned.key_parameters()] == ["collect.itemId"]
         assert verify(aligned) == []
 
     def test_incompatible_binding_types_are_refused(self, source: str):
-        library = library_from_sources(source)
+        library = Charters(source)
         with pytest.raises(CharterError) as info:
-            compile_charter("""
+            library.compile("""
                 protocol Bad {
                   include Collection as collect;
                   include Review as review;
                   aliases { x: collect.item | review.approved; }
                 }
-            """, library)
+            """)
         assert info.value.rules == ["CONF-8"]
 
     def test_key_with_non_key_is_refused(self):
-        library = library_from_sources(
+        library = Charters(
             "protocol A { roles { x: Agent; y: Agent; } bindings { k: UUID @key; v: UUID; }"
             " messages { x -> y.M { out k; out v; } } }"
         )
         with pytest.raises(CharterError) as info:
-            compile_charter("""
+            library.compile("""
                 protocol Bad {
                   include A as p;
                   include A as q;
                   aliases { z: p.k | q.v; }
                 }
-            """, library)
+            """)
         assert info.value.rules == ["CONF-8"]
 
     def test_same_protocol_included_twice(self):
-        library = library_from_sources(
+        library = Charters(
             "protocol A { roles { x: Agent; y: Agent; } bindings { k: UUID @key; v: UUID; }"
             " messages { x -> y.M { out k; out v; } } }"
         )
-        twice = compile_charter(
-            "protocol Twice { include A as p; include A as q; aliases { k: p.k | q.k; } }", library,
-        )["Twice"]
+        twice = library.compile("protocol Twice { include A as p; include A as q; aliases { k: p.k | q.k; } }")["Twice"]
         assert [m.name for m in twice.messages] == ["p.M", "q.M"]
         assert [p.name for p in twice.key_parameters()] == ["k"]
 
     def test_library_error_points_into_the_library_source(self, source: str):
         broken = source.replace("reviewer: Reviewer;", "reviewer: Nobody;")
         with pytest.raises(CharterError) as info:
-            compile_charter("protocol C { include Review as review; }", library_from_sources(broken))
+            Charters(broken).compile("protocol C { include Review as review; }")
         err = info.value
         assert err.rules == ["ROL-1"] and err.source == broken
         assert err.span is not None
@@ -224,15 +222,15 @@ class TestComposition:
         assert "reviewer: Nobody;" in broken.splitlines()[line - 1]
 
     def test_role_aliased_with_binding_is_refused(self, source: str):
-        library = library_from_sources(source)
+        library = Charters(source)
         with pytest.raises(CharterError) as info:
-            compile_charter("""
+            library.compile("""
                 protocol Bad {
                   include Collection as collect;
                   include Review as review;
                   aliases { x: collect.collector | review.item; }
                 }
-            """, library)
+            """)
         assert info.value.rules == ["CONF-8"]
 
     def test_missing_component_and_cycles(self):
@@ -340,7 +338,7 @@ class TestErrors:
         assert err.rules == ["CONF-8"]
         line, _ = err.span.line_col(source) if err.span else (0, 0)
         assert block.split()[0] in source.splitlines()[line - 1]
-        assert compile_charter(source.replace(block, ""))["P"].name == "P"
+        assert Charters().compile(source.replace(block, ""))["P"].name == "P"
 
     def test_error_string_has_position(self):
         source = MINIMAL.format(bindings="id: UUID @key;", messages="a -> b.M { out id; out x; }")
@@ -387,7 +385,7 @@ protocol Claims {
 """
 
     def test_each_role_keeps_its_declared_type(self):
-        claims = compile_charter(self.SOURCE)["Claims"]
+        claims = Charters().compile(self.SOURCE)["Claims"]
         assert {r.name: r.type for r in claims.roles} == {
             "claimant": "User",
             "triage": "Agent",
@@ -398,13 +396,13 @@ protocol Claims {
         assert claims.role_type_chain("RulesEngine") == ["RulesEngine", "Logic", "Agent"]
 
     def test_declared_types_print_back_as_themselves(self):
-        printed = to_charter(compile_charter(self.SOURCE)["Claims"], compile_documents(self.SOURCE)["Claims"]["head"])
+        printed = to_charter(Charters().compile(self.SOURCE)["Claims"], Charters().documents(self.SOURCE)["Claims"]["head"])
         assert "policy: Logic;" in printed
         assert "rules: RulesEngine;" in printed  # a declared type prints as itself
         # the declaration prints with its body, which travels outside the hash
         assert "roleType RulesEngine extends Logic { deterministic: true; }" in printed
         assert "insurer: Service;" in printed
-        assert _role(compile_charter(printed)["Claims"], "policy").type == "Logic"
+        assert _role(Charters().compile(printed)["Claims"], "policy").type == "Logic"
 
 
 class TestWhatTheReviewFound:
@@ -427,12 +425,12 @@ class TestWhatTheReviewFound:
         """``inf`` and ``NaN`` were read as numbers, because a token was tried
         as an integer and then as a float; ``yes`` was a string.  A word is a
         word."""
-        document = compile_documents(self._source(entry=f"weight: {word};"))["P"]
+        document = Charters().documents(self._source(entry=f"weight: {word};"))["P"]
         [entries] = document["head"]["roleTypes"].values()
         assert entries == {"weight": read}
 
     def test_numbers_and_the_two_truth_words_are_read_by_their_kind(self):
-        document = compile_documents(self._source(entry="n: 3; f: 2.5; neg: -1; yes: true; no: false;"))["P"]
+        document = Charters().documents(self._source(entry="n: 3; f: 2.5; neg: -1; yes: true; no: false;"))["P"]
         [entries] = document["head"]["roleTypes"].values()
         assert entries == {"n": 3, "f": 2.5, "neg": -1, "yes": True, "no": False}
         assert type(entries["n"]) is int
@@ -455,7 +453,7 @@ class TestWhatTheReviewFound:
         source = self._source().replace("ok: Boolean;", "ok: Boolean @fresh;")
         err = _error(source)
         assert err.rules == ["CONF-8"] and "unknown annotation '@fresh'" in err.message
-        [document] = compile_documents("annotation fresh;\n" + source).values()
+        [document] = Charters().documents("annotation fresh;\n" + source).values()
         assert document["head"]["annotations"]["ok"] == {"fresh": None}
 
     def test_a_role_name_is_an_identifier_of_the_language(self):
@@ -485,7 +483,7 @@ class TestWhatTheReviewFound:
         for argument in ('NaN', '{"a": 1, "a": 2}'):
             err = _error(declared.replace("{argument}", argument))
             assert err.rules == ["CONF-8"], argument
-        ok = compile_documents(declared.replace("{argument}", '{"a": 1}'))["P"]
+        ok = Charters().documents(declared.replace("{argument}", '{"a": 1}'))["P"]
         assert ok["head"]["annotations"]["ok"] == {"r": {"a": 1}}
 
     def test_a_no_break_space_is_not_white_space(self):

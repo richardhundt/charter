@@ -19,11 +19,11 @@ from typing import Any
 
 import pytest
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.constraints.autonomy import disturbance
 from flint.verifier.constraints.machine import Covered, coverage
 from flint.verifier.constraints.sets import chain_liveness, one_child
-from flint.ail import load_protocol_file
+from flint.ail import Charters
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import round_keys, rounds
 from flint.verifier.search import Life, Liveness, LivenessBy, Reason, Verdict, search, verdicts
@@ -41,8 +41,8 @@ def _protocol(name: str) -> Protocol:
     if "vector" in spec:
         spec = json.loads((HERE / spec["vector"]).read_text())["protocols"][name]
     if "fixture" in spec:
-        return compile_charter((ROOT / spec["fixture"]).read_text())[spec["name"]]
-    return compile_charter("\n".join(spec["charter"]) + "\n")[name]
+        return Charters().compile((ROOT / spec["fixture"]).read_text())[spec["name"]]
+    return Charters().compile("\n".join(spec["charter"]) + "\n")[name]
 
 
 @cache
@@ -179,11 +179,11 @@ def _covered(*, sets: bool) -> list[tuple[str, Protocol]]:
             if "vector" in spec:
                 continue
             if "fixture" in spec and not spec["fixture"].endswith(".charter"):
-                protocol = load_protocol_file(ROOT / spec["fixture"])
+                protocol = Charters().read_file(ROOT / spec["fixture"])
             elif "fixture" in spec:
-                protocol = compile_charter((ROOT / spec["fixture"]).read_text())[spec["name"]]
+                protocol = Charters().compile((ROOT / spec["fixture"]).read_text())[spec["name"]]
             else:
-                protocol = compile_charter("\n".join(spec["charter"]) + "\n")[name]
+                protocol = Charters().compile("\n".join(spec["charter"]) + "\n")[name]
             if protocol in seen:
                 continue
             seen.append(protocol)

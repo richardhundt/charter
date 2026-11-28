@@ -2,7 +2,7 @@
 import json, re, signal, subprocess, sys
 signal.alarm(40)
 sys.path.insert(0, "experiments")
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.model.models import Designation as D
 from fork_line_certificate import uncertified
 
@@ -33,7 +33,7 @@ for f in subprocess.run(["git", "ls-files", "tests/wire/vectors/*.json"], captur
 seen, rows, failed = {}, [], 0
 for src, text in texts.items():
     try:
-        protos = compile_charter(text)
+        protos = Charters().compile(text)
     except Exception:
         failed += 1
         continue

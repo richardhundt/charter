@@ -11,7 +11,7 @@ from pathlib import Path
 if __name__ == "__main__":
     signal.alarm(50)
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.history import Block, History, Instance, blockers, insert
 from flint.model.models import Designation as D, MessageDefinition
 from flint.model.protocol import Protocol
@@ -181,7 +181,7 @@ def main() -> None:
     names: Sequence[str] = ("SiblingKeys", "SiblingEnable", "PingPongRounds", "NilShared", "InFlightNil", "DoneStuck")
     sources = ["\n".join(fixtures[name]["charter"]) for name in names] + [STOP, LEARNED, CYCLE, SIBLING]
     for source in sources:
-        (p,) = compile_charter(source).values()
+        (p,) = Charters().compile(source).values()
         safety, _ = verdicts(p, max_states=CAP)
         if safety.verdict != "safe":
             print(p.name, "outside safety hypothesis:", safety.verdict)

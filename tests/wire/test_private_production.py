@@ -24,8 +24,8 @@ from typing import Any
 
 import pytest
 
-from flint.ail import compile_charter
-from flint.ail import CharterError
+from flint.ail import Charters
+from flint.ail import CharterError, Charters
 from flint.model.protocol import Protocol
 
 VECTORS_PATH = Path(__file__).parent / "vectors" / "private_production.json"
@@ -66,7 +66,7 @@ def _document(*, produced: bool) -> dict[str, Any]:
     with ``Answer`` binding the private note ``out``, or with no message
     mentioning it, which only a document can say: the compiler refuses that
     charter."""
-    document = compile_charter(QUOTE.format(note="      out note;"))["Quote"].to_body()
+    document = Charters().compile(QUOTE.format(note="      out note;"))["Quote"].to_body()
     if not produced:
         document["messages"] = [{**m, "out": [n for n in m["out"] if n != "note"]} for m in document["messages"]]
     return document
@@ -113,7 +113,7 @@ def _observe(case: dict[str, Any]) -> dict[str, Any]:
         return {"refused": None}
     source = case["charter"]
     try:
-        compile_charter(source)
+        Charters().compile(source)
     except CharterError as err:
         line, column = err.span.line_col(source) if err.span else (0, 0)
         return {"refused": {"rules": err.rules, "message": err.message, "line": line, "column": column}}
@@ -158,7 +158,7 @@ def test_case(case_id: str) -> None:
 def test_a_binding_that_is_not_private_is_held_to_the_same() -> None:
     source = QUOTE.format(note="").replace("note: String @private;", "note: String;")
     with pytest.raises(CharterError, match="binding 'note' is not @external and no message binds it out"):
-        compile_charter(source)
+        Charters().compile(source)
 
 
 def test_a_private_binding_an_included_protocol_produces_is_produced() -> None:
@@ -176,7 +176,7 @@ protocol Desk {
   }
 }
 """
-    protocol = compile_charter(source)["Desk"]
+    protocol = Charters().compile(source)["Desk"]
     assert [p.name for p in protocol.parameters if p.private] == ["note"]
 
 

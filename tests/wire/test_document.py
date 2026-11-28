@@ -27,9 +27,9 @@ from typing import Any
 
 import pytest
 
-from flint.ail import compile_charter, compile_documents
+from flint.ail import Charters
 from flint.document import ProtocolDocument
-from flint.ail import load_protocol_file
+from flint.ail import Charters
 from flint.model.identity import FORM
 from flint.model.protocol import Protocol
 from flint.model.models import RuleBroken
@@ -40,7 +40,7 @@ ROOT = Path(__file__).parents[2]
 def _corpus() -> list[tuple[str, Protocol]]:
     found: list[tuple[str, Protocol]] = []
     for path in sorted([*(ROOT / "tests").rglob("*.charter"), *(ROOT / "specs").rglob("*.charter")]):
-        for name, protocol in compile_charter(path.read_text()).items():
+        for name, protocol in Charters().compile(path.read_text()).items():
             found.append((f"{path.relative_to(ROOT)}:{name}", protocol))
     return found
 
@@ -48,7 +48,7 @@ def _corpus() -> list[tuple[str, Protocol]]:
 def _compiled_document(where: str) -> dict[str, Any]:
     """The document that the compiler makes of the corpus entry *where*."""
     path, name = where.rsplit(":", 1)
-    return compile_documents((ROOT / path).read_text())[name]
+    return Charters().documents((ROOT / path).read_text())[name]
 
 
 CORPUS = _corpus()
@@ -64,7 +64,7 @@ GOOD = """protocol P {
 
 
 def _good() -> dict[str, Any]:
-    return compile_charter(GOOD)["P"].to_body()
+    return Charters().compile(GOOD)["P"].to_body()
 
 
 def test_the_corpus_is_not_empty() -> None:
@@ -139,12 +139,12 @@ def test_a_file_is_read_as_a_charter_or_as_a_document(tmp_path: Path) -> None:
     charter = tmp_path / "p.charter"
     charter.write_text(GOOD)
     document = tmp_path / "p.json"
-    document.write_text(json.dumps(ProtocolDocument(compile_charter(GOOD)["P"]).to_json()))
-    assert load_protocol_file(charter).content_hash == load_protocol_file(document).content_hash
+    document.write_text(json.dumps(ProtocolDocument(Charters().compile(GOOD)["P"]).to_json()))
+    assert Charters().read_file(charter).content_hash == Charters().read_file(document).content_hash
 
 
 def test_a_member_written_twice_in_the_text_is_refused() -> None:
-    text = json.dumps(ProtocolDocument(compile_charter(GOOD)["P"]).to_json()).replace('"name": "P"', '"name": "P", "name": "Q"')
+    text = json.dumps(ProtocolDocument(Charters().compile(GOOD)["P"]).to_json()).replace('"name": "P"', '"name": "P", "name": "Q"')
     assert text.count('"name": "Q"') == 1
     with pytest.raises(RuleBroken, match="the member 'name' is written twice in one object"):
         ProtocolDocument.from_text(text).protocol
@@ -286,12 +286,12 @@ def _source(interactive: str = "true", desk: str = "north", instruction: str = "
 
 def _carried(**said: str) -> Protocol:
     """The protocol: the body and nothing else."""
-    return compile_charter(_source(**said))["Review"]
+    return Charters().compile(_source(**said))["Review"]
 
 
 def _compiled(**said: str) -> dict[str, Any]:
     """The document that the compiler makes: the body, and the head."""
-    return compile_documents(_source(**said))["Review"]
+    return Charters().documents(_source(**said))["Review"]
 
 
 def _whole() -> dict[str, Any]:
@@ -313,8 +313,8 @@ def test_the_document_is_a_head_and_a_body() -> None:
 def test_the_head_holds_only_what_there_is_to_carry() -> None:
     """A role type with no body and a message with no instruction have no
     entry; a protocol with neither has a head of its hash alone."""
-    plain = compile_charter(GOOD)["P"]
-    assert compile_documents(GOOD)["P"]["head"] == {"hash": plain.content_hash}
+    plain = Charters().compile(GOOD)["P"]
+    assert Charters().documents(GOOD)["P"]["head"] == {"hash": plain.content_hash}
     head = _compiled()["head"]
     assert "Senior" not in head["roleTypes"] and "Decide" not in head["instructions"]
     # The writer leaves out what is empty, whoever hands it over.
@@ -417,7 +417,7 @@ def test_a_file_that_holds_a_body_alone_is_refused(tmp_path: Path) -> None:
     alone = tmp_path / "p.json"
     alone.write_text(json.dumps(_good()))
     with pytest.raises(RuleBroken, match="the document: the member 'body' is missing"):
-        load_protocol_file(alone)
+        Charters().read_file(alone)
 
 
 # -- what the review of 2026-11-26 found: a port that follows the reader must refuse the same -----------
@@ -454,7 +454,7 @@ def test_the_loader_from_text_refuses_what_a_loader_must() -> None:
     from flint.document import load_text
     from flint.verifier.verdict import verdict
 
-    protocol = compile_charter(GOOD)["P"]
+    protocol = Charters().compile(GOOD)["P"]
     with pytest.raises(RuleBroken, match="is not shown safe: its document holds no verdict"):
         load_text(json.dumps(ProtocolDocument(protocol).to_json()))
     safe = json.dumps(ProtocolDocument(protocol, {"verdicts": [verdict(protocol, max_states=3_000)]}).to_json())

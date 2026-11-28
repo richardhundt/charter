@@ -8,7 +8,7 @@ from itertools import permutations
 if __name__ == "__main__":
     signal.alarm(45)
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.history import Block, History, Instance, Refused, agrees, blockers, insert, is_enabled
 from flint.model.integrity import check_key_integrity
 from flint.model.models import Designation
@@ -187,7 +187,7 @@ def earliest_legal_deliveries(p: Protocol, rows: Sequence[Instance]) -> bool:
 
 
 def experiment(source: str, rows: Sequence[Instance], hidden: str, ordered: bool, unordered: bool) -> None:
-    p, = compile_charter(source).values()
+    p, = Charters().compile(source).values()
     assert not check_key_integrity(p)
     safety, _ = verdicts(p, max_states=STATE_CAP)
     assert safety.verdict == Verdict.SAFE, safety
@@ -212,7 +212,7 @@ def experiment(source: str, rows: Sequence[Instance], hidden: str, ordered: bool
 
 def dual_line_guard() -> None:
     """A nil step reads the union of its two lines and appends its instance to both."""
-    p, = compile_charter(HOME_CYCLE).values()
+    p, = Charters().compile(HOME_CYCLE).values()
     assert not check_key_integrity(p) and verdicts(p, max_states=STATE_CAP)[0].verdict == Verdict.SAFE
     rows = [event("Open", p="P"), event("Round", r="R"), event("Tell", r="R", p="P"),
             event("Ack", r="R", p="P", x="X0")]

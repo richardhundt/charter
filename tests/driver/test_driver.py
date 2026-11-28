@@ -25,7 +25,7 @@ import flint.document
 import flint.driver
 import flint.engine
 import flint.model.models
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.driver import Driver
 from flint.engine import Engine
 from flint.model.protocol import Protocol
@@ -35,7 +35,7 @@ FOLDER = ROOT / "examples" / "returns-desk"
 
 
 def _one(source: str) -> Protocol:
-    (protocol,) = compile_charter(source).values()
+    (protocol,) = Charters().compile(source).values()
     return protocol
 
 

@@ -8,7 +8,7 @@ import signal
 if __name__ == "__main__":
     signal.alarm(25)
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.history import Block, Blocker, Instance, _home, blockers, is_enabled
 from flint.model.models import Designation
 from flint.model.protocol import Protocol
@@ -59,14 +59,14 @@ def main():
     for source, breach in ((STOP, ("Counter", "stop")), (LEARNED, ("Tell", "p")),
                            (ACK, ("Ack", "p")), (CYCLE, ("X", "g")),
                            (SIBLING, ("Guess", "p")), (CONFLICT, ("B", "p"))):
-        protocol, = compile_charter(source).values()
+        protocol, = Charters().compile(source).values()
         bad = violations(protocol)
         assert breach in bad
         assert uncertified(protocol)
         print(protocol.name, sorted(bad))
 
     for source in (KEY_RELAY, LOCAL_NIL):
-        protocol, = compile_charter(source).values()
+        protocol, = Charters().compile(source).values()
         assert not violations(protocol) and not uncertified(protocol)
         safe, _ = verdicts(protocol, max_states=CAP)
         assert safe.verdict == "safe"
@@ -75,7 +75,7 @@ def main():
             assert not diverged and finished
             print(protocol.name, palette, states, "fork states; every send replayed, every union succeeded")
 
-    protocol, = compile_charter(KEY_RELAY).values()
+    protocol, = Charters().compile(KEY_RELAY).values()
     root = (("id", "I"),)
     child = (*root, ("r", "R"))
     open_id, minted, tell = [Instance(name, dict(ks))

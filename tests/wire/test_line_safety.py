@@ -29,7 +29,7 @@ from pathlib import Path
 
 import pytest
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.history import History, Instance, is_enabled
 from flint.verifier.constraints.machine import Covered, coverage
 from flint.verifier.line_safety import Check, Exposed, _by_constraints, exposed_pairs, exposed_search, line_safety
@@ -152,12 +152,12 @@ LOST_HOME = """protocol LostHome {
 
 
 def _one(source: str) -> Protocol:
-    (protocol,) = compile_charter(source).values()
+    (protocol,) = Charters().compile(source).values()
     return protocol
 
 
 def _fixture(path: str, name: str) -> Protocol:
-    return compile_charter((ROOT / path).read_text())[name]
+    return Charters().compile((ROOT / path).read_text())[name]
 
 
 # -- the walk of one line -------------------------------------------------------------------
@@ -366,7 +366,7 @@ def test_a_key_shape_the_constraints_do_not_cover_is_not_asked() -> None:
 def _corpus() -> list[tuple[str, Protocol]]:
     found: list[tuple[str, Protocol]] = []
     for path in sorted([*(ROOT / "tests").rglob("*.charter"), *(ROOT / "specs").rglob("*.charter")]):
-        for name, protocol in compile_charter(path.read_text()).items():
+        for name, protocol in Charters().compile(path.read_text()).items():
             found.append((f"{path.relative_to(ROOT)}:{name}", protocol))
     return found
 

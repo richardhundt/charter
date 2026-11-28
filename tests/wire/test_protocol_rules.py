@@ -19,8 +19,8 @@ from typing import Any
 import pytest
 
 from tests.support import as_dict, from_dict
-from flint.ail import compile_charter
-from flint.ail import CharterError
+from flint.ail import Charters
+from flint.ail import CharterError, Charters
 from flint.model.protocol import Protocol
 from flint.model.models import RuleBroken
 
@@ -37,7 +37,7 @@ and taken ``in``, and so is the key ``id`` (record 0042)."""
 
 def _document(**changes: Any) -> dict[str, Any]:
     """``GOOD`` as its canonical document, with *changes* to its members."""
-    return {**compile_charter(GOOD)["P"].to_body(), **changes}
+    return {**Charters().compile(GOOD)["P"].to_body(), **changes}
 
 
 def _document_parameters(**changes: dict[str, Any]) -> list[dict[str, Any]]:
@@ -53,11 +53,11 @@ def _document_message(**changes: Any) -> list[dict[str, Any]]:
 def _model(**changes: Any) -> Protocol:
     """``GOOD`` built as a model directly, through its validation, with
     *changes* to its fields."""
-    return from_dict(Protocol, {**as_dict(compile_charter(GOOD)["P"]), **changes})
+    return from_dict(Protocol, {**as_dict(Charters().compile(GOOD)["P"]), **changes})
 
 
 def _dump() -> dict[str, Any]:
-    return as_dict(compile_charter(GOOD)["P"])
+    return as_dict(Charters().compile(GOOD)["P"])
 
 
 def _adorned(e: str) -> list[dict[str, Any]]:
@@ -67,8 +67,8 @@ def _adorned(e: str) -> list[dict[str, Any]]:
 
 
 def test_the_nearest_well_formed_protocol_is_accepted_in_every_form() -> None:
-    assert _model() == compile_charter(GOOD)["P"]
-    assert Protocol.from_body(_document()).content_hash == compile_charter(GOOD)["P"].content_hash
+    assert _model() == Charters().compile(GOOD)["P"]
+    assert Protocol.from_body(_document()).content_hash == Charters().compile(GOOD)["P"].content_hash
 
 
 # -- an @external parameter is in wherever a message carries it (R-9.7-2; BSPL section 3.3) --
@@ -84,7 +84,7 @@ def test_an_external_parameter_adorned_other_than_in_is_refused(adornment: str) 
     with pytest.raises(RuleBroken, match=sentence):
         Protocol.from_body(_document(messages=_document_message(**adorned)))
     with pytest.raises(CharterError) as refused:
-        compile_charter(GOOD.replace("in e;", f"{adornment} e;"))
+        Charters().compile(GOOD.replace("in e;", f"{adornment} e;"))
     assert refused.value.rules == ["MSG-6"]
     assert "message 'Open': 'e' is @external and cannot be" in str(refused.value)
 
@@ -113,12 +113,12 @@ def test_an_external_parameter_without_an_external_key_is_refused() -> None:
         ))
     # from a charter the same sentence comes with a code and a place (since 2026-11-26)
     with pytest.raises(CharterError, match=NO_EXTERNAL_KEY) as refused:
-        compile_charter(MINTED)
+        Charters().compile(MINTED)
     assert refused.value.rules == ["PAR-7"] and refused.value.span is not None
 
 
 def test_without_its_external_parameter_the_minted_key_is_accepted() -> None:
-    compile_charter(MINTED.replace(" e: String @external;", "").replace(" in e;", ""))
+    Charters().compile(MINTED.replace(" e: String @external;", "").replace(" in e;", ""))
 
 
 # -- nothing is declared twice (R-10.1-1) ----------------------------------------------
@@ -129,7 +129,7 @@ def test_a_role_declared_twice_is_refused() -> None:
     with pytest.raises(RuleBroken, match="Role 'a' is declared twice"):
         _model(roles=[*roles, roles[0]])
     with pytest.raises(CharterError, match="role 'a' is declared twice"):
-        compile_charter(GOOD.replace("b: Agent; }", "b: Agent; a: Agent; }"))
+        Charters().compile(GOOD.replace("b: Agent; }", "b: Agent; a: Agent; }"))
     with pytest.raises(RuleBroken, match="Role 'a' is declared twice"):
         Protocol.from_body(_document(roles=[*_document()["roles"], _document()["roles"][0]]))
 
@@ -139,7 +139,7 @@ def test_a_parameter_declared_twice_is_refused() -> None:
     with pytest.raises(RuleBroken, match="Parameter 'v' is declared twice"):
         _model(parameters=[*parameters, parameters[2]])
     with pytest.raises(CharterError, match="binding 'v' is declared twice"):
-        compile_charter(GOOD.replace("v: String; }", "v: String; v: String; }"))
+        Charters().compile(GOOD.replace("v: String; }", "v: String; v: String; }"))
     with pytest.raises(RuleBroken, match="Parameter 'v' is declared twice"):
         Protocol.from_body(_document(parameters=[*_document()["parameters"], _document_parameters()[-1]]))
 
@@ -149,7 +149,7 @@ def test_a_message_declared_twice_is_refused() -> None:
     with pytest.raises(RuleBroken, match="Message 'Open' is declared twice"):
         _model(messages=[m, m])
     with pytest.raises(CharterError, match="message 'Open' is declared twice"):
-        compile_charter(GOOD.replace("  }\n}", "    a -> b.Open { in id; in e; out v; }\n  }\n}"))
+        Charters().compile(GOOD.replace("  }\n}", "    a -> b.Open { in id; in e; out v; }\n  }\n}"))
     with pytest.raises(RuleBroken, match="Message 'Open' is declared twice"):
         Protocol.from_body(_document(messages=_document_message() * 2))
 
@@ -162,7 +162,7 @@ def test_a_parameter_twice_in_one_message_is_refused() -> None:
         _model(messages=[twice])
     assert refused.value.rules == ["MSG-3"]
     with pytest.raises(CharterError, match="'v' appears twice in message 'Open'"):
-        compile_charter(GOOD.replace("out v; }", "out v; in v; }"))
+        Charters().compile(GOOD.replace("out v; }", "out v; in v; }"))
     with pytest.raises(RuleBroken, match="Message 'Open': parameter 'v' is adorned in and out") as refused:
         Protocol.from_body(_document(messages=_document_message(**{"in": ["e", "id", "v"]})))
     assert refused.value.rules == ["MSG-3"]
@@ -187,7 +187,7 @@ def test_a_key_of_optional_type_is_refused() -> None:
             id={"type": {"type": "optional", "inner": {"type": "scalar", "name": "String"}}}
         )))
     with pytest.raises(CharterError, match="key 'id' cannot have an optional type"):
-        compile_charter(GOOD.replace("id: String @key @external;", "id: String? @key @external;"))
+        Charters().compile(GOOD.replace("id: String @key @external;", "id: String? @key @external;"))
 
 
 # -- an enumeration has at least one value (spec 6.9) ---------------------------------------
@@ -271,7 +271,7 @@ def test_the_model_refuses_what_the_compiler_refuses(name: str, rule: str, text:
     and the two name the same rule of the specification."""
     assert len(COMPILER_RULES) == 19
     with pytest.raises(CharterError) as refused:
-        compile_charter(text)
+        Charters().compile(text)
     assert refused.value.rules == [rule], refused.value
     with pytest.raises(RuleBroken) as by_the_model:
         _model(**changes)
@@ -287,7 +287,7 @@ def test_a_parameter_no_message_binds_out_is_refused_in_every_form() -> None:
     not."""
     for binding in ("v: String @private;", "v: String;"):
         with pytest.raises(CharterError, match="binding 'v' is not @external and no message binds it out") as refused:
-            compile_charter(GOOD.replace("v: String;", binding).replace(" out v;", ""))
+            Charters().compile(GOOD.replace("v: String;", binding).replace(" out v;", ""))
         assert refused.value.rules == ["MSG-7"]
     [m] = _dump()["messages"]
     for private in (True, False):

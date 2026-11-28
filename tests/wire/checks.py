@@ -48,7 +48,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.constraints.autonomy import Certificate, certificate
 from flint.verifier.constraints.machine import Machine, Position, indices
 from flint.verifier.constraints.safety import Found, safety, series
@@ -752,7 +752,7 @@ def write_chains() -> None:
         held = spec
         if "vector" in spec:
             held = json.loads((CHAIN_VECTOR.parent / spec["vector"]).read_text())["protocols"][name]
-        protocol = compile_charter("\n".join(held["charter"]) + "\n")[name]
+        protocol = Charters().compile("\n".join(held["charter"]) + "\n")[name]
         for capacities in vectors:
             levels = list(zip(chain(protocol), capacities, strict=True))
             graph = machine_graph(protocol, levels, CHAIN_LIMIT)
@@ -761,7 +761,7 @@ def write_chains() -> None:
     generated: list[dict[str, Any]] = []
     for seed in CHAIN_SEEDS:
         text = chained(seed)
-        protocol = compile_charter(text)["G"]
+        protocol = Charters().compile(text)["G"]
         sizes = [domain_size(next(p.datatype for p in protocol.parameters if p.name == k)) for k in chain(protocol)]
         found: list[dict[str, Any]] = []
         for capacities in CHAIN_CAPACITIES[len(sizes)]:
@@ -776,7 +776,7 @@ def write_chains() -> None:
     drawn: list[dict[str, Any]] = []
     for seed in range(1, 201):
         text = siblings(seed)
-        protocol = compile_charter(text)["G"]
+        protocol = Charters().compile(text)["G"]
         sizes = [domain_size(next(p.datatype for p in protocol.parameters if p.name == k)) for k in chain(protocol)]
         fits = [c for c in SIBLING_CAPACITIES if all(size is None or n <= size for n, size in zip(c, sizes, strict=True))]
         levels = [list(zip(chain(protocol), c, strict=True)) for c in fits]
@@ -804,8 +804,8 @@ def vector_protocol(name: str, spec: Mapping[str, Any]) -> Protocol:
     if "vector" in spec:
         return vector_protocol(name, json.loads((ROOT / "tests/wire/vectors" / spec["vector"]).read_text())["protocols"][name])
     if "fixture" in spec:
-        return compile_charter((ROOT / spec["fixture"]).read_text())[spec["name"]]
-    return compile_charter("\n".join(spec["charter"]) + "\n")[name]
+        return Charters().compile((ROOT / spec["fixture"]).read_text())[spec["name"]]
+    return Charters().compile("\n".join(spec["charter"]) + "\n")[name]
 
 
 def series_result(protocol: Protocol, max_states: int) -> dict[str, Any]:
@@ -860,7 +860,7 @@ def write_chain_safety() -> None:
     ]
     generated = [
         {"seed": case["seed"],
-         "expect": series_result(compile_charter("\n".join(case["protocol"]["charter"]) + "\n")["G"], CHAIN_SAFETY_BUDGET)}
+         "expect": series_result(Charters().compile("\n".join(case["protocol"]["charter"]) + "\n")["G"], CHAIN_SAFETY_BUDGET)}
         for case in json.loads(CHAIN_VECTOR.read_text())["generated"]
     ]
     fixed: list[dict[str, Any]] = []
@@ -872,7 +872,7 @@ def write_chain_safety() -> None:
         })
     drawn = [
         {"seed": case["seed"],
-         "expect": series_result(compile_charter("\n".join(case["protocol"]["charter"]) + "\n")["G"], CHAIN_SAFETY_BUDGET)}
+         "expect": series_result(Charters().compile("\n".join(case["protocol"]["charter"]) + "\n")["G"], CHAIN_SAFETY_BUDGET)}
         for case in json.loads(CHAIN_VECTOR.read_text())["siblings"]
     ]
     out = {
@@ -955,7 +955,7 @@ def safe_drawn() -> list[tuple[int, Protocol]]:
     for case in json.loads(CHAIN_VECTOR.read_text())["generated"]:
         expect = safety[case["seed"]]
         if expect["conflict"] is None and all(finished for *_, finished in expect["limits"]):
-            found.append((case["seed"], compile_charter("\n".join(case["protocol"]["charter"]) + "\n")["G"]))
+            found.append((case["seed"], Charters().compile("\n".join(case["protocol"]["charter"]) + "\n")["G"]))
     return found
 
 
@@ -967,7 +967,7 @@ def safe_siblings() -> list[tuple[int, Protocol]]:
     for case in json.loads(CHAIN_VECTOR.read_text())["siblings"]:
         expect = safety[case["seed"]]
         if expect["conflict"] is None and all(finished for *_, finished in expect["limits"]):
-            found.append((case["seed"], compile_charter("\n".join(case["protocol"]["charter"]) + "\n")["G"]))
+            found.append((case["seed"], Charters().compile("\n".join(case["protocol"]["charter"]) + "\n")["G"]))
     return found
 
 
@@ -1045,7 +1045,7 @@ def depth_one() -> list[tuple[str, Protocol, int]]:
     for vector in ("generated.json", "generated_outside.json"):
         held = json.loads((here / vector).read_text())
         for c in held["cases"]:
-            found.append((f"{vector}:{c['seed']}", compile_charter("\n".join(c["protocol"]["charter"]) + "\n")["G"], held["budget"]))
+            found.append((f"{vector}:{c['seed']}", Charters().compile("\n".join(c["protocol"]["charter"]) + "\n")["G"], held["budget"]))
     return [
         (n, p, b) for n, p, b in found if isinstance(covered := coverage(p), Covered) and len(covered.round_keys) == 1
     ]

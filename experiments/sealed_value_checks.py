@@ -52,7 +52,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.engine import Engine
 from flint.model.integrity import check_key_integrity
 from flint.model.models import Designation
@@ -70,7 +70,7 @@ signal.alarm(2 * int(SECONDS) + 20)   # a hard stop behind the soft ones
 def corpus() -> list[tuple[str, Protocol]]:
     found = []
     for path in sorted([*(ROOT / "tests").rglob("*.charter"), *(ROOT / "specs").rglob("*.charter"), *(ROOT / "examples").rglob("*.charter")]):
-        for name, protocol in compile_charter(path.read_text()).items():
+        for name, protocol in Charters().compile(path.read_text()).items():
             if not check_key_integrity(protocol):
                 found.append((f"{path.relative_to(ROOT)}:{name}", protocol))
     return found

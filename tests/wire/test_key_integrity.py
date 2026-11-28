@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.verify import check_safety, verify
 
 ROOT = Path(__file__).parents[2]
@@ -38,7 +38,7 @@ CASES = [
 def build_vectors() -> dict[str, Any]:
     cases = []
     for case_id, name, fixture, note in CASES:
-        protocol = compile_charter((ROOT / fixture).read_text())[name]
+        protocol = Charters().compile((ROOT / fixture).read_text())[name]
         found = [
             {"message": v.message, "context": v.context}
             for v in check_safety(protocol) if v.check == "safety:key_integrity"
@@ -74,7 +74,7 @@ def test_each_way_of_breaking_the_rule_is_an_error_and_the_permissive_reading_pa
 
 def test_every_violation_is_an_error() -> None:
     for _, name, fixture, _ in CASES:
-        protocol = compile_charter((ROOT / fixture).read_text())[name]
+        protocol = Charters().compile((ROOT / fixture).read_text())[name]
         assert {v.severity.value for v in verify(protocol) if v.check == "safety:key_integrity"} <= {"error"}
 
 

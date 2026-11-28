@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import CharterError, compile_charter, library_from_sources, to_charter
+from flint.ail import CharterError, Charters, to_charter
 from flint.model.protocol import Protocol
 from flint.model.models import ScalarType
 from flint.engine import Engine
@@ -40,12 +40,12 @@ def _charter(t: str) -> str:
 
 def _document(datatype: dict[str, Any]) -> dict[str, Any]:
     """``Priced`` as its canonical document, with *datatype* as the type of ``amount``."""
-    document = compile_charter(_charter("Decimal"))["Priced"].to_body()
+    document = Charters().compile(_charter("Decimal"))["Priced"].to_body()
     document["parameters"] = [{**p, "type": datatype} if p["name"] == "amount" else p for p in document["parameters"]]
     return document
 
 
-PRICED = compile_charter(_charter("Decimal(12, 2)"))["Priced"]
+PRICED = Charters().compile(_charter("Decimal(12, 2)"))["Priced"]
 
 
 def test_charter_and_document_give_one_protocol_and_its_hash() -> None:
@@ -54,14 +54,14 @@ def test_charter_and_document_give_one_protocol_and_its_hash() -> None:
     assert amount == from_document.parameter("amount").datatype == ScalarType(name="Decimal", **DIGITS)
     assert amount.to_body() == V["canonical_type"]
     assert PRICED.content_hash == from_document.content_hash == V["protocol_hash"]
-    plain = compile_charter(_charter("Decimal"))["Priced"]
+    plain = Charters().compile(_charter("Decimal"))["Priced"]
     assert plain.content_hash == V["plain_hash"] != V["protocol_hash"]
     # A plain Decimal's dump and canonical form carry no digits.
     assert plain.parameter("amount").datatype == ScalarType(name="Decimal")
     assert describe_type(amount) == "Decimal(12, 2)"
-    assert compile_charter(to_charter(PRICED))["Priced"] == PRICED
+    assert Charters().compile(to_charter(PRICED))["Priced"] == PRICED
     # Two spellings of one number are one type.
-    assert compile_charter(_charter("Decimal(012, 2)"))["Priced"].content_hash == V["protocol_hash"]
+    assert Charters().compile(_charter("Decimal(012, 2)"))["Priced"].content_hash == V["protocol_hash"]
 
 
 def test_the_schema_is_the_records() -> None:
@@ -131,7 +131,7 @@ def test_the_engine_keeps_the_places_and_two_spellings_are_one_message() -> None
 def test_the_largest_precision_compiles_and_loads(case: dict[str, Any]) -> None:
     """Record 0032: a precision of 38 is a type in charter and in a document."""
     digits = {"precision": case["precision"], "scale": case["scale"]}
-    from_charter = compile_charter(_charter(f"Decimal({case['precision']}, {case['scale']})"))["Priced"]
+    from_charter = Charters().compile(_charter(f"Decimal({case['precision']}, {case['scale']})"))["Priced"]
     from_document = Protocol.from_body(_document({"type": "scalar", "name": "Decimal", **digits}))
     amount = from_charter.parameter("amount").datatype
     assert amount == from_document.parameter("amount").datatype == ScalarType(name="Decimal", **digits)
@@ -141,7 +141,7 @@ def test_the_largest_precision_compiles_and_loads(case: dict[str, Any]) -> None:
 @pytest.mark.parametrize("case", V["charter_refused"], ids=lambda c: c["type"])
 def test_a_declaration_with_no_such_digits_is_refused_in_charter(case: dict[str, str]) -> None:
     with pytest.raises(CharterError) as info:
-        compile_charter(_charter(case["type"]))
+        Charters().compile(_charter(case["type"]))
     assert info.value.rules == ["CONF-8"]
     assert str(info.value).endswith(case["error"])
 
@@ -170,10 +170,10 @@ def test_a_scaled_decimal_aliases_only_the_same_digits() -> None:
           aliases { amount: l.amount | r.amount; }
         }
     """
-    compile_charter(both, library_from_sources(composed("Decimal(12, 2)", "Decimal(12, 2)")))
+    Charters(composed("Decimal(12, 2)", "Decimal(12, 2)")).compile(both)
     for left, right in (("Decimal(12, 2)", "Decimal"), ("Decimal", "Decimal(12, 2)"), ("Decimal(12, 2)", "Decimal(10, 2)")):
         with pytest.raises(CharterError) as info:
-            compile_charter(both, library_from_sources(composed(left, right)))
+            Charters(composed(left, right)).compile(both)
         assert info.value.rules == ["CONF-8"], (left, right)
 
 

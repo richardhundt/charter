@@ -8,7 +8,7 @@ from dataclasses import fields, replace
 import signal
 from collections import Counter
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.history import Block, Blocker, History, Instance, enabled_candidates, insert, is_enabled
 from flint.model.integrity import check_key_integrity
 from flint.model.models import Designation
@@ -64,7 +64,7 @@ JOIN = """protocol JoinKeys {
 
 
 def protocol(charter):
-    [p] = compile_charter(charter).values()
+    [p] = Charters().compile(charter).values()
     assert not check_key_integrity(p)
     return p
 

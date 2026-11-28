@@ -26,7 +26,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.engine import Engine
 from flint.model.identity import canonical_json
 from flint.model.models import ScalarType
@@ -147,7 +147,7 @@ def test_the_host_s_long_integers_are_read_as_doubles_too() -> None:
         canonical_json([10**400])
 
 
-MEASURE = compile_charter("""\
+MEASURE = Charters().compile("""\
 protocol Measure {
   roles { a: Agent; b: Agent; }
   bindings { id: String @key; reading: Float; count: Integer; any: JSON; }

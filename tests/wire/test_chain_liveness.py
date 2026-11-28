@@ -22,7 +22,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.constraints.machine import Position
 from flint.verifier.constraints.sets import _machine, chain_judgement, chain_liveness, degrees, one_child
 from flint.model.protocol import Protocol
@@ -506,7 +506,7 @@ def _depth_one() -> list[tuple[str, Protocol, int]]:
     for vector in ("generated.json", "generated_outside.json"):
         held = json.loads((HERE / vector).read_text())
         for c in held["cases"]:
-            found.append((f"{vector}:{c['seed']}", compile_charter("\n".join(c["protocol"]["charter"]) + "\n")["G"],
+            found.append((f"{vector}:{c['seed']}", Charters().compile("\n".join(c["protocol"]["charter"]) + "\n")["G"],
                           held["budget"]))
     return [(n, p, b) for n, p, b in found if len(rounds(p).chain) == 1]
 

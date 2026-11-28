@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pytest
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.document import ProtocolDocument
 from flint.engine import Engine
 from flint.model.identity import canonical_json, hash_of
@@ -56,7 +56,7 @@ BUILT_FROM = ["name", "roles", "parameters", "messages", "kinds", "role_types"]
 
 
 def _small() -> Protocol:
-    return compile_charter(SMALL)["Small"]
+    return Charters().compile(SMALL)["Small"]
 
 
 def _parts(protocol: Protocol) -> dict:

@@ -30,7 +30,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.constraints.machine import Machine
 from flint.model.integrity import Severity, check_key_integrity
 from flint.model.protocol import Protocol
@@ -59,13 +59,13 @@ def _protocol(name: str, vector: str = "chains.json") -> Protocol:
     spec = json.loads((ROOT / "tests/wire/vectors" / vector).read_text())["protocols"][name]
     if "vector" in spec:
         return _protocol(name, spec["vector"])
-    return compile_charter("\n".join(spec["charter"]) + "\n")[name]
+    return Charters().compile("\n".join(spec["charter"]) + "\n")[name]
 
 
 @cache
 def _drawn(seed: int, family: str = "generated") -> Protocol:
     case = next(c for c in VECTORS[family] if c["seed"] == seed)
-    return compile_charter("\n".join(case["protocol"]["charter"]) + "\n")["G"]
+    return Charters().compile("\n".join(case["protocol"]["charter"]) + "\n")["G"]
 
 
 def _levels(case: dict[str, Any]) -> list[tuple[str, int]]:
@@ -117,7 +117,7 @@ def test_the_proofs_chains_are_the_proofs() -> None:
     proofs = (ROOT / "docs/theory/key_shapes_proofs.md").read_text()
     for name in ("NewPrefix", "HiddenBad"):
         [text] = [s for s in re.findall(r"```text\n(.*?)\n```", proofs, re.S) if s.startswith(f"protocol {name} ")]
-        assert compile_charter(text + "\n")[name] == _protocol(name)
+        assert Charters().compile(text + "\n")[name] == _protocol(name)
 
 
 def test_three_levels() -> None:
@@ -155,7 +155,7 @@ def test_a_generated_chain(case: dict[str, Any]) -> None:
     text = chained(seed)
     assert text.splitlines() == case["protocol"]["charter"]
     protocol = _drawn(seed)
-    assert compile_charter(text)["G"] == protocol
+    assert Charters().compile(text)["G"] == protocol
     assert not [v for v in check_key_integrity(protocol) if v.severity is Severity.ERROR]
     number = rounds(protocol)
     # The chain is in its own order, the first key under the task and each
@@ -192,7 +192,7 @@ def test_a_drawn_pair_of_kinds(case: dict[str, Any]) -> None:
     text = siblings(seed)
     assert text.splitlines() == case["protocol"]["charter"]
     protocol = _drawn(seed, "siblings")
-    assert compile_charter(text)["G"] == protocol
+    assert Charters().compile(text)["G"] == protocol
     assert not [v for v in check_key_integrity(protocol) if v.severity is Severity.ERROR]
     number = rounds(protocol)
     assert two_kinds(protocol) and not number.breaches and tuple(c.key for c in number.keys) == chain(protocol)
@@ -244,11 +244,9 @@ def test_two_kinds_beside_each_other() -> None:
         Machine(p, "aID", 1, (("qID", 1),), beside=("qID", 1))
     with pytest.raises(ValueError, match="not two kinds in the protocol's order of keys"):
         Machine(p, "qID", 1, beside=("aID", 1))
-    both = compile_charter(
-        "protocol Both { roles { a: Agent; b: Agent; } bindings { t: String @key; r: String @key; s: String @key; }"
+    both = Charters().compile("protocol Both { roles { a: Agent; b: Agent; } bindings { t: String @key; r: String @key; s: String @key; }"
         " messages { a -> b.Open { out t; } a -> b.Row { in t; out r; } b -> a.Column { in t; out s; }"
-        " a -> b.Cell { in t; in r; in s; } } }\n"
-    )["Both"]
+        " a -> b.Cell { in t; in r; in s; } } }\n")["Both"]
     with pytest.raises(ValueError, match="Cell carries r, s, both kinds of round"):
         Machine(both, "r", 1, beside=("s", 1))
     r = Machine(_protocol("RelayRows"), "r", 1, beside=("s", 1))

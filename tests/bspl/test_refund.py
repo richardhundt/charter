@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from flint.ail import load_protocol_file
+from flint.ail import Charters
 from flint.model.protocol import Protocol
 from flint.verifier.verify import Severity, verify
 
@@ -32,12 +32,12 @@ ROLES = ["carrier", "customer", "finance", "payments", "support"]
 
 @pytest.fixture
 def refund() -> Protocol:
-    return load_protocol_file(PROTOCOLS_DIR / "refund.charter")
+    return Charters().read_file(PROTOCOLS_DIR / "refund.charter")
 
 
 @pytest.fixture
 def refund_unsafe() -> Protocol:
-    return load_protocol_file(PROTOCOLS_DIR / "refund_unsafe.charter")
+    return Charters().read_file(PROTOCOLS_DIR / "refund_unsafe.charter")
 
 
 class TestRefundShape:

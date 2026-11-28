@@ -2,7 +2,7 @@
 
 import signal
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.history import History, Instance, _home, blockers, insert, is_enabled, known_for
 from flint.model.identity import canonical_json
 from flint.model.integrity import check_key_integrity
@@ -30,7 +30,7 @@ def round_reader(type_name):
         b -> a.Take { in id; in p; out r; }
       }
     }""".replace("TYPE", type_name)
-    protocol, = compile_charter(source).values()
+    protocol, = Charters().compile(source).values()
     assert not check_key_integrity(protocol)
     assert _home(protocol, "p") == {"id"}
     return protocol
@@ -88,7 +88,7 @@ def equal_in_python():
     # equality of values is defined (flint.model.values): true is not 1, the two
     # are different instances, and the one that does not match the seed is
     # blocked.
-    protocol, = compile_charter(EXTERNAL_JSON).values()
+    protocol, = Charters().compile(EXTERNAL_JSON).values()
     assert not check_key_integrity(protocol)
     ptype = protocol.parameter("p").datatype
     for original, copied in ((True, 1), ({"v": [True]}, {"v": [1]})):

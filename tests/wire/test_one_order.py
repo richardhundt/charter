@@ -30,7 +30,7 @@ from pathlib import Path
 
 import pytest
 
-from flint.ail import compile_charter, compile_documents
+from flint.ail import Charters
 from flint.ail.printer import to_charter
 from flint.document import ProtocolDocument
 from flint.model.protocol import Protocol
@@ -84,7 +84,7 @@ def _adorned(message: MessageDefinition) -> list[tuple[str, str]]:
 
 
 def test_a_compiled_protocol_is_held_in_the_order_of_names() -> None:
-    p = compile_charter(WRITTEN)["Tangle"]
+    p = Charters().compile(WRITTEN)["Tangle"]
     # An upper-case letter comes before a lower-case one: the order is by
     # code unit, not by alphabet.
     assert _names(p.roles) == ["Bob", "amy", "zed"]
@@ -96,7 +96,7 @@ def test_a_compiled_protocol_is_held_in_the_order_of_names() -> None:
 
 
 def test_the_parameters_of_a_message_are_held_as_the_body_lists_them() -> None:
-    p = compile_charter(WRITTEN)["Tangle"]
+    p = Charters().compile(WRITTEN)["Tangle"]
     by_name = {m.name: m for m in p.messages}
     assert _adorned(by_name["Start"]) == [
         ("in", "note"), ("in", "task"), ("out", "box"), ("out", "level"), ("out", "row"), ("nil", "extra"),
@@ -108,7 +108,7 @@ def test_the_parameters_of_a_message_are_held_as_the_body_lists_them() -> None:
 
 
 def test_the_fields_of_a_struct_are_in_the_order_of_names_and_the_values_of_an_enumeration_keep_theirs() -> None:
-    p = compile_charter(WRITTEN)["Tangle"]
+    p = Charters().compile(WRITTEN)["Tangle"]
     box = p.parameter("box").datatype
     assert isinstance(box, StructType) and _names(box.fields) == ["d", "w"]
     level = p.parameter("level").datatype
@@ -193,8 +193,8 @@ def test_a_compiled_protocol_is_the_protocol_read_from_its_document(path: str) -
     equal values, each list of the body is the list as the model holds it,
     and the printer writes one text for the two."""
     source = (ROOT / path).read_text(encoding="utf-8")
-    compiled = compile_charter(source)
-    documents = compile_documents(source)
+    compiled = Charters().compile(source)
+    documents = Charters().documents(source)
     assert sorted(compiled) == sorted(documents) and len(compiled) > 0
     for name, protocol in compiled.items():
         read = ProtocolDocument.from_json(documents[name])

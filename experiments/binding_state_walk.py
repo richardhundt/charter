@@ -10,7 +10,7 @@ from collections import Counter, deque
 from dataclasses import dataclass, field
 from itertools import product
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.history import (
     History,
     Instance,
@@ -155,7 +155,7 @@ def completions(protocol, b, all_tuples, keyspace, entry, required, views):
 
 
 def walk(source, width):
-    protocol, = compile_charter(source).values()
+    protocol, = Charters().compile(source).values()
     assert not check_key_integrity(protocol)
     roles = [r.name for r in protocol.roles]
     keys = {p.name for p in protocol.key_parameters()}
@@ -306,7 +306,7 @@ def main():
                charter('rounds.json', 'TwoParents'), seen_first, seen_strict, DUPLICATE, EITHER, THIRD]
     print('protocol inner-width states role-probes bool-diff blocker-list-diff nonrepeat-carrier-excess enabled-excess')
     for source in sources:
-        protocol, = compile_charter(source).values()
+        protocol, = Charters().compile(source).values()
         for width in ((1, 2) if len(protocol.key_parameters()) > len(entry_keys(protocol)) else (1,)):
             print(protocol.name, width, *walk(source, width))
 
@@ -317,7 +317,7 @@ def directed():
       bindings { id: String @key @external; p: String; v: String; }
       messages { a -> b.Make { in id; out p; out v; } b -> a.Read { in id; in v; nil p; } }
     }"""
-    protocol, = compile_charter(source).values()
+    protocol, = Charters().compile(source).values()
     keys, seed = {'id'}, {'id': 'I'}
     make = Instance('Make', {**seed, 'v': 'V', 'p': 'P'})
     read = Instance('Read', {**seed, 'v': 'wrong'})
@@ -337,7 +337,7 @@ def directed():
       bindings { id: String @key @external; e: String @external; r: String @key; }
       messages { a -> b.M { in id; in e; out r; } }
     }"""
-    protocol, = compile_charter(source).values()
+    protocol, = Charters().compile(source).values()
     keys, seed = {'id', 'r'}, {'id': 'I', 'e': 'E'}
     assert _home(protocol, 'e') == keys
     m = Instance('M', {**seed, 'r': 'R'})

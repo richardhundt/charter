@@ -16,9 +16,9 @@ from typing import Any
 
 import pytest
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.history import History, Instance, enabled_candidates, is_enabled
-from flint.ail import load_protocol_file
+from flint.ail import Charters
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, rounds
 from flint.verifier.search import Move, Outcome, Step, _Search, search
@@ -32,8 +32,8 @@ CASES = VECTORS["cases"]
 def _protocol(name: str) -> Protocol:
     spec = VECTORS["protocols"][name]
     if "fixture" in spec:
-        return compile_charter((ROOT / spec["fixture"]).read_text())[spec["name"]]
-    return compile_charter("\n".join(spec["charter"]) + "\n")[name]
+        return Charters().compile((ROOT / spec["fixture"]).read_text())[spec["name"]]
+    return Charters().compile("\n".join(spec["charter"]) + "\n")[name]
 
 
 def _instance(t: Instance) -> list[Any]:
@@ -146,11 +146,11 @@ def _vector_protocols() -> list[tuple[str, Protocol]]:
             if "vector" in spec:
                 continue
             if "fixture" in spec and not spec["fixture"].endswith(".charter"):
-                protocol = load_protocol_file(ROOT / spec["fixture"])
+                protocol = Charters().read_file(ROOT / spec["fixture"])
             elif "fixture" in spec:
-                protocol = compile_charter((ROOT / spec["fixture"]).read_text())[spec["name"]]
+                protocol = Charters().compile((ROOT / spec["fixture"]).read_text())[spec["name"]]
             else:
-                protocol = compile_charter("\n".join(spec["charter"]) + "\n")[name]
+                protocol = Charters().compile("\n".join(spec["charter"]) + "\n")[name]
             if all(protocol != p for _, p in found):
                 found.append((f"{vector}:{name}", protocol))
     return found

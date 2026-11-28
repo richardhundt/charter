@@ -5,7 +5,7 @@ import signal
 if __name__ == "__main__":
     signal.alarm(12)
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.history import History, Instance, _home, blockers, insert, is_enabled, known_for
 from flint.model.integrity import check_key_integrity
 
@@ -45,7 +45,7 @@ CARRIER = """protocol RoundCarrier {
 
 
 def protocol(source):
-    p, = compile_charter(source).values()
+    p, = Charters().compile(source).values()
     assert not check_key_integrity(p)
     return p
 

@@ -2,7 +2,7 @@
 
 import signal
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.history import (
     History,
     Instance,
@@ -52,7 +52,7 @@ def replay(protocol, events):
 
 
 def report_order():
-    p, = compile_charter(REPORT_ORDER).values()
+    p, = Charters().compile(REPORT_ORDER).values()
     assert not check_key_integrity(p)
     make_p, make_q = row("P", p="P0"), row("Q", q="Q0")
     rival = row("Both", p="P1", q="Q1")
@@ -71,7 +71,7 @@ def report_order():
 
 
 def round_order():
-    p, = compile_charter(ROUND_ORDER).values()
+    p, = Charters().compile(ROUND_ORDER).values()
     assert not check_key_integrity(p)
     for names in (("r0", "r1"), ("r1", "r0")):
         starts = [row("Round", r=r) for r in names]
@@ -85,7 +85,7 @@ def round_order():
 
 
 def already_sent():
-    p, = compile_charter(ECHO).values()
+    p, = Charters().compile(ECHO).values()
     echo = row("Echo")
     h = replay(p, [echo])
     assert is_enabled(p, h["a"], echo) and echo in h["a"].instances

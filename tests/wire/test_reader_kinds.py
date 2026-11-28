@@ -26,7 +26,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import compile_documents
+from flint.ail import Charters
 from flint.document import check, ProtocolDocument
 from flint.model.models import RuleBroken
 from flint.model.protocol import Protocol
@@ -56,7 +56,7 @@ protocol Tangle {
 }
 """
 
-BODY = compile_documents(CHARTER)["Tangle"]["body"]
+BODY = Charters().documents(CHARTER)["Tangle"]["body"]
 
 KIND_WORDS = ("null", "a boolean", "a number", "a string", "a list", "an object")
 

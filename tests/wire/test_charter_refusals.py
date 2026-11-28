@@ -1,5 +1,5 @@
 """The answer of the compiler to a charter that it refuses, as data: the
-rules of the specification that are broken (``flint.ail.check_charter``; the
+rules of the specification that are broken (``Charters.check``; the
 specification's ``CONF-9``).
 
 Each vector is one charter.  It is the charter ``Review`` of
@@ -32,7 +32,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import CharterError, check_charter, compile_charter
+from flint.ail import CharterError, Charters
 from tests.wire.test_refusals import REVIEW, VECTORS as DOCUMENT_VECTORS
 
 ROOT = Path(__file__).parents[2]
@@ -169,12 +169,12 @@ def test_the_vectors_file_is_what_the_cases_build() -> None:
 
 
 def test_the_charter_as_it_is_is_accepted() -> None:
-    assert check_charter(REVIEW) == {"charter": "accepted"}
+    assert Charters().check(REVIEW) == {"charter": "accepted"}
 
 
 @pytest.mark.parametrize("vector", REFUSED, ids=[v["name"] for v in REFUSED])
 def test_a_refusal_names_one_or_more_rules_that_are_broken(vector: dict[str, Any]) -> None:
-    answer = check_charter(vector["charter"])
+    answer = Charters().check(vector["charter"])
     assert set(answer) == {"charter", "rules"}
     assert answer["charter"] == "refused"
     assert len(answer["rules"]) > 0
@@ -185,8 +185,8 @@ def test_a_refusal_names_one_or_more_rules_that_are_broken(vector: dict[str, Any
 @pytest.mark.parametrize("vector", REFUSED, ids=[v["name"] for v in REFUSED])
 def test_the_compiler_raises_the_same_rules_with_a_sentence_and_a_place(vector: dict[str, Any]) -> None:
     with pytest.raises(CharterError) as refused:
-        compile_charter(vector["charter"])
-    assert refused.value.rules == check_charter(vector["charter"])["rules"]
+        Charters().compile(vector["charter"])
+    assert refused.value.rules == Charters().check(vector["charter"])["rules"]
     assert len(refused.value.message) > 0
     assert refused.value.span is not None
     # The text for a person begins with the rule and the place.
@@ -196,7 +196,7 @@ def test_the_compiler_raises_the_same_rules_with_a_sentence_and_a_place(vector: 
 def test_every_rule_a_compiler_can_name_has_a_vector_where_it_is_named() -> None:
     named: set[str] = set()
     for vector in REFUSED:
-        named.update(check_charter(vector["charter"])["rules"])
+        named.update(Charters().check(vector["charter"])["rules"])
     assert sorted(named) == sorted(COMPILER_RULES)
 
 

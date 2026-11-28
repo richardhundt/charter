@@ -25,7 +25,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import CannotPrint, CharterError, compile_charter, compile_documents, library_from_sources, to_charter
+from flint.ail import CannotPrint, CharterError, Charters, to_charter
 from flint.document import ProtocolDocument
 from flint.model.protocol import Protocol
 from flint.model.models import AGENT, RoleTypeDefinition, RuleBroken
@@ -42,7 +42,7 @@ def _charter(roles: str, declarations: str = "") -> str:
 
 
 def _compile(roles: str, declarations: str = "") -> Protocol:
-    return compile_charter(_charter(roles, declarations))["P"]
+    return Charters().compile(_charter(roles, declarations))["P"]
 
 
 def _types(protocol: Protocol) -> dict[str, str]:
@@ -52,7 +52,7 @@ def _types(protocol: Protocol) -> dict[str, str]:
 def _entries(roles: str, declarations: str = "") -> dict[str, Any]:
     """The entries of the role types, as the head of the compiled document
     holds them: by the type's name, and no member when there is none."""
-    return compile_documents(_charter(roles, declarations))["P"]["head"].get("roleTypes", {})
+    return Charters().documents(_charter(roles, declarations))["P"]["head"].get("roleTypes", {})
 
 
 # -- Agent is built in; nothing else is ---------------------------------------------------
@@ -107,11 +107,11 @@ def test_a_declared_type_keeps_its_name_and_its_chain() -> None:
 
 
 def test_a_type_declared_in_a_library_is_known() -> None:
-    library = library_from_sources("roleType Human\nroleType API")
-    protocol = compile_charter(_charter("a: Human; b: API;"), library)["P"]
+    library = Charters("roleType Human\nroleType API")
+    protocol = library.compile(_charter("a: Human; b: API;"))["P"]
     assert _types(protocol) == {"a": "Human", "b": "API"}
     with pytest.raises(CharterError, match="unknown role type 'Robot'"):
-        compile_charter(_charter("a: Robot; b: API;"), library)
+        library.compile(_charter("a: Robot; b: API;"))
 
 
 def test_a_type_that_extends_an_unknown_type_or_itself_is_refused() -> None:
@@ -140,7 +140,7 @@ def test_the_printer_and_the_document_keep_the_types() -> None:
     protocol = _compile("a: Senior; b: Agent;", "roleType Human\nroleType Senior extends Human")
     printed = to_charter(protocol)
     assert printed.splitlines()[:2] == ["roleType Human { }", "roleType Senior extends Human { }"]
-    assert compile_charter(printed)["P"] == protocol
+    assert Charters().compile(printed)["P"] == protocol
     assert Protocol.from_body(protocol.to_body()).content_hash == protocol.content_hash
 
 
@@ -164,18 +164,18 @@ def test_the_body_of_a_declaration_is_kept_and_changes_no_hash() -> None:
 
 
 def test_the_body_of_a_type_in_a_library_is_kept() -> None:
-    library = library_from_sources("roleType Human { interactive: true; }\nroleType Senior extends Human { level: 2; }")
-    document = compile_documents(_charter("a: Senior; b: Agent;"), library)["P"]
+    library = Charters("roleType Human { interactive: true; }\nroleType Senior extends Human { level: 2; }")
+    document = library.documents(_charter("a: Senior; b: Agent;"))["P"]
     assert document["head"]["roleTypes"] == {"Human": {"interactive": True}, "Senior": {"level": 2}}
 
 
 def test_the_printer_writes_the_body_and_it_compiles_back() -> None:
     roles, declared = "a: Human; b: Agent;", 'roleType Human { ratio: 0.5; interactive: true; label: "a \\"b\\" c"; level: -3; }'
     protocol = _compile(roles, declared)
-    document = compile_documents(_charter(roles, declared))["P"]
+    document = Charters().documents(_charter(roles, declared))["P"]
     printed = to_charter(protocol, document["head"])
     assert printed.splitlines()[0] == 'roleType Human { interactive: true; label: "a \\"b\\" c"; level: -3; ratio: 0.5; }'
-    assert compile_documents(printed)["P"] == document
+    assert Charters().documents(printed)["P"] == document
     # Without the head the printer writes the type with no entry.
     assert to_charter(protocol).splitlines()[0] == "roleType Human { }"
 
@@ -277,11 +277,11 @@ protocol Both {
     ("Human", "Human", "Human"),
 ])
 def test_merged_roles_take_the_more_specific_type(left: str, right: str, merged: str) -> None:
-    both = compile_charter(BOTH, library_from_sources(PARTS.format(left=left, right=right)))["Both"]
+    both = Charters(PARTS.format(left=left, right=right)).compile(BOTH)["Both"]
     assert _types(both)["first"] == merged
 
 
 def test_merged_roles_of_unrelated_types_are_refused() -> None:
     with pytest.raises(CharterError, match="role 'first' aliases incompatible role types 'Human' and 'Robot'") as refused:
-        compile_charter(BOTH, library_from_sources(PARTS.format(left="Human", right="Robot")))
+        Charters(PARTS.format(left="Human", right="Robot")).compile(BOTH)
     assert refused.value.rules == ["CONF-8"]

@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.constraints.answers import Answers
 from flint.verifier.constraints.autonomy import Disturbance, disturbance
 from flint.verifier.constraints.histories import Walk
@@ -35,8 +35,8 @@ def _protocol(vector: str, name: str) -> Protocol:
     if "vector" in spec:
         return _protocol(spec["vector"], name)
     if "fixture" in spec:
-        return compile_charter((ROOT / spec["fixture"]).read_text())[spec["name"]]
-    return compile_charter("\n".join(spec["charter"]) + "\n")[name]
+        return Charters().compile((ROOT / spec["fixture"]).read_text())[spec["name"]]
+    return Charters().compile("\n".join(spec["charter"]) + "\n")[name]
 
 
 @pytest.mark.parametrize(
@@ -136,7 +136,7 @@ def test_a_liveness_run_that_does_not_replay_raises() -> None:
 
 
 def _charter(text: str) -> Protocol:
-    [p] = compile_charter(text).values()
+    [p] = Charters().compile(text).values()
     return p
 
 

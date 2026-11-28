@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from itertools import product
 from pathlib import Path
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.verifier.history import (
     History,
     Instance,
@@ -64,7 +64,7 @@ class Sigma:
 
 class Trial:
     def __init__(self, source, width):
-        self.p, = compile_charter(source).values()
+        self.p, = Charters().compile(source).values()
         assert not check_key_integrity(self.p)
         self.keys = {p.name for p in self.p.key_parameters()}
         self.schemas = {m.name: m for m in self.p.messages}
@@ -232,7 +232,7 @@ def lost_home():
     # As the proof reader wrote it, p stayed declared with no message producing it, which the
     # compiler now refuses (BSPL section 3.3).  The check itself is unchanged.
     for source in (LOST_HOME, LOST_HOME.replace('in q; out p;', 'in q;').replace(' p: String;', '')):
-        p, = compile_charter(source).values()
+        p, = Charters().compile(source).values()
         assert [(x.context['message'], x.context['parameter']) for x in check_key_integrity(p)] == [('Use', 'q')]
         producer = Instance('Mint', {'id': 'I', 'r': 'R0', 'q': 'A'})
         other = Instance('Mint', {'id': 'I', 'r': 'R1', 'q': 'B'})
@@ -305,7 +305,7 @@ if __name__ == '__main__':
     for source in (STOP, LEARNED, CARRY, charter('rounds.json', 'ThreeLevels'),
                    charter('history.json', 'SiblingKeys'), PROJECT, SAME_BINDINGS,
                    (ROOT / 'tests/bspl/protocols/refund.charter').read_text()):
-        p, = compile_charter(source).values()
+        p, = Charters().compile(source).values()
         for width in ((1, 2) if len(p.key_parameters()) > len(entry_keys(p)) else (1,)):
             counts = walk(Trial(source, width))
             total.update(counts)

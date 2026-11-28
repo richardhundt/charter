@@ -34,7 +34,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import compile_charter
+from flint.ail import Charters
 from flint.model.identity import canonical_json
 from flint.model.models import (
     Designation,
@@ -117,7 +117,7 @@ def sample(t: ParamType) -> Any:
 def _protocols() -> list[tuple[str, Protocol]]:
     found = []
     for source in SOURCES:
-        for protocol in compile_charter((ROOT / source).read_text()).values():
+        for protocol in Charters().compile((ROOT / source).read_text()).values():
             found.append((source, protocol))
     return found
 
