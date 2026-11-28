@@ -30,7 +30,8 @@ from flint.ail import Charters
 from flint.engine import Engine
 from flint.model.identity import canonical_json
 from flint.model.models import Scalar, ScalarType
-from flint.model.schema import normalize_value, type_problem
+from flint.model.check import type_problem
+from flint.model.normal_form import normalize_value
 from flint.model.values import MAX_SAFE_INTEGER, double_of, number_form, parse_json_text, same_value
 
 VECTORS_PATH = Path(__file__).parent / "vectors" / "numbers.json"

@@ -14,7 +14,8 @@ from flint.model.models import (
     RoleDefinition,
 )
 from flint.model.protocol import Protocol
-from flint.model.schema import UUID_PATTERN, message_schema
+from flint.adapters.json_schema import message_schema
+from flint.model.patterns import UUID_PATTERN
 from tests.support import validate_out_values
 
 

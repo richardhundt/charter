@@ -256,7 +256,7 @@ class TestWhatTheModelRefusedTooLittleOf:
     @pytest.mark.parametrize("name", ["Float", "Decimal", "JSON"])
     def test_a_number_that_json_cannot_write_is_not_a_value(self, name, value):
         from flint.model.models import Scalar, ScalarType
-        from flint.model.schema import type_problem
+        from flint.model.check import type_problem
 
         assert type_problem(value, ScalarType(Scalar(name)), []) is not None
         if name == "JSON":
@@ -265,7 +265,7 @@ class TestWhatTheModelRefusedTooLittleOf:
     def test_a_decimal_string_ends_where_it_ends(self):
         """Python's ``$`` also matches before a final newline, so ``"1.50\\n"``
         was normalised to ``"1.5"`` while the type check refused it."""
-        from flint.model.identity import normalize_decimal
+        from flint.model.normal_form import normalize_decimal
 
         with pytest.raises(ValueError):
             normalize_decimal("1.50\n")

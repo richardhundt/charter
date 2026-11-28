@@ -21,7 +21,7 @@ same value.
 The host language's own equality is not used: Python's takes ``True`` for
 ``1``, and an engine written in another language would not.  A value is
 compared as it is held, after it was normalised on the way in
-(:func:`flint.model.schema.normalize_value`); nothing is normalised here.
+(:func:`flint.model.normal_form.normalize_value`); nothing is normalised here.
 
 **What a number is.**  Every JSON number in a value is an IEEE 754 double
 (binary64): the double nearest to the number that the text writes.  This is

@@ -20,7 +20,8 @@ from jsonschema import Draft202012Validator
 
 from flint.ail import Charters
 from flint.model.models import Scalar, ScalarType
-from flint.model.schema import json_schema, normalize_value
+from flint.adapters.json_schema import json_schema
+from flint.model.normal_form import normalize_value
 from tests.support import both_accept, validate_out_values
 
 VECTORS: dict[str, Any] = json.loads((Path(__file__).parent / "vectors" / "scalars.json").read_text())["types"]

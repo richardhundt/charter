@@ -478,7 +478,7 @@ def test_the_shortest_digits_of_a_double(value, digits, point):
         "back into a leap day", "back into February of a common year", "1900 is no leap year", "2000 is a leap year",
         "on over the end of a year", "back over the start of a year", "the first year", "the last year"])
 def test_a_datetime_is_written_in_utc_by_the_stated_steps(value, normal):
-    from flint.model.identity import normalize_datetime
+    from flint.model.normal_form import normalize_datetime
 
     assert normalize_datetime(value) == normal
 
@@ -488,14 +488,14 @@ def test_a_datetime_is_written_in_utc_by_the_stated_steps(value, normal):
     ("12345678901234567890123.4500", "12345678901234567890123.45"),
 ])
 def test_a_decimal_is_normalised_as_text(value, normal):
-    from flint.model.identity import normalize_decimal
+    from flint.model.normal_form import normalize_decimal
 
     assert normalize_decimal(value) == normal
 
 
 @pytest.mark.parametrize("value", [9.99, 12, True, None])
 def test_a_decimal_is_a_string_and_a_number_is_not_normalised(value):
-    from flint.model.identity import normalize_decimal
+    from flint.model.normal_form import normalize_decimal
 
     with pytest.raises(TypeError, match="a decimal is a string"):
         normalize_decimal(value)

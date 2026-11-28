@@ -41,7 +41,8 @@ from flint.engine.types import (
 from flint.model.models import Adornment, MessageDefinition
 from flint.model.names import sorted_names
 from flint.model.protocol import Protocol
-from flint.model.schema import normalize_value, problem, type_problem
+from flint.model.check import problem, type_problem
+from flint.model.normal_form import normalize_value
 from flint.model.values import among, same_value
 
 TRANSACTION_MEMBERS = frozenset({"protocol", "message", "keys", "out"})

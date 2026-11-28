@@ -35,7 +35,7 @@ from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.model.names import sorted_names
-from flint.model.schema import normalize_value
+from flint.model.normal_form import normalize_value
 from flint.verifier.synthetic import synthetic_value
 
 ROOT = Path(__file__).parents[2]
@@ -297,8 +297,9 @@ def test_the_engine_imports_no_schema_writer_and_no_adapter() -> None:
         ("flint.model.models", "Adornment"), ("flint.model.models", "MessageDefinition"),
         ("flint.model.models", "MessageParameter"), ("flint.model.models", "ParamType"), ("flint.model.protocol", "Protocol"),
         ("flint.model.integrity", "KeyIntegrity"),
-        ("flint.model.schema", "MISSING"), ("flint.model.schema", "NOT_EXPECTED"), ("flint.model.schema", "WRONG_TYPE"),
-        ("flint.model.schema", "Problem"), ("flint.model.schema", "normalize_value"), ("flint.model.schema", "problem"), ("flint.model.schema", "type_problem"),
+        ("flint.model.check", "MISSING"), ("flint.model.check", "NOT_EXPECTED"), ("flint.model.check", "WRONG_TYPE"),
+        ("flint.model.check", "Problem"), ("flint.model.check", "problem"), ("flint.model.check", "type_problem"),
+        ("flint.model.normal_form", "normalize_value"),
         ("flint.model.names", "sorted_names"),
         ("flint.model.values", "among"), ("flint.model.values", "same_value"),
     }

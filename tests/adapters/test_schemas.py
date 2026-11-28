@@ -29,7 +29,8 @@ from flint.engine import Engine
 from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment
 from flint.model.protocol import Protocol
-from flint.model.schema import message_schema, normalize_value
+from flint.adapters.json_schema import message_schema
+from flint.model.normal_form import normalize_value
 from flint.verifier.synthetic import synthetic_value
 from tests.support import schema_validator
 
@@ -194,22 +195,23 @@ def test_a_template_that_is_not_one_of_this_protocols_is_refused() -> None:
 
 
 def test_the_adapter_reads_the_core_and_the_core_does_not_read_it() -> None:
-    """What the seam is: the adapter takes the protocol model and the
-    published message schema from the core, and the message templates as
-    data.  It calls nothing of the engine.  Nothing in the package imports
-    it."""
+    """What the seam is: the adapter takes the protocol model from the core,
+    the message schema from the writer beside it
+    (``flint.adapters.json_schema``), and the message templates as data.  It
+    calls nothing of the engine.  The writer reads the model and nothing
+    else.  Nothing in the package imports an adapter."""
     source = ROOT / "src" / "flint"
-    tree = ast.parse((source / "adapters" / "schemas.py").read_text())
-    imported = {
-        (node.module, alias.name)
-        for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and (node.level or node.module.startswith("flint"))
-        for alias in node.names
-    }
+    imported = _imports_of_the_package(source / "adapters" / "schemas.py")
     assert imported == {
         ("flint.model.models", "Adornment"), ("flint.model.models", "MessageDefinition"), ("flint.model.protocol", "Protocol"),
         ("flint.engine.types", "Template"),     # the shape of a message template, as a typed dictionary
         ("flint.model.names", "sorted_names"),
-        ("flint.model.schema", "JSON_SCHEMA_DIALECT"), ("flint.model.schema", "JsonSchema"), ("flint.model.schema", "message_schema"),
+        ("flint.adapters.json_schema", "JSON_SCHEMA_DIALECT"), ("flint.adapters.json_schema", "JsonSchema"),
+        ("flint.adapters.json_schema", "message_schema"),
+    }
+    writer = _imports_of_the_package(source / "adapters" / "json_schema.py")
+    assert {module for module, _ in writer} == {
+        "flint.model.models", "flint.model.names", "flint.model.patterns", "flint.model.protocol", "flint.model.values",
     }
     for path in source.rglob("*.py"):
         if "adapters" in path.relative_to(source).parts:
@@ -218,6 +220,17 @@ def test_the_adapter_reads_the_core_and_the_core_does_not_read_it() -> None:
             names = [node.module or ""] if isinstance(node, ast.ImportFrom) else []
             names += [alias.name for alias in node.names] if isinstance(node, (ast.Import, ast.ImportFrom)) else []
             assert not any("adapters" in name for name in names), path
+
+
+def _imports_of_the_package(path: Path) -> set[tuple[str, str]]:
+    """Each name that the module at *path* imports from this package, with
+    the module it comes from."""
+    tree = ast.parse(path.read_text())
+    return {
+        (node.module, alias.name)
+        for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and (node.level or node.module.startswith("flint"))
+        for alias in node.names
+    }
 
 
 # -- every fixture -------------------------------------------------------------------------------------

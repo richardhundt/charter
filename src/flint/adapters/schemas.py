@@ -15,7 +15,7 @@ schema.
 transaction the template stands for: an object with a value of its declared
 type for each name in the template's ``supply``, and no other member.  It is
 the message schema the front end publishes
-(``flint.model.schema.message_schema``).  What it accepts, handed to
+(``flint.adapters.json_schema.message_schema``).  What it accepts, handed to
 ``Engine.fill`` with the template, is a transaction.  For a person at
 a form: the template's fixed parts and its ``in`` values are shown and not
 edited; each member of the schema is an input, typed by its schema; what is
@@ -48,7 +48,7 @@ from flint.engine.types import Template
 from flint.model.models import Adornment, MessageDefinition
 from flint.model.names import sorted_names
 from flint.model.protocol import Protocol
-from flint.model.schema import JSON_SCHEMA_DIALECT, JsonSchema, message_schema
+from flint.adapters.json_schema import JSON_SCHEMA_DIALECT, JsonSchema, message_schema
 
 TEMPLATE_MEMBERS = {"protocol", "message", "keys", "in", "supply"}
 """The members of a message template: exactly these."""

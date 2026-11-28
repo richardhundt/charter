@@ -6,7 +6,8 @@ from flint.ail import Charters
 from flint.verifier.history import History, Instance, blockers, insert, is_enabled, known_for
 from flint.model.identity import canonical_json
 from flint.model.integrity import KeyIntegrity
-from flint.model.schema import normalize_value, type_problem
+from flint.model.check import type_problem
+from flint.model.normal_form import normalize_value
 
 
 def accepts(value, t):

@@ -94,6 +94,7 @@ Richard's choices, one at a time, from 2026-11-26:
 | A10 | The type classes of the syntax tree have names of their own, ending in `Expr`, and a list's item is `item` in both; the compiler imports the model's types by their names | "Yes, rename them" |
 | E6 | Key integrity has one implementation, `KeyIntegrity` in the model; the engine and the verifier read it. The three that were there agreed on 33,763 small protocols before, and the one gives the same answers after. The engine's refusal sentence changed | "Yes, one implementation" |
 | M13 | The model package holds nothing of the verifier: the values that a search makes moved to the verifier package, and so did the entry of its report and the severity. The model's key integrity gives a violation of its own, with a sentence and details. No answer changed | "Yes, move both" |
+| M9 | The model's schema module is split by job: the patterns, the check of a value, the normal form. The JSON Schema writer is with the adapter that publishes it. The identity module holds the canonical JSON and the hash only. No answer changed | "Yes, split it" |
 | M8 | The twelve scalars are the enumeration `Scalar`. With it, a defect fixed: a scalar checks its own digits and an enumeration that it has a value, when it is made, so no type exists that is not one. One class for every scalar, as a body writes it. No document and no hash changed | "Yes, an enumeration" |
 | M10 | Follows from E2, no choice left: the charter spelling of a type left the model for the language's printer; the engine and the model hold nothing of Part II | |
 
@@ -109,7 +110,7 @@ Richard read the code and set the choices below aside for a readability pass ("I
 | E21 | no | `decide` calls one method for each of its stages |
 | M7 | no | Every function over the types is a `match` with a last case that refuses, and a type writes its own part of a body |
 | M8 | no, since decided | Decided and built on 2026-11-28 ("Yes, an enumeration"): `Scalar` with twelve members; a scalar checks its own digits when it is made |
-| M9 | yes | `flint.model.schema` still holds the check of a value, the normal form, the patterns and the JSON Schema, and the engine imports it |
+| M9 | no, since decided | Decided and built on 2026-11-28 ("Yes, split it"): `flint.model.patterns`, `flint.model.check`, `flint.model.normal_form`; the JSON Schema writer is `flint.adapters.json_schema`; `flint.model.identity` holds the canonical JSON and the hash only |
 | M13 | no, since decided | Decided and built on 2026-11-28 ("Yes, move both"): the values of a search are `flint.verifier.synthetic`; `Violation` and `Severity` are in the verifier's report module; the model's `KeyIntegrity` gives its own `KeyIntegrityViolation` (a sentence and details). Since E6 the engine reads `flint.model.integrity` |
 | M22 | in part | The rules of a whole protocol are checked by one function for each group of rules. One function for each rule, named by its identifier, is not done |
 | M24 | no, since decided | Decided and built on 2026-11-28 ("Yes, those names"): one `Adornment`, `external` on a parameter of a protocol, `adornment` on a parameter in a message, `type` for the declared type |

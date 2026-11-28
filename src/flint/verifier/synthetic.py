@@ -66,7 +66,8 @@ def _digits(precision: int, scale: int, n: int) -> str:
 def synthetic_value(t: ParamType, name: str, n: int) -> Any:
     """The *n*-th value the search makes for a parameter *name* of type *t*.
 
-    Every value is one *t*'s schema accepts (:func:`flint.model.schema.json_schema`),
+    Every value is one that the check of *t* accepts
+    (:func:`flint.model.check.type_problem`), and so does its JSON Schema,
     and distinct *n* give distinct values as far as *t* has them: a type
     with finitely many values (:func:`domain_size`) repeats after the last.
     A ``String`` is ``<name>_<n>``; the other string scalars

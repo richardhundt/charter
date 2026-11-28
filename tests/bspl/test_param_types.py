@@ -24,14 +24,12 @@ from flint.model.models import (
     Scalar,
     ScalarType,
 )
-from flint.model.identity import PLAIN_DECIMAL_PATTERN, canonical_json
+from flint.model.identity import canonical_json
+from flint.model.patterns import PLAIN_DECIMAL_PATTERN
 from flint.ail.printer import describe_type
-from flint.model.schema import (
-    UUID_PATTERN,
-    json_schema,
-    message_schema,
-    normalize_value,
-)
+from flint.adapters.json_schema import json_schema, message_schema
+from flint.model.normal_form import normalize_value
+from flint.model.patterns import UUID_PATTERN
 from tests.support import validate_out_values
 
 UUID = ScalarType(name=Scalar.UUID)
@@ -155,7 +153,7 @@ class TestValueChecking:
         # The host's own decimal type is not a JSON value.  This is asked of
         # the package's check alone: the validator of the published schema
         # takes the host's type for a number.
-        from flint.model.schema import type_problem
+        from flint.model.check import type_problem
         assert type_problem(HostDecimal("3.500"), decimal, []) is not None
         assert normalize_value("9.99", decimal) == "9.99"
         assert normalize_value("9.990", decimal) == "9.99"
@@ -180,7 +178,7 @@ class TestValueChecking:
         they would be hashed, which a state that is never hashed did not
         reach.  A JSON Schema has no keyword for this; the package's own
         check does not need one."""
-        from flint.model.schema import type_problem
+        from flint.model.check import type_problem
 
         # asked of the package's check alone: the published schema, which the
         # helper ``accepts`` holds the check to, cannot say this

@@ -47,7 +47,7 @@ from flint.model.models import (
     StructType,
 )
 from flint.model.protocol import Protocol
-from flint.model.schema import message_schema
+from flint.adapters.json_schema import message_schema
 from flint.verifier.verdict import verdict
 
 ROOT = Path(__file__).parents[2]

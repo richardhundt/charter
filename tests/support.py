@@ -21,7 +21,9 @@ from jsonschema import Draft202012Validator, ValidationError, validators
 from jsonschema.protocols import Validator
 
 from flint.ail.printer import describe_type
-from flint.model.schema import _ecma_regex, json_schema, normalize_value, type_problem
+from flint.adapters.json_schema import json_schema
+from flint.model.check import _ecma_regex, type_problem
+from flint.model.normal_form import normalize_value
 from flint.model.models import (
     Adornment,
     EnumType,
@@ -134,7 +136,7 @@ def from_dict(cls: type, data: Any) -> Any:
 # -- the published schema, held to the engine's check ----------------------------------------
 #
 # The engine checks a value against its declared type directly
-# (``flint.model.schema.type_problem``) and runs no schema.  The JSON Schema it
+# (``flint.model.check.type_problem``) and runs no schema.  The JSON Schema it
 # publishes for others says the same rule; these helpers are how the tests
 # hold the two together, with a JSON Schema validator that only the tests
 # depend on.
@@ -175,7 +177,7 @@ def validate_out_values(message: MessageDefinition, protocol: Protocol, values: 
     """The tests' way to hand values to the check of the types through one
     message, with no state: a value for each parameter the message adorns
     ``out`` and no other name, each of its declared type
-    (``flint.model.schema.type_problem``), and the accepted values in their
+    (``flint.model.check.type_problem``), and the accepted values in their
     normal form (``normalize_value``).  The first thing wrong is a
     ``ValueError``; for a value of the wrong type its text names the
     parameter, its declared type, and the problem as ``kind at place``.  The

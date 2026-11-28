@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import Any, Literal, TypedDict
 
-from flint.model.schema import MISSING, NOT_EXPECTED, WRONG_TYPE, Problem
+from flint.model.check import MISSING, NOT_EXPECTED, WRONG_TYPE, Problem
 
 # The five outcomes.  A closed set: ``OUTCOMES`` lists it.
 ACCEPTED = "accepted"

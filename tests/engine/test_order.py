@@ -27,7 +27,7 @@ from flint.document import ProtocolDocument
 from flint.engine import Engine
 from flint.model.models import StructType
 from flint.model.protocol import Protocol
-from flint.model.schema import message_schema
+from flint.adapters.json_schema import message_schema
 
 # Declared against the order of names on purpose: messages, parameters and
 # the fields of the struct.

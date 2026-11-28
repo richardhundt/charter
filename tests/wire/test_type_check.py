@@ -1,4 +1,4 @@
-"""The check of a value against its declared type (``flint.model.schema``).
+"""The check of a value against its declared type (``flint.model.check``).
 
 Decided on 2026-11-25 (``docs/founding.md``): the package runs no JSON
 Schema.  A message's out values are accepted when there is a value for each
@@ -32,7 +32,7 @@ from flint.model.models import (
     Scalar,
     ScalarType,
 )
-from flint.model.schema import type_problem
+from flint.model.check import type_problem
 from tests.support import accepts, both_accept, validate_out_values
 
 MONEY = StructType(fields=[
