@@ -34,6 +34,7 @@ from flint.model.values import (
     is_number,
     kind_of,
     nests_deeper_than,
+    number_form,
     parse_json_text,
 )
 
@@ -263,7 +264,10 @@ class ProtocolDocument:
                 raise RuleBroken(
                     FORM_RULE, f"the head: a verdict is about {verdict['protocol']!r}, not this protocol, {protocol_hash!r}"
                 )
-            verdicts.append(dict(verdict))    # type: ignore[arg-type]  # its form was checked above
+            read = dict(verdict)
+            # The budget in the one form of a whole number, however it was written.
+            read["budget"] = number_form(double_of(read["budget"]))     # type: ignore[arg-type]  # the form was checked above
+            verdicts.append(read)    # type: ignore[arg-type]  # its form was checked above
         return verdicts
 
 

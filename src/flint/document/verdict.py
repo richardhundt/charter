@@ -29,7 +29,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from flint.document.types import Verdict
-from flint.model.values import kind_of
+from flint.model.values import double_of, kind_of
 
 PROVED = "proved"
 REFUTED = "refuted"
@@ -57,13 +57,11 @@ def verdict_problem(verdict: object) -> str | None:
             pass
         case _:
             return "a verdict names its protocol and its verifier, each a string"
-    match verdict["budget"]:
-        case bool():
-            return "a verdict's budget is a whole number"
-        case int():
-            pass
-        case _:
-            return "a verdict's budget is a whole number"
+    # A number is a double, however it is written: 3000, 3000.0 and 3e3 are
+    # one whole number.
+    budget = double_of(verdict["budget"])
+    if budget is None or not budget.is_integer():
+        return "a verdict's budget is a whole number"
     match verdict["safe"]:
         case {"shown": True, "by": list() as checks} if len(checks) > 0 and _all_strings(checks):
             pass

@@ -1,54 +1,78 @@
-# Spall
+# Flint and Agent Interaction Language
 
-A small protocol language for multi-party workflows, a verifier for it, and a pure engine that runs it with no data store.
+Flint is a protocol document for multi-party workflows, a pure engine that runs it with no data store, and a reference verifier. Agent Interaction Language is what an author writes: a charter, which a compiler makes into a protocol document.
 
-**Status, 2026-11-24:** nothing of Spall's own is built. This repository holds the founding notes, the proofs they rest on, the experiments that checked them, and the code Spall starts from, copied from Flint and not yet cut down ([docs/borrowed.md](docs/borrowed.md)). Start with [docs/founding.md](docs/founding.md).
+**Status, 2026-11-28:** a reference implementation in Python, written to be ported, and a specification that is written in part. Nothing is published. Start with [docs/founding.md](docs/founding.md).
+
+**Names.** The project was called Spall until 2026-11-26, and this directory still has that name. "The platform" is the prototype that the first code was copied from; it is being retired. The founding note has a table of the old and the new names.
 
 ## What it is
 
-```text
-verify(charter)                 -> protocol + verdicts     # once, at load
-step(protocol, state, message)  -> state', signals         # pure, no I/O
-enabled(protocol, state, role)  -> messages                # pure
+```python
+from flint.ail import Charters
+from flint.document import ProtocolDocument, load
+from flint.engine import Engine
+from flint.verifier.verdict import verdict
+
+# An author's side: a charter becomes a protocol document, and a verifier adds its verdict.
+document = ProtocolDocument.from_json(Charters().documents(charter_text)["Refund"])
+document = document.with_verdict(verdict(document.protocol, max_states=3000))
+
+# A consumer's side: load refuses a document that no verdict shows safe.
+protocol = load(document.to_json())
+engine = Engine(protocol)
+record = engine.initial_record(seed)
+templates = engine.enabled(record, role)        # what a role may send now
+outcome = engine.decide(record, transaction)    # accepted, duplicate, refused, malformed or conflict
+record = engine.apply(record, outcome)
+engine.done(record)
 ```
 
-- The **state** of an enactment is one serialisable JSON document.
-- `step` is a transducer: feed it a sequence of messages and it returns the new state and what happened, as data.
-- The caller decides everything else: where state is kept, what order messages arrive in, what is done with the signals.
+- The **record** of an enactment is one JSON document.
+- The engine does no I/O, reads no clock and keeps nothing between calls. Each answer is data.
+- The caller decides everything else: where the record is kept, what order transactions arrive in, what is done with an answer.
 
 ## The artifacts
 
-| Artifact | Content |
-|---|---|
-| Language specification | the constrained language, its key shapes, and the checks a protocol must pass |
-| Verifier | parser, compiler, and the verdicts the engine relies on |
-| Proofs | where the language goes beyond BSPL and LoST, and where it departs from them |
-| Engine | the pure transducer, as a library |
-| Test vectors | protocol, state and message in; state and signals out. They let a second implementation check itself. |
-| Paper | the definitions, the theorems, and what is given up relative to BSPL and LoST |
-| Adapters (optional, separate) | transaction signing, hash chain, capsules, a Kafka source and sink |
+| Artifact | Where | State |
+|---|---|---|
+| Specification | [docs/specification.md](docs/specification.md) | Part I (Flint): sections 1 to 5 are written, with decided statements for 6 and 7. Part II (Agent Interaction Language): sections 11 to 13 and the grammar are written. The rest is listed there as not written. |
+| Model, loader and engine | `src/flint/model/`, `src/flint/document/`, `src/flint/engine/` | built |
+| Compiler and printer of a charter | `src/flint/ail/` | built |
+| Reference verifier | `src/flint/verifier/` | built; there is one, and it is not meant to be ported |
+| Test vectors | `tests/wire/vectors/`, `tests/bspl/vectors/` | JSON files that a second implementation can check itself against |
+| Proofs | [docs/theory/](docs/theory/) | hand proofs by a proof reader; not mechanically checked |
+| Adapters | `src/flint/adapters/` | built: the JSON Schema of what a role may send, and sentences for a malformed transaction. Not built: transaction signing, hash chain, capsules. |
+| Paper | | not started |
 
 ## What it is not
 
-- **Not BSPL.** It is a restriction of BSPL's language with a different enactment model: one line of succession in place of asynchronous local histories. It gives up order insensitivity and concurrent sends inside a line. BSPL and LoST are Munindar Singh's work; Spall credits them and does not use their names for itself.
-- **Not a framework.** There is no hook registry, no plugin loader and no runtime to live inside. `step` returns data.
+- **Not BSPL.** It is a restriction of BSPL's language with a different enactment model: one line of succession in place of asynchronous local histories. It gives up order insensitivity and concurrent sends inside a line. BSPL and LoST are Munindar Singh's work; this project credits them and does not use their names for itself.
+- **Not a framework.** There is no hook registry, no plugin loader and no runtime to live inside. The engine returns data.
 - **Not a platform.** No tenancy, no access control, no store, no transport. Those are a caller's.
-- **Not Flint.** It was struck off the Flint platform (a spall is a flake knapped off a flint core). It borrows code by copying and has no dependency on it in either direction. Flint's principles do not govern it; its own are in [PRINCIPLES.md](PRINCIPLES.md).
+- **Not the platform it came from.** It borrowed code from the prototype by copying and has no dependency on it in either direction. The prototype's principles do not govern it; its own are in [PRINCIPLES.md](PRINCIPLES.md).
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `docs/founding.md` | what was decided, what is proved, what is open, and the order of work |
-| `docs/theory/` | the proof question and the proof reader's answers |
-| `experiments/` | the scripts that checked the answers; they run here against the borrowed code |
-| `docs/borrowed.md` | what was copied from Flint, what was changed in the copies, and how the copy was checked |
-| `src/spall/` | the borrowed code: charter parser and compiler, the protocol model, LoST's rules, the verifier. Uncut. |
-| `tests/` | the borrowed tests, vectors and fixture protocols |
-| `examples/returns-desk/` | the first workflow run end to end: charter, verified protocol document, three recorded runs |
-| `examples/mailroom/` | the second: a role filled by a rule, written as a pure function and run by the driver |
-| `src/spall/adapters/` | optional conveniences around the core; the first writes what a role may send as JSON Schema |
-| `src/spall/driver.py` | a first driver: holds a record, calls the user's mappers, hands what they return to the engine |
+| `docs/founding.md` | what was decided, in whose words and when, what each decision rests on, and what is open |
+| `docs/specification.md` | the specification |
+| `docs/portability-review.md` | a review of the reference for a port to another language, and what became of each finding |
+| `docs/borrowed.md` | what was copied from the platform, what was changed since, and how each step was checked |
+| `docs/theory/` | the proof questions and the proof reader's answers |
+| `src/flint/model/` | the protocol: roles, parameters, messages, types, key integrity, the canonical form and the hash |
+| `src/flint/document/` | the protocol document and the loader |
+| `src/flint/engine/` | the engine |
+| `src/flint/driver/` | a first driver: holds a record, calls the user's mappers, hands what they return to the engine |
+| `src/flint/ail/` | Agent Interaction Language: the grammar, the compiler and the printer of a charter |
+| `src/flint/verifier/` | the reference verifier |
+| `src/flint/adapters/` | optional conveniences around the core |
+| `tests/` | the tests, the vectors and the fixture charters |
+| `specs/` | one more charter that the tests read |
+| `experiments/` | the scripts that checked the proof reader's answers; they run against this code |
+| `examples/returns-desk/` | a workflow run end to end: charter, verified protocol document, three recorded runs |
+| `examples/mailroom/` | a role filled by a rule, written as a pure function and run by the driver |
 | `PRINCIPLES.md` | this project's rules |
 
 ## Licence

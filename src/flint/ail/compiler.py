@@ -130,6 +130,7 @@ class _Role:
     name: str
     type: str  # charter role type name, resolved later
     span: Span | None
+    source: str | None  # the text that ``span`` is a place in
 
 
 @dataclass(frozen=True)
@@ -140,6 +141,7 @@ class _Param:
     external: bool  # ``@external``: provided from outside the enactment
     role: str | None  # ``@role(Name)``: the value names Name's participant
     span: Span | None
+    source: str | None  # the text that ``span`` is a place in
     private: bool = False  # ``@private``: not part of the public interface (BSPL)
     nilable: bool = False  # ``@nilable``: a complete enactment may leave it unbound (R-9.11-1)
     personal: bool = False  # ``@personal``: its values are personal data; never a key
@@ -154,6 +156,7 @@ class _Message:
     params: tuple[tuple[Adornment, str], ...]
     doc: str
     span: Span | None
+    source: str | None  # the text that ``span`` is a place in
 
 
 @dataclass
@@ -326,25 +329,41 @@ class _Compilation:
             rule = CHARTER_RULE
         return self._error(rule, str(broken), self._place_of(broken.subject, decl, flat))
 
+    def _place_of(self, subject: Subject | None, decl: ProtocolDecl, flat: _Flat) -> Span | None:
+        """The place, in the text of *decl*, of what a refusal of the model
+        is about.  It is the declaration of the role, the binding or the
+        message that the refusal names.  A part that an included protocol
+        of another text declares has its declaration in that other text; its
+        place here is the ``include`` that brings it in.  A refusal that
+        names no part has the place of the protocol."""
+        part = self._part_named(subject, flat)
+        if part is None or part.span is None:
+            return decl.span
+        if part.source == self.source:
+            return part.span
+        alias = part.name.split(".")[0]
+        for include in decl.includes:
+            if include.alias == alias:
+                return include.span
+        return decl.span
+
     @staticmethod
-    def _place_of(subject: Subject | None, decl: ProtocolDecl, flat: _Flat) -> Span | None:
-        """The place of the declaration that a refusal of the model is
-        about: the role, the binding or the message that it names, and the
-        protocol when it names none.  For a message that is declared twice
-        it is the later declaration."""
+    def _part_named(subject: Subject | None, flat: _Flat) -> _Role | _Param | _Message | None:
+        """The role, the binding or the message of *flat* that *subject*
+        names; for a message that is declared twice, the later one."""
         match subject:
             case Subject(kind=SubjectKind.ROLE, name=name) if name in flat.roles:
-                return flat.roles[name].span
+                return flat.roles[name]
             case Subject(kind=SubjectKind.PARAMETER, name=name) if name in flat.params:
-                return flat.params[name].span
+                return flat.params[name]
             case Subject(kind=SubjectKind.MESSAGE, name=name):
-                place = decl.span
+                found: _Message | None = None
                 for message in flat.messages:
                     if message.name == name:
-                        place = message.span
-                return place
+                        found = message
+                return found
             case _:
-                return decl.span
+                return None
 
     def _error(self, rule: str, message: str, span: Span | None, source: str | None = None) -> CharterError:
         return CharterError(rule, message, span, self.source if source is None else source)
@@ -676,7 +695,7 @@ class _Compilation:
             if role.name in flat.roles:
                 raise self._error("PRO-3", f"role '{role.name}' is declared twice", role.span)
             self._role_type_chain(role.type, role.span)     # the type is Agent or declared
-            flat.roles[role.name] = _Role(role.name, role.type, role.span)
+            flat.roles[role.name] = _Role(role.name, role.type, role.span, self.source)
 
     def _add_binding_declarations(self, decl: ProtocolDecl, flat: _Flat) -> None:
         for binding in decl.bindings:
@@ -693,6 +712,7 @@ class _Compilation:
                 params=tuple((parameter.adornment, parameter.name) for parameter in message.params),
                 doc=message.doc,
                 span=message.span,
+                source=self.source,
             ))
 
     # -- one binding -----------------------------------------------------------
@@ -714,6 +734,7 @@ class _Compilation:
             external=external,
             role=self._role_of(binding),
             span=binding.span,
+            source=self.source,
             private=private,
             nilable=nilable,
             personal=personal,
@@ -1037,20 +1058,31 @@ class _Composition:
     def _merge_role(self, name: str, role: _Role, span: Span | None) -> None:
         """Add *role* under *name*.  Where a role of that name is there
         already, the two are one, with the more specific of their types."""
+        place, source = self._placed(span, role.span, role.source)
         if name not in self._roles:
-            self._roles[name] = _Role(name, role.type, span or role.span)
+            self._roles[name] = _Role(name, role.type, place, source)
             return
         current = self._roles[name]
         joined = self._compilation._role_types_compatible(current.type, role.type, span)
         if joined is None:
             raise self._error(f"role '{name}' aliases incompatible role types '{current.type}' and '{role.type}'", span)
-        self._roles[name] = _Role(name, joined, span or role.span)
+        self._roles[name] = _Role(name, joined, place, source)
+
+    def _placed(self, span: Span | None, declared: Span | None, declared_in: str | None) -> tuple[Span | None, str | None]:
+        """The place of a member of the composite, with the text that the
+        place is in: the alias that names it, which is in the text of the
+        composite, or else its own declaration, in the text that declares
+        it."""
+        if span is not None:
+            return span, self._compilation.source
+        return declared, declared_in
 
     def _merge_param(self, name: str, param: _Param, span: Span | None) -> None:
         """Add *param* under *name*.  Where a parameter of that name is
         there already, the two are one."""
+        place, source = self._placed(span, param.span, param.source)
         if name not in self._params:
-            self._params[name] = replace(param, name=name, span=span or param.span)
+            self._params[name] = replace(param, name=name, span=place, source=source)
             return
         current = self._params[name]
         joined = _Compilation._types_compatible(current.type, param.type)
@@ -1070,7 +1102,8 @@ class _Composition:
             key=current.key,
             external=current.external and param.external,
             role=current.role or param.role,
-            span=span or param.span,
+            span=place,
+            source=source,
             # Aliasing a private binding with a public one makes it public.
             private=current.private and param.private,
             # Nilable only when every member of the class is (R-9.11-6).
@@ -1102,5 +1135,6 @@ class _Composition:
             receiver=self._name_in_composite(namespace, message.receiver),
             params=tuple(params),
             doc=message.doc,
-            span=None if namespace else message.span,
+            span=message.span,
+            source=message.source,
         )

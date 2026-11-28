@@ -19,6 +19,7 @@ import pytest
 from flint.ail import Charters
 from flint.document import load, ProtocolDocument
 from flint.engine import Engine
+from flint.model.models import RuleBroken
 from flint.model.protocol import Protocol
 from flint.document.verdict import verdict_problem
 from flint.verifier.verdict import VERIFIER, forbidden_receipts, verdict
@@ -298,3 +299,19 @@ def test_what_the_fixtures_come_to() -> None:
     shown = [r for r in records if r["safe"]["shown"]]
     proved = [r for r in shown if r["completes"]["verdict"] == "proved"]
     assert (len(records), len(shown), len(proved)) == (49, 44, 36)
+
+
+def test_a_budget_is_a_whole_number_however_it_is_written() -> None:
+    """A number is a double: ``3000``, ``3000.0`` and ``3e3`` are one whole
+    number.  Before 2026-11-28 a document handed in as data with the budget
+    written ``3000.0`` was refused.  It is held in the one form of a whole
+    number."""
+    document = ProtocolDocument(REVIEW, {"verdicts": [verdict(REVIEW, max_states=BUDGET)]}).to_json()
+    for written in (3000, 3000.0, 3e3):
+        document["head"]["verdicts"][0]["budget"] = written
+        read = ProtocolDocument.from_json(document)
+        assert read.verdicts[0]["budget"] == 3000 and type(read.verdicts[0]["budget"]) is int
+    for written in (3000.5, True, "3000", None):
+        document["head"]["verdicts"][0]["budget"] = written
+        with pytest.raises(RuleBroken, match="the head: a verdict's budget is a whole number"):
+            ProtocolDocument.from_json(document)

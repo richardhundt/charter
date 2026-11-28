@@ -4,15 +4,19 @@ Guidance for Claude Code when working in this repository.
 
 ## Read first
 
-1. [README.md](README.md): what Spall is and is not.
+1. [README.md](README.md): what Flint and Agent Interaction Language are and are not.
 2. [PRINCIPLES.md](PRINCIPLES.md): the rules and the tripwires. Check a proposal against the tripwires before presenting or building it; a "yes" means stop and raise it with Richard.
 3. [docs/founding.md](docs/founding.md): what is decided, what is proved, what is open, the order of work, and what to borrow from where.
 
-Nothing is built yet. The open points in the founding note are Richard's to settle; do not settle them by building.
+A reference implementation is built (`src/flint/`), and the specification is written in part ([docs/specification.md](docs/specification.md)). The open points in the founding note are Richard's to settle; do not settle them by building.
 
-## The Flint platform checkout
+## Names
 
-Spall borrows code from `/Users/richard/Projects/flint-platform` by copying. Read from that checkout; never write to it, run nothing heavy in it, and never import from it in code that stays here. Other sessions are working there. Flint's `CLAUDE.md` and `PRINCIPLES.md` do not apply here, and this file does not apply there.
+The project was called Spall until 2026-11-26, and this directory still has that name. It is now Flint (the protocol document, the engine and the verifier) and Agent Interaction Language (what an author writes, in a charter; written in full, never shortened). "The platform" is the prototype that the first code was copied from.
+
+## The platform checkout
+
+This project borrowed code from the platform, at `/Users/richard/Projects/flint-platform`, by copying. Read from that checkout; never write to it, run nothing heavy in it, and never import from it in code that stays here. Other sessions are working there. The platform's `CLAUDE.md` and `PRINCIPLES.md` do not apply here, and this file does not apply there.
 
 ## Claims and proofs
 
@@ -27,7 +31,7 @@ Spall borrows code from `/Users/richard/Projects/flint-platform` by copying. Rea
 - Classify a finding before reporting it (defect, wrong sentence, real choice). Only a real choice gets a question.
 - Lead with a TL;DR; prefer tables and examples first. Never use "honest" as an adjective.
 - Check `date` before writing a date.
-- Check what already exists, here and in the Flint checkout, before recommending a change.
+- Check what already exists, here and in the platform checkout, before recommending a change.
 - Put no personal or project details in any web request. No GPL code or dependency.
 
 ## Working rules

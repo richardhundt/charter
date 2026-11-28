@@ -124,7 +124,7 @@ Richard read the code and set the choices below aside for a readability pass ("I
 | V1 | no | Closed by D1 and V5: nothing outside the verifier imports it but the language's examples and tests |
 | V3 | no: left | The nested functions and the lambdas are gone. Exceptions that end a search at its budget, generators and states used as keys of tables are left, as the review proposed: there is one reference verifier and no plan to port it. Said to Richard on 2026-11-28; nothing changed |
 
-Found in the pass and not in the review: the compiler changes its current source text while it flattens a protocol of a library; the texts of the language package (9 places) and of the verifier (193 places) still cite the platform's records and rule numbers; a verdict whose budget is written `3000.0` in a document handed in as data is refused, the same defect as the digits written `12.0`; a document head that holds an empty list of verdicts is read without that member.
+Found in the pass and not in the review: the compiler changes its current source text while it flattens a protocol of a library (the wrong line that could follow from it was fixed on 2026-11-28: each flattened part keeps the text that its position is in); the texts of the language package (9 places) and of the verifier (193 places) still cite the platform's records and rule numbers; a verdict whose budget is written `3000.0` in a document handed in as data was refused, the same defect as the digits written `12.0` (fixed on 2026-11-28); a document head that holds an empty list of verdicts is read without that member.
 
 ## 1. Summary
 

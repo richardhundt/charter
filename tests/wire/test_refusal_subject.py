@@ -221,3 +221,76 @@ def test_an_included_protocol_without_a_message_is_refused() -> None:
   aliases { a: d.a | o.x; b: d.b | o.y; id: d.id | o.id; }
 }"""
     assert _refusal_of_one(text, "Whole").rules == ["PRO-2"]
+
+
+# -- the line of a part that an included protocol declares ---------------------------------------------
+
+LIB = """// A library charter.
+// Its protocol is a protocol on its own.
+
+protocol Lib {
+  roles { a: Agent; b: Agent; }
+  bindings {
+    id: String @key @external;
+    e: String @external;
+    p: String;
+  }
+  messages {
+    a -> b.Use { in id; in e; out p; }
+  }
+}
+"""
+
+MAKER = """protocol Maker {
+  roles { x: Agent; y: Agent; }
+  bindings { id: String @key; }
+  messages { x -> y.Make { out id; } }
+}
+"""
+
+# ``id`` is made by ``Maker`` in the whole, so the whole has no external
+# key, and ``l.e`` is external: PAR-7, about a parameter that ``Lib`` declares.
+NO_EXTERNAL_KEY_IN_THE_WHOLE = """protocol Whole {
+  include Maker as m;
+  include Lib as l;
+  aliases { a: l.a | m.x; b: l.b | m.y; id: l.id | m.id; }
+}"""
+
+# The two roles of ``Lib`` are one role in the whole, so ``l.Use`` is sent by
+# its own receiver: MSG-1, about a message that ``Lib`` declares.
+ONE_ROLE_SENDS_TO_ITSELF = """protocol Whole {
+  include Lib as l;
+  roles { other: Agent; }
+  aliases { one: l.a | l.b; }
+}"""
+
+
+def _line_of(refused: CharterError) -> str:
+    """The line of the text that the refusal says its place is in."""
+    assert refused.span is not None and refused.source is not None
+    return refused.source.splitlines()[refused.span.line_col(refused.source)[0] - 1].strip()
+
+
+@pytest.mark.parametrize(("whole", "rule", "declared_at"), [
+    (NO_EXTERNAL_KEY_IN_THE_WHOLE, "PAR-7", "e: String @external;"),
+    (ONE_ROLE_SENDS_TO_ITSELF, "MSG-1", "a -> b.Use { in id; in e; out p; }"),
+], ids=["a parameter", "a message"])
+def test_a_part_of_an_included_protocol_is_placed_in_the_text_that_is_compiled(whole: str, rule: str, declared_at: str) -> None:
+    """A refusal about a part that an included protocol declares.  When the
+    included protocol is in the text that is compiled, the place is the
+    declaration.  When it is in a library, the declaration is in another
+    text, and the place is the ``include`` that brings it in.  Before
+    2026-11-28 the place of the library's declaration was read against the
+    text that was compiled, which gave a line that had nothing to do with
+    it."""
+    same_text = LIB + MAKER + whole
+    with pytest.raises(CharterError) as refused:
+        Compiler([]).compile_one(parse_charter(same_text), "Whole", same_text)
+    assert refused.value.rules == [rule]
+    assert refused.value.source == same_text and _line_of(refused.value) == declared_at
+
+    charter = MAKER + whole
+    with pytest.raises(CharterError) as refused:
+        Compiler([parse_charter(LIB)]).compile_one(parse_charter(charter), "Whole", charter)
+    assert refused.value.rules == [rule]
+    assert refused.value.source == charter and _line_of(refused.value) == "include Lib as l;"
