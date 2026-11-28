@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import pytest
 
-from flint.ail import CharterError, Charters, to_charter
+from flint.ail import CharterError, Charters, Printer
 from flint.model.protocol import Protocol
 from flint.ail.printer import describe_type
 from flint.model.schema import json_schema
@@ -78,7 +78,7 @@ def test_what_is_not_a_json_string_is_refused(written: str) -> None:
 def test_the_printer_writes_the_value_and_it_compiles_back() -> None:
     protocol = _compile('"Größe" | "a\\"b" | "line\\nbreak"', desk='"返品 ✓"')
     document = Charters().documents(_charter('"Größe" | "a\\"b" | "line\\nbreak"', desk='"返品 ✓"'))["P"]
-    printed = to_charter(protocol, document["head"])
+    printed = Printer(protocol, document["head"]).text()
     assert printed.splitlines()[0] == 'roleType Human { desk: "返品 ✓"; }'
     assert '    size: "Größe" | "a\\"b" | "line\\nbreak";' in printed.splitlines()
     assert Charters().compile(printed)["P"] == protocol

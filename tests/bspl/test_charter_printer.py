@@ -1,10 +1,10 @@
-"""to_charter round-trips every protocol fixture through charter and back."""
+"""The printer round-trips every protocol fixture through charter and back."""
 
 from pathlib import Path
 
 import pytest
 
-from flint.ail import CannotPrint, Charters, to_charter
+from flint.ail import CannotPrint, Charters, Printer
 from flint.ail import Charters
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"
@@ -16,19 +16,19 @@ def test_charter_fixture_prints_stably(path: Path):
     for name, protocol in protocols.items():
         if name == "ReviewedCollection":
             continue  # a normalized composite, see test_composite_has_no_charter_form
-        printed = to_charter(protocol)
+        printed = Printer(protocol).text()
         assert Charters().compile(printed)[name] == protocol, name
-        assert to_charter(Charters().compile(printed)[name]) == printed, name
+        assert Printer(Charters().compile(printed)[name]).text() == printed, name
 
 
 def test_composite_has_no_charter_form():
     composite = Charters().compile((PROTOCOLS_DIR / "composition.charter").read_text())["ReviewedCollection"]
     with pytest.raises(CannotPrint, match="namespaced name"):
-        to_charter(composite)
+        Printer(composite).text()
 
 
 def test_printed_layout():
-    source = to_charter(Charters().read_file(PROTOCOLS_DIR / "refund.charter"))
+    source = Printer(Charters().read_file(PROTOCOLS_DIR / "refund.charter")).text()
     assert source.startswith(
         "roleType Service { }\nroleType User { }\n\nprotocol Refund {\n  roles {\n    carrier: Service;\n    customer: User;\n"
     )

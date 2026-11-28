@@ -181,10 +181,10 @@ def test_a_narrower_role_type_is_another_protocol_and_its_body_is_metadata():
 
 def test_a_printed_charter_has_the_identity_of_its_protocol():
     """A protocol printed to charter and compiled again has one identity."""
-    from flint.ail import Charters, to_charter
+    from flint.ail import Charters, Printer
 
     purchase = Charters().read_file(PROTOCOLS_DIR / "purchase.charter")
-    [reprinted] = Charters().compile(to_charter(purchase)).values()
+    [reprinted] = Charters().compile(Printer(purchase).text()).values()
     assert reprinted.content_hash == purchase.content_hash
 
 

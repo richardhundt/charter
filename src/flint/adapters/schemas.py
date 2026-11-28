@@ -48,14 +48,10 @@ from flint.engine.types import Template
 from flint.model.models import Designation, MessageDefinition
 from flint.model.names import sorted_names
 from flint.model.protocol import Protocol
-from flint.model.schema import JSON_SCHEMA_DIALECT, message_schema
+from flint.model.schema import JSON_SCHEMA_DIALECT, JsonSchema, message_schema
 
 TEMPLATE_MEMBERS = {"protocol", "message", "keys", "in", "supply"}
 """The members of a message template: exactly these."""
-
-JsonSchema = dict[str, Any]
-"""A JSON Schema, as a JSON object."""
-
 
 class Schemas:
     """The JSON Schemas for filling the roles of one protocol (the module's
@@ -135,4 +131,4 @@ class Schemas:
         return message
 
 
-__all__ = ["JsonSchema", "Schemas"]
+__all__ = ["Schemas"]

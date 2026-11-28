@@ -16,7 +16,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import CharterError, Charters, to_charter
+from flint.ail import CharterError, Charters, Printer
 from flint.document import load, ProtocolDocument
 from flint.engine import Engine
 from flint.model.protocol import Protocol
@@ -69,7 +69,7 @@ def _annotations(source: str = CHARTER, name: str = "Signup") -> dict[str, Any]:
 
 def _printed(source: str = CHARTER) -> str:
     """The charter printed back from the protocol and the head of its document."""
-    return to_charter(_signup(source), _document(source)["head"])
+    return Printer(_signup(source), _document(source)["head"]).text()
 
 
 # -- an annotation the charter declares is passed through ---------------------------------------------
@@ -201,7 +201,7 @@ def test_the_printer_declares_each_annotation_once_ahead_of_the_protocol() -> No
     assert Charters().compile(text)["Signup"] == _signup()
     assert _printed(text) == text
     # Without the head the printer writes the protocol alone.
-    assert "annotation" not in to_charter(_signup()) and "@purpose" not in to_charter(_signup())
+    assert "annotation" not in Printer(_signup()).text() and "@purpose" not in Printer(_signup()).text()
 
 
 # -- @personal -------------------------------------------------------------------------------------------
@@ -248,7 +248,7 @@ def test_personal_takes_no_argument_and_goes_with_the_other_marks() -> None:
       messages { a -> b.Tell { in id; in name; out salary; out nickname; } }
     }""")["Marks"]
     assert [p.name for p in marked.parameters if p.personal] == ["name", "nickname", "salary"]
-    text = to_charter(marked)
+    text = Printer(marked).text()
     assert "    name: String @external @personal;" in text
     assert "    salary: Decimal(12, 2) @private @personal;" in text
     assert "    nickname: String @nilable @personal;" in text

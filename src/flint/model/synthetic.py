@@ -9,7 +9,7 @@ from __future__ import annotations
 import base64
 from typing import Any
 
-from flint.model.models import EnumType, ListType, OptionalType, ParamType, RefType, ScalarType
+from flint.model.models import EnumType, ListType, OptionalType, ParamType, RefType, ScalarType, StructType
 
 
 def _padded(text: str, width: int) -> str:
@@ -31,20 +31,22 @@ def _string_value(scalar: str, name: str, n: int) -> str:
     """The *n*-th value of the string scalar *scalar*, one of
     :data:`_STRING_SCALARS`, for a parameter *name*: distinct for distinct
     *n*, and in normal form."""
-    if scalar == "Date":
-        return _date(n)
-    if scalar == "DateTime":
-        return _date(n) + "T00:00:00.000000Z"
-    if scalar == "Duration":
-        return f"P{n}D"
-    if scalar == "URI":
-        return f"https://verify.invalid/{name}_{n}"
-    if scalar == "UUID":
-        return "00000000-0000-0000-0000-" + _padded(format(n, "x"), 12)
-    if scalar == "Bytes":
-        # base64url without padding
-        return base64.urlsafe_b64encode(f"{name}_{n}".encode()).decode().rstrip("=")
-    raise ValueError(f"{scalar!r} is not a string scalar with a pattern")
+    match scalar:
+        case "Date":
+            return _date(n)
+        case "DateTime":
+            return _date(n) + "T00:00:00.000000Z"
+        case "Duration":
+            return f"P{n}D"
+        case "URI":
+            return f"https://verify.invalid/{name}_{n}"
+        case "UUID":
+            return "00000000-0000-0000-0000-" + _padded(format(n, "x"), 12)
+        case "Bytes":
+            # base64url without padding
+            return base64.urlsafe_b64encode(f"{name}_{n}".encode()).decode().rstrip("=")
+        case _:
+            raise ValueError(f"{scalar!r} is not a string scalar with a pattern")
 
 
 def _digits(precision: int, scale: int, n: int) -> str:
@@ -77,61 +79,77 @@ def synthetic_value(t: ParamType, name: str, n: int) -> Any:
     what is left; a ``Ref<K>`` is an ``https:`` reference, which any ``K``
     accepts.
     """
-    if isinstance(t, ScalarType):
-        if t.name == "Integer":
+    match t:
+        case ScalarType():
+            return _scalar_value(t, name, n)
+        case OptionalType(inner=inner):
+            size = domain_size(t)
+            if size is None or isinstance(inner, OptionalType):
+                return synthetic_value(inner, name, n)
+            return None if n % size == size - 1 else synthetic_value(inner, name, n % size)
+        case ListType(item=item):
+            made = synthetic_value(item, name, 0)
+            return [made for _ in range(n)]
+        case RefType():
+            return f"https://verify.invalid/{name}_{n}"
+        case EnumType(values=values):
+            return values[n % len(values)]
+        case StructType(fields=fields):
+            # The fields' values in mixed radix: a field with unboundedly
+            # many values takes what is left.
+            struct: dict[str, Any] = {}
+            rest = n
+            for struct_field in fields:
+                size = domain_size(struct_field.type)
+                struct[struct_field.name] = synthetic_value(struct_field.type, struct_field.name, rest if size is None else rest % size)
+                rest = 0 if size is None else rest // size
+            return struct
+        case _:
+            raise TypeError(f"{t!r} is not a parameter type")
+
+
+def _scalar_value(t: ScalarType, name: str, n: int) -> Any:
+    """The *n*-th value of the scalar *t* for a parameter *name*."""
+    match t.name:
+        case "Integer":
             return n + 1
-        if t.name == "Decimal" and t.precision is not None and t.scale is not None:
+        case "Decimal" if t.precision is not None and t.scale is not None:
             return _digits(t.precision, t.scale, n)
-        if t.name == "Decimal":
+        case "Decimal":
             # A string, as the type is sent: the whole number n + 1.
             return str(n + 1)
-        if t.name == "Float":
+        case "Float":
             return float(n + 1)
-        if t.name == "Boolean":
+        case "Boolean":
             return n % 2 == 0
-        if t.name == "JSON":
+        case "JSON":
             return {name: n}
-        if t.name in _STRING_SCALARS:
-            return _string_value(t.name, name, n)
-        return f"{name}_{n}"
-    if isinstance(t, OptionalType):
-        size = domain_size(t)
-        if size is None or isinstance(t.inner, OptionalType):
-            return synthetic_value(t.inner, name, n)
-        return None if n % size == size - 1 else synthetic_value(t.inner, name, n % size)
-    if isinstance(t, ListType):
-        item = synthetic_value(t.item, name, 0)
-        return [item for _ in range(n)]
-    if isinstance(t, RefType):
-        return f"https://verify.invalid/{name}_{n}"
-    if isinstance(t, EnumType):
-        return t.values[n % len(t.values)]
-    # What is left is a struct type.
-    struct: dict[str, Any] = {}
-    rest = n
-    for f in t.fields:
-        size = domain_size(f.type)
-        struct[f.name] = synthetic_value(f.type, f.name, rest if size is None else rest % size)
-        rest = 0 if size is None else rest // size
-    return struct
+        case scalar if scalar in _STRING_SCALARS:
+            return _string_value(scalar, name, n)
+        case _:
+            return f"{name}_{n}"    # a String
 
 
 def domain_size(t: ParamType) -> int | None:
     """How many distinct values :func:`synthetic_value` makes for *t*, or
     ``None`` for unboundedly many."""
-    if isinstance(t, ScalarType):
-        return 2 if t.name == "Boolean" else None
-    if isinstance(t, OptionalType):
-        size = domain_size(t.inner)
-        return size if size is None or isinstance(t.inner, OptionalType) else size + 1
-    if isinstance(t, ListType | RefType):
-        return None
-    if isinstance(t, EnumType):
-        return len(t.values)
-    total: int | None = 1
-    for f in t.fields:
-        size = domain_size(f.type)
-        if size is None:
+    match t:
+        case ScalarType(name=name):
+            return 2 if name == "Boolean" else None
+        case OptionalType(inner=inner):
+            size = domain_size(inner)
+            return size if size is None or isinstance(inner, OptionalType) else size + 1
+        case ListType() | RefType():
             return None
-        total = total * size
-    return total
+        case EnumType(values=values):
+            return len(values)
+        case StructType(fields=fields):
+            total = 1
+            for struct_field in fields:
+                size = domain_size(struct_field.type)
+                if size is None:
+                    return None
+                total = total * size
+            return total
+        case _:
+            raise TypeError(f"{t!r} is not a parameter type")

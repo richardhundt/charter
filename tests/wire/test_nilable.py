@@ -26,7 +26,7 @@ import pytest
 from flint.ail import Charters
 from flint.verifier.history import History, is_complete, unbound_parameters
 from flint.ail import CharterError, Charters
-from flint.ail.printer import to_charter
+from flint.ail.printer import Printer
 from flint.model.protocol import Protocol
 from flint.verifier.verify import verify
 
@@ -240,7 +240,7 @@ def test_the_vectors_say_what_the_rules_say() -> None:
 
 def test_the_printer_writes_it_back() -> None:
     cart = Charters().compile(CART.read_text())["Cart"]
-    printed = to_charter(cart)
+    printed = Printer(cart).text()
     assert "qty: Integer @nilable;" in printed
     assert Charters().compile(printed)["Cart"].content_hash == cart.content_hash
 

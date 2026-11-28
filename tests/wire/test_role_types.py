@@ -25,7 +25,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import CannotPrint, CharterError, Charters, to_charter
+from flint.ail import CannotPrint, CharterError, Charters, Printer
 from flint.document import ProtocolDocument
 from flint.model.protocol import Protocol
 from flint.model.models import AGENT, RoleTypeDefinition, RuleBroken
@@ -138,7 +138,7 @@ def test_a_declaration_no_role_uses_is_not_part_of_the_protocol() -> None:
 
 def test_the_printer_and_the_document_keep_the_types() -> None:
     protocol = _compile("a: Senior; b: Agent;", "roleType Human\nroleType Senior extends Human")
-    printed = to_charter(protocol)
+    printed = Printer(protocol).text()
     assert printed.splitlines()[:2] == ["roleType Human { }", "roleType Senior extends Human { }"]
     assert Charters().compile(printed)["P"] == protocol
     assert Protocol.from_body(protocol.to_body()).content_hash == protocol.content_hash
@@ -173,11 +173,11 @@ def test_the_printer_writes_the_body_and_it_compiles_back() -> None:
     roles, declared = "a: Human; b: Agent;", 'roleType Human { ratio: 0.5; interactive: true; label: "a \\"b\\" c"; level: -3; }'
     protocol = _compile(roles, declared)
     document = Charters().documents(_charter(roles, declared))["P"]
-    printed = to_charter(protocol, document["head"])
+    printed = Printer(protocol, document["head"]).text()
     assert printed.splitlines()[0] == 'roleType Human { interactive: true; label: "a \\"b\\" c"; level: -3; ratio: 0.5; }'
     assert Charters().documents(printed)["P"] == document
     # Without the head the printer writes the type with no entry.
-    assert to_charter(protocol).splitlines()[0] == "roleType Human { }"
+    assert Printer(protocol).text().splitlines()[0] == "roleType Human { }"
 
 
 def test_an_entry_written_twice_in_a_body_is_refused() -> None:
@@ -192,7 +192,7 @@ def test_a_number_the_charter_cannot_write_is_refused_by_the_printer() -> None:
     document = ProtocolDocument(protocol, {"roleTypes": {"Human": {"tiny": 1e-9}}}).to_json()
     assert document["head"]["hash"] == protocol.content_hash
     with pytest.raises(CannotPrint, match="charter has no way to write the number 1e-09"):
-        to_charter(protocol, document["head"])
+        Printer(protocol, document["head"]).text()
 
 
 @pytest.mark.parametrize(("metadata", "sentence"), [

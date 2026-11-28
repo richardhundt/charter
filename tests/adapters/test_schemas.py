@@ -209,7 +209,7 @@ def test_the_adapter_reads_the_core_and_the_core_does_not_read_it() -> None:
         ("flint.model.models", "Designation"), ("flint.model.models", "MessageDefinition"), ("flint.model.protocol", "Protocol"),
         ("flint.engine.types", "Template"),     # the shape of a message template, as a typed dictionary
         ("flint.model.names", "sorted_names"),
-        ("flint.model.schema", "JSON_SCHEMA_DIALECT"), ("flint.model.schema", "message_schema"),
+        ("flint.model.schema", "JSON_SCHEMA_DIALECT"), ("flint.model.schema", "JsonSchema"), ("flint.model.schema", "message_schema"),
     }
     for path in source.rglob("*.py"):
         if "adapters" in path.relative_to(source).parts:

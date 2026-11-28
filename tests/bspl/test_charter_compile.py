@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from flint.ail import CharterError, Charters, to_charter
+from flint.ail import CharterError, Charters, Printer
 from flint.verifier.history import History, Instance, insert
 from flint.ail import Charters
 from flint.model.models import Designation, ScalarType
@@ -396,7 +396,7 @@ protocol Claims {
         assert claims.role_type_chain("RulesEngine") == ["RulesEngine", "Logic", "Agent"]
 
     def test_declared_types_print_back_as_themselves(self):
-        printed = to_charter(Charters().compile(self.SOURCE)["Claims"], Charters().documents(self.SOURCE)["Claims"]["head"])
+        printed = Printer(Charters().compile(self.SOURCE)["Claims"], Charters().documents(self.SOURCE)["Claims"]["head"]).text()
         assert "policy: Logic;" in printed
         assert "rules: RulesEngine;" in printed  # a declared type prints as itself
         # the declaration prints with its body, which travels outside the hash

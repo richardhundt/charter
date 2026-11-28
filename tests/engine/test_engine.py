@@ -297,7 +297,7 @@ def test_the_engine_imports_no_schema_writer_and_no_adapter() -> None:
         ("flint.model.models", "Designation"), ("flint.model.models", "MessageDefinition"),
         ("flint.model.models", "MessageParameter"), ("flint.model.models", "ParamType"), ("flint.model.protocol", "Protocol"),
         ("flint.model.schema", "MISSING"), ("flint.model.schema", "NOT_EXPECTED"), ("flint.model.schema", "WRONG_TYPE"),
-        ("flint.model.schema", "normalize_value"), ("flint.model.schema", "problem"), ("flint.model.schema", "type_problem"),
+        ("flint.model.schema", "Problem"), ("flint.model.schema", "normalize_value"), ("flint.model.schema", "problem"), ("flint.model.schema", "type_problem"),
         ("flint.model.names", "sorted_names"),
         ("flint.model.values", "among"), ("flint.model.values", "same_value"),
     }

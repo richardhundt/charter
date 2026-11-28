@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from tests.support import as_dict, both_accept, from_dict
-from flint.ail import CharterError, Charters, to_charter
+from flint.ail import CharterError, Charters, Printer
 from flint.verifier.history import History, Instance, enabled_candidates, insert
 from flint.model.models import (
     RuleBroken,
@@ -267,7 +267,7 @@ protocol Typed {
         assert typed.parameter("total").datatype == MONEY
         assert typed.parameter("reviewer").datatype == RefType(of="Person")
         assert typed.parameter("body").datatype == ScalarType(name="String")
-        printed = to_charter(typed)
+        printed = Printer(typed).text()
         assert "    total: { amount: Decimal; currency: String; };\n" in printed
         assert Charters().compile(printed)["Typed"] == typed
 
@@ -408,7 +408,7 @@ class TestEnum:
 
     def test_round_trips_through_the_printer(self):
         p = self._triage()
-        printed = to_charter(p)
+        printed = Printer(p).text()
         assert 'priority: "low" | "normal" | "high";' in printed
         assert 'note: ("short" | "long")?;' in printed or 'note: "short" | "long"?;' in printed
         assert Charters().compile(printed)["Triage"] == p

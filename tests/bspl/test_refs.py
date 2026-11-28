@@ -25,7 +25,7 @@ import pytest
 
 
 from tests.support import as_dict, both_accept, from_dict
-from flint.ail import CharterError, Charters, parse_charter, to_charter
+from flint.ail import CharterError, Charters, Printer, parse_charter
 from flint.ail.ast import KindDecl
 from flint.model.protocol import Protocol
 from flint.model.models import ListType, MessageDefinition, OptionalType, ParamType, RefType, ScalarType
@@ -80,7 +80,7 @@ class TestType:
         assert p.parameter("manuscript").datatype == DOCUMENT
         assert p.parameter("assignee").datatype == REVIEWER
         assert p.parameter("report").datatype == OptionalType(inner=DOCUMENT)
-        printed = to_charter(p)
+        printed = Printer(p).text()
         assert printed.startswith("kind Document;\nkind Reviewer;\nroleType User { }\n\nprotocol Submission {\n")
         assert "    manuscript: Ref<Document>;\n" in printed
         assert "    assignee: Ref<Reviewer>;\n" in printed
@@ -134,7 +134,7 @@ class TestKindDeclarations:
                        "assignee: { lead: Ref<Reviewer>; second: Ref<Editor>[]; extra: Ref<Entity>?; };")
         p = Charters().compile(source)["P"]
         assert p.kinds == ["Editor", "Entity", "Reviewer"]
-        assert Charters().compile(to_charter(p))["P"] == p
+        assert Charters().compile(Printer(p).text())["P"] == p
 
     def test_a_kind_may_be_named_through_an_alias(self):
         p = Charters().compile(_with("kind Reviewer;\ntype Assignee = Ref<Reviewer>?;", "assignee: Assignee;"))["P"]
@@ -265,7 +265,7 @@ class TestDocument:
         assert p.parameter("manuscript").datatype == DOCUMENT
         assert p.parameter("assignee").datatype == REVIEWER
         assert p.kinds == ["Document", "Reviewer"]
-        assert "    assignee: Ref<Reviewer>;\n" in to_charter(p)
+        assert "    assignee: Ref<Reviewer>;\n" in Printer(p).text()
 
     def test_document_protocol_must_declare_its_kinds(self):
         document = _submission().to_body()

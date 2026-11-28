@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import CharterError, Charters, to_charter
+from flint.ail import CharterError, Charters, Printer
 from flint.model.protocol import Protocol
 from flint.model.models import ScalarType
 from flint.engine import Engine
@@ -59,7 +59,7 @@ def test_charter_and_document_give_one_protocol_and_its_hash() -> None:
     # A plain Decimal's dump and canonical form carry no digits.
     assert plain.parameter("amount").datatype == ScalarType(name="Decimal")
     assert describe_type(amount) == "Decimal(12, 2)"
-    assert Charters().compile(to_charter(PRICED))["Priced"] == PRICED
+    assert Charters().compile(Printer(PRICED).text())["Priced"] == PRICED
     # Two spellings of one number are one type.
     assert Charters().compile(_charter("Decimal(012, 2)"))["Priced"].content_hash == V["protocol_hash"]
 

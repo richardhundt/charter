@@ -94,28 +94,38 @@ def same_value(a: Any, b: Any) -> bool:
         # the cases below would decide another way, and a port can leave it
         # out.
         return a == b
-    if isinstance(a, bool) or isinstance(b, bool):
-        return isinstance(a, bool) and isinstance(b, bool) and a is b
-    if a is None or b is None:
-        return a is None and b is None
-    if is_number(a) or is_number(b):
-        if not (is_number(a) and is_number(b)):
+    # One case for each JSON kind, and after it the case of one value of
+    # that kind beside a value of another, which is never equal.  ``true``
+    # and ``false`` come before the numbers: the host counts them as numbers.
+    match a, b:
+        case bool(), bool():
+            return a is b
+        case (bool(), _) | (_, bool()):
             return False
-        # Two numbers are compared as doubles, never as the host's integers.
-        first, second = double_of(a), double_of(b)
-        if first is None or second is None:
+        case None, None:
+            return True
+        case (None, _) | (_, None):
+            return False
+        case (int() | float()), (int() | float()):
+            # Two numbers are compared as doubles, never as the host's integers.
+            first, second = double_of(a), double_of(b)
+            if first is None or second is None:
+                raise TypeError(f"{a!r} and {b!r} are not both JSON values")
+            return first == second
+        case ((int() | float()), _) | (_, (int() | float())):
+            return False
+        case str(), str():
+            return a == b
+        case (str(), _) | (_, str()):
+            return False
+        case Mapping(), Mapping():
+            return a.keys() == b.keys() and all(same_value(a[name], b[name]) for name in a)
+        case (Mapping(), _) | (_, Mapping()):
+            return False
+        case (list() | tuple()), (list() | tuple()):
+            return len(a) == len(b) and all(same_value(x, y) for x, y in zip(a, b, strict=True))
+        case _:
             raise TypeError(f"{a!r} and {b!r} are not both JSON values")
-        return first == second
-    if isinstance(a, str) or isinstance(b, str):
-        return isinstance(a, str) and isinstance(b, str) and a == b
-    if isinstance(a, Mapping) or isinstance(b, Mapping):
-        return (
-            isinstance(a, Mapping) and isinstance(b, Mapping)
-            and a.keys() == b.keys() and all(same_value(a[k], b[k]) for k in a)
-        )
-    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
-        return len(a) == len(b) and all(same_value(x, y) for x, y in zip(a, b, strict=True))
-    raise TypeError(f"{a!r} and {b!r} are not both JSON values")
 
 
 def kind_of(value: Any) -> str:
@@ -123,19 +133,21 @@ def kind_of(value: Any) -> str:
     boolean``, ``a number``, ``a string``, ``a list`` or ``an object``.  A
     refusal names the kind this way and never by the host's name for a
     type."""
-    if value is None:
-        return "null"
-    if isinstance(value, bool):
-        return "a boolean"
-    if is_number(value):
-        return "a number"
-    if isinstance(value, str):
-        return "a string"
-    if isinstance(value, (list, tuple)):
-        return "a list"
-    if isinstance(value, Mapping):
-        return "an object"
-    return "a value that is not JSON"
+    match value:
+        case None:
+            return "null"
+        case bool():
+            return "a boolean"
+        case int() | float():
+            return "a number"
+        case str():
+            return "a string"
+        case list() | tuple():
+            return "a list"
+        case Mapping():
+            return "an object"
+        case _:
+            return "a value that is not JSON"
 
 
 def among(value: Any, values: Iterable[Any]) -> bool:

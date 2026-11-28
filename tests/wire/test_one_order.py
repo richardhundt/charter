@@ -31,7 +31,7 @@ from pathlib import Path
 import pytest
 
 from flint.ail import Charters
-from flint.ail.printer import to_charter
+from flint.ail.printer import Printer
 from flint.document import ProtocolDocument
 from flint.model.protocol import Protocol
 from flint.model.models import (
@@ -156,7 +156,7 @@ def test_the_order_in_which_the_lists_are_handed_in_reaches_nothing() -> None:
     assert one == other
     assert one.content_hash == other.content_hash
     assert one.to_body() == other.to_body()
-    assert to_charter(one) == to_charter(other)
+    assert Printer(one).text() == Printer(other).text()
     # A change made to a built protocol is put in order as well.
     again = replace(one, roles=list(reversed(one.roles)), messages=list(reversed(one.messages)))
     assert again == one
@@ -205,4 +205,4 @@ def test_a_compiled_protocol_is_the_protocol_read_from_its_document(path: str) -
         assert [m["name"] for m in body["messages"]] == _names(protocol.messages)
         if any("." in n for n in (*_names(protocol.roles), *_names(protocol.parameters), *_names(protocol.messages))):
             continue  # a composed protocol has no charter form
-        assert to_charter(read.protocol, read.head()) == to_charter(protocol, read.head())
+        assert Printer(read.protocol, read.head()).text() == Printer(protocol, read.head()).text()

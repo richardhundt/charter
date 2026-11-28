@@ -26,7 +26,7 @@ form it is stored and compared in.
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import Any, TypedDict
 
 from flint.model.values import MAX_SAFE_INTEGER, double_of, is_number, number_form
 from flint.model.identity import (
@@ -51,6 +51,19 @@ from flint.model.protocol import Protocol
 
 JSON_SCHEMA_DIALECT = "https://json-schema.org/draft/2020-12/schema"
 """The dialect every message schema names in ``$schema`` and is validated in."""
+
+JsonSchema = dict[str, Any]
+"""A JSON Schema, as a JSON object."""
+
+
+class Problem(TypedDict):
+    """One thing that is wrong with a value, as data: which problem it is,
+    and the place, a list of steps from the top of what was checked (a
+    string for a member of an object, a whole number for a position in a
+    list)."""
+
+    problem: str
+    at: list[Any]
 
 X_TYPE_SCALARS = frozenset(
     {"Decimal", "Date", "DateTime", "Duration", "URI", "UUID", "Bytes", "Integer", "Float", "JSON"}
@@ -160,7 +173,7 @@ The schema is ``"type": "string"``, the pattern and ``x-type``, and no
 ``format`` or ``contentEncoding``."""
 
 
-def json_schema(t: ParamType) -> dict[str, Any]:
+def json_schema(t: ParamType) -> JsonSchema:
     """JSON Schema for a declared parameter type.
 
     ``T?`` admits ``null`` (:func:`_optional_schema`); structs close over
@@ -172,45 +185,55 @@ def json_schema(t: ParamType) -> dict[str, Any]:
     names ``K``) is an annotation, for forms, which nothing relies on.  No
     schema has ``format`` or ``contentEncoding``.
     """
-    if isinstance(t, ScalarType):
-        schema: dict[str, Any]
-        if t.name == "JSON":
+    match t:
+        case ScalarType():
+            return _scalar_schema(t)
+        case OptionalType():
+            return _optional_schema(t)
+        case ListType(item=item):
+            return {"type": "array", "items": json_schema(item)}
+        case RefType():
+            return _ref_schema(t)
+        case EnumType(values=values):
+            return {"type": "string", "enum": list(values)}
+        case StructType(fields=fields):
+            return {
+                "type": "object",
+                "properties": {struct_field.name: json_schema(struct_field.type) for struct_field in fields},
+                "required": sorted_names(struct_field.name for struct_field in fields),
+                "additionalProperties": False,
+            }
+        case _:
+            raise TypeError(f"{t!r} is not a parameter type")
+
+
+def _scalar_schema(t: ScalarType) -> JsonSchema:
+    """The schema of a scalar, with ``x-type`` when the JSON type alone does
+    not name it (:data:`X_TYPE_SCALARS`)."""
+    schema: JsonSchema
+    match t.name:
+        case "JSON":
             # Any JSON value but ``null``: a null inside one is data.
             schema = {"anyOf": [{"type": kind} for kind in ("string", "number", "boolean", "object", "array")]}
-        elif t.name == "Decimal" and t.precision is not None and t.scale is not None:
+        case "Decimal" if t.precision is not None and t.scale is not None:
             schema = _digits_schema(t.precision, t.scale)
-        elif t.name == "Decimal":
+        case "Decimal":
             # A string only: a JSON number is a double and cannot carry
             # exact digits.  It is held as the normalised string.
             schema = {"type": "string", "pattern": PLAIN_DECIMAL_PATTERN}
-        elif t.name in _STRING_PATTERNS:
-            schema = {"type": "string", "pattern": _STRING_PATTERNS[t.name]}
-        elif t.name == "Float":
+        case "Float":
             schema = {"type": "number"}
-        elif t.name == "Integer":
+        case "Integer":
             schema = {"type": "integer", "minimum": -MAX_SAFE_INTEGER, "maximum": MAX_SAFE_INTEGER}
-        elif t.name == "Boolean":
+        case "Boolean":
             schema = {"type": "boolean"}
-        else:
-            schema = {"type": "string"}
-        if t.name in X_TYPE_SCALARS:
-            schema["x-type"] = t.name
-        return schema
-    if isinstance(t, OptionalType):
-        return _optional_schema(t)
-    if isinstance(t, ListType):
-        return {"type": "array", "items": json_schema(t.item)}
-    if isinstance(t, RefType):
-        return _ref_schema(t)
-    if isinstance(t, EnumType):
-        return {"type": "string", "enum": list(t.values)}
-    # What is left is a struct type.
-    return {
-        "type": "object",
-        "properties": {f.name: json_schema(f.type) for f in t.fields},
-        "required": sorted_names(f.name for f in t.fields),
-        "additionalProperties": False,
-    }
+        case name if name in _STRING_PATTERNS:
+            schema = {"type": "string", "pattern": _STRING_PATTERNS[name]}
+        case _:
+            schema = {"type": "string"}     # a String
+    if t.name in X_TYPE_SCALARS:
+        schema["x-type"] = t.name
+    return schema
 
 
 _ONE_TYPE = "one type"
@@ -226,15 +249,16 @@ def _schema_shape(t: ParamType) -> str:
       when the schema of ``T`` is not of the first shape;
     * a ``type`` that is a list with ``"null"`` in it: ``T?`` when the
       schema of ``T`` is of the first shape."""
-    if isinstance(t, OptionalType):
-        return _WIDENED if _schema_shape(t.inner) == _ONE_TYPE else _ALTERNATIVES
-    if isinstance(t, ScalarType):
-        if t.name == "JSON":
+    match t:
+        case OptionalType(inner=inner):
+            return _WIDENED if _schema_shape(inner) == _ONE_TYPE else _ALTERNATIVES
+        case ScalarType(name="JSON"):
             return _ALTERNATIVES
-    return _ONE_TYPE
+        case _:
+            return _ONE_TYPE
 
 
-def _optional_schema(t: OptionalType) -> dict[str, Any]:
+def _optional_schema(t: OptionalType) -> JsonSchema:
     """The schema of ``T?``: that of ``T``, with ``null`` let in in the way
     that fits its shape (:func:`_schema_shape`)."""
     inner = json_schema(t.inner)
@@ -263,7 +287,7 @@ def digits_pattern(precision: int, scale: int) -> str:
     return rf"^-?{whole}(\.[0-9]{{1,{scale}}})?$"
 
 
-def _digits_schema(precision: int, scale: int) -> dict[str, Any]:
+def _digits_schema(precision: int, scale: int) -> JsonSchema:
     """``Decimal(p, s)``: a string only, its pattern the validity.  The three
     ``x-`` members are annotations."""
     return {
@@ -272,7 +296,7 @@ def _digits_schema(precision: int, scale: int) -> dict[str, Any]:
     }
 
 
-def _ref_schema(t: RefType) -> dict[str, Any]:
+def _ref_schema(t: RefType) -> JsonSchema:
     """``Ref<K>``: a URI, as the scalar ``URI`` is (:data:`URI_PATTERN`), of
     any scheme.  ``x-ref`` names ``K``; it is an annotation, and nothing
     checks the value against it."""
@@ -338,7 +362,7 @@ WRONG_TYPE = "wrong type"
 """A problem: the value at the place is not of the type that belongs there."""
 
 
-def problem(name: str, at: list[Any]) -> dict[str, Any]:
+def problem(name: str, at: list[Any]) -> Problem:
     """A problem, as data: which problem it is, and the place where it is.  The place
     is a list of steps from the top of what was checked: a string for a
     member of an object, a whole number for a position in a list.  A problem
@@ -348,31 +372,32 @@ def problem(name: str, at: list[Any]) -> dict[str, Any]:
 
 
 def _is_scalar_value(value: Any, t: ScalarType) -> bool:
-    name = t.name
-    if name == "String":
-        return isinstance(value, str)
-    if name == "Boolean":
-        return isinstance(value, bool)
-    if name == "Integer":
-        # A double with no fraction, within the range in which a double
-        # holds every integer exactly.
-        double = double_of(value)
-        return double is not None and double.is_integer() and -MAX_SAFE_INTEGER <= double <= MAX_SAFE_INTEGER
-    if name == "Float":
-        return _number(value)
-    if name == "Decimal" and t.precision is not None and t.scale is not None:
-        return has_digits(value, t.precision, t.scale)
-    if name == "Decimal":
-        # A string only, with or without declared digits.
-        return _matches(value, _PLAIN_DECIMAL_REGEX)
-    if name == "JSON":
-        # Any JSON value but ``null``: a null inside one is data.  A number
-        # inside one is held to the same rule as a number alone.
-        return value is not None and is_json_value(value)
-    return _matches(value, _STRING_REGEXES[name])
+    match t.name:
+        case "String":
+            return isinstance(value, str)
+        case "Boolean":
+            return isinstance(value, bool)
+        case "Integer":
+            # A double with no fraction, within the range in which a double
+            # holds every integer exactly.
+            double = double_of(value)
+            return double is not None and double.is_integer() and -MAX_SAFE_INTEGER <= double <= MAX_SAFE_INTEGER
+        case "Float":
+            return _number(value)
+        case "Decimal" if t.precision is not None and t.scale is not None:
+            return has_digits(value, t.precision, t.scale)
+        case "Decimal":
+            # A string only, with or without declared digits.
+            return _matches(value, _PLAIN_DECIMAL_REGEX)
+        case "JSON":
+            # Any JSON value but ``null``: a null inside one is data.  A
+            # number inside one is held to the same rule as a number alone.
+            return value is not None and is_json_value(value)
+        case name:
+            return _matches(value, _STRING_REGEXES[name])    # one of the six string scalars
 
 
-def type_problem(value: Any, t: ParamType, at: list[Any]) -> dict[str, Any] | None:
+def type_problem(value: Any, t: ParamType, at: list[Any]) -> Problem | None:
     """What keeps *value* from being a value of the declared type *t*, as a
     problem (:func:`problem`) whose place starts with *at*; ``None`` when
     nothing does.  The first problem is the answer: for a struct, the first
@@ -389,31 +414,47 @@ def type_problem(value: Any, t: ParamType, at: list[Any]) -> dict[str, Any] | No
     those digits; ``true`` and ``false`` are never numbers.  This says exactly
     what :func:`json_schema` writes as a schema.
     """
-    if isinstance(t, OptionalType):
-        return None if value is None else type_problem(value, t.inner, at)
-    if isinstance(t, ScalarType):
-        return None if _is_scalar_value(value, t) else problem(WRONG_TYPE, at)
-    if isinstance(t, RefType):
-        return None if _matches(value, _URI_REGEX) else problem(WRONG_TYPE, at)
-    if isinstance(t, EnumType):
-        return None if isinstance(value, str) and value in t.values else problem(WRONG_TYPE, at)
-    if isinstance(t, ListType):
-        if not isinstance(value, list):
-            return problem(WRONG_TYPE, at)
-        for i in range(len(value)):
-            inner = type_problem(value[i], t.item, [*at, i])
-            if inner is not None:
-                return inner
-        return None
-    # What is left is a struct type.
+    match t:
+        case OptionalType(inner=inner):
+            return None if value is None else type_problem(value, inner, at)
+        case ScalarType():
+            return None if _is_scalar_value(value, t) else problem(WRONG_TYPE, at)
+        case RefType():
+            return None if _matches(value, _URI_REGEX) else problem(WRONG_TYPE, at)
+        case EnumType(values=values):
+            return None if isinstance(value, str) and value in values else problem(WRONG_TYPE, at)
+        case ListType(item=item):
+            return _list_problem(value, item, at)
+        case StructType():
+            return _struct_problem(value, t, at)
+        case _:
+            raise TypeError(f"{t!r} is not a parameter type")
+
+
+def _list_problem(value: Any, item: ParamType, at: list[Any]) -> Problem | None:
+    """The first problem of *value* as a list of *item*: it is no list, or
+    the first of its items, in order, that has a problem."""
+    if not isinstance(value, list):
+        return problem(WRONG_TYPE, at)
+    for i in range(len(value)):
+        inner = type_problem(value[i], item, [*at, i])
+        if inner is not None:
+            return inner
+    return None
+
+
+def _struct_problem(value: Any, t: StructType, at: list[Any]) -> Problem | None:
+    """The first problem of *value* as a struct of type *t*: it is no
+    object; the first field by name that is missing; the first member by
+    name that is no field; then inside each field, by name."""
     if not isinstance(value, dict):
         return problem(WRONG_TYPE, at)
-    types = {f.name: f.type for f in t.fields}
+    types = {struct_field.name: struct_field.type for struct_field in t.fields}
     names = sorted_names(types)
     for name in names:
         if name not in value:
             return problem(MISSING, [*at, name])
-    extra = sorted_names(str(k) for k in value if k not in types)
+    extra = sorted_names(str(member) for member in value if member not in types)
     if len(extra) > 0:
         return problem(NOT_EXPECTED, [*at, extra[0]])
     for name in names:
@@ -461,28 +502,38 @@ def normalize_value(value: Any, t: ParamType) -> Any:
     """
     if value is None:
         return None
-    if isinstance(t, OptionalType):
-        return normalize_value(value, t.inner)
-    if isinstance(t, ScalarType):
-        if t.name == "Decimal":
+    match t:
+        case OptionalType(inner=inner):
+            return normalize_value(value, inner)
+        case ScalarType():
+            return _normalize_scalar(value, t)
+        case ListType(item=item):
+            return [normalize_value(entry, item) for entry in value]
+        case StructType(fields=fields):
+            types = {struct_field.name: struct_field.type for struct_field in fields}
+            return {name: normalize_value(member, types[name]) for name, member in value.items()}
+        case RefType() | EnumType():
+            return value
+        case _:
+            raise TypeError(f"{t!r} is not a parameter type")
+
+
+def _normalize_scalar(value: Any, t: ScalarType) -> Any:
+    match t.name:
+        case "Decimal":
             plain = normalize_decimal(value)
             return plain if t.scale is None else with_places(plain, t.scale)
-        if t.name == "DateTime":
+        case "DateTime":
             return normalize_datetime(value)
-        if t.name == "UUID":
+        case "UUID":
             return value.lower()
-        if t.name in ("Float", "Integer"):
+        case "Float" | "Integer":
             double = double_of(value)
             return value if double is None else number_form(double)
-        if t.name == "JSON":
+        case "JSON":
             return _json_form(value)
-        return value
-    if isinstance(t, ListType):
-        return [normalize_value(v, t.item) for v in value]
-    if isinstance(t, StructType):
-        types = {f.name: f.type for f in t.fields}
-        return {k: normalize_value(v, types[k]) for k, v in value.items()}
-    return value
+        case _:
+            return value
 
 
 def _json_form(value: Any) -> Any:
@@ -498,7 +549,7 @@ def _json_form(value: Any) -> Any:
     return value
 
 
-def message_schema(message: MessageDefinition, protocol: Protocol) -> dict[str, Any]:
+def message_schema(message: MessageDefinition, protocol: Protocol) -> JsonSchema:
     """The JSON Schema of the values a sender supplies for *message*: a
     value for each parameter the message adorns ``out`` and for no other
     name, each of its declared type.  That is the rule the engine applies

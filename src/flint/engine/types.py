@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import Any, Literal, TypedDict
 
-from flint.model.schema import MISSING, NOT_EXPECTED, WRONG_TYPE
+from flint.model.schema import MISSING, NOT_EXPECTED, WRONG_TYPE, Problem
 
 # The five outcomes.  A closed set: ``OUTCOMES`` lists it.
 ACCEPTED = "accepted"
@@ -86,16 +86,6 @@ Template = TypedDict("Template", {
     "supply": list[str],
 })
 """What a role may send now: a shape to fill in (``enabled``)."""
-
-
-class Problem(TypedDict):
-    """One thing that is wrong with the form of a transaction, or of a
-    seed: which problem it is, and the place, a list of steps from the top
-    (a string for a member of an object, a whole number for a position in a
-    list)."""
-
-    problem: str
-    at: list[str | int]
 
 
 class Reason(TypedDict):

@@ -24,8 +24,8 @@ protocol, in a charter.  Part II of the specification.
 * :class:`Compiler` (:mod:`flint.ail.compiler`) is made from the parsed
   charters of a library and compiles a parsed charter against them.
 * :func:`parse_charter` turns source text into a syntax tree.
-* :func:`to_charter` prints a protocol, with the head of its document, back
-  as charter source.
+* :class:`Printer` (:mod:`flint.ail.printer`) prints a protocol, with the
+  head of its document, back as charter source.
 
 This package depends on the model and on the protocol document.  Neither of
 them depends on it.
@@ -36,7 +36,7 @@ from flint.ail.charters import ACCEPTED, REFUSED, Charters
 from flint.ail.compiler import Compiler
 from flint.ail.errors import CHARTER_RULE, CannotPrint, CharterError, Span
 from flint.ail.grammar import parse_charter
-from flint.ail.printer import to_charter
+from flint.ail.printer import Printer
 from flint.ail.types import Answer
 
 __all__ = [
@@ -49,8 +49,8 @@ __all__ = [
     "Charters",
     "Compiler",
     "Module",
+    "Printer",
     "ProtocolDecl",
     "Span",
     "parse_charter",
-    "to_charter",
 ]

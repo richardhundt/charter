@@ -51,70 +51,110 @@ def check_key_integrity(protocol: Protocol) -> list[Violation]:
     value that belongs to the whole task.  A parameter no message binds ``out``
     has no home, and nothing is checked for it.
     """
-    key_names = {p.name for p in protocol.key_parameters()}
-    carried = {
-        msg.name: sorted_names(mp.name for mp in msg.parameters if mp.name in key_names and mp.is_ != Designation.NIL)
-        for msg in protocol.messages
-    }
+    carried = _carried_keys(protocol)
     violations: list[Violation] = []
-    for param in protocol.parameters:
-        if param.key:
+    for parameter in protocol.parameters:
+        if parameter.key:
             continue
-        mentions = [
-            (msg.name, mp.is_) for msg in protocol.messages for mp in msg.parameters if mp.name == param.name
-        ]
-        producers = [name for name, adornment in mentions if adornment == Designation.OUT]
-        # Each set of keys that a producer carries, with the producers that
-        # carry it: in the order of the protocol's messages.
-        homes: list[tuple[list[str], list[str]]] = []
-        for name in producers:
-            placed = False
-            for keys, messages in homes:
-                if keys == carried[name]:
-                    messages.append(name)
-                    placed = True
-            if not placed:
-                homes.append((carried[name], [name]))
+        mentions = _mentions(protocol, parameter.name)
+        homes = _homes(mentions, carried)
         if len(homes) > 1:
-            listed = " and ".join(
-                f"by {', '.join(repr(m) for m in messages)} under {list(keys)}" for keys, messages in homes
-            )
-            violations.append(Violation(
-                check="safety:key_integrity",
-                severity=Severity.ERROR,
-                message=f"Parameter '{param.name}' is bound out under more than one key: {listed}",
-                context={
-                    "parameter": param.name,
-                    "homes": [{"keys": list(keys), "messages": messages} for keys, messages in homes],
-                },
-            ))
+            violations.append(_more_than_one_home(parameter.name, homes))
+        elif len(homes) == 1:
+            violations.extend(_home_not_carried(parameter.name, homes[0], mentions, carried))
+    return violations
+
+
+Mention = tuple[str, Designation]
+"""A message that mentions a parameter, by its name, and the adornment."""
+
+Home = tuple[list[str], list[str]]
+"""A set of keys under which a parameter is produced, and the messages that
+produce it under them."""
+
+
+def _carried_keys(protocol: Protocol) -> dict[str, list[str]]:
+    """The keys that each message carries, taken or minted, by name."""
+    key_names = {parameter.name for parameter in protocol.key_parameters()}
+    carried: dict[str, list[str]] = {}
+    for message in protocol.messages:
+        carried[message.name] = sorted_names(
+            adorned.name for adorned in message.parameters if adorned.name in key_names and adorned.is_ != Designation.NIL
+        )
+    return carried
+
+
+def _mentions(protocol: Protocol, parameter: str) -> list[Mention]:
+    """Every message that mentions *parameter*, with the adornment, in the
+    order of the protocol's messages."""
+    mentions: list[Mention] = []
+    for message in protocol.messages:
+        for adorned in message.parameters:
+            if adorned.name == parameter:
+                mentions.append((message.name, adorned.is_))
+    return mentions
+
+
+def _homes(mentions: list[Mention], carried: dict[str, list[str]]) -> list[Home]:
+    """Each set of keys that a producer carries, with the producers that
+    carry it, in the order of the protocol's messages."""
+    homes: list[Home] = []
+    for name, adornment in mentions:
+        if adornment != Designation.OUT:
             continue
-        if len(homes) == 0:
+        placed = False
+        for keys, messages in homes:
+            if keys == carried[name]:
+                messages.append(name)
+                placed = True
+        if not placed:
+            homes.append((carried[name], [name]))
+    return homes
+
+
+def _more_than_one_home(parameter: str, homes: list[Home]) -> Violation:
+    """One home: two producers under different keys, reported once."""
+    listed = " and ".join(
+        f"by {', '.join(repr(m) for m in messages)} under {list(keys)}" for keys, messages in homes
+    )
+    return Violation(
+        check="safety:key_integrity",
+        severity=Severity.ERROR,
+        message=f"Parameter '{parameter}' is bound out under more than one key: {listed}",
+        context={
+            "parameter": parameter,
+            "homes": [{"keys": list(keys), "messages": messages} for keys, messages in homes],
+        },
+    )
+
+
+def _home_not_carried(parameter: str, home: Home, mentions: list[Mention], carried: dict[str, list[str]]) -> list[Violation]:
+    """Home carried: a violation for each message that mentions *parameter*
+    and does not carry every key of its home."""
+    keys, home_messages = home
+    violations: list[Violation] = []
+    for name, adornment in mentions:
+        carries_home = True
+        for key in keys:
+            if key not in carried[name]:
+                carries_home = False
+        if carries_home:
             continue
-        # Exactly one home is left.
-        home, home_messages = homes[0]
-        for name, adornment in mentions:
-            carries_home = True
-            for key in home:
-                if key not in carried[name]:
-                    carries_home = False
-            if carries_home:
-                continue
-            violations.append(Violation(
-                check="safety:key_integrity",
-                severity=Severity.ERROR,
-                message=(
-                    f"Message '{name}' mentions '{param.name}' ({adornment.value}) carrying the keys "
-                    f"{carried[name]}, not its home {list(home)}, the keys "
-                    f"{', '.join(repr(m) for m in home_messages)} binds it under"
-                ),
-                context={
-                    "parameter": param.name,
-                    "home": list(home),
-                    "home_messages": home_messages,
-                    "message": name,
-                    "adornment": adornment.value,
-                    "keys": carried[name],
-                },
-            ))
+        violations.append(Violation(
+            check="safety:key_integrity",
+            severity=Severity.ERROR,
+            message=(
+                f"Message '{name}' mentions '{parameter}' ({adornment.value}) carrying the keys "
+                f"{carried[name]}, not its home {list(keys)}, the keys "
+                f"{', '.join(repr(m) for m in home_messages)} binds it under"
+            ),
+            context={
+                "parameter": parameter,
+                "home": list(keys),
+                "home_messages": home_messages,
+                "message": name,
+                "adornment": adornment.value,
+                "keys": carried[name],
+            },
+        ))
     return violations
