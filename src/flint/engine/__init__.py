@@ -112,7 +112,9 @@ a message, the keys already fixed, the values the message will read, and
 the names the sender must supply (each key the message mints and each
 non-key it produces).  Everything but ``supply`` is fixed by the record.  A
 message that mints a key is enabled for any new value of it, so the answer
-is a shape to fill in, not a list of transactions.
+is a shape to fill in, not a list of transactions.  A *role* that the
+protocol does not have is an error (``UnknownRole``), whose ``answer()`` is
+``{"role": "refused", "rules": ["TPL-1"]}``.
 
 **engine.fill(template, values)** makes the transaction: the template's protocol,
 message and keys as they are, and *values* as ``out``.  So the code that

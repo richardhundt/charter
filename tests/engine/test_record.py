@@ -135,3 +135,29 @@ def test_the_rules_of_a_record_are_rules_of_the_specification() -> None:
     written = set(re.findall(r"^\*\*(REC-[0-9]+)\.\*\*", text, flags=re.MULTILINE))
     assert written == {f"REC-{n}" for n in range(1, 11)}
     assert {rule for rule, _, _ in CASES} == {f"REC-{n}" for n in range(1, 9)}
+
+
+def test_a_role_that_the_protocol_has_not_is_refused_with_its_rule() -> None:
+    """The specification's ``TPL-1``: the answer is
+    ``{"role": "refused", "rules": ["TPL-1"]}``, and no list of templates."""
+    from flint.engine import UnknownRole
+
+    with pytest.raises(UnknownRole) as refused:
+        ENGINE.enabled(_record(), "nobody")
+    assert refused.value.rules == ["TPL-1"]
+    assert refused.value.answer() == {"role": "refused", "rules": ["TPL-1"]}
+    assert ENGINE.enabled(_record(), "c") == []
+
+
+def test_section_9_has_these_rules() -> None:
+    """The identifiers of the rules of section 9, so that a rule that is
+    added or removed is seen here."""
+    text = (ROOT / "docs" / "specification.md").read_text(encoding="utf-8")
+    section = text[text.index("## 9. The engine"):text.index("## Sections of Part I that are not written")]
+    written = re.findall(r"^\*\*([A-Z]+-[0-9]+)\.\*\*", section, flags=re.MULTILINE)
+    assert len(written) == len(set(written))
+    expected = (
+        [f"REC-{n}" for n in range(1, 11)] + [f"TRN-{n}" for n in range(1, 7)] + [f"OUT-{n}" for n in range(1, 11)]
+        + ["ENG-1", "ENG-2"] + ["TPL-1", "TPL-2", "TPL-3"] + ["DON-1"] + [f"ORD-{n}" for n in range(1, 6)]
+    )
+    assert sorted(written) == sorted(expected)

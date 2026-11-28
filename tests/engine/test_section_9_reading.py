@@ -1,0 +1,400 @@
+"""The specification's section 9, read literally, gives what the engine gives.
+
+``Reading9`` is the text of sections 9.3, 9.4 (OUT-5, OUT-7, OUT-8, OUT-10),
+9.6 and 9.7 of ``docs/specification.md`` written out as it reads, from the
+protocol model alone.  It imports nothing of ``flint.engine``.  The test
+walks records of every charter fixture, and of five small protocols that
+are not safe or that have a required external parameter, with the reference
+engine, and compares at each record: the message templates of each role, the
+outcome of many transactions, and whether the record is done.
+
+So a change of the engine that the text does not have, or a change of the
+text that the engine does not have, fails here.  The engine itself is held
+to the verifier's reference rules by ``tests/engine/test_engine.py``.
+
+Bounded: at most 40 records and 400 transactions for a protocol, and 100
+seconds in all.
+"""
+
+from __future__ import annotations
+
+import itertools
+import json
+import time
+from pathlib import Path
+from typing import Any
+
+from flint.ail import Charters
+from flint.document import ProtocolDocument
+from flint.engine import Engine
+from flint.engine.errors import EngineError
+from flint.model.integrity import KeyIntegrity
+from flint.model.models import Adornment
+from flint.model.names import sorted_names
+from flint.model.normal_form import normalize_value
+from flint.model.values import among, same_value
+from flint.verifier.synthetic import synthetic_value
+
+ROOT = Path(__file__).parents[2]
+RECORDS = 40
+TRANSACTIONS = 400
+SECONDS = 100
+
+
+class Reading9:
+    """The draft of section 9, read literally, for one protocol."""
+
+    def __init__(self, protocol):
+        self.protocol = protocol
+        self.keys = [p.name for p in protocol.parameters if p.key]
+        self.external = [p.name for p in protocol.parameters if p.external]
+        self.types = {p.name: p.type for p in protocol.parameters}
+        self.messages = {m.name: m for m in protocol.messages}
+        self.home = KeyIntegrity(protocol).homes      # section 5.5: the home of a parameter
+        # section 5.5: an entry key is an external key, or a key that is an output of a message with no key among its inputs
+        self.entry = set(k for k in self.keys if k in self.external)
+        for m in protocol.messages:
+            if not any(mp.name in self.keys and mp.adornment is Adornment.IN for mp in m.parameters):
+                self.entry |= {mp.name for mp in m.parameters if mp.name in self.keys and mp.adornment is Adornment.OUT}
+        # section 5.5: a required parameter is a non-key that is not private and not nilable
+        self.required = [p.name for p in protocol.parameters if not (p.key or p.private or p.nilable)]
+
+    # -- the parts of a message (section 5.5) ---------------------------------
+    def of(self, message, adornment, are_keys):
+        return sorted_names(mp.name for mp in self.messages[message].parameters if mp.adornment is adornment and (mp.name in self.keys) == are_keys)
+
+    def keys_of(self, message):
+        return sorted_names(mp.name for mp in self.messages[message].parameters if mp.name in self.keys)
+
+    # -- 9.3 ---------------------------------------------------------------------
+    def value_at(self, record, parameter, keys):
+        """The value of a non-key at keys: (found, value)."""
+        if parameter in self.external:
+            return True, record["seed"][parameter]
+        home = self.home[parameter]
+        if not all(k in keys for k in home):
+            return False, None
+        for slot in record["slots"]:
+            if parameter in slot["out"] and all(same_value(slot["keys"][k], keys[k]) for k in home):
+                return True, slot["out"][parameter]
+        return False, None
+
+    def row_of(self, record, slot):
+        row = {**slot["keys"], **slot["out"]}
+        for parameter in self.of(slot["message"], Adornment.IN, False):
+            row[parameter] = self.value_at(record, parameter, slot["keys"])[1]
+        return row
+
+    def rows(self, record):
+        rows = [record["seed"]] if self.external else []
+        return rows + [self.row_of(record, slot) for slot in record["slots"]]
+
+    def seen(self, record, role):
+        rows = [record["seed"]] if self.external else []
+        for slot in record["slots"]:
+            m = self.messages[slot["message"]]
+            if role in (m.sender, m.receiver):
+                rows.append(self.row_of(record, slot))
+        return rows
+
+    def agrees(self, row, message, candidate):
+        for mp in self.messages[message].parameters:
+            if mp.name not in row:
+                continue
+            if mp.adornment is Adornment.NIL or (mp.adornment is Adornment.OUT and mp.name not in self.keys):
+                continue
+            if mp.name not in candidate or not same_value(row[mp.name], candidate[mp.name]):
+                return False
+        return True
+
+    def knows(self, seen, message, candidate, parameter):
+        return any(parameter in row and self.agrees(row, message, candidate) for row in seen)
+
+    def reasons(self, seen, message, candidate):
+        found = []
+        for name in sorted_names(mp.name for mp in self.messages[message].parameters):
+            [mp] = [x for x in self.messages[message].parameters if x.name == name]
+            known = self.knows(seen, message, candidate, name)
+            if mp.adornment is Adornment.IN and not known:
+                found.append({"parameter": name, "reason": "unknown"})
+            elif mp.adornment is Adornment.OUT and known:
+                found.append({"parameter": name, "reason": "already known"})
+            elif mp.adornment is Adornment.NIL and known:
+                found.append({"parameter": name, "reason": "must be unknown"})
+        return found
+
+    # -- 9.4: the outcome of a transaction whose form is right -----------------------
+    def held(self, record, key):
+        if key in record["seed"]:
+            return True, record["seed"][key]
+        for slot in record["slots"]:
+            if key in slot["keys"]:
+                return True, slot["keys"][key]
+        return False, None
+
+    def outcome(self, record, transaction):
+        name = transaction["message"]
+        message = self.messages[name]
+        given = {**transaction["keys"], **transaction["out"]}
+        keys = {k: normalize_value(given[k], self.types[k]) for k in self.keys_of(name)}
+        out = {p: normalize_value(given[p], self.types[p]) for p in self.of(name, Adornment.OUT, False)}
+        # OUT-8: another enactment
+        reasons = []
+        for key in self.keys_of(name):
+            if key in self.entry:
+                found, value = self.held(record, key)
+                if found and not same_value(value, keys[key]):
+                    reasons.append({"parameter": key, "reason": "another enactment"})
+        if reasons:
+            return {"outcome": "refused", "reasons": reasons}
+        # OUT-5: duplicate
+        for slot in record["slots"]:
+            if slot["message"] == name and same_value(slot["keys"], keys) and same_value(slot["out"], out):
+                return {"outcome": "duplicate"}
+        # OUT-9: what the sender knows
+        read = {}
+        for parameter in self.of(name, Adornment.IN, False):
+            found, value = self.value_at(record, parameter, keys)
+            if found:
+                read[parameter] = value
+        candidate = {**keys, **out, **read}
+        reasons = self.reasons(self.seen(record, message.sender), name, candidate)
+        if reasons:
+            return {"outcome": "refused", "reasons": reasons}
+        # OUT-10: collisions
+        collisions = []
+        minted = self.of(name, Adornment.OUT, True)
+        for slot in record["slots"]:
+            shared = [k for k in slot["keys"] if k in keys]
+            if not all(same_value(slot["keys"][k], keys[k]) for k in shared):
+                continue
+            collided = [p for p in out if p in slot["out"]]
+            collided += [k for k in minted if k in self.of(slot["message"], Adornment.OUT, True)]
+            for parameter in sorted_names(collided):
+                collisions.append({"parameter": parameter, "message": slot["message"], "keys": dict(slot["keys"])})
+        if collisions:
+            return {"outcome": "conflict", "collisions": collisions}
+        return {"outcome": "accepted", "message": name, "keys": keys, "in": read, "out": out}
+
+    # -- 9.6 ---------------------------------------------------------------------
+    def templates(self, record, role):
+        seen = self.seen(record, role)
+        has_a_value = set(record["seed"])
+        for slot in record["slots"]:
+            has_a_value |= set(slot["keys"])
+        found = []
+        for name in sorted_names(self.messages):
+            if self.messages[name].sender != role:
+                continue
+            if any(k in self.entry and k in has_a_value for k in self.of(name, Adornment.OUT, True)):
+                continue
+            taken = self.of(name, Adornment.IN, True)
+            choices = []
+            for key in taken:
+                values = []
+                for row in seen:
+                    if key in row and not among(row[key], values):
+                        values.append(row[key])
+                choices.append(values)
+            for chosen in itertools.product(*choices):
+                keys = dict(zip(taken, chosen))
+                read = {}
+                for parameter in self.of(name, Adornment.IN, False):
+                    ok, value = self.value_at(record, parameter, keys)
+                    if ok:
+                        read[parameter] = value
+                if len(read) != len(self.of(name, Adornment.IN, False)):
+                    continue
+                if self.reasons(seen, name, {**keys, **read}):
+                    continue
+                supply = sorted_names(mp.name for mp in self.messages[name].parameters if mp.adornment is Adornment.OUT)
+                found.append({"protocol": record["protocol"], "message": name, "keys": keys, "in": read, "supply": supply})
+        return found
+
+    # -- 9.7 ---------------------------------------------------------------------
+    def done(self, record):
+        rows = self.rows(record)
+        tasks = []
+        for row in rows:
+            if all(k in row for k in self.entry):
+                task = {k: row[k] for k in self.entry}
+                if not among(task, tasks):
+                    tasks.append(task)
+        if not tasks:
+            return False
+        return all(self.task_is_done(record, rows, task) for task in tasks)
+
+    def task_is_done(self, record, rows, task):
+        of_task = [row for row in rows if any(k in row for k in self.entry) and all(same_value(row[k], task[k]) for k in self.entry if k in row)]
+        bindings = []
+        for row in of_task:
+            binding = {k: row[k] for k in self.keys if k in row}
+            if not among(binding, bindings):
+                bindings.append(binding)
+        # the joined bindings: the smallest set with each binding and the union of each two members that are equal on the keys both have
+        joined = list(bindings)
+        grew = True
+        while grew:
+            grew = False
+            for a, b in itertools.combinations(list(joined), 2):
+                if all(same_value(a[k], b[k]) for k in a if k in b):
+                    union = {**a, **b}
+                    if not among(union, joined):
+                        joined.append(union)
+                        grew = True
+        whole = [w for w in joined if all(k in w for k in self.keys)]
+        if not whole:
+            return False
+        for w in whole:
+            for parameter in self.required:
+                if not self.bound(record, rows, parameter, w):
+                    return False
+        for binding in bindings:
+            if not any(all(same_value(w[k], binding[k]) for k in binding) for w in whole):
+                return False
+        return True
+
+    def bound(self, record, rows, parameter, whole):
+        """The draft: an external parameter is bound, since the seed has its value.  Any other required parameter is
+        bound when a row has a value for it and is equal to the whole binding on each key of its home."""
+        if parameter in self.external:
+            return True
+        home = self.home[parameter]
+        return any(parameter in row and all(k in row and same_value(row[k], whole[k]) for k in home) for row in rows)
+
+
+UNSAFE = """protocol Race {
+  roles { a: Agent; b: Agent; c: Agent; }
+  bindings { id: String @key @external; p: String; q: String; }
+  messages { a -> c.Left { in id; out p; } b -> c.Right { in id; out p; out q; } }
+}
+protocol TwoMints {
+  roles { a: Agent; b: Agent; c: Agent; }
+  bindings { id: String @key @external; r: String @key; x: String; y: String; }
+  messages { a -> c.First { in id; out r; out x; } b -> c.Second { in id; out r; out y; } }
+}
+protocol Given {
+  roles { a: Agent; b: Agent; }
+  bindings { id: String @key @external; g: String @external; unused: String @external; r: String @key; p: String; }
+  messages { a -> b.Open { in id; in g; out r; out p; } b -> a.More { in id; in r; in g; in p; } }
+}
+protocol GivenMint {
+  roles { a: Agent; b: Agent; }
+  bindings { id: String @key @external; g: String @external; t: String @key; w: String; }
+  messages { a -> b.Start { out t; out w; } b -> a.Tie { in id; in t; in g; in w; } }
+}
+protocol Opens {
+  roles { a: Agent; b: Agent; c: Agent; }
+  bindings { id: String @key; r: String @key; x: String; y: String; given: String; }
+  messages { a -> c.A { out id; out x; } b -> c.B { out id; out y; } c -> a.Round { in id; out r; out given; } }
+}
+"""
+
+
+def protocols():
+    from flint.ail import Compiler, parse_charter
+    for name in ("Race", "TwoMints", "Given", "GivenMint", "Opens"):
+        yield f"inline:{name}", Compiler([]).compile_one(parse_charter(UNSAFE), name, UNSAFE)
+    for folder in ("tests", "examples", "specs"):
+        for path in sorted((ROOT / folder).rglob("*.charter")):
+            try:
+                documents = Charters().documents(path.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            for name, document in documents.items():
+                yield f"{path.relative_to(ROOT)}:{name}", ProtocolDocument.from_json(document).protocol
+
+
+count: dict[str, int] = {}
+outcomes: dict[str, int] = {}
+differences: list[list[Any]] = []
+_started = [0.0]
+
+
+def _deadline() -> float:
+    return _started[0] + SECONDS
+
+
+def note(kind, where, a, b):
+    differences.append([kind, where, json.dumps(a)[:300], json.dumps(b)[:300]])
+
+
+def walk(where, protocol):
+    try:
+        engine = Engine(protocol)
+    except EngineError:
+        count["protocols without key integrity (no engine)"] = count.get("protocols without key integrity (no engine)", 0) + 1
+        return
+    count["protocols"] = count.get("protocols", 0) + 1
+    reading = Reading9(protocol)
+    if any(p in reading.external for p in reading.required):
+        count["protocols with a required external parameter"] = count.get("protocols with a required external parameter", 0) + 1
+    seed = {p.name: normalize_value(synthetic_value(p.type, p.name, 0), p.type) for p in protocol.parameters if p.external}
+    start = engine.initial_record(seed)
+    queue, seen_records, tried = [start], [json.dumps(start, sort_keys=True)], 0
+    while queue and len(seen_records) <= RECORDS and time.time() < _deadline():
+        record = queue.pop(0)
+        count["records"] = count.get("records", 0) + 1
+        count["done compared"] = count.get("done compared", 0) + 1
+        count["records that are done"] = count.get("records that are done", 0) + (1 if engine.done(record) else 0)
+        if reading.done(record) != engine.done(record):
+            note("done", where, reading.done(record), engine.done(record))
+        candidates = []
+        for role in [r.name for r in protocol.roles]:
+            count["role views compared"] = count.get("role views compared", 0) + 1
+            theirs, ours = engine.enabled(record, role), reading.templates(record, role)
+            if theirs != ours:
+                note("templates", f"{where} {role}", ours, theirs)
+            for template in theirs:
+                for n in (0, 1):
+                    values = {name: synthetic_value(protocol.parameter(name).type, name, n + len(record["slots"])) for name in template["supply"]}
+                    candidates.append(Engine.fill(template, values))
+        # transactions that a role was not offered: every message, with keys taken from the values in the record
+        values_of = {}
+        for row in reading.rows(record):
+            for k in reading.keys:
+                if k in row and not among(row[k], values_of.setdefault(k, [])):
+                    values_of[k].append(row[k])
+        for m in protocol.messages:
+            taken = reading.of(m.name, Adornment.IN, True)
+            pools = [values_of.get(k, [])[:2] + [synthetic_value(protocol.parameter(k).type, k, 7)] for k in taken]
+            for chosen in itertools.islice(itertools.product(*pools), 6):
+                for n in (0, 1, len(record["slots"]) + 2):
+                    out = {mp.name: synthetic_value(protocol.parameter(mp.name).type, mp.name, n) for mp in m.parameters if mp.adornment is Adornment.OUT}
+                    candidates.append({"protocol": record["protocol"], "message": m.name, "keys": dict(zip(taken, chosen)), "out": out})
+        for transaction in candidates:
+            if tried >= TRANSACTIONS or time.time() > _deadline():
+                break
+            tried += 1
+            theirs = engine.decide(record, transaction)
+            if theirs["outcome"] == "malformed":
+                continue
+            count["transactions compared"] = count.get("transactions compared", 0) + 1
+            outcomes[theirs["outcome"]] = outcomes.get(theirs["outcome"], 0) + 1
+            ours = reading.outcome(record, transaction)
+            if ours != theirs:
+                note("outcome", f"{where} {transaction['message']}", ours, theirs)
+            if theirs["outcome"] == "accepted":
+                after = engine.apply(record, theirs)
+                key = json.dumps(after, sort_keys=True)
+                if key not in seen_records and len(seen_records) <= RECORDS:
+                    seen_records.append(key)
+                    queue.append(after)
+
+
+def test_the_text_of_section_9_read_literally_gives_what_the_engine_gives() -> None:
+    count.clear()
+    outcomes.clear()
+    differences.clear()
+    _started[0] = time.time()
+    for where, protocol in protocols():
+        assert time.time() < _deadline(), "the walk did not end within its time"
+        walk(where, protocol)
+    assert differences == [], differences[:3]
+    # The walk compared something of each kind, and each outcome that has a rule.
+    assert count["protocols"] >= 50 and count["records"] >= 600
+    assert count["role views compared"] >= 2000 and count["transactions compared"] >= 9000
+    assert count.get("records that are done", 0) >= 250 and count["done compared"] > count["records that are done"]
+    assert count.get("protocols with a required external parameter", 0) >= 3
+    for outcome in ("accepted", "refused", "duplicate", "conflict"):
+        assert outcomes.get(outcome, 0) >= 30, (outcome, outcomes)

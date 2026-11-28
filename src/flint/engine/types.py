@@ -67,6 +67,14 @@ class Record(TypedDict):
     slots: list[Slot]
 
 
+class RoleRefused(TypedDict):
+    """The answer of an engine for the name of a role that the protocol
+    does not have (the specification's ``TPL-1``)."""
+
+    role: Literal["refused"]
+    rules: list[str]
+
+
 class RecordRefused(TypedDict):
     """The answer of an engine for a record whose form is wrong: the rules
     of the specification's section 9.1 that the record breaks, one or more
@@ -168,6 +176,6 @@ __all__ = [
     "ACCEPTED", "ALREADY_KNOWN", "ANOTHER_ENACTMENT", "ANOTHER_PROTOCOL", "CONFLICT", "DUPLICATE", "MALFORMED", "MISSING",
     "MUST_BE_UNKNOWN", "NOT_EXPECTED", "OUTCOMES", "PROBLEMS", "REASONS", "REFUSED", "UNKNOWN", "UNKNOWN_MESSAGE", "WRONG_TYPE",
     "Accepted", "Collision", "Conflict", "Duplicate", "Malformed", "Outcome", "Problem", "Reason", "Record", "RecordRefused",
-    "Refused",
+    "Refused", "RoleRefused",
     "Slot", "Step", "Template", "Transaction", "Values",
 ]

@@ -13,7 +13,7 @@ apart can catch that.
 
 from __future__ import annotations
 
-from flint.engine.types import Problem, RecordRefused
+from flint.engine.types import Problem, RecordRefused, RoleRefused
 
 
 class EngineError(ValueError):
@@ -67,7 +67,19 @@ class InvalidSeed(EngineError):
 
 
 class UnknownRole(EngineError):
-    """A role that the protocol does not have."""
+    """A role that the protocol does not have, handed to ``enabled``: it
+    breaks the rule ``TPL-1`` of the specification.  :meth:`answer` is the
+    engine's answer for it, as data."""
+
+    rules: list[str]
+
+    def __init__(self, sentence: str) -> None:
+        super().__init__(sentence)
+        self.rules = ["TPL-1"]
+
+    def answer(self) -> RoleRefused:
+        """``{"role": "refused", "rules": ["TPL-1"]}``."""
+        return {"role": "refused", "rules": list(self.rules)}
 
 
 class InvalidOutcome(EngineError):

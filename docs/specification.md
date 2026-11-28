@@ -1,6 +1,6 @@
 # Agent Interaction Language: specification
 
-**Status:** draft of 2026-11-28, in two parts. Written: section 1; sections 2 to 5 of Part I, statements that are decided for sections 6 and 7, and a first pass of section 9; sections 11 to 13 and Appendix B of Part II. The form of a vector (section 10) is not written. Richard has not reviewed the text.
+**Status:** draft of 2026-11-28, in two parts. Written: section 1; sections 2 to 5 of Part I, statements that are decided for sections 6 and 7, and section 9 as a draft; sections 11 to 13 and Appendix B of Part II. The form of a vector (section 10) is not written. Richard has not reviewed the text.
 
 ## 1. About this document
 
@@ -275,7 +275,7 @@ Note: key integrity is not a rule of this section. A protocol that has no key in
 
 ## 9. The engine
 
-**Status of this section:** draft of 2026-11-28, first pass. Written: the record (9.1), the transaction (9.2), the outcome (9.4), the next record (9.5) and the order of each list (9.8). Not written: what a role knows (9.3), the message templates of a role (9.6) and whether a record is done (9.7). Richard decided what an engine does with a record of the wrong form (REC-10); he has not reviewed the rest of the text.
+**Status of this section:** draft of 2026-11-28, in two passes. The first: the record (9.1), the transaction (9.2), the outcome (9.4), the next record (9.5) and the order of each list (9.8). The second: what a role knows (9.3), the rules of `refused` and `conflict` (OUT-7, OUT-8 and OUT-10), the message templates of a role (9.6) and whether a record is done (9.7). There is no vector for the engine yet. Richard decided what an engine does with a record of the wrong form (REC-10); he has not reviewed the rest of the text.
 
 An engine is a set of functions. Each function takes JSON values and returns a JSON value. An engine is made for one protocol, which this section calls "the protocol".
 
@@ -361,6 +361,25 @@ Note: a value in a transaction does not have to be in its normal form. The engin
 
 Note: a transaction that breaks a rule of this section is not an error. Its outcome is `malformed` (OUT-4).
 
+### 9.3 What a role knows
+
+The terms of this section are definitions. They are not rules. The rules OUT-7, OUT-8 and OUT-10 (section 9.4), TPL-3 (section 9.6) and DON-1 (section 9.7) use them. Each term is about one record.
+
+| Term | Definition | Source |
+|---|---|---|
+| value of a parameter at keys | For a parameter *p* that is not a key, and a set of values of keys *K*. If *p* is external: the value of *p* in the seed. Otherwise, if *K* has a value for each key of the home of *p*: the value of *p* in `out` of a slot whose `keys` are equal to *K* on each key of the home of *p*. In every other case, *p* has no value at *K*. | ours |
+| row of a slot | The values that the message of the slot had when it was accepted: each member of `keys`; each member of `out`; and, for each input of the message that is not a key, the value of that parameter at the `keys` of the slot. | LoST III-C |
+| row of the seed | The members of the seed. A protocol that has no external parameter has no row of the seed. | ours |
+| rows of the record | The row of the seed, and then the row of each slot, in the order of the slots. | ours |
+| what a role has seen | The row of the seed, and then the row of each slot whose message has the role as its sender or as its receiver, in the order of the slots. | LoST III-A |
+| candidate | The values of a message that a role sends or wants to send: a value for one or more keys of the message, the values of its outputs when they are given, and, for each input that is not a key, the value of that parameter at the keys of the candidate, when it has one. | LoST III-E, Algorithm 3 |
+| agrees | A row agrees with a candidate of a message when the statement that follows is true for each parameter of the message that the row has a value for. A parameter that the message adorns `nil`, and an output of the message that is not a key, are left out. The statement: the candidate has a value for the parameter, and the two values are equal (section 6). | departs: LoST III-E, Algorithm 3, lines 4 and 5 |
+| knows | A role knows a parameter for a candidate when one of the rows that the role has seen has a value for the parameter and agrees with the candidate. | LoST III-E, Algorithm 3, lines 2 to 8 |
+
+Note: in LoST each agent keeps its own history of the messages that it sent or received (LoST III-A). In this document there is one record, and what a role has seen is read from it. The founding note gives what this rests on: proofs by hand, which no machine checked.
+
+Note: LoST compares a candidate with a stored message on every parameter that both have (Algorithm 3, line 5), and finds a second value for an output when the message is inserted (Algorithm 1, lines 8 to 13). Here the outputs that are not keys are left out of the comparison. Thus a role that has seen a value of an output knows that output, whatever value the candidate has for it, and the outcome is `refused` with the reason `already known`.
+
 ### 9.4 The outcome of a transaction
 
 The first function of an engine takes a record and a transaction. It returns an outcome. An outcome is a JSON object.
@@ -375,7 +394,7 @@ The first function of an engine takes a record and a transaction. It returns an 
 | `malformed` | The transaction breaks a rule of section 9.2. | `problems` |
 | `conflict` | The sender can send the message now, but the message produces a value that the record already has. | `collisions` |
 
-**OUT-2.** The outcome MUST be the first of these that applies: `malformed` (OUT-4); `refused` because of another enactment (OUT-6); `duplicate` (OUT-5); `refused` for any other reason (OUT-6); `conflict` (OUT-7); `accepted`. [ours]
+**OUT-2.** The outcome MUST be the first of these that applies: `malformed` (OUT-4); `refused` because of another enactment (OUT-7); `duplicate` (OUT-5); `refused` because of what the sender knows (OUT-8); `conflict` (OUT-10); `accepted`. [ours]
 
 **OUT-3.** In an `accepted` outcome, `message` MUST be the name of the message. `keys` MUST have the value of each key of the message. `in` MUST have the value of each input that is not a key, as the record has it. `out` MUST have the value of each output that is not a key. Each value MUST be in its normal form (section 6). [ours]
 
@@ -432,13 +451,21 @@ Note: a sender that does not know whether the engine received a transaction can 
 | `must be unknown` | The parameter is adorned `nil`, and the sender knows a value. | LoST III-A |
 | `another enactment` | The parameter is an entry key, and the record has another value for it. | ours |
 
-Section 9.3 defines what a sender knows. That section is not written.
+**OUT-7.** For each entry key of the message of the transaction: if the record has a value for that key, and the value is not equal to the value in the transaction, the outcome MUST have a reason with that key and the word `another enactment`. The value that the record has for a key is the value in the seed, or else the value in `keys` of the first slot that has the key. If there is one or more such reason, the outcome MUST be `refused`, and `reasons` MUST have these reasons and no other. [ours]
+
+**OUT-8.** The candidate of a transaction has the value of each key of the message, the value of each output, and, for each input that is not a key, the value at those keys. The rows are the rows that the sender of the message has seen. For each parameter of the message, the outcome MUST have a reason in the three cases that follow, and in no other case. If there is one or more such reason, the outcome MUST be `refused`, and `reasons` MUST have these reasons and no other. [LoST III-A; LoST III-E, Algorithm 3, lines 9 to 14]
+
+| Adornment of the parameter | The sender | `reason` |
+|---|---|---|
+| `in` | does not know the parameter for the candidate | `unknown` |
+| `out` | knows the parameter for the candidate | `already known` |
+| `nil` | knows the parameter for the candidate | `must be unknown` |
 
 Note: a record is the state of one enactment. An entry key has one value in a record. A transaction that has another value for an entry key belongs to another enactment, and thus to another record.
 
 #### Conflict
 
-**OUT-7.** In a `conflict` outcome, the member `collisions` MUST be a list of one or more collisions. A collision MUST be an object with exactly three members: `parameter`, `message` and `keys`. `parameter` is the name of a parameter that the message of the transaction produces. `message` and `keys` are the members `message` and `keys` of the slot that already produced it. [ours]
+**OUT-9.** In a `conflict` outcome, the member `collisions` MUST be a list of one or more collisions. A collision MUST be an object with exactly three members: `parameter`, `message` and `keys`. `parameter` is the name of a parameter that the message of the transaction produces. `message` and `keys` are the members `message` and `keys` of the slot that already produced it. [ours]
 
 Example:
 
@@ -447,7 +474,9 @@ Example:
  "collisions": [{"parameter": "p", "message": "Left", "keys": {"id": "R-1"}}]}
 ```
 
-Section 9.3 defines when a message produces what a slot already produced. That section is not written.
+**OUT-10.** For each slot of the record whose `keys` are equal to the keys of the candidate on each key that both have, the outcome MUST have the collisions that follow, and no other: one for each output of the message that is not a key and that `out` of the slot has; and one for each key that the message mints and that the message of the slot also mints. If there is one or more collision, the outcome MUST be `conflict`. [departs: LoST III-E, Algorithm 1, lines 8 to 13]
+
+Note: LoST III-A says that an enactment computes at most one value for a parameter under its key. A collision is a second value for a parameter under the same keys, from a sender that has not seen the first. In LoST the adapter of the receiver finds it when the message is inserted (Algorithm 1). Here there is one record, and the engine finds it before the message is accepted.
 
 Note: a collision does not contain the values that the slot produced. The sender of the transaction has not seen them.
 
@@ -467,6 +496,63 @@ Note: the member `in` of an accepted outcome is not in the slot.
 
 Note: this document defines the function for an outcome that the first function returned for the same record. It defines no answer for another outcome.
 
+### 9.6 The message templates of a role
+
+The third function of an engine takes a record and the name of a role. It returns a list of message templates. A message template is a JSON object.
+
+**TPL-1.** The name MUST be the name of a role of the protocol. If it is not, an engine MUST refuse it, and MUST NOT return a list of message templates. [ours]
+
+The answer of an engine that refuses the name of a role is a JSON object: `{"role": "refused", "rules": ["TPL-1"]}`.
+
+**TPL-2.** A message template MUST have exactly five members: `protocol`, `message`, `keys`, `in` and `supply`. `protocol` MUST be the hash of the protocol. `message` MUST be the name of a message whose sender is the role. `keys` MUST be an object with the value of each key that is an input of the message. `in` MUST be an object with the value of each input that is not a key. `supply` MUST be the list of the names of the outputs of the message. [ours]
+
+**TPL-3.** The list MUST have one message template for each message *m* and each choice *K* for which all the statements that follow are true, and no other template. [LoST III-E, Algorithm 3; ours]
+
+1. The sender of *m* is the role.
+2. *m* mints no entry key that the record has a value for. The record has a value for a key when the seed, or `keys` of a slot, has a member with the name of the key.
+3. *K* has one value for each key that is an input of *m*. Each value is a value that a row that the role has seen has for that key.
+4. Each input of *m* that is not a key has a value at *K*.
+5. For the candidate that has *K* and the values of statement 4, no parameter of *m* gives a reason (OUT-8).
+
+Example: the role `c` has seen the message `Left`, and can send `Round`, which mints the key `r`.
+
+```json
+[{"protocol": "sha256:5f0c…", "message": "Round", "keys": {"id": "R-1"}, "in": {"p": "from a"}, "supply": ["r"]}]
+```
+
+Note: a transaction that is made from a message template has the `protocol`, the `message` and the `keys` of the template, and `out` with a value for each name in `supply`.
+
+Note: a message template has no value for a key that the message mints. The sender supplies a new value. The engine does not know which values are new; the outcome of the transaction says whether the value is one (OUT-8, OUT-10).
+
+Note: an agent that reads a message template sees only values that its role has seen.
+
+### 9.7 Whether a record is done
+
+The fourth function of an engine takes a record. It returns `true` or `false`.
+
+These terms are definitions. Each is about one record.
+
+| Term | Definition | Source |
+|---|---|---|
+| task | A set of values, one for each entry key, that one row of the record has. Two rows that have equal values for the entry keys give one task. | ours |
+| row of a task | A row of the record that has a value for one or more entry keys, and that has the value of the task for each entry key that it has. | ours |
+| binding of a task | The values that one row of the task has for the keys of the protocol. | ours |
+| joined bindings of a task | The smallest set that has each binding of the task, and that has the union of each two of its members that are equal on each key that both have. | ours |
+| whole binding | A joined binding that has a value for each key of the protocol. | BSPL §2, "Uniqueness" |
+| bound | A required parameter is bound in a whole binding in one of two cases. The parameter is external: the seed has its value. Or a row of the record has a value for the parameter, and that row has, for each key of the home of the parameter, the value of the whole binding. | LoST III-C |
+
+**DON-1.** The function MUST return `true` when the record has one or more task and the three statements that follow are true for each task. In every other case the function MUST return `false`. [LoST III-C; ours]
+
+1. The task has one or more whole binding.
+2. Each required parameter is bound in each whole binding of the task.
+3. For each binding of the task, a whole binding of the task has an equal value for each key of the binding.
+
+Note: statement 2 is the completeness of LoST III-C: each parameter that is not nilable gets a value. Statement 3 says that nothing is left half made: each set of keys that a message started is part of a whole binding.
+
+Note: the answer is about the values that the record has. It is not about the messages that a role can still send. The answer can be `true` for one record and `false` for the next record, after another message is accepted.
+
+Note: an engine sends no event when the answer changes. Software outside the engine can give events to a consumer: one with the answer when the consumer starts to listen, and one at each change after that. That software is outside this document (section 3.3).
+
 ### 9.8 The order of each list
 
 Each list in an answer of an engine has one order. The order follows from names and from the record. It does not follow from the order in which a protocol document has its parts.
@@ -481,7 +567,7 @@ Each list in an answer of an engine has one order. The order follows from names 
 
 **ORD-4.** The slots of a record MUST be in the order in which the messages were accepted. [ours]
 
-Note: section 9.6 gives the order of the message templates of a role. That section is not written.
+**ORD-5.** The message templates of a role MUST be in the order of the names of their messages. The templates of one message MUST be in the order of their choices: the keys are taken by name, and the last key changes first. The values of one key MUST be in the order in which the rows that the role has seen have them, each value once. `supply` MUST be by name. [ours]
 
 ## Sections of Part I that are not written
 
@@ -490,7 +576,6 @@ Note: section 9.6 gives the order of the message templates of a role. That secti
 | 6 | Types, normal forms and equality of values |
 | 7 | The protocol document: body, hash, head |
 | 8 | Safety, completion, the verdict and the loader |
-| 9 | The engine, the parts that the first pass does not have: what a role knows (9.3), the message templates of a role (9.6), whether a record is done (9.7) |
 | 10 | The form of a vector |
 | Appendix A | Where the rules depart from BSPL and LoST |
 
