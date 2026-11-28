@@ -18,10 +18,10 @@ import json
 import sys
 from pathlib import Path
 
-import flint.adapters.texts
 import flint.document
-import flint.engine
 import flint.model.protocol
+from flint.adapters.texts import Diagnostics
+from flint.engine import Engine
 
 HERE = Path(__file__).parent
 DOCUMENT = HERE / "refund.protocol.json"
@@ -32,11 +32,11 @@ def load_protocol() -> flint.model.protocol.Protocol:
     return flint.document.load(json.loads(DOCUMENT.read_text(encoding="utf-8")))
 
 
-def offered(protocol: flint.model.protocol.Protocol, record: dict, role: str, transaction: dict) -> bool:
+def offered(engine: Engine, record: dict, role: str, transaction: dict) -> bool:
     """Whether the engine's answer for ``role`` has a message template that
     this transaction fills: the same message at the same keys, with ``out``
     naming exactly what the template asks the sender to supply."""
-    for template in flint.engine.enabled(protocol, record, role):
+    for template in engine.enabled(record, role):
         if (template["message"] == transaction["message"] and template["keys"] == transaction["keys"]
                 and set(template["supply"]) == set(transaction["out"])):
             return True
@@ -45,13 +45,14 @@ def offered(protocol: flint.model.protocol.Protocol, record: dict, role: str, tr
 
 def replay(protocol: flint.model.protocol.Protocol, run: dict) -> tuple[dict, list[dict]]:
     """The record a run ends in, and what the engine answered at each step."""
-    record = flint.engine.initial_record(protocol, run["seed"])
+    engine = Engine(protocol)
+    record = engine.initial_record(run["seed"])
     answers = []
     for step in run["steps"]:
-        offer = offered(protocol, record, step["role"], step["transaction"])
-        outcome = flint.engine.decide(protocol, record, step["transaction"])
-        record = flint.engine.apply(record, outcome)
-        answers.append({"offered": offer, "outcome": outcome, "done": flint.engine.done(protocol, record)})
+        offer = offered(engine, record, step["role"], step["transaction"])
+        outcome = engine.decide(record, step["transaction"])
+        record = engine.apply(record, outcome)
+        answers.append({"offered": offer, "outcome": outcome, "done": engine.done(record)})
     return record, answers
 
 
@@ -80,7 +81,7 @@ def main() -> int:
             if outcome["outcome"] == "refused":
                 detail = ": " + ", ".join(f"{r['parameter']} {r['reason']}" for r in outcome["reasons"])
             elif outcome["outcome"] == "malformed":
-                detail = ": " + "; ".join(flint.adapters.texts.problem_texts(protocol, step["transaction"], outcome))
+                detail = ": " + "; ".join(Diagnostics(protocol, step["transaction"], outcome).sentences())
             print(f"  {step['role']:9} {step['transaction']['message']:14} {outcome['outcome']}{detail}"
                   f"{'  [done]' if answer['done'] else ''}")
         for line in differences(run, record, answers):

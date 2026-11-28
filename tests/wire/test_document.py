@@ -2,7 +2,7 @@
 
 Decided on 2026-11-24 (``docs/founding.md``, "The language"): the protocol
 document has a head and a body.  The body is the canonical form the hash is
-taken of (``flint.model.protocol.canonical_form``); the head carries what is not
+taken of (``Protocol.to_body``); the head carries what is not
 part of the protocol's identity.  These tests hold the reader and the writer
 to it:
 
@@ -28,10 +28,10 @@ from typing import Any
 import pytest
 
 from flint.ail import compile_charter, compile_documents
-from flint.document import read_document, read_text, protocol_document, protocol_from_body, protocol_from_document
+from flint.document import ProtocolDocument
 from flint.ail import load_protocol_file
 from flint.model.identity import FORM
-from flint.model.protocol import Protocol, canonical_form
+from flint.model.protocol import Protocol
 from flint.model.models import RuleBroken
 
 ROOT = Path(__file__).parents[2]
@@ -64,7 +64,7 @@ GOOD = """protocol P {
 
 
 def _good() -> dict[str, Any]:
-    return canonical_form(compile_charter(GOOD)["P"])
+    return compile_charter(GOOD)["P"].to_body()
 
 
 def test_the_corpus_is_not_empty() -> None:
@@ -73,14 +73,14 @@ def test_the_corpus_is_not_empty() -> None:
 
 @pytest.mark.parametrize(("where", "protocol"), CORPUS, ids=[w for w, _ in CORPUS])
 def test_a_protocol_reads_back_from_its_canonical_form(where: str, protocol: Protocol) -> None:
-    document = canonical_form(protocol)
-    read = protocol_from_body(document)
-    assert canonical_form(read) == document
+    document = protocol.to_body()
+    read = Protocol.from_body(document)
+    assert read.to_body() == document
     assert read.content_hash == protocol.content_hash
-    whole = protocol_document(protocol)
+    whole = ProtocolDocument(protocol).to_json()
     assert whole["body"] == document
     assert whole["head"]["hash"] == protocol.content_hash
-    from_text = read_text(json.dumps(whole))
+    from_text = ProtocolDocument.from_text(json.dumps(whole)).protocol
     assert from_text.content_hash == protocol.content_hash
     # A protocol is the body and nothing else: what is read from a body is
     # equal to what is read from the document.
@@ -89,8 +89,8 @@ def test_a_protocol_reads_back_from_its_canonical_form(where: str, protocol: Pro
     # comes back beside the protocol, as it was written.
     compiled = _compiled_document(where)
     assert compiled["body"] == document
-    through_json = read_document(json.loads(json.dumps(compiled)))
-    assert through_json.protocol == read and through_json.head == compiled["head"]
+    through_json = ProtocolDocument.from_json(json.loads(json.dumps(compiled)))
+    assert through_json.protocol == read and through_json.head() == compiled["head"]
 
 
 # -- one protocol has one body: a body is exactly the canonical form (decided on 2026-11-26) ---------
@@ -122,32 +122,32 @@ def test_a_body_that_is_not_the_canonical_form_is_not_read(case: int) -> None:
     name, body, difference = _other_bodies()[case]
     assert body != _good(), name
     with pytest.raises(RuleBroken) as refused:
-        protocol_from_body(body)
+        Protocol.from_body(body)
     assert str(refused.value).startswith("the body is not the canonical form of protocol 'P': "), name
     assert difference in str(refused.value), name
     with pytest.raises(RuleBroken, match="the body is not the canonical form of protocol 'P'"):
-        protocol_from_document({"head": {"hash": protocol_from_body(_good()).content_hash}, "body": body})
+        ProtocolDocument.from_json({"head": {"hash": Protocol.from_body(_good()).content_hash}, "body": body}).protocol
 
 
 def test_the_canonical_form_of_a_protocol_is_read_and_is_its_own_canonical_form() -> None:
-    protocol = protocol_from_body(_good())
-    assert canonical_form(protocol) == _good()
-    assert protocol_document(protocol)["body"] == _good()
+    protocol = Protocol.from_body(_good())
+    assert protocol.to_body() == _good()
+    assert ProtocolDocument(protocol).to_json()["body"] == _good()
 
 
 def test_a_file_is_read_as_a_charter_or_as_a_document(tmp_path: Path) -> None:
     charter = tmp_path / "p.charter"
     charter.write_text(GOOD)
     document = tmp_path / "p.json"
-    document.write_text(json.dumps(protocol_document(compile_charter(GOOD)["P"])))
+    document.write_text(json.dumps(ProtocolDocument(compile_charter(GOOD)["P"]).to_json()))
     assert load_protocol_file(charter).content_hash == load_protocol_file(document).content_hash
 
 
 def test_a_member_written_twice_in_the_text_is_refused() -> None:
-    text = json.dumps(protocol_document(compile_charter(GOOD)["P"])).replace('"name": "P"', '"name": "P", "name": "Q"')
+    text = json.dumps(ProtocolDocument(compile_charter(GOOD)["P"]).to_json()).replace('"name": "P"', '"name": "P", "name": "Q"')
     assert text.count('"name": "Q"') == 1
     with pytest.raises(RuleBroken, match="the member 'name' is written twice in one object"):
-        read_text(text)
+        ProtocolDocument.from_text(text).protocol
 
 
 @pytest.mark.parametrize(("change", "sentence"), [
@@ -171,13 +171,13 @@ def test_the_shape_of_the_document_is_checked(change: Any, sentence: str) -> Non
     document = json.loads(json.dumps(_good()))
     change(document)
     with pytest.raises(RuleBroken) as refused:
-        protocol_from_body(document)
+        Protocol.from_body(document)
     assert sentence in str(refused.value)
 
 
 def test_what_is_not_an_object_is_refused() -> None:
     with pytest.raises(RuleBroken, match="the body: an object is expected, not a list"):
-        protocol_from_body([])
+        Protocol.from_body([])
 
 
 def test_a_document_that_names_text_as_a_type_is_refused() -> None:
@@ -188,7 +188,7 @@ def test_a_document_that_names_text_as_a_type_is_refused() -> None:
     assert typed["type"] == {"type": "scalar", "name": "String"}
     typed["type"] = {"type": "scalar", "name": "Text"}
     with pytest.raises(RuleBroken, match="Text"):
-        protocol_from_body(document)
+        Protocol.from_body(document)
 
 
 
@@ -249,7 +249,7 @@ def test_a_member_of_another_json_type_is_refused(change: Any, sentence: str) ->
     document = json.loads(json.dumps(_good()))
     change(document)
     with pytest.raises(RuleBroken) as refused:
-        protocol_from_body(document)
+        Protocol.from_body(document)
     assert sentence in str(refused.value)
 
 
@@ -257,10 +257,10 @@ def test_true_and_false_are_read_as_written() -> None:
     document = json.loads(json.dumps(_good()))
     assert [p["name"] for p in document["parameters"]] == ["e", "id", "v"]
     document["parameters"][2].update(private=True)
-    assert protocol_from_body(document).parameter("v").private is True
+    assert Protocol.from_body(document).parameter("v").private is True
     del document["parameters"][2]["private"]            # false is left out, never written
     document["parameters"][2].update(nilable=True)
-    read = protocol_from_body(document).parameter("v")
+    read = Protocol.from_body(document).parameter("v")
     assert (read.private, read.nilable) == (False, True)
 
 
@@ -302,7 +302,7 @@ def test_the_document_is_a_head_and_a_body() -> None:
     protocol = _carried()
     document = _compiled()
     assert set(document) == {"head", "body"}
-    assert document["body"] == canonical_form(protocol)
+    assert document["body"] == protocol.to_body()
     assert document["head"] == {
         "hash": protocol.content_hash,
         "roleTypes": {"Human": {"interactive": True, "desk": "north"}},
@@ -318,29 +318,29 @@ def test_the_head_holds_only_what_there_is_to_carry() -> None:
     head = _compiled()["head"]
     assert "Senior" not in head["roleTypes"] and "Decide" not in head["instructions"]
     # The writer leaves out what is empty, whoever hands it over.
-    written = protocol_document(_carried(), {"roleTypes": {"Senior": {}}, "instructions": {"Decide": ""}, "annotations": {}})
+    written = ProtocolDocument(_carried(), {"roleTypes": {"Senior": {}}, "instructions": {"Decide": ""}, "annotations": {}}).to_json()
     assert written["head"] == {"hash": _carried().content_hash}
 
 
 def test_the_document_reads_back_as_the_protocol_and_the_head_beside_it() -> None:
     protocol = _carried()
-    read = read_document(_whole())
+    read = ProtocolDocument.from_json(_whole())
     assert read.protocol.content_hash == protocol.content_hash
-    assert read.head == {
+    assert read.head() == {
         "hash": protocol.content_hash,
         "roleTypes": {"Human": {"interactive": True, "desk": "north"}},
         "instructions": {"Submit": "Send the draft for review."},
     }
     # Written again from the two, it is the same document.
-    content = {name: value for name, value in read.head.items() if name != "hash"}
-    assert protocol_document(read.protocol, content) == _compiled()
+    content = {name: value for name, value in read.head().items() if name != "hash"}
+    assert ProtocolDocument(read.protocol, content).to_json() == _compiled()
 
 
 def test_a_protocol_is_the_body_and_nothing_else() -> None:
     """The body alone reads to the same protocol as the document does, and
     the protocol holds nothing of the head."""
-    from_body = protocol_from_body(_whole()["body"])
-    assert from_body == protocol_from_document(_whole())
+    from_body = Protocol.from_body(_whole()["body"])
+    assert from_body == ProtocolDocument.from_json(_whole()).protocol
     assert from_body.content_hash == _carried().content_hash
     for message in from_body.messages:
         assert not hasattr(message, "instruction")
@@ -366,10 +366,10 @@ def test_a_head_changed_by_hand_is_read_and_the_hash_stays() -> None:
     document = _whole()
     document["head"]["roleTypes"]["Senior"] = {"level": 3, "ratio": 0.5}
     document["head"]["instructions"]["Decide"] = "Say yes or no."
-    read = read_document(document)
+    read = ProtocolDocument.from_json(document)
     assert read.protocol.content_hash == document["head"]["hash"]
-    assert read.head["roleTypes"]["Senior"] == {"level": 3, "ratio": 0.5}
-    assert read.head["instructions"]["Decide"] == "Say yes or no."
+    assert read.head()["roleTypes"]["Senior"] == {"level": 3, "ratio": 0.5}
+    assert read.head()["instructions"]["Decide"] == "Say yes or no."
 
 
 @pytest.mark.parametrize(("change", "sentence"), [
@@ -402,15 +402,15 @@ def test_a_head_that_does_not_fit_is_refused(change: Any, sentence: str) -> None
     document = _whole()
     change(document)
     with pytest.raises(RuleBroken) as refused:
-        protocol_from_document(document)
+        ProtocolDocument.from_json(document).protocol
     assert sentence in str(refused.value)
 
 
 def test_a_body_handed_in_as_a_document_is_refused() -> None:
     with pytest.raises(RuleBroken, match="the document: the member 'body' is missing"):
-        protocol_from_document(_whole()["body"])
+        ProtocolDocument.from_json(_whole()["body"]).protocol
     with pytest.raises(RuleBroken, match="the body: the member 'form' is missing"):
-        protocol_from_body(_whole())
+        Protocol.from_body(_whole())
 
 
 def test_a_file_that_holds_a_body_alone_is_refused(tmp_path: Path) -> None:
@@ -431,7 +431,7 @@ def test_a_member_written_as_null_is_refused_and_not_read_as_left_out(member: st
     document = json.loads(json.dumps(_good()))
     document["parameters"][2]["type"] = {"type": "scalar", "name": "Decimal", member: None}
     with pytest.raises(RuleBroken, match=f"the member '{member}' is null; a member with no value is left out"):
-        protocol_from_body(document)
+        Protocol.from_body(document)
 
 
 @pytest.mark.parametrize(("where", "sentence"), [
@@ -444,7 +444,7 @@ def test_a_name_that_is_not_a_string_is_refused_in_words(where: tuple[str, int],
     document = json.loads(json.dumps(_good()))
     document[where[0]][where[1]]["name"] = ["a", "list"]
     with pytest.raises(RuleBroken, match=sentence):
-        protocol_from_body(document)
+        Protocol.from_body(document)
 
 
 def test_the_loader_from_text_refuses_what_a_loader_must() -> None:
@@ -456,14 +456,14 @@ def test_the_loader_from_text_refuses_what_a_loader_must() -> None:
 
     protocol = compile_charter(GOOD)["P"]
     with pytest.raises(RuleBroken, match="is not shown safe: its document holds no verdict"):
-        load_text(json.dumps(protocol_document(protocol)))
-    safe = json.dumps(protocol_document(protocol, {"verdicts": [verdict(protocol, max_states=3_000)]}))
+        load_text(json.dumps(ProtocolDocument(protocol).to_json()))
+    safe = json.dumps(ProtocolDocument(protocol, {"verdicts": [verdict(protocol, max_states=3_000)]}).to_json())
     assert load_text(safe).content_hash == protocol.content_hash
     with pytest.raises(RuleBroken, match="the member 'head' is written twice in one object"):
         load_text(safe.replace('{"head":', '{"head": 1, "head":', 1))
     for word in ("NaN", "Infinity", "-Infinity"):
         with pytest.raises(RuleBroken, match=f"{word} is not a JSON value"):
-            read_text(f'{{"head": {word}}}')
+            ProtocolDocument.from_text(f'{{"head": {word}}}').protocol
 
 
 # -- what the document reader and the loader are built on ------------------------------------
@@ -478,7 +478,7 @@ def test_the_document_reader_imports_the_model_and_nothing_of_the_verifier_or_th
 
     folder = ROOT / "src" / "flint" / "document"
     files = sorted(folder.glob("*.py"))
-    assert [f.name for f in files] == ["__init__.py", "verdict.py"]
+    assert [f.name for f in files] == ["__init__.py", "document.py", "loader.py", "types.py", "verdict.py"]
     packages: set[str] = set()
     for file in files:
         tree = ast.parse(file.read_text(encoding="utf-8"))

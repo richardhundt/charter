@@ -17,10 +17,9 @@ import sys
 from pathlib import Path
 
 import flint.document
-import flint.driver
-import flint.engine
 import flint.model.protocol
-from flint.driver import run
+from flint.driver import Driver
+from flint.engine import Engine
 
 HERE = Path(__file__).parent
 DOCUMENT = HERE / "refund.protocol.json"
@@ -32,12 +31,12 @@ def _named(templates: list[dict], message: str) -> dict | None:
 
 def customer(templates: list[dict]) -> dict | None:
     if (t := _named(templates, "RequestReturn")) is not None:
-        return flint.engine.fill(t, {
+        return Engine.fill(t, {
             "returnId": "R-5521", "orderId": "O-5521",
             "item": "Trail Runner shoes, size 44", "reason": "A full size too small",
         })
     if (t := _named(templates, "Ship")) is not None:
-        return flint.engine.fill(t, {"shippedAt": "2026-11-04T09:00:00Z"})
+        return Engine.fill(t, {"shippedAt": "2026-11-04T09:00:00Z"})
     return None
 
 
@@ -47,28 +46,28 @@ def support(templates: list[dict]) -> dict | None:
     if (t := _named(templates, "Approve")) is not None:
         if "worn" in t["in"]["reason"].lower():
             reject = _named(templates, "Reject")
-            return flint.engine.fill(reject, {"decision": "rejected", "rejection": "The item has been worn.", "settlement": "none"})
-        return flint.engine.fill(t, {"decision": "approved", "label": "DHL-RET-0001"})
+            return Engine.fill(reject, {"decision": "rejected", "rejection": "The item has been worn.", "settlement": "none"})
+        return Engine.fill(t, {"decision": "approved", "label": "DHL-RET-0001"})
     if (t := _named(templates, "Refund")) is not None:
-        return flint.engine.fill(t, {"amount": "89.90"})
+        return Engine.fill(t, {"amount": "89.90"})
     return None
 
 
 def carrier(templates: list[dict]) -> dict | None:
     if (t := _named(templates, "Received")) is not None:
-        return flint.engine.fill(t, {"receivedAt": "2026-11-05T15:30:00Z"})
+        return Engine.fill(t, {"receivedAt": "2026-11-05T15:30:00Z"})
     return None
 
 
 def payments(templates: list[dict]) -> dict | None:
     if (t := _named(templates, "Refunded")) is not None:
-        return flint.engine.fill(t, {"transactionId": "TX-5521", "settlement": "refunded"})
+        return Engine.fill(t, {"transactionId": "TX-5521", "settlement": "refunded"})
     return None
 
 
 def finance(templates: list[dict]) -> dict | None:
     if (t := _named(templates, "Authorize")) is not None:
-        return flint.engine.fill(t, {"authorization": "FIN-0001"})
+        return Engine.fill(t, {"authorization": "FIN-0001"})
     return None
 
 
@@ -81,12 +80,14 @@ def mappers(protocol: flint.model.protocol.Protocol) -> list[tuple]:
 
 def main() -> int:
     protocol = flint.document.load(json.loads(DOCUMENT.read_text(encoding="utf-8")))
-    record = flint.engine.initial_record(protocol, {})
-    for result in run(mappers(protocol), record, limit=20):
+    engine = Engine(protocol)
+    driver = Driver(mappers(protocol))
+    record = engine.initial_record({})
+    for result in driver.run(record, limit=20):
         outcome, record = result["outcome"], result["record"]
         sent = outcome["message"] if outcome["outcome"] == "accepted" else "-"
-        print(f"{outcome['outcome']:9} {sent:14} slots: {len(record['slots'])}  done: {flint.engine.done(protocol, record)}")
-    return 0 if flint.engine.done(protocol, record) else 1
+        print(f"{outcome['outcome']:9} {sent:14} slots: {len(record['slots'])}  done: {engine.done(record)}")
+    return 0 if engine.done(record) else 1
 
 
 if __name__ == "__main__":

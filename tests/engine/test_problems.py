@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 
 from flint.ail import compile_charter
-from flint.engine import PROBLEMS, decide, initial_record
+from flint.engine import Engine, PROBLEMS
 
 ORDER = compile_charter("""protocol Order {
   roles { a: Agent; b: Agent; }
@@ -24,7 +24,7 @@ ORDER = compile_charter("""protocol Order {
   messages { a -> b.Place { out id; out total; out tags; out n; out note; } b -> a.Ack { in id; out done; } }
 }""")["Order"]
 H = ORDER.content_hash
-START = initial_record(ORDER, {})
+START = Engine(ORDER).initial_record({})
 GOOD = {"id": "o-1", "total": {"amount": "9.99", "currency": "EUR"}, "tags": ["a"], "n": 1, "note": None}
 
 
@@ -69,12 +69,12 @@ CASES = [
 
 @pytest.mark.parametrize(("handed", "problems"), [(handed, problems) for _, handed, problems in CASES], ids=[name for name, _, _ in CASES])
 def test_what_is_wrong_with_a_transaction_is_data(handed: Any, problems: list[tuple[str, list[Any]]]) -> None:
-    outcome = decide(ORDER, START, handed)
+    outcome = Engine(ORDER).decide(START, handed)
     assert outcome == {"outcome": "malformed", "problems": [{"problem": kind, "at": at} for kind, at in problems]}
 
 
 def test_null_is_a_value_of_an_optional_type() -> None:
-    assert decide(ORDER, START, out(note=None))["outcome"] == "accepted"
+    assert Engine(ORDER).decide(START, out(note=None))["outcome"] == "accepted"
 
 
 def test_the_kinds_of_problem_are_a_closed_set_and_each_has_a_case() -> None:
@@ -86,7 +86,7 @@ def test_the_kinds_of_problem_are_a_closed_set_and_each_has_a_case() -> None:
 def test_a_problem_holds_a_kind_and_a_place_and_nothing_else() -> None:
     """No text, not the faulty value, not the type that was expected."""
     for _, handed, _ in CASES:
-        for problem in decide(ORDER, START, handed)["problems"]:
+        for problem in Engine(ORDER).decide(START, handed)["problems"]:
             assert set(problem) == {"problem", "at"}
             assert problem["problem"] in PROBLEMS
             assert all(isinstance(step, (str, int)) and not isinstance(step, bool) for step in problem["at"])
@@ -97,7 +97,7 @@ def test_a_place_leads_to_the_faulty_value_or_to_where_one_is_missing() -> None:
     transaction.  The last one leads to the value, or, for a problem of the
     kind ``missing``, to where no value is."""
     for _, handed, _ in CASES:
-        for problem in decide(ORDER, START, handed)["problems"]:
+        for problem in Engine(ORDER).decide(START, handed)["problems"]:
             value = handed
             for step in problem["at"][:-1]:
                 value = value[step]

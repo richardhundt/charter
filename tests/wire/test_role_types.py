@@ -26,8 +26,8 @@ from typing import Any
 import pytest
 
 from flint.ail import CannotPrint, CharterError, compile_charter, compile_documents, library_from_sources, to_charter
-from flint.document import protocol_document, protocol_from_body
-from flint.model.protocol import Protocol, canonical_form
+from flint.document import ProtocolDocument
+from flint.model.protocol import Protocol
 from flint.model.models import AGENT, RoleTypeDefinition, RuleBroken
 
 BODY = """
@@ -62,7 +62,7 @@ def test_agent_needs_no_declaration() -> None:
     protocol = _compile("a: Agent; b: Agent;")
     assert _types(protocol) == {"a": AGENT, "b": AGENT}
     assert protocol.role_types == []
-    assert "roleTypes" not in canonical_form(protocol)
+    assert "roleTypes" not in protocol.to_body()
 
 
 @pytest.mark.parametrize("name", ["User", "Logic", "Service", "Agnet", "agent"])
@@ -91,14 +91,14 @@ def test_agent_cannot_be_declared() -> None:
 def test_every_spelling_of_a_type_under_agent_is_one_protocol(declaration: str) -> None:
     protocol = _compile("a: Human; b: Agent;", declaration)
     assert _types(protocol) == {"a": "Human", "b": AGENT}
-    assert canonical_form(protocol)["roleTypes"] == [{"name": "Human", "extends": AGENT}]
+    assert protocol.to_body()["roleTypes"] == [{"name": "Human", "extends": AGENT}]
     assert protocol.content_hash == _compile("a: Human; b: Agent;", "roleType Human").content_hash
 
 
 def test_a_declared_type_keeps_its_name_and_its_chain() -> None:
     protocol = _compile("a: Senior; b: Agent;", "roleType Human\nroleType Senior extends Human")
     assert _types(protocol) == {"a": "Senior", "b": AGENT}
-    assert canonical_form(protocol)["roleTypes"] == [
+    assert protocol.to_body()["roleTypes"] == [
         {"name": "Human", "extends": AGENT},
         {"name": "Senior", "extends": "Human"},
     ]
@@ -133,7 +133,7 @@ def test_a_narrower_type_is_another_protocol() -> None:
 def test_a_declaration_no_role_uses_is_not_part_of_the_protocol() -> None:
     assert _compile("a: Agent; b: Agent;", "roleType Human").content_hash == _compile("a: Agent; b: Agent;").content_hash
     used = _compile("a: Human; b: Agent;", "roleType Human\nroleType Robot")
-    assert canonical_form(used)["roleTypes"] == [{"name": "Human", "extends": AGENT}]
+    assert used.to_body()["roleTypes"] == [{"name": "Human", "extends": AGENT}]
 
 
 def test_the_printer_and_the_document_keep_the_types() -> None:
@@ -141,7 +141,7 @@ def test_the_printer_and_the_document_keep_the_types() -> None:
     printed = to_charter(protocol)
     assert printed.splitlines()[:2] == ["roleType Human { }", "roleType Senior extends Human { }"]
     assert compile_charter(printed)["P"] == protocol
-    assert protocol_from_body(canonical_form(protocol)).content_hash == protocol.content_hash
+    assert Protocol.from_body(protocol.to_body()).content_hash == protocol.content_hash
 
 
 # -- a role type's body travels with the protocol, outside its identity ---------------------
@@ -158,7 +158,7 @@ def test_the_body_of_a_declaration_is_kept_and_changes_no_hash() -> None:
     assert _entries(roles, second) == {"Human": {"interactive": False}}
     assert _entries(roles, "roleType Human") == {}
     assert one.content_hash == two.content_hash == plain.content_hash
-    assert canonical_form(one) == canonical_form(plain)
+    assert one.to_body() == plain.to_body()
     # The entries are in the head and not on the model: the three are one protocol.
     assert one == two == plain
 
@@ -189,7 +189,7 @@ def test_an_entry_written_twice_in_a_body_is_refused() -> None:
 def test_a_number_the_charter_cannot_write_is_refused_by_the_printer() -> None:
     protocol = _compile("a: Human; b: Agent;", "roleType Human")
     # A head can hold a number that a charter has no way to write.
-    document = protocol_document(protocol, {"roleTypes": {"Human": {"tiny": 1e-9}}})
+    document = ProtocolDocument(protocol, {"roleTypes": {"Human": {"tiny": 1e-9}}}).to_json()
     assert document["head"]["hash"] == protocol.content_hash
     with pytest.raises(CannotPrint, match="charter has no way to write the number 1e-09"):
         to_charter(protocol, document["head"])
@@ -206,7 +206,7 @@ def test_the_document_refuses_entries_a_charter_cannot_write(metadata: dict[str,
     checks them, when it writes a document and when it reads one."""
     protocol = _compile("a: Human; b: Agent;", "roleType Human")
     with pytest.raises(RuleBroken, match=sentence) as refused:
-        protocol_document(protocol, {"roleTypes": {"Human": metadata}})
+        ProtocolDocument(protocol, {"roleTypes": {"Human": metadata}}).to_json()
     assert refused.value.rules == ["CONF-1"]
 
 
@@ -214,7 +214,7 @@ def test_the_document_refuses_entries_a_charter_cannot_write(metadata: dict[str,
 
 
 def _document(**changes: Any) -> dict[str, Any]:
-    return {**canonical_form(_compile("a: Human; b: Agent;", "roleType Human")), **changes}
+    return {**_compile("a: Human; b: Agent;", "roleType Human").to_body(), **changes}
 
 
 @pytest.mark.parametrize(("changes", "sentence"), [
@@ -229,14 +229,14 @@ def _document(**changes: Any) -> dict[str, Any]:
 ], ids=["a role of an undeclared type", "a type declared twice", "Agent declared", "an unknown parent", "a cycle"])
 def test_the_model_refuses_role_types_that_do_not_line_up(changes: dict[str, Any], sentence: str) -> None:
     with pytest.raises(ValueError, match=sentence):
-        protocol_from_body(_document(**changes))
+        Protocol.from_body(_document(**changes))
 
 
 def test_a_role_type_entry_has_exactly_its_two_members() -> None:
     with pytest.raises(ValueError, match="a role type: the member 'extends' is missing"):
-        protocol_from_body(_document(roleTypes=[{"name": "Human"}]))
+        Protocol.from_body(_document(roleTypes=[{"name": "Human"}]))
     with pytest.raises(ValueError, match="a role type: the member 'meta' is not one a protocol document has"):
-        protocol_from_body(_document(roleTypes=[{"name": "Human", "extends": "Agent", "meta": {}}]))
+        Protocol.from_body(_document(roleTypes=[{"name": "Human", "extends": "Agent", "meta": {}}]))
 
 
 # -- composition: merged roles take the more specific type ---------------------------------

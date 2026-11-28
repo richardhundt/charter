@@ -28,6 +28,9 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from flint.document.types import Verdict
+from flint.model.values import kind_of
+
 PROVED = "proved"
 REFUTED = "refuted"
 NOT_ESTABLISHED = "not established"
@@ -37,33 +40,55 @@ MEMBERS = frozenset({"protocol", "verifier", "budget", "safe", "completes"})
 """The members of a verdict: exactly these."""
 
 
-def verdict_problem(verdict: Any) -> str | None:
+def verdict_problem(verdict: object) -> str | None:
     """What is wrong with the form of *verdict*, or ``None``.  The members
     ``safe`` may hold beside ``shown``, and ``by``, are a verifier's own;
     only what a loader reads is checked."""
     if not isinstance(verdict, Mapping):
-        return f"a verdict is an object, not {verdict!r}"
+        return f"a verdict is an object, not {kind_of(verdict)}"
     missing = sorted(MEMBERS - set(verdict))
     if missing:
         return f"a verdict: '{missing[0]}' is missing"
     extra = sorted(str(name) for name in set(verdict) - MEMBERS)
     if extra:
         return f"a verdict: '{extra[0]}' is not one of its members"
-    if not isinstance(verdict["protocol"], str) or not isinstance(verdict["verifier"], str):
-        return "a verdict names its protocol and its verifier, each a string"
-    if isinstance(verdict["budget"], bool) or not isinstance(verdict["budget"], int):
-        return "a verdict's budget is a whole number"
-    safe, done = verdict["safe"], verdict["completes"]
-    if not isinstance(safe, Mapping) or not isinstance(safe.get("shown"), bool):
-        return "a verdict's 'safe' is an object whose 'shown' is true or false"
-    if safe["shown"] and not (isinstance(safe.get("by"), list) and safe["by"] and all(isinstance(c, str) for c in safe["by"])):
-        return "a verdict that shows a protocol safe names the checks that show it, in 'by'"
-    if not isinstance(done, Mapping) or done.get("verdict") not in (PROVED, REFUTED, NOT_ESTABLISHED):
-        return f"a verdict's 'completes' says '{PROVED}', '{REFUTED}' or '{NOT_ESTABLISHED}'"
+    match verdict["protocol"], verdict["verifier"]:
+        case str(), str():
+            pass
+        case _:
+            return "a verdict names its protocol and its verifier, each a string"
+    match verdict["budget"]:
+        case bool():
+            return "a verdict's budget is a whole number"
+        case int():
+            pass
+        case _:
+            return "a verdict's budget is a whole number"
+    match verdict["safe"]:
+        case {"shown": True, "by": list() as checks} if len(checks) > 0 and _all_strings(checks):
+            pass
+        case {"shown": True}:
+            return "a verdict that shows a protocol safe names the checks that show it, in 'by'"
+        case {"shown": False}:
+            pass
+        case _:
+            return "a verdict's 'safe' is an object whose 'shown' is true or false"
+    match verdict["completes"]:
+        case {"verdict": str() as word} if word in (PROVED, REFUTED, NOT_ESTABLISHED):
+            pass
+        case _:
+            return f"a verdict's 'completes' says '{PROVED}', '{REFUTED}' or '{NOT_ESTABLISHED}'"
     return None
 
 
-def shows_safe(verdict: Mapping[str, Any], protocol_hash: str) -> bool:
+def _all_strings(values: list[Any]) -> bool:
+    for value in values:
+        if not isinstance(value, str):
+            return False
+    return True
+
+
+def shows_safe(verdict: Verdict, protocol_hash: str) -> bool:
     """Whether *verdict* is about the protocol of *protocol_hash* and shows
     it safe."""
     return verdict["protocol"] == protocol_hash and verdict["safe"]["shown"] is True

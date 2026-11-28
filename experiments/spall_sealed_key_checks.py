@@ -6,7 +6,7 @@ from copy import deepcopy
 import signal
 
 from flint.ail import compile_charter
-from flint.engine import apply, decide, done, enabled, initial_record
+from flint.engine import Engine
 from flint.model.integrity import check_key_integrity
 
 
@@ -60,35 +60,35 @@ def tx(p, name, keys, **out):
 
 
 def send(p, state, name, keys, **out):
-    result = decide(p, state, tx(p, name, keys, **out))
+    result = Engine(p).decide(state, tx(p, name, keys, **out))
     assert result["outcome"] == "accepted", result
     assert len(state["slots"]) < 6
-    return apply(state, result)
+    return Engine.apply(state, result)
 
 
 def minimal_key():
     p = charter(ECHO)
-    state = initial_record(p, {"id": "I"})
+    state = Engine(p).initial_record({"id": "I"})
     candidate = tx(p, "Echo", {"id": "I"})
-    assert decide(p, state, candidate)["outcome"] == "accepted"
+    assert Engine(p).decide(state, candidate)["outcome"] == "accepted"
     blind = {**state, "seed": {"id": object()}}
-    assert decide(p, blind, candidate) == {
+    assert Engine(p).decide(blind, candidate) == {
         "outcome": "refused", "reasons": [{"parameter": "id", "reason": "another enactment"}]}
     print("Echo: one seed key, no slots; accepted becomes another enactment.")
 
 
 def shared_code():
     p = charter(HOMES)
-    state = initial_record(p, {"id": "I", "e": "E"})
+    state = Engine(p).initial_record({"id": "I", "e": "E"})
     root = {"id": "I"}
     first = {"id": "I", "r": "0"}
     second = {"id": "I", "r": "1"}
     state = send(p, state, "Mint", root, r="0", code="same")
     fresh = tx(p, "Mint", root, r="1", code="same")
-    assert decide(p, state, fresh)["outcome"] == "accepted"
-    assert decide(p, state, tx(p, "Mint", root, r="0", code="same"))["outcome"] == "duplicate"
+    assert Engine(p).decide(state, fresh)["outcome"] == "accepted"
+    assert Engine(p).decide(state, tx(p, "Mint", root, r="0", code="same"))["outcome"] == "duplicate"
     for r, expected in (("0", "conflict"), ("1", "accepted")):
-        answer = decide(p, state, tx(p, "Rival", root, r=r, code="same"))
+        answer = Engine(p).decide(state, tx(p, "Rival", root, r=r, code="same"))
         assert answer["outcome"] == expected
         if expected == "conflict":
             assert [collision["parameter"] for collision in answer["collisions"]] == ["code", "r"]
@@ -99,16 +99,16 @@ def shared_code():
     token = object()  # unlike every String value; these calls never compare it with itself
     sealed["slots"][1]["out"]["code"] = token
     for line in (state, sealed):
-        assert decide(p, line, tx(p, "Use", first))["in"] == {"code": "same", "e": "E"}
-        assert decide(p, line, tx(p, "Use", second)) == {
+        assert Engine(p).decide(line, tx(p, "Use", first))["in"] == {"code": "same", "e": "E"}
+        assert Engine(p).decide(line, tx(p, "Use", second)) == {
             "outcome": "refused", "reasons": [{"parameter": "code", "reason": "unknown"}]}
-        assert decide(p, line, tx(p, "MintPart", root, r="0"))["reasons"] == [
+        assert Engine(p).decide(line, tx(p, "MintPart", root, r="0"))["reasons"] == [
             {"parameter": "r", "reason": "already known"}]
-        assert decide(p, line, tx(p, "MintPart", root, r="1"))["reasons"] == [
+        assert Engine(p).decide(line, tx(p, "MintPart", root, r="1"))["reasons"] == [
             {"parameter": "code", "reason": "unknown"}, {"parameter": "r", "reason": "already known"}]
-        assert decide(p, line, tx(p, "MintPart", root, r="2"))["reasons"] == [
+        assert Engine(p).decide(line, tx(p, "MintPart", root, r="2"))["reasons"] == [
             {"parameter": "code", "reason": "unknown"}]
-        templates = enabled(p, line, "c")
+        templates = Engine(p).enabled(line, "c")
         assert [t["keys"] for t in templates if t["message"] == "Use"] == [first]
         assert all(t["message"] != "MintPart" for t in templates)
     print("TwoHomes: equal payloads at two homes; duplicate, agreeing row, collision and symbolic mint depend on r.")
@@ -116,15 +116,15 @@ def shared_code():
 
 def completion():
     p = charter(TREE)
-    state = initial_record(p, {"id": "I"})
+    state = Engine(p).initial_record({"id": "I"})
     root = {"id": "I"}
     for r in ("0", "1"):
         state = send(p, state, "Round", root, r=r)
     for r in ("1", "0"):
         state = send(p, state, "Leaf", {"id": "I", "r": r}, s=r)
-        assert not done(p, state)  # extending a begun binding leaves the required v to supply
+        assert not Engine(p).done(state)  # extending a begun binding leaves the required v to supply
         state = send(p, state, "Put", {"id": "I", "r": r, "s": r}, v="same")
-        assert done(p, state) == (r == "0")
+        assert Engine(p).done(state) == (r == "0")
     print("Tree: one unextended round, then a full binding with no v, each keeps done false.")
 
 

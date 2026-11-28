@@ -21,10 +21,9 @@ import sys
 from pathlib import Path
 
 import flint.document
-import flint.driver
-import flint.engine
 import flint.model.protocol
-from flint.driver import run
+from flint.driver import Driver
+from flint.engine import Engine
 
 HERE = Path(__file__).parent
 DOCUMENT = HERE / "mail.protocol.json"
@@ -40,21 +39,21 @@ def mailer(mail: str):
     """The mailer for one mail: it arrives once."""
     def arrive(templates: list[dict]) -> dict | None:
         [template] = templates
-        return flint.engine.fill(template, {"mailId": mail, "sender": MAILS[mail]["sender"], "subject": MAILS[mail]["subject"]})
+        return Engine.fill(template, {"mailId": mail, "sender": MAILS[mail]["sender"], "subject": MAILS[mail]["subject"]})
     return arrive
 
 
 def sorter(templates: list[dict]) -> dict | None:
     """Files a mail in the folder the table gives for it."""
     [template] = templates
-    return flint.engine.fill(template, {"folder": MAILS[template["keys"]["mailId"]]["folder"]})
+    return Engine.fill(template, {"folder": MAILS[template["keys"]["mailId"]]["folder"]})
 
 
 def policy(templates: list[dict]) -> dict | None:
     """The rule: a mail filed under the folder its subject names is urgent."""
     [template] = templates
     if template["in"]["folder"] == template["in"]["subject"]:
-        return flint.engine.fill(template, {"urgent": True})
+        return Engine.fill(template, {"urgent": True})
     return None
 
 
@@ -64,13 +63,15 @@ def mappers(protocol: flint.model.protocol.Protocol, mail: str) -> list[tuple]:
 
 def main() -> int:
     protocol = flint.document.load(json.loads(DOCUMENT.read_text(encoding="utf-8")))
+    engine = Engine(protocol)
     for mail in MAILS:
-        record = flint.engine.initial_record(protocol, {})
+        driver = Driver(mappers(protocol, mail))
+        record = engine.initial_record({})
         sent = []
-        for result in run(mappers(protocol, mail), record, limit=10):
+        for result in driver.run(record, limit=10):
             record = result["record"]
             sent.append(result["outcome"]["message"] if result["outcome"]["outcome"] == "accepted" else result["outcome"]["outcome"])
-        print(f"{mail}: {', '.join(sent)}; done: {flint.engine.done(protocol, record)}")
+        print(f"{mail}: {', '.join(sent)}; done: {engine.done(record)}")
     return 0
 
 

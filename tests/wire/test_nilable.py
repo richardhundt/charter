@@ -27,8 +27,7 @@ from flint.ail import compile_charter
 from flint.verifier.history import History, is_complete, unbound_parameters
 from flint.ail import CharterError
 from flint.ail.printer import to_charter
-from flint.model.protocol import Protocol, canonical_form
-from flint.document import protocol_from_body
+from flint.model.protocol import Protocol
 from flint.verifier.verify import verify
 
 ROOT = Path(__file__).parents[2]
@@ -60,10 +59,10 @@ protocol Line {{
 """
 
 def _document(*, key: dict[str, Any] | None = None, qty: dict[str, Any] | None = None) -> dict[str, Any]:
-    """``Line`` as its canonical document (``flint.model.protocol.canonical_form``),
+    """``Line`` as its canonical document (``Protocol.to_body``),
     with members added to ``lineId`` and to ``qty``.  A ``qty`` taken ``in``
     is adorned ``in`` in ``Add`` as well."""
-    document = canonical_form(compile_charter(ONE.format(key="", qty=""))["Line"])
+    document = compile_charter(ONE.format(key="", qty=""))["Line"].to_body()
     changes = {"lineId": key or {}, "qty": qty or {}}
     document["parameters"] = [{**p, **changes.get(p["name"], {})} for p in document["parameters"]]
     if (qty or {}).get("is") == "in":
@@ -166,13 +165,13 @@ def _cases() -> list[dict[str, Any]]:
 
 
 def _parameters(protocol: Protocol) -> list[dict[str, Any]]:
-    return canonical_form(protocol)["parameters"]
+    return protocol.to_body()["parameters"]
 
 
 def _observe(case: dict[str, Any]) -> dict[str, Any]:
     if "document" in case:
         try:
-            protocol = protocol_from_body(case["document"])
+            protocol = Protocol.from_body(case["document"])
         except ValueError as err:
             reason = next(line for line in str(err).splitlines() if "cannot be nilable" in line)
             return {"refused": {"reason": reason.split("parameter ", 1)[1].split(" [", 1)[0]}}

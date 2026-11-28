@@ -1,11 +1,13 @@
-"""The document reader checks the JSON kind of every member itself.
+"""What reads a body checks the JSON kind of every member itself.
 
 Part of the decision of 2026-11-28 (Richard: "Yes, constructors"; the
-review's M2).  Before the reader makes a value of the model, it checks that
-each member of the body is of the JSON kind the form gives it: a string,
-``true`` or ``false``, a whole number, a list, an object.  A member of
-another kind is refused by the reader, in the words of JSON, and names
-``CONF-1``.
+review's M2).  A body is read by ``Protocol.from_body`` and the
+``from_body`` of each part of a protocol.  Before one of them makes a value
+of the model, it checks that each member is of the JSON kind the form gives
+it: a string, ``true`` or ``false``, a whole number, a list, an object
+(the functions ``read_...`` of :mod:`flint.model.models`).  A member of
+another kind is refused there, in the words of JSON, and names ``CONF-1``.
+No constructor is handed one.
 
 Before this, the reader checked some members and handed the others to the
 model unchecked.  Measured on the protocol below, each of the 145 members of
@@ -20,14 +22,14 @@ from __future__ import annotations
 
 import copy
 import traceback
-from pathlib import Path
 from typing import Any
 
 import pytest
 
 from flint.ail import compile_documents
-from flint.document import check, protocol_document, protocol_from_body
+from flint.document import check, ProtocolDocument
 from flint.model.models import RuleBroken
+from flint.model.protocol import Protocol
 
 CHARTER = """\
 kind Zebra;
@@ -96,33 +98,32 @@ PLACES = _places(BODY)
 
 
 def test_the_body_has_the_members_that_were_measured() -> None:
-    protocol_from_body(BODY)
+    Protocol.from_body(BODY)
     assert len(PLACES) == 145
 
 
-def _files_of(refusal: BaseException) -> set[str]:
-    """The files of every step that led to *refusal*, and to what it was
-    raised from."""
-    files: set[str] = set()
+def _steps_of(refusal: BaseException) -> list[str]:
+    """The name of the function of every step that led to *refusal*, then
+    of every step that led to what it was raised from."""
+    steps: list[str] = []
     at: BaseException | None = refusal
     while at is not None:
         for frame in traceback.extract_tb(at.__traceback__):
-            files.add(Path(frame.filename).as_posix())
+            steps.append(frame.name)
         at = at.__cause__
-    return files
+    return steps
 
 
 @pytest.mark.parametrize(("at", "value"), PLACES, ids=[".".join(str(step) for step in at) for at, _ in PLACES])
 def test_a_member_of_a_wrong_kind_is_refused_by_the_reader(at: tuple, value: Any) -> None:
     wrong = _of_a_wrong_kind(value)
     with pytest.raises(RuleBroken) as refused:
-        protocol_from_body(_changed(at, wrong))
+        Protocol.from_body(_changed(at, wrong))
     assert refused.value.rules == ["CONF-1"]
-    files = _files_of(refused.value)
-    assert not [f for f in files if f.endswith(("/flint/model/models.py", "/flint/model/protocol.py"))], (
-        "the model was handed a member of a wrong kind"
-    )
-    assert [f for f in files if f.endswith("/flint/document/__init__.py")]
+    steps = _steps_of(refused.value)
+    assert "__init__" not in steps, "a constructor was handed a member of a wrong kind"
+    assert steps[1] == "from_body"    # the first step is this test
+    assert [step for step in steps if step.startswith("read_")], "the refusal comes from a check of the JSON kind"
     sentence = str(refused.value)
     # The reader names the kind in the words of JSON, or says that a member
     # is missing or unknown when an object stands where a list was.
@@ -144,10 +145,10 @@ def test_a_whole_number_is_a_json_number_with_no_fraction() -> None:
     """Every JSON number is a double, so ``12.0`` is the whole number 12 and
     the body that writes it is the same body.  Before, the model asked for
     the host's integer and a body handed in with ``12.0`` was refused."""
-    plain = protocol_from_body(BODY)
-    as_floats = protocol_from_body(_with_digits(12.0, 2.0))
+    plain = Protocol.from_body(BODY)
+    as_floats = Protocol.from_body(_with_digits(12.0, 2.0))
     assert as_floats == plain and as_floats.content_hash == plain.content_hash
-    document = protocol_document(plain)
+    document = ProtocolDocument(plain).to_json()
     [box] = [p for p in document["body"]["parameters"] if p["name"] == "box"]
     box["type"]["item"]["fields"][0]["type"]["precision"] = 12.0
     # The form is accepted: what is left to refuse is that no verdict shows it safe.
@@ -164,11 +165,11 @@ def test_a_whole_number_is_a_json_number_with_no_fraction() -> None:
 ])
 def test_what_is_not_a_whole_number_is_refused(precision: Any, scale: Any, words: str) -> None:
     with pytest.raises(RuleBroken, match=words) as refused:
-        protocol_from_body(_with_digits(precision, scale))
+        Protocol.from_body(_with_digits(precision, scale))
     assert refused.value.rules == ["CONF-1"]
 
 
 def test_a_whole_number_out_of_range_is_still_refused_by_the_rule_of_the_digits() -> None:
     with pytest.raises(RuleBroken, match="the precision is at most 38") as refused:
-        protocol_from_body(_with_digits(1e30, 2))
+        Protocol.from_body(_with_digits(1e30, 2))
     assert refused.value.rules == ["CONF-1"]

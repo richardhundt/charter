@@ -46,4 +46,13 @@ def sorted_by_name(items: Iterable[Any]) -> list[Any]:
     return sorted(items, key=_units_of_name)
 
 
-__all__ = ["code_units", "sorted_by_name", "sorted_names"]
+def first_name(names: Iterable[str]) -> str | None:
+    """The first of *names* in the order of names, or ``None`` when there is
+    none.  Where several names are at fault, a refusal reports this one."""
+    ordered = sorted_names(names)
+    if len(ordered) == 0:
+        return None
+    return ordered[0]
+
+
+__all__ = ["code_units", "first_name", "sorted_by_name", "sorted_names"]

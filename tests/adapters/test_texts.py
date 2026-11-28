@@ -9,8 +9,8 @@ from typing import Any
 
 import pytest
 
-from flint.adapters.texts import place_text, problem_text, problem_texts
-from flint.engine import decide
+from flint.adapters.texts import Diagnostics, place_text
+from flint.engine import Engine
 from tests.engine.test_problems import GOOD, H, ORDER, START, out, transaction
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -39,13 +39,13 @@ ROOT = Path(__file__).resolve().parents[2]
     (out(note=7), ["out.note: 7 is not of type 'String?'"]),
 ])
 def test_one_sentence_for_each_problem(handed: Any, sentences: list[str]) -> None:
-    outcome = decide(ORDER, START, handed)
-    assert problem_texts(ORDER, handed, outcome) == sentences
+    outcome = Engine(ORDER).decide(START, handed)
+    assert Diagnostics(ORDER, handed, outcome).sentences() == sentences
 
 
 def test_a_value_is_shown_as_json_and_never_as_the_host_shows_it() -> None:
-    outcome = decide(ORDER, START, out(id=True, note={"a": None}))
-    assert problem_texts(ORDER, out(id=True, note={"a": None}), outcome) == [
+    outcome = Engine(ORDER).decide(START, out(id=True, note={"a": None}))
+    assert Diagnostics(ORDER, out(id=True, note={"a": None}), outcome).sentences() == [
         "out.id: true is not of type 'String'", "out.note: {\"a\": null} is not of type 'String?'",
     ]
 
@@ -58,7 +58,8 @@ def test_a_place_in_words() -> None:
 
 def test_an_unknown_kind_is_refused() -> None:
     with pytest.raises(ValueError, match="'odd' is not a problem the engine reports"):
-        problem_text(ORDER, transaction(), {"problem": "odd", "at": []})
+        odd = {"problem": "odd", "at": []}
+        Diagnostics(ORDER, transaction(), {"outcome": "malformed", "problems": [odd]}).sentence(odd)
 
 
 def test_the_sentences_are_outside_the_core() -> None:

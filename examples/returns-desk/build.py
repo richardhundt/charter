@@ -15,8 +15,8 @@ import sys
 from pathlib import Path
 
 import flint.ail
-import flint.document
 import flint.verifier.verdict
+from flint.document import Document, ProtocolDocument
 
 HERE = Path(__file__).parent
 CHARTER = HERE / "refund.charter"
@@ -25,17 +25,17 @@ BUDGET = 3000
 """The cap on states the verifier may visit; it is recorded in the verdict."""
 
 
-def build() -> dict:
+def build() -> Document:
     source = CHARTER.read_text(encoding="utf-8")
     # The compiler makes the document: the body, and a head with the hash
     # and the instructions.  The verifier reads the protocol and gives a
-    # verdict, which is put into the head.
-    document = flint.ail.compile_documents(source)["Refund"]
-    protocol = flint.ail.compile_charter(source)["Refund"]
-    return flint.document.with_verdict(document, flint.verifier.verdict.verdict(protocol, max_states=BUDGET))
+    # verdict, which is added to the document.
+    document = ProtocolDocument.from_json(flint.ail.compile_documents(source)["Refund"])
+    verdict = flint.verifier.verdict.verdict(document.protocol, max_states=BUDGET)
+    return document.with_verdict(verdict).to_json()
 
 
-def text(document: dict) -> str:
+def text(document: Document) -> str:
     return json.dumps(document, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
 
 

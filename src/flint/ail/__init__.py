@@ -27,7 +27,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
-from flint.document import read_text
+from flint.document import ProtocolDocument
 from flint.model.names import sorted_names
 from flint.model.protocol import Protocol
 from flint.ail.ast import Module, ProtocolDecl
@@ -55,7 +55,7 @@ def compile_documents(
 ) -> dict[str, dict[str, object]]:
     """Parse *source* and make the protocol document of every protocol
     declared in it, by name: the compiler's product.  A document has no
-    verdict; :func:`flint.document.with_verdict` adds one."""
+    verdict; :meth:`flint.document.ProtocolDocument.with_verdict` adds one."""
     module = parse_charter(source)
     compiler = Compiler(module, library, source=source)
     return compiler.compile_all_documents()
@@ -129,7 +129,7 @@ def load_protocol_file(path: str | Path) -> Protocol:
     path = Path(path)
     if path.suffix == ".charter":
         return load_charter_file(path)
-    return read_text(path.read_text(encoding="utf-8"))
+    return ProtocolDocument.from_text(path.read_text(encoding="utf-8")).protocol
 
 
 __all__ = [

@@ -5,7 +5,7 @@ from itertools import combinations
 from types import MappingProxyType
 
 from flint.ail import compile_charter
-from flint.engine import apply, decide, done, enabled, initial_record
+from flint.engine import Engine
 from flint.model.integrity import check_key_integrity
 from flint.model.values import same_value
 
@@ -27,10 +27,10 @@ def tx(protocol, message, *, keys=None, **out):
 
 
 def accepted(p, state, transaction):
-    result = decide(p, state, transaction)
+    result = Engine(p).decide(state, transaction)
     assert result["outcome"] == "accepted", result
     assert len(state["slots"]) < 5
-    return apply(state, result)
+    return Engine.apply(state, result)
 
 
 def mask(state, addresses, token=SEALED):
@@ -57,7 +57,7 @@ ERASURE = """protocol Erasure {
 
 def erasure():
     p = charter(ERASURE)
-    start = initial_record(p, {"id": "I", "session": "S"})
+    start = Engine(p).initial_record({"id": "I", "session": "S"})
     make = tx(p, "Make", keys={"id": "I"}, r="R", p=None)
     changed = tx(p, "Make", keys={"id": "I"}, r="R", p="changed")
     keys = {"id": "I", "r": "R"}
@@ -71,21 +71,21 @@ def erasure():
     events = (make, changed, close, echo, use, blind, wrong_key, malformed)
     cells = [(-1, "session"), (0, "p"), (1, "z")]
     after = accepted(p, state, use)
-    assert not done(p, state) and done(p, after)
+    assert not Engine(p).done(state) and Engine(p).done(after)
     count = 0
     for n in range(len(cells) + 1):
         for cut in combinations(cells, n):
             count += 1
             assert count <= MAX_STATES
             hidden = mask(state, cut)
-            assert done(p, state) == done(p, hidden)
-            assert done(p, after) == done(p, mask(after, cut))
+            assert Engine(p).done(state) == Engine(p).done(hidden)
+            assert Engine(p).done(after) == Engine(p).done(mask(after, cut))
             for event in events:
-                clear = decide(p, state, event)
-                observed = decide(p, hidden, event)
+                clear = Engine(p).decide(state, event)
+                observed = Engine(p).decide(hidden, event)
                 if event is make and (0, "p") in cut:
                     assert clear["outcome"] == "duplicate"
-                    assert observed == decide(p, state, changed) == {
+                    assert observed == Engine(p).decide(state, changed) == {
                         "outcome": "refused", "reasons": [
                             {"parameter": "p", "reason": "already known"},
                             {"parameter": "r", "reason": "already known"},
@@ -100,10 +100,10 @@ def erasure():
                         "session": SEALED if (-1, "session") in cut else "S"}}
                 else:
                     assert observed == clear, (cut, event)
-            clear_list, blind_list = enabled(p, state, "b"), enabled(p, hidden, "b")
+            clear_list, blind_list = Engine(p).enabled(state, "b"), Engine(p).enabled(hidden, "b")
             assert [t["message"] for t in clear_list] == ["Use"]
-            assert blind_list == [{**clear_list[0], "in": decide(p, hidden, use)["in"]}]
-            assert decide(p, hidden, blind)["reasons"] == [{"parameter": "p", "reason": "must be unknown"}]
+            assert blind_list == [{**clear_list[0], "in": Engine(p).decide(hidden, use)["in"]}]
+            assert Engine(p).decide(hidden, blind)["reasons"] == [{"parameter": "p", "reason": "must be unknown"}]
     print(f"Erasure: {count} masks x {len(events)} transactions, template order, done false and true; "
           "null, erased, missing and nil distinguish presence")
 
@@ -120,35 +120,35 @@ TOKEN = """protocol JsonToken {
 
 def representations():
     p = charter(SINGLE)
-    start = initial_record(p, {"id": "I"})
+    start = Engine(p).initial_record({"id": "I"})
     event = tx(p, "M", keys={"id": "I"}, p="only")
     state = accepted(p, start, event)
-    assert decide(p, state, event)["outcome"] == "duplicate"
+    assert Engine(p).decide(state, event)["outcome"] == "duplicate"
     hidden = mask(state, {(0, "p")})
-    assert decide(p, hidden, event) == {"outcome": "refused", "reasons": [
+    assert Engine(p).decide(hidden, event) == {"outcome": "refused", "reasons": [
         {"parameter": "p", "reason": "already known"}]}
-    assert decide(p, state, tx(p, "M", keys={"id": "I"}, p="different"))["outcome"] == "malformed"
+    assert Engine(p).decide(state, tx(p, "M", keys={"id": "I"}, p="different"))["outcome"] == "malformed"
     print("Singleton: refused after erasure, yet every different supplied output is malformed")
 
     p = charter(TOKEN)
-    start = initial_record(p, {"id": "I"})
+    start = Engine(p).initial_record({"id": "I"})
     make = tx(p, "M", keys={"id": "I"}, p={"clear": 7})
     state = accepted(p, start, make)
     cut = {(0, "p")}
     read = tx(p, "Read", keys={"id": "I"})
     assert same_value(SEALED, SEALED)
     assert not any(same_value(SEALED, v) for v in (True, None, 1, "null", [], {}, {"sealed": 1}))
-    assert decide(p, mask(state, cut), read)["in"]["p"] is SEALED
-    assert decide(p, state, tx(p, "M", keys={"id": "I"}, p=SEALED))["outcome"] == "malformed"
+    assert Engine(p).decide(mask(state, cut), read)["in"]["p"] is SEALED
+    assert Engine(p).decide(state, tx(p, "M", keys={"id": "I"}, p=SEALED))["outcome"] == "malformed"
     try:
-        decide(p, mask(state, cut, object()), read)
+        Engine(p).decide(mask(state, cut, object()), read)
     except TypeError as error:
         assert "not both JSON values" in str(error)
     else:
         raise AssertionError("fresh object unexpectedly compared as a JSON value")
     guess = tx(p, "M", keys={"id": "I"}, p={"sealed": 1})
-    assert decide(p, state, guess)["outcome"] == "refused"
-    assert decide(p, mask(state, cut, {"sealed": 1}), guess)["outcome"] == "duplicate"
+    assert Engine(p).decide(state, guess)["outcome"] == "refused"
+    assert Engine(p).decide(mask(state, cut, {"sealed": 1}), guess)["outcome"] == "duplicate"
     print("JsonToken: real non-JSON reflexive marker works in memory; object() raises; "
           "the corpus's JSON marker lets a guessed output be a false duplicate")
 
@@ -163,21 +163,21 @@ DOUBLE = """protocol DoubleRead {
 
 def integrity_only():
     p = charter(DOUBLE)
-    initial = initial_record(p, {"id": "I"})
+    initial = Engine(p).initial_record({"id": "I"})
     x = tx(p, "X", keys={"id": "I"}, p="first")
     y = tx(p, "Y", keys={"id": "I"}, p="second")
     use = tx(p, "Use", keys={"id": "I"})
     first, second = accepted(p, initial, x), accepted(p, initial, y)
-    assert decide(p, first, y)["outcome"] == "conflict"
-    assert decide(p, mask(first, {(0, "p")}), y) == decide(p, first, y)
+    assert Engine(p).decide(first, y)["outcome"] == "conflict"
+    assert Engine(p).decide(mask(first, {(0, "p")}), y) == Engine(p).decide(first, y)
     # Deliberately outside the reachable-state premise. The second slot
     # could NOT be appended to the first by decide.
     forged = {**first, "slots": [*first["slots"], *second["slots"]]}
-    assert decide(p, forged, use) == {"outcome": "refused", "reasons": [
+    assert Engine(p).decide(forged, use) == {"outcome": "refused", "reasons": [
         {"parameter": "p", "reason": "unknown"}]}
     hidden = mask(forged, {(0, "p"), (1, "p")})
-    assert decide(p, hidden, use)["outcome"] == "accepted"
-    assert enabled(p, forged, "d") == [] and len(enabled(p, hidden, "d")) == 1
+    assert Engine(p).decide(hidden, use)["outcome"] == "accepted"
+    assert Engine(p).enabled(forged, "d") == [] and len(Engine(p).enabled(hidden, "d")) == 1
     print("DoubleRead: legal second attempt is conflict on either state; forged double "
           "breaks erasure (refused -> accepted, template added)")
 

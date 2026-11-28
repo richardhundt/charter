@@ -3,7 +3,7 @@ import signal
 from types import MappingProxyType
 
 from flint.ail import compile_charter
-from flint.engine import apply, decide, enabled, initial_record
+from flint.engine import Engine
 from flint.model.integrity import check_key_integrity
 
 SEALED = MappingProxyType({None: None})
@@ -30,26 +30,26 @@ def main():
         return {"protocol": p.content_hash, "message": name, "keys": root, "out": out}
 
     def append(state, event):
-        outcome = decide(p, state, event)
+        outcome = Engine(p).decide(state, event)
         assert outcome["outcome"] == "accepted" and len(state["slots"]) < 4
-        return apply(state, outcome)
+        return Engine.apply(state, outcome)
 
-    empty = initial_record(p, root)
+    empty = Engine(p).initial_record(root)
     clear = append(empty, tx("X", p=None))
     hidden = {**clear, "slots": [{**clear["slots"][0], "out": {"p": SEALED}}]}
     for state in (clear, hidden):
-        assert decide(p, state, tx("Probe"))["outcome"] == "accepted"
-        assert decide(p, state, tx("Y", p="new")) == {
+        assert Engine(p).decide(state, tx("Probe"))["outcome"] == "accepted"
+        assert Engine(p).decide(state, tx("Y", p="new")) == {
             "outcome": "conflict",
             "collisions": [{"parameter": "p", "slot": {"message": "X", "keys": root}}],
         }
         later = append(state, tx("Tell"))
-        assert decide(p, later, tx("Probe")) == {"outcome": "refused", "reasons": [
+        assert Engine(p).decide(later, tx("Probe")) == {"outcome": "refused", "reasons": [
             {"parameter": "p", "reason": "must be unknown"}]}
         ping = tx("Ping", r="0")
         final = append(later, ping)
-        assert decide(p, final, ping) == {"outcome": "duplicate"}
-    assert enabled(p, clear, "c") == enabled(p, hidden, "c")
+        assert Engine(p).decide(final, ping) == {"outcome": "duplicate"}
+    assert Engine(p).enabled(clear, "c") == Engine(p).enabled(hidden, "c")
     print("Visibility: an unseen null permits nil, a relay blocks it even after erasure,"
           " and the rival collision and the key-only repeat agree.")
 

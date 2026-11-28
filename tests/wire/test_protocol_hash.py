@@ -24,8 +24,8 @@ from pathlib import Path
 import pytest
 
 from flint.ail import compile_charter
-from flint.document import protocol_document, read_document
-from flint.engine import enabled, initial_record
+from flint.document import ProtocolDocument
+from flint.engine import Engine
 from flint.model.identity import canonical_json, hash_of
 from flint.model.models import (
     Designation,
@@ -36,7 +36,7 @@ from flint.model.models import (
     RoleDefinition,
     RuleBroken,
 )
-from flint.model.protocol import Protocol, canonical_bytes, canonical_form
+from flint.model.protocol import Protocol
 
 ROOT = Path(__file__).parents[2]
 MODEL = ROOT / "src" / "flint" / "model"
@@ -73,8 +73,8 @@ def test_the_hash_is_a_plain_member_that_is_there_when_the_protocol_is_built() -
 
 def test_the_hash_is_sha256_of_the_canonical_json_of_the_canonical_form() -> None:
     protocol = _small()
-    written = canonical_json(canonical_form(protocol))
-    assert written == canonical_bytes(protocol)
+    written = canonical_json(protocol.to_body())
+    assert written == canonical_json(protocol.to_body())
     assert protocol.content_hash == "sha256:" + hashlib.sha256(written).hexdigest()
     assert protocol.content_hash == hash_of(written)
     assert len(protocol.content_hash) == len("sha256:") + 64
@@ -85,8 +85,8 @@ def test_a_protocol_built_from_its_parts_has_the_hash_of_the_compiled_one() -> N
     by_hand = Protocol(**_parts(compiled))
     assert by_hand.content_hash == compiled.content_hash
     assert by_hand == compiled
-    read = read_document(protocol_document(compiled))
-    assert read.protocol.content_hash == compiled.content_hash == read.head["hash"]
+    read = ProtocolDocument.from_json(ProtocolDocument(compiled).to_json())
+    assert read.protocol.content_hash == compiled.content_hash == read.head()["hash"]
 
 
 def test_a_hash_is_not_handed_in() -> None:
@@ -107,7 +107,7 @@ def test_a_changed_protocol_is_built_again_and_has_its_own_hash() -> None:
     assert same.content_hash == protocol.content_hash
     renamed = replace(protocol, name="Other")
     assert renamed.content_hash != protocol.content_hash
-    assert renamed.content_hash == hash_of(canonical_bytes(renamed))
+    assert renamed.content_hash == hash_of(canonical_json(renamed.to_body()))
     wider = replace(protocol, parameters=[
         replace(p, datatype=EnumType(values=["yes", "no", "later"])) if p.name == "answer" else p for p in protocol.parameters
     ])
@@ -120,8 +120,8 @@ def test_using_a_protocol_adds_nothing_to_it() -> None:
     members after a call of the engine as before."""
     protocol = _small()
     before = dict(vars(protocol))
-    record = initial_record(protocol, {})
-    templates = enabled(protocol, record, "a")
+    record = Engine(protocol).initial_record({})
+    templates = Engine(protocol).enabled(record, "a")
     assert record["protocol"] == protocol.content_hash
     assert [t["protocol"] for t in templates] == [protocol.content_hash]
     protocol.parameter("word")
@@ -187,8 +187,8 @@ def test_the_parts_the_canonical_form_and_the_protocol_are_three_layers() -> Non
         assert all(at_top for _, at_top in imports), f"{path.name} imports inside a function"
         reads[path.stem] = {module.removeprefix("flint.model.") for module, _ in imports if module.startswith("flint.model.")}
         assert not [module for module, _ in imports if module.startswith("flint") and not module.startswith("flint.model.")]
-    assert reads["names"] == set() and reads["values"] == set()
-    assert reads["models"] == {"names", "values"}
-    assert reads["identity"] == {"models", "names", "values"}
-    assert reads["protocol"] == {"identity", "models", "names"}
+    assert reads["names"] == set() and reads["values"] == set() and reads["body"] == set()
+    assert reads["identity"] == {"names", "values"}
+    assert reads["models"] == {"body", "names", "values"}
+    assert reads["protocol"] == {"body", "identity", "models", "names", "values"}
     assert all("protocol" not in read for name, read in reads.items() if name in ("names", "values", "models", "identity"))

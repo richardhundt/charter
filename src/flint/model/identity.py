@@ -1,11 +1,11 @@
 """Protocol identity: the canonical form of a compiled protocol and its hash.
 
-This module describes the form and holds what writes it for a type
-(:func:`canonical_type`), the canonical JSON (:func:`canonical_json`) and
-the hash of its bytes (:func:`hash_of`).  The form of a whole protocol is
-written by :func:`flint.model.protocol.canonical_form`, and the hash is
-worked out there, when a protocol is built.  This module does not read
-that one.
+This module describes the form and holds the canonical JSON
+(:func:`canonical_json`) and the hash of its bytes (:func:`hash_of`).  The
+form itself is written by what it describes: a protocol and each of its
+parts has a ``to_body`` (:meth:`flint.model.protocol.Protocol.to_body`), and
+:mod:`flint.model.body` describes its shape.  The hash is worked out when a
+protocol is built.  This module reads nothing of the model's classes.
 
 Two parties can only agree to a protocol if they can name it precisely.
 The name alone does not do that (anyone can call a protocol ``Refund``),
@@ -68,7 +68,6 @@ import math
 import re
 from typing import Any
 
-from flint.model.models import EnumType, ListType, OptionalType, ParamType, StructType, RefType, ScalarType
 from flint.model.names import sorted_names
 from flint.model.values import MAX_SAFE_INTEGER, double_of, is_number
 
@@ -84,34 +83,6 @@ point and digits, no exponent.  :func:`normalize_decimal` turns it into the
 normalised form."""
 
 _PLAIN_DECIMAL_RE = re.compile(PLAIN_DECIMAL_PATTERN)
-
-
-def canonical_type(t: ParamType) -> dict[str, Any]:
-    """The canonical JSON document of a declared parameter type."""
-    if isinstance(t, ScalarType):
-        scalar: dict[str, Any] = {"type": "scalar", "name": t.name}
-        # The digits are members only when the type declares them.
-        if t.precision is not None:
-            scalar["precision"] = t.precision
-            scalar["scale"] = t.scale
-        return scalar
-    if isinstance(t, OptionalType):
-        return {"type": "optional", "inner": canonical_type(t.inner)}
-    if isinstance(t, ListType):
-        return {"type": "list", "item": canonical_type(t.item)}
-    if isinstance(t, RefType):
-        return {"type": "ref", "of": t.of}
-    if isinstance(t, EnumType):
-        return {"type": "enum", "values": list(t.values)}
-    if isinstance(t, StructType):
-        return {
-            "type": "struct",
-            "fields": [
-                {"name": f.name, "type": canonical_type(f.type)}
-                for f in t.fields
-            ],
-        }
-    raise TypeError(f"unknown parameter type {t!r}")
 
 
 def canonical_json(document: Any) -> bytes:
@@ -374,7 +345,6 @@ __all__ = [
     "MAX_SAFE_INTEGER",
     "PLAIN_DECIMAL_PATTERN",
     "canonical_json",
-    "canonical_type",
     "float_text",
     "hash_of",
     "normalize_datetime",

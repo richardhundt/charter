@@ -20,7 +20,6 @@ from typing import Any
 from jsonschema import Draft202012Validator, ValidationError, validators
 from jsonschema.protocols import Validator
 
-from flint.document import _type
 from flint.ail.printer import describe_type
 from flint.model.schema import _ecma_regex, json_schema, normalize_value, type_problem
 from flint.model.models import (
@@ -37,6 +36,7 @@ from flint.model.models import (
     RoleDefinition,
     RoleTypeDefinition,
     ScalarType,
+    type_from_body,
 )
 from flint.model.protocol import Protocol
 
@@ -70,7 +70,7 @@ def _each(cls: type, items: Any) -> Any:
 
 
 def _datatype(value: Any) -> Any:
-    return _type(value) if isinstance(value, dict) else value
+    return type_from_body(value) if isinstance(value, dict) else value
 
 
 def _adornment(value: Any) -> Any:
@@ -99,7 +99,7 @@ def from_dict(cls: type, data: Any) -> Any:
     if not isinstance(data, dict):
         return data
     if cls in _KIND:
-        return _type(data)
+        return type_from_body(data)
     read = _READ.get(cls, {})
     return cls(**{("is_" if k == "is" else k): read.get(k, lambda v: v)(v) for k, v in data.items()})
 
@@ -154,7 +154,7 @@ def validate_out_values(message: MessageDefinition, protocol: Protocol, values: 
     ``ValueError``; for a value of the wrong type its text names the
     parameter, its declared type, and the problem as ``kind at place``.  The
     engine applies the same rule to the ``out`` of a transaction and reports
-    every problem as data (``flint.engine.decide``); this helper is not part
+    every problem as data (``Engine.decide``); this helper is not part
     of the reference."""
     if not isinstance(values, dict):
         raise ValueError(f"Message '{message.name}': the values are an object, not {values!r}")

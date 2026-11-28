@@ -49,6 +49,12 @@ class CharterError(Exception):
     text.  Neither is part of an answer that is compared.
     """
 
+    rules: list[str]
+    message: str
+    span: Span | None
+    source: str | None
+    """The text that ``span`` is a place in."""
+
     def __init__(
         self,
         rule: str,

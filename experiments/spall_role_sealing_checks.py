@@ -6,7 +6,8 @@ No production rule or comparator is replaced.
 import signal
 from types import MappingProxyType
 
-from flint import engine
+from flint.engine import Engine
+from flint.engine.reading import Reading
 from flint.ail import compile_charter
 from flint.model.integrity import check_key_integrity
 from flint.model.models import Designation as D
@@ -83,7 +84,7 @@ def projection(p, s, roles, token=SEALED):
 
 
 def view(p, s, role):
-    return engine._view(engine._Rules(p), s['seed'], s['slots'], role)
+    return Reading(Engine(p).rules, s).view(role)
 
 
 def transaction(p, m, keys, out):
@@ -92,7 +93,7 @@ def transaction(p, m, keys, out):
 
 def append(p, s, x):
     assert len(s['slots']) < STATE_CAP
-    result = engine.step(p, s, x)
+    result = Engine(p).step(s, x)
     assert result['outcome']['outcome'] == 'accepted', result
     return result['record']
 
@@ -104,14 +105,14 @@ def relay():
     secret = transaction(p, 'Secret', i, {'w': 'W'})
     n = transaction(p, 'N', i, {'y': 'Y'})
     o = transaction(p, 'O', i, {'z': 'Z'})
-    before = append(p, append(p, engine.initial_record(p, {}), m), secret)
+    before = append(p, append(p, Engine(p).initial_record({}), m), secret)
     after = append(p, before, n)
-    raw_outcome = engine.decide(p, before, n)
+    raw_outcome = Engine(p).decide(before, n)
     for roles in ({'b'}, {'a', 'b'}):
         # Party projection may leave W readable while projection for b hides it.
         prior = projection(p, before, roles)
         assert same_value(view(p, prior, 'b'), view(p, before, 'b'))
-        assert engine.decide(p, prior, n) == raw_outcome
+        assert Engine(p).decide(prior, n) == raw_outcome
         assert same_value(append(p, prior, n), projection(p, after, roles))
     assert projection(p, before, {'b'})['slots'][1]['out']['w'] is SEALED
     assert projection(p, before, {'a', 'b'})['slots'][1]['out']['w'] == 'W'
@@ -122,15 +123,15 @@ def relay():
         target = projection(p, after, roles)
         # Apply the sender's completed outcome to the receiver's old copy:
         # accepted, but 'in' is discarded and the original producer stays sealed.
-        local = engine.apply(prior, raw_outcome)
+        local = Engine.apply(prior, raw_outcome)
         assert view(p, local, 'c')[0]['x'] is SEALED
         assert target['slots'][0]['out']['x'] == 'X'
         # Open exactly that source. The new output Y already came with the slot.
         opened = {**local, 'slots': [{**local['slots'][0], 'out': {'x': raw_outcome['in']['x']}},
                                      *local['slots'][1:]]}
         assert same_value(opened, target)
-        assert engine.decide(p, target, o) == engine.decide(p, after, o)
-        assert engine.enabled(p, target, 'c') == engine.enabled(p, after, 'c')
+        assert Engine(p).decide(target, o) == Engine(p).decide(after, o)
+        assert Engine(p).enabled(target, 'c') == Engine(p).enabled(after, 'c')
         assert same_value(append(p, target, o), projection(p, append(p, after, o), roles))
         # O repeats knowledge of x and only newly gives z to receiver b.
         assert any(row.get('x') == 'X' for row in view(p, after, 'b'))
@@ -139,7 +140,7 @@ def relay():
 
 def already_known():
     p = protocol(EXTERNAL)
-    s = engine.initial_record(p, {'id': 'I', 'p': 'P'})
+    s = Engine(p).initial_record({'id': 'I', 'p': 'P'})
     x = transaction(p, 'Read', {'id': 'I'}, {})
     t = append(p, s, x)
     assert view(p, s, 'b') == [s['seed']]
@@ -150,7 +151,7 @@ def already_known():
 def same_raw_at_two_homes():
     p = protocol(HOMES)
     i = {'id': 'I'}
-    s = engine.initial_record(p, {**i, 'e': 'E'})
+    s = Engine(p).initial_record({**i, 'e': 'E'})
     for r in ('0', '1'):
         s = append(p, s, transaction(p, 'Make', i, {'r': r, 'code': [1]}))
     s = append(p, s, transaction(p, 'Tell', {**i, 'r': '0'}, {}))
@@ -159,13 +160,13 @@ def same_raw_at_two_homes():
     assert masked['slots'][0]['out']['code'] == [1]
     assert masked['slots'][1]['out']['code'] is SEALED
     assert same_value(view(p, s, 'c'), view(p, masked, 'c'))
-    assert engine.enabled(p, masked, 'c') == engine.enabled(p, s, 'c')
-    assert all(t['message'] != 'Remint' for t in engine.enabled(p, s, 'c'))
+    assert Engine(p).enabled(masked, 'c') == Engine(p).enabled(s, 'c')
+    assert all(t['message'] != 'Remint' for t in Engine(p).enabled(s, 'c'))
     for r in ('0', '1'):
         for name, keys, out in [('Read', {**i, 'r': r}, {}), ('Remint', i, {'r': r})]:
             x = transaction(p, name, keys, out)
-            result = engine.decide(p, s, x)
-            assert engine.decide(p, masked, x) == result
+            result = Engine(p).decide(s, x)
+            assert Engine(p).decide(masked, x) == result
             if name == 'Read' and r == '0':
                 assert result['in'] == {'code': [1], 'e': 'E'}
             elif r == '1':
@@ -174,7 +175,7 @@ def same_raw_at_two_homes():
     # At r=1 the first schema parameter is code, before r. For a bare
     # object placeholder same_value([1], token) falls off its case list.
     try:
-        engine.decide(p, projection(p, s, {'c'}, object()), x)
+        Engine(p).decide(projection(p, s, {'c'}, object()), x)
     except TypeError as error:
         assert 'not both JSON values' in str(error)
     else:
@@ -185,18 +186,18 @@ def same_raw_at_two_homes():
 def above():
     p = protocol(STOP_ABOVE)
     i = {'id': 'I'}
-    s = append(p, engine.initial_record(p, {}), transaction(p, 'Open', {}, {**i, 'ask': 'A'}))
+    s = append(p, Engine(p).initial_record({}), transaction(p, 'Open', {}, {**i, 'ask': 'A'}))
     for r in ('0', '1'):
         s = append(p, s, transaction(p, 'Round', i, {'r': r, 'bid': r}))
     t = append(p, s, transaction(p, 'Stop', i, {'stop': 'S'}))
     for old in (s, t):
         masked = {'protocol': old['protocol'], 'seed': old['seed'],
                   'slots': [{**slot, 'out': {p: SEALED for p in slot['out']}} for slot in old['slots']]}
-        assert engine.done(p, old) == engine.done(p, masked)
+        assert Engine(p).done(old) == Engine(p).done(masked)
         for r in ('0', '1'):
             x = transaction(p, 'Counter', {**i, 'r': r}, {'counter': 'C'})
-            clear = engine.decide(p, old, x)
-            opaque = engine.decide(p, masked, x)
+            clear = Engine(p).decide(old, x)
+            opaque = Engine(p).decide(masked, x)
             if old is s:
                 assert clear['in'] == {'bid': r}
                 assert opaque['in']['bid'] is SEALED

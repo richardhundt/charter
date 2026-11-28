@@ -53,7 +53,7 @@ from types import MappingProxyType
 from typing import Any
 
 from flint.ail import compile_charter
-from flint.engine import decide, done, enabled, fill, initial_record
+from flint.engine import Engine
 from flint.model.integrity import check_key_integrity
 from flint.model.models import Designation
 from flint.model.protocol import Protocol
@@ -154,14 +154,14 @@ def check(where: str, shape: Shape, counts: dict[str, int], deadline: float, one
     protocol = shape.protocol
     external = [p.name for p in protocol.parameters if p.is_ is Designation.IN]
     seed = {n: normalize_value(synthetic_value(shape.types[n], n, 0), shape.types[n]) for n in external}
-    start = initial_record(protocol, seed)
+    start = Engine(protocol).initial_record(seed)
     seen = {json.dumps(start, sort_keys=True, default=float)}
     queue = [start]
     while queue and time.monotonic() < deadline:
         state = queue.pop()
         counts["lines"] += 1
         for_all = shape.sealed(state, None, one_token)
-        assert done(protocol, for_all) is done(protocol, state), (where, "done, sealed for all")
+        assert Engine(protocol).done(for_all) is Engine(protocol).done(state), (where, "done, sealed for all")
         # the values of each key seen on the line, for transactions that are not offered
         seen_keys: dict[str, list[Any]] = {}
         for carried in [state["seed"], *(s["keys"] for s in state["slots"])]:
@@ -170,20 +170,20 @@ def check(where: str, shape: Shape, counts: dict[str, int], deadline: float, one
                     seen_keys[k].append(v)
         for role in protocol.roles:
             for_role = shape.sealed(state, role.name, one_token)
-            assert done(protocol, for_role) is done(protocol, state), (where, role.name, "done, sealed for the role")
-            clear = enabled(protocol, state, role.name)
+            assert Engine(protocol).done(for_role) is Engine(protocol).done(state), (where, role.name, "done, sealed for the role")
+            clear = Engine(protocol).enabled(state, role.name)
             # sealed for the role: identical, and nothing sealed is shown
-            assert enabled(protocol, for_role, role.name) == clear, (where, role.name, "templates, sealed for the role")
-            assert not has_token(enabled(protocol, for_role, role.name)), (where, role.name, "a token in a template")
+            assert Engine(protocol).enabled(for_role, role.name) == clear, (where, role.name, "templates, sealed for the role")
+            assert not has_token(Engine(protocol).enabled(for_role, role.name)), (where, role.name, "a token in a template")
             # sealed for all: the same but for the values read
-            blind = enabled(protocol, for_all, role.name)
+            blind = Engine(protocol).enabled(for_all, role.name)
             assert [without_reads(t) for t in blind] == [without_reads(t) for t in clear], (where, role.name, "templates, sealed for all")
             counts["templates"] += len(clear)
 
             transactions = []
             for template in clear:
                 choices = [[synthetic_value(shape.types[n], n, i) for i in range(2 if n in shape.keys else 1)] for n in template["supply"]]
-                transactions += [fill(template, dict(zip(template["supply"], chosen, strict=True))) for chosen in product(*choices)]
+                transactions += [Engine.fill(template, dict(zip(template["supply"], chosen, strict=True))) for chosen in product(*choices)]
             # every message of the role at every binding of keys seen, offered or not: refusals and repeats
             for m in protocol.messages:
                 if m.sender != role.name:
@@ -195,14 +195,14 @@ def check(where: str, shape: Shape, counts: dict[str, int], deadline: float, one
                     transactions.append({"protocol": state["protocol"], "message": m.name, "keys": dict(zip(reads, chosen, strict=True)), "out": out})
 
             for transaction in transactions:
-                outcome = decide(protocol, state, transaction)
+                outcome = Engine(protocol).decide(state, transaction)
                 kind = outcome["outcome"]
                 counts[kind] += 1
                 # sealed for the role: the same outcome, to the letter
-                assert decide(protocol, for_role, transaction) == outcome, (where, role.name, transaction, "outcome, sealed for the role")
+                assert Engine(protocol).decide(for_role, transaction) == outcome, (where, role.name, transaction, "outcome, sealed for the role")
                 assert not has_token(outcome), (where, transaction)
                 # sealed for all
-                blind_outcome = decide(protocol, for_all, transaction)
+                blind_outcome = Engine(protocol).decide(for_all, transaction)
                 if kind == "duplicate":
                     # An exact repeat of a message that produces a non-key cannot be told from a
                     # second production; one that produces only keys is compared by its keys alone.
@@ -214,7 +214,7 @@ def check(where: str, shape: Shape, counts: dict[str, int], deadline: float, one
                         other = synthetic_value(shape.types[produces[0]], produces[0], 1)
                         if other != transaction["out"][produces[0]]:
                             changed = {**transaction, "out": {**transaction["out"], produces[0]: other}}
-                            assert blind_outcome == decide(protocol, state, changed), (where, transaction, blind_outcome)
+                            assert blind_outcome == Engine(protocol).decide(state, changed), (where, transaction, blind_outcome)
                             counts["repeat refused as a changed one is"] += 1
                     counts["duplicate seen as refused" if produces else "duplicate told by keys alone"] += 1
                 elif kind == "accepted":

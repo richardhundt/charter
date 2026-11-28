@@ -32,8 +32,8 @@ import pytest
 
 from flint.ail import compile_charter, compile_documents
 from flint.ail.printer import to_charter
-from flint.document import read_document
-from flint.model.protocol import Protocol, canonical_form
+from flint.document import ProtocolDocument
+from flint.model.protocol import Protocol
 from flint.model.models import (
     Designation,
     EnumType,
@@ -102,7 +102,7 @@ def test_the_parameters_of_a_message_are_held_as_the_body_lists_them() -> None:
         ("in", "note"), ("in", "task"), ("out", "box"), ("out", "level"), ("out", "row"), ("nil", "extra"),
     ]
     assert _adorned(by_name["Answer"]) == [("in", "level"), ("in", "row"), ("in", "task"), ("out", "answer"), ("nil", "extra")]
-    for message in canonical_form(p)["messages"]:
+    for message in p.to_body()["messages"]:
         held = by_name[message["name"]]
         assert [name for adornment in ("in", "out", "nil") for name in message[adornment]] == _names(held.parameters)
 
@@ -155,7 +155,7 @@ def test_the_order_in_which_the_lists_are_handed_in_reaches_nothing() -> None:
     one, other = _by_hand(reverse=False), _by_hand(reverse=True)
     assert one == other
     assert one.content_hash == other.content_hash
-    assert canonical_form(one) == canonical_form(other)
+    assert one.to_body() == other.to_body()
     assert to_charter(one) == to_charter(other)
     # A change made to a built protocol is put in order as well.
     again = replace(one, roles=list(reversed(one.roles)), messages=list(reversed(one.messages)))
@@ -197,7 +197,7 @@ def test_a_compiled_protocol_is_the_protocol_read_from_its_document(path: str) -
     documents = compile_documents(source)
     assert sorted(compiled) == sorted(documents) and len(compiled) > 0
     for name, protocol in compiled.items():
-        read = read_document(documents[name])
+        read = ProtocolDocument.from_json(documents[name])
         assert read.protocol == protocol, name
         body = documents[name]["body"]
         assert [r["name"] for r in body["roles"]] == _names(protocol.roles)
@@ -205,4 +205,4 @@ def test_a_compiled_protocol_is_the_protocol_read_from_its_document(path: str) -
         assert [m["name"] for m in body["messages"]] == _names(protocol.messages)
         if any("." in n for n in (*_names(protocol.roles), *_names(protocol.parameters), *_names(protocol.messages))):
             continue  # a composed protocol has no charter form
-        assert to_charter(read.protocol, read.head) == to_charter(protocol, read.head)
+        assert to_charter(read.protocol, read.head()) == to_charter(protocol, read.head())

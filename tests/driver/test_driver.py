@@ -26,8 +26,8 @@ import flint.driver
 import flint.engine
 import flint.model.models
 from flint.ail import compile_charter
-from flint.driver import drive, hop, run
-from flint.engine import done, fill, initial_record
+from flint.driver import Driver
+from flint.engine import Engine
 from flint.model.protocol import Protocol
 
 ROOT = Path(__file__).parents[2]
@@ -73,28 +73,28 @@ def _sent(results: list[dict[str, Any]]) -> list[str]:
 def author_once(templates: list[dict]) -> dict | None:
     """Submits round 1, and nothing after it."""
     [template] = templates
-    return fill(template, {"r": "1", "code": "commit 9f3c1e7"})
+    return Engine.fill(template, {"r": "1", "code": "commit 9f3c1e7"})
 
 
 def reviewer(templates: list[dict]) -> dict | None:
-    return fill(templates[0], {"verdict": "approved"})
+    return Engine.fill(templates[0], {"verdict": "approved"})
 
 
 # -- a line, from its first record to its last -------------------------------------------------------
 
 
 def test_a_return_runs_from_an_empty_record_to_done() -> None:
-    start = initial_record(REFUND, {})
-    results = list(run(desk.mappers(REFUND), start, limit=20))
+    start = Engine(REFUND).initial_record({})
+    results = list(Driver(desk.mappers(REFUND)).run(start, limit=20))
     assert _sent(results) == ["RequestReturn", "Approve", "Ship", "Received", "Refund", "Refunded"]
     records = [start, *(r["record"] for r in results)]
     # a chain of records: each names the protocol and is the one before plus one slot
     assert all(r["protocol"] == REFUND.content_hash for r in records)
     assert [len(r["slots"]) for r in records] == [0, 1, 2, 3, 4, 5, 6]
     assert all(later["slots"][:-1] == earlier["slots"] for earlier, later in zip(records, records[1:], strict=False))
-    assert [done(REFUND, r) for r in records] == [False] * 6 + [True]
+    assert [Engine(REFUND).done(r) for r in records] == [False] * 6 + [True]
     # and nothing more happens from the last
-    assert hop(desk.mappers(REFUND), records[-1]) is None
+    assert Driver(desk.mappers(REFUND)).hop(records[-1]) is None
     assert desk.main() == 0
 
 
@@ -105,13 +105,13 @@ def test_a_mapper_decides_on_what_its_templates_carry() -> None:
         opening = next((t for t in templates if t["message"] == "RequestReturn"), None)
         if opening is None:
             return None
-        return fill(opening, {"returnId": "R-7", "orderId": "O-7", "item": "Boots", "reason": "Worn twice, too stiff"})
+        return Engine.fill(opening, {"returnId": "R-7", "orderId": "O-7", "item": "Boots", "reason": "Worn twice, too stiff"})
 
     mappers = [(REFUND, "customer", customer), *desk.mappers(REFUND)[1:]]
-    results = list(run(mappers, initial_record(REFUND, {}), limit=20))
+    results = list(Driver(mappers).run(Engine(REFUND).initial_record({}), limit=20))
     assert _sent(results) == ["RequestReturn", "Reject"]
     assert results[-1]["outcome"]["out"]["rejection"] == "The item has been worn."
-    assert done(REFUND, results[-1]["record"])
+    assert Engine(REFUND).done(results[-1]["record"])
 
 
 def test_a_mapper_is_handed_templates_and_never_the_record() -> None:
@@ -122,7 +122,7 @@ def test_a_mapper_is_handed_templates_and_never_the_record() -> None:
         return desk.support(templates)
 
     mappers = [(REFUND, "customer", desk.customer), (REFUND, "support", watching), *desk.mappers(REFUND)[2:]]
-    list(run(mappers, initial_record(REFUND, {}), limit=20))
+    list(Driver(mappers).run(Engine(REFUND).initial_record({}), limit=20))
     assert seen, "support was asked"
     for templates in seen:
         assert isinstance(templates, list) and templates
@@ -140,13 +140,13 @@ def test_a_mapper_is_handed_templates_and_never_the_record() -> None:
 
 def test_one_stream_carries_records_of_several_protocols() -> None:
     mappers = [*desk.mappers(REFUND), (REVIEW, "author", author_once), (REVIEW, "reviewer", reviewer)]
-    stream = [initial_record(REVIEW, SEED), initial_record(REFUND, {}), initial_record(REVIEW, {**SEED, "id": "PR-483"})]
-    results = list(drive(mappers, stream))
+    stream = [Engine(REVIEW).initial_record(SEED), Engine(REFUND).initial_record({}), Engine(REVIEW).initial_record({**SEED, "id": "PR-483"})]
+    results = list(Driver(mappers).drive(stream))
     assert _sent(results) == ["Submit", "RequestReturn", "Submit"]
     assert [r["record"]["protocol"] for r in results] == [REVIEW.content_hash, REFUND.content_hash, REVIEW.content_hash]
     # what comes out is a stream of records again: feed it back in, with the reviewer asked first
     second = [*desk.mappers(REFUND), (REVIEW, "reviewer", reviewer), (REVIEW, "author", author_once)]
-    again = list(drive(second, [r["record"] for r in results]))
+    again = list(Driver(second).drive([r["record"] for r in results]))
     assert _sent(again) == ["Review", "Approve", "Review"]
     assert [r["record"]["seed"].get("id") for r in again] == ["PR-482", None, "PR-483"]
 
@@ -158,36 +158,36 @@ def test_a_mapper_that_opens_rounds_cannot_tell_from_its_templates_what_it_has_o
     function of its templates sends the same again, and the engine calls it
     a duplicate.  Telling it what its role has already sent needs more than
     the templates carry."""
-    start = initial_record(REVIEW, SEED)
-    [before] = flint.engine.enabled(REVIEW, start, "author")
-    first = hop([(REVIEW, "author", author_once)], start)
+    start = Engine(REVIEW).initial_record(SEED)
+    [before] = flint.engine.Engine(REVIEW).enabled(start, "author")
+    first = Driver([(REVIEW, "author", author_once)]).hop(start)
     assert first["outcome"]["outcome"] == "accepted"
-    [after] = flint.engine.enabled(REVIEW, first["record"], "author")
+    [after] = flint.engine.Engine(REVIEW).enabled(first["record"], "author")
     assert before == after                                  # nothing in the template says round 1 is open
-    again = hop([(REVIEW, "author", author_once), (REVIEW, "reviewer", reviewer)], first["record"])
+    again = Driver([(REVIEW, "author", author_once), (REVIEW, "reviewer", reviewer)]).hop(first["record"])
     assert again == {"outcome": {"outcome": "duplicate"}, "record": first["record"]}
 
 
 def test_one_record_in_gives_at_most_one_step() -> None:
     mappers = desk.mappers(REFUND)
-    start = initial_record(REFUND, {})
-    assert _sent(list(drive(mappers, [start]))) == ["RequestReturn"]
-    assert _sent(list(drive(mappers, [start, start]))) == ["RequestReturn", "RequestReturn"]     # two lines from one record
-    assert list(drive(mappers, [])) == []
+    start = Engine(REFUND).initial_record({})
+    assert _sent(list(Driver(mappers).drive([start]))) == ["RequestReturn"]
+    assert _sent(list(Driver(mappers).drive([start, start]))) == ["RequestReturn", "RequestReturn"]     # two lines from one record
+    assert list(Driver(mappers).drive([])) == []
 
 
 def test_the_first_mapper_registered_that_moves_takes_the_step() -> None:
     def bid(templates: list[dict]) -> dict | None:
-        return fill(templates[0], {"id": "A", "price": "10"})
+        return Engine.fill(templates[0], {"id": "A", "price": "10"})
 
     def ask(templates: list[dict]) -> dict | None:
-        return fill(templates[0], {"id": "A", "price": "12"})
+        return Engine.fill(templates[0], {"id": "A", "price": "12"})
 
-    start = initial_record(EITHER_OPENS, {})
-    assert _sent(list(run([(EITHER_OPENS, "buyer", bid), (EITHER_OPENS, "seller", ask)], start, limit=5))) == ["Bid"]
-    assert _sent(list(run([(EITHER_OPENS, "seller", ask), (EITHER_OPENS, "buyer", bid)], start, limit=5))) == ["Ask"]
+    start = Engine(EITHER_OPENS).initial_record({})
+    assert _sent(list(Driver([(EITHER_OPENS, "buyer", bid), (EITHER_OPENS, "seller", ask)]).run(start, limit=5))) == ["Bid"]
+    assert _sent(list(Driver([(EITHER_OPENS, "seller", ask), (EITHER_OPENS, "buyer", bid)]).run(start, limit=5))) == ["Ask"]
     # a mapper that makes no move leaves the step to the next
-    assert _sent(list(run([(EITHER_OPENS, "buyer", lambda templates: None), (EITHER_OPENS, "seller", ask)], start, limit=5))) == ["Ask"]
+    assert _sent(list(Driver([(EITHER_OPENS, "buyer", lambda templates: None), (EITHER_OPENS, "seller", ask)]).run(start, limit=5))) == ["Ask"]
 
 
 # -- what is not accepted, and what does not stop --------------------------------------------------------
@@ -195,23 +195,23 @@ def test_the_first_mapper_registered_that_moves_takes_the_step() -> None:
 
 def test_what_the_engine_does_not_accept_comes_out_as_its_outcome_and_the_run_ends() -> None:
     def careless(templates: list[dict]) -> dict | None:
-        return fill(templates[0], {"r": "1"})               # no code
+        return Engine.fill(templates[0], {"r": "1"})               # no code
 
-    start = initial_record(REVIEW, SEED)
-    results = list(run([(REVIEW, "author", careless), (REVIEW, "reviewer", reviewer)], start, limit=5))
+    start = Engine(REVIEW).initial_record(SEED)
+    results = list(Driver([(REVIEW, "author", careless), (REVIEW, "reviewer", reviewer)]).run(start, limit=5))
     assert results == [{"outcome": {"outcome": "malformed", "problems": [{"problem": "missing", "at": ["out", "code"]}]}, "record": start}]
 
     def stale(templates: list[dict]) -> dict | None:
-        return fill(templates[0], {"r": "1", "code": "again"})    # round 1, every time
+        return Engine.fill(templates[0], {"r": "1", "code": "again"})    # round 1, every time
 
-    results = list(run([(REVIEW, "author", stale)], start, limit=5))
+    results = list(Driver([(REVIEW, "author", stale)]).run(start, limit=5))
     assert _sent(results) == ["Submit", "duplicate"]
     assert results[1]["record"] == results[0]["record"]
 
     def not_a_transaction(templates: list[dict]) -> Any:
         return "Submit"
 
-    [result] = list(run([(REVIEW, "author", not_a_transaction)], start, limit=5))
+    [result] = list(Driver([(REVIEW, "author", not_a_transaction)]).run(start, limit=5))
     assert result["outcome"] == {"outcome": "malformed", "problems": [{"problem": "wrong type", "at": []}]}
 
 
@@ -219,22 +219,22 @@ def test_a_line_that_does_not_stop_is_an_error_at_the_limit() -> None:
     rounds = iter(range(1, 100))
 
     def tireless(templates: list[dict]) -> dict | None:
-        return fill(templates[0], {"r": str(next(rounds)), "code": "c"})     # a new round each time
+        return Engine.fill(templates[0], {"r": str(next(rounds)), "code": "c"})     # a new round each time
 
     walked = []
     with pytest.raises(RuntimeError, match="the enactment has not stopped after 4 steps"):
-        for result in run([(REVIEW, "author", tireless)], initial_record(REVIEW, SEED), limit=4):
+        for result in Driver([(REVIEW, "author", tireless)]).run(Engine(REVIEW).initial_record(SEED), limit=4):
             walked.append(result)
     assert _sent(walked) == ["Submit"] * 4
     # a line that stops within the limit is not an error, at exactly the limit either
-    assert len(list(run(desk.mappers(REFUND), initial_record(REFUND, {}), limit=6))) == 6
+    assert len(list(Driver(desk.mappers(REFUND)).run(Engine(REFUND).initial_record({}), limit=6))) == 6
 
 
 def test_nothing_moves_when_no_mapper_has_a_template_or_a_move() -> None:
-    start = initial_record(REVIEW, SEED)
-    assert hop([(REVIEW, "reviewer", reviewer)], start) is None                  # nothing to review yet
-    assert hop([(REVIEW, "author", lambda templates: None)], start) is None     # a mapper that declines
-    assert list(run([(REVIEW, "reviewer", reviewer)], start, limit=5)) == []
+    start = Engine(REVIEW).initial_record(SEED)
+    assert Driver([(REVIEW, "reviewer", reviewer)]).hop(start) is None                  # nothing to review yet
+    assert Driver([(REVIEW, "author", lambda templates: None)]).hop(start) is None     # a mapper that declines
+    assert list(Driver([(REVIEW, "reviewer", reviewer)]).run(start, limit=5)) == []
 
 
 # -- what the driver refuses ----------------------------------------------------------------------------
@@ -242,13 +242,13 @@ def test_nothing_moves_when_no_mapper_has_a_template_or_a_move() -> None:
 
 def test_a_record_of_a_protocol_no_mapper_is_registered_for_is_an_error() -> None:
     with pytest.raises(ValueError, match="a record of protocol 'sha256:[0-9a-f]{64}': no mapper is registered for that protocol"):
-        hop(desk.mappers(REFUND), initial_record(REVIEW, SEED))
+        Driver(desk.mappers(REFUND)).hop(Engine(REVIEW).initial_record(SEED))
     for wrong in ("record", {"seed": {}, "slots": []}, None):
         with pytest.raises(ValueError, match="a record: an object that names its 'protocol' is expected"):
-            hop(desk.mappers(REFUND), wrong)
+            Driver(desk.mappers(REFUND)).hop(wrong)
     # an object that names the protocol and is not a record of it is the engine's to refuse
     with pytest.raises(ValueError, match="the record: an object with exactly 'protocol', 'seed' and 'slots' is expected"):
-        hop(desk.mappers(REFUND), {"protocol": REFUND.content_hash})
+        Driver(desk.mappers(REFUND)).hop({"protocol": REFUND.content_hash})
 
 
 def test_a_mapper_fills_its_own_role() -> None:
@@ -256,9 +256,9 @@ def test_a_mapper_fills_its_own_role() -> None:
         # registered as the reviewer, it writes the author's message
         return {"protocol": REVIEW.content_hash, "message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": "2", "code": "c"}}
 
-    record = next(run([(REVIEW, "author", author_once)], initial_record(REVIEW, SEED), limit=1))["record"]
+    record = next(Driver([(REVIEW, "author", author_once)]).run(Engine(REVIEW).initial_record(SEED), limit=1))["record"]
     with pytest.raises(ValueError, match="the mapper for 'reviewer' of protocol 'Review' returned 'Submit', which 'author' sends"):
-        hop([(REVIEW, "reviewer", impostor)], record)
+        Driver([(REVIEW, "reviewer", impostor)]).hop(record)
 
 
 @pytest.mark.parametrize(("mappers", "sentence"), [
@@ -270,13 +270,13 @@ def test_a_mapper_fills_its_own_role() -> None:
     ([(REVIEW, "author", "author_once")], "the mapper for 'author' of protocol 'Review' is not a function"),
 ], ids=["not a list", "a dictionary", "two members", "a name for a protocol", "an unknown role", "not a function"])
 def test_a_registration_that_is_not_one_is_an_error(mappers: Any, sentence: str) -> None:
-    start = initial_record(REVIEW, SEED)
+    start = Engine(REVIEW).initial_record(SEED)
     with pytest.raises(ValueError, match=sentence):
-        hop(mappers, start)
+        Driver(mappers).hop(start)
     with pytest.raises(ValueError, match=sentence):
-        list(drive(mappers, [start]))
+        list(Driver(mappers).drive([start]))
     with pytest.raises(ValueError, match=sentence):
-        list(run(mappers, start, limit=1))
+        list(Driver(mappers).run(start, limit=1))
 
 
 # -- where it sits ------------------------------------------------------------------------------------------
@@ -284,13 +284,16 @@ def test_a_registration_that_is_not_one_is_an_error(mappers: Any, sentence: str)
 
 def test_the_driver_reads_the_engine_and_the_core_does_not_read_the_driver() -> None:
     source = ROOT / "src" / "flint"
-    tree = ast.parse((source / "driver" / "__init__.py").read_text())
+    tree = ast.parse((source / "driver" / "driver.py").read_text())
     imported = {
         (node.module, alias.name)
         for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and (node.level or node.module.startswith("flint"))
         for alias in node.names
     }
-    assert imported == {("flint.engine", "enabled"), ("flint.engine", "step"), ("flint.model.protocol", "Protocol")}
+    assert imported == {
+        ("flint.engine", "Engine"), ("flint.engine.types", "Step"), ("flint.engine.types", "Template"),
+        ("flint.model.protocol", "Protocol"),
+    }
     for path in source.rglob("*.py"):
         if "driver" in path.relative_to(source).parts:
             continue
@@ -304,9 +307,9 @@ def test_the_mappers_are_checked_at_the_call_and_not_at_the_first_item() -> None
     """``drive`` and ``run`` were generators, so a registration that is not
     one was refused only when the first item was asked for.  A port with a
     loop and a list fails at the call; so does this."""
-    from flint.driver import drive, run
+    from flint.driver import Driver
 
     with pytest.raises(ValueError):
-        drive("nonsense", [])
+        Driver("nonsense").drive([])
     with pytest.raises(ValueError):
-        run("nonsense", {}, limit=3)
+        Driver("nonsense").run({}, limit=3)

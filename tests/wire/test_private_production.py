@@ -26,8 +26,7 @@ import pytest
 
 from flint.ail import compile_charter
 from flint.ail import CharterError
-from flint.document import protocol_from_body
-from flint.model.protocol import canonical_form
+from flint.model.protocol import Protocol
 
 VECTORS_PATH = Path(__file__).parent / "vectors" / "private_production.json"
 
@@ -63,11 +62,11 @@ protocol Quote {{
 """
 
 def _document(*, produced: bool) -> dict[str, Any]:
-    """``Quote`` as its canonical document (``flint.model.protocol.canonical_form``),
+    """``Quote`` as its canonical document (``Protocol.to_body``),
     with ``Answer`` binding the private note ``out``, or with no message
     mentioning it, which only a document can say: the compiler refuses that
     charter."""
-    document = canonical_form(compile_charter(QUOTE.format(note="      out note;"))["Quote"])
+    document = compile_charter(QUOTE.format(note="      out note;"))["Quote"].to_body()
     if not produced:
         document["messages"] = [{**m, "out": [n for n in m["out"] if n != "note"]} for m in document["messages"]]
     return document
@@ -108,7 +107,7 @@ def _observe(case: dict[str, Any]) -> dict[str, Any]:
     its code and place; a document by the model, with its sentence."""
     if "document" in case:
         try:
-            protocol_from_body(case["document"])
+            Protocol.from_body(case["document"])
         except ValueError as err:
             return {"refused": {"message": str(err)}}
         return {"refused": None}

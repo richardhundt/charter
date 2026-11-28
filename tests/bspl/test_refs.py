@@ -27,8 +27,7 @@ import pytest
 from tests.support import as_dict, both_accept, from_dict
 from flint.ail import CharterError, compile_charter, parse_charter, to_charter
 from flint.ail.ast import KindDecl
-from flint.document import protocol_from_body
-from flint.model.protocol import Protocol, canonical_form
+from flint.model.protocol import Protocol
 from flint.model.models import ListType, MessageDefinition, OptionalType, ParamType, RefType, ScalarType
 from flint.ail.printer import describe_type
 from flint.model.schema import URI_PATTERN, json_schema, message_schema
@@ -262,14 +261,14 @@ class TestValues:
 
 class TestDocument:
     def test_document_protocol_agrees_with_charter(self):
-        p = protocol_from_body(canonical_form(_submission()))
+        p = Protocol.from_body(_submission().to_body())
         assert p.parameter("manuscript").datatype == DOCUMENT
         assert p.parameter("assignee").datatype == REVIEWER
         assert p.kinds == ["Document", "Reviewer"]
         assert "    assignee: Ref<Reviewer>;\n" in to_charter(p)
 
     def test_document_protocol_must_declare_its_kinds(self):
-        document = canonical_form(_submission())
+        document = _submission().to_body()
         document["kinds"] = ["Document"]
         with pytest.raises(ValueError, match="Ref<Reviewer> names a kind the protocol does not declare"):
-            protocol_from_body(document)
+            Protocol.from_body(document)

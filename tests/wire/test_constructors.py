@@ -26,8 +26,8 @@ from pathlib import Path
 import pytest
 
 from flint.ail import compile_documents
-from flint.document import read_document
-from flint.engine import enabled, initial_record
+from flint.document import ProtocolDocument
+from flint.engine import Engine
 from flint.model import models
 from flint.model.models import (
     Designation,
@@ -133,18 +133,10 @@ def test_the_model_has_none_of_the_ways_around_a_constructor() -> None:
             assert word not in text, f"{path.name} has {word}"
 
 
-COMPILER_WORKING_VALUE = {
-    ("ail/compiler.py", "flat.roles"), ("ail/compiler.py", "flat.params"), ("ail/compiler.py", "flat.messages"),
-}
-"""The three places where the source sets a member of something that is not
-``self``: the compiler fills its own working value, which is not a value of
-the model."""
-
-
 def test_the_source_never_sets_a_member_of_a_value_it_was_handed() -> None:
     """The host does not stop a later assignment to a member of a value of
     the model, so this holds the source to it: a statement sets a member of
-    ``self`` and of nothing else, but for the compiler's working value."""
+    ``self`` and of nothing else."""
     found: set[tuple[str, str]] = set()
     for path in sorted(SOURCE.rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -164,7 +156,7 @@ def test_the_source_never_sets_a_member_of_a_value_it_was_handed() -> None:
                         found.add((str(path.relative_to(SOURCE)), ast.unparse(part)))
         text = path.read_text(encoding="utf-8")
         assert "setattr(" not in text and "__setattr__" not in text, path.name
-    assert found == COMPILER_WORKING_VALUE
+    assert found == set()
 
 
 CHARTERS = sorted(
@@ -180,7 +172,7 @@ def test_using_a_protocol_changes_nothing_of_it(path: str) -> None:
     schemas have read a protocol, it is equal to a copy made before, list by
     list and member by member."""
     for document in compile_documents((ROOT / path).read_text(encoding="utf-8")).values():
-        protocol = read_document(document).protocol
+        protocol = ProtocolDocument.from_json(document).protocol
         before = copy.deepcopy(protocol)
         assert before == protocol and before is not protocol
         verdict(protocol, max_states=200)
@@ -188,9 +180,9 @@ def test_using_a_protocol_changes_nothing_of_it(path: str) -> None:
             message_schema(message, protocol)
         if not [p for p in protocol.parameters if p.is_ is Designation.IN]:
             try:
-                record = initial_record(protocol, {})
+                record = Engine(protocol).initial_record({})
                 for role in protocol.roles:
-                    enabled(protocol, record, role.name)
+                    Engine(protocol).enabled(record, role.name)
             except ValueError as refused:
                 # The engine refuses a protocol that breaks key integrity.
                 # It has read the protocol all the same.

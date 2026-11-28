@@ -88,6 +88,10 @@ def _doc_text(lines: list[str]) -> str:
 class _Parser:
     """The text of a charter and the place the parser has reached in it."""
 
+    text: str
+    at: int
+    """The place the parser has reached: the number of characters before it."""
+
     def __init__(self, text: str) -> None:
         self.text = text
         self.at = 0

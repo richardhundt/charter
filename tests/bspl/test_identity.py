@@ -24,9 +24,8 @@ from flint.model.identity import (
     FORM,
     canonical_json,
 )
-from flint.model.protocol import canonical_bytes, canonical_form
+from flint.model.protocol import Protocol
 from flint.ail import load_protocol_file
-from flint.document import protocol_from_body
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"
 VECTORS_PATH = Path(__file__).parent / "vectors" / "content_hash.json"
@@ -73,7 +72,7 @@ def _review(source: str = REVIEW):
 
 
 def test_canonical_form_is_the_semantic_core_sorted():
-    form = canonical_form(_review())
+    form = _review().to_body()
     assert form == {
         "form": FORM,
         "name": "Review",
@@ -98,7 +97,7 @@ def test_canonical_form_is_the_semantic_core_sorted():
 
 def test_hash_is_sha256_of_the_canonical_bytes():
     protocol = _review()
-    digest = hashlib.sha256(canonical_bytes(protocol)).hexdigest()
+    digest = hashlib.sha256(canonical_json(protocol.to_body())).hexdigest()
     assert protocol.content_hash == f"sha256:{digest}"
 
 
@@ -227,7 +226,7 @@ def test_adornment_swap_changes_the_hash():
 
 def test_composite_hashes_by_its_normalized_form():
     composite = compile_charter(COMPOSITION)["ReviewedCollection"]
-    form = canonical_form(composite)
+    form = composite.to_body()
     assert any("." in m["name"] for m in form["messages"]), "namespaced names survive normalization"
     assert composite.content_hash != compile_charter(COMPOSITION)["Review"].content_hash
 
@@ -324,7 +323,7 @@ def _vector_sources() -> list[tuple[str, str, str]]:
 def test_private_is_in_the_form_only_when_set():
     """Appendix C: a parameter carries ``"private": true`` only when it is
     private, so a protocol without private parameters keeps its hash."""
-    form = canonical_form(compile_charter(QUOTE)["Quote"])
+    form = compile_charter(QUOTE)["Quote"].to_body()
     private = {p["name"]: p.get("private") for p in form["parameters"]}
     assert private == {"quoteId": None, "item": None, "outcome": None, "price": True, "refusal": True}
     public = QUOTE.replace(" @private", "")
@@ -335,8 +334,8 @@ def test_private_false_is_left_out_of_a_body_and_never_written():
     """One protocol has one body (decided on 2026-11-26): a mark that is
     false is left out, and a body that writes ``private: false`` is not the
     canonical form, so it is not read."""
-    document = canonical_form(compile_charter(QUOTE)["Quote"])
-    absent = protocol_from_body(document)
+    document = compile_charter(QUOTE)["Quote"].to_body()
+    absent = Protocol.from_body(document)
     assert absent.parameter("item").private is False
     assert all("private" not in p for p in document["parameters"] if p["name"] == "item")
     spelled = {
@@ -344,21 +343,21 @@ def test_private_false_is_left_out_of_a_body_and_never_written():
         "parameters": [{**p, "private": False} if p["name"] == "item" else p for p in document["parameters"]],
     }
     with pytest.raises(ValueError, match="'parameters\\[\\d+\\].private' is written, and the canonical form leaves it out"):
-        protocol_from_body(spelled)
+        Protocol.from_body(spelled)
 
 
 def test_enumeration_order_is_part_of_the_identity():
     """Spec 6.9: the value list is declared meaning, so reordering it is a different protocol."""
     reordered = TRIAGE.replace('"low" | "normal" | "high"', '"high" | "normal" | "low"')
     assert compile_charter(reordered)["Triage"].content_hash != compile_charter(TRIAGE)["Triage"].content_hash
-    form = canonical_form(compile_charter(TRIAGE)["Triage"])
+    form = compile_charter(TRIAGE)["Triage"].to_body()
     priority = next(p for p in form["parameters"] if p["name"] == "priority")
     assert priority["type"] == {"type": "enum", "values": ["low", "normal", "high"]}
 
 
 def test_reference_types_are_canonical_by_what_they_refer_to():
     """Appendix C: ``Ref<K>`` is ``{"type":"ref","of":K}``, built-in or declared kind alike."""
-    form = canonical_form(compile_charter(REFS)["Submission"])
+    form = compile_charter(REFS)["Submission"].to_body()
     types = {p["name"]: p["type"] for p in form["parameters"]}
     assert types["manuscript"] == {"type": "ref", "of": "Document"}
     assert types["assignee"] == {"type": "ref", "of": "Reviewer"}
@@ -373,8 +372,8 @@ def test_declared_kinds_are_part_of_the_identity():
     """Appendix C: the protocol document lists its declared kinds, sorted, and
     only when it has any, so a protocol without them hashes as before."""
     submission = compile_charter(REFS)["Submission"]
-    assert canonical_form(submission)["kinds"] == ["Document", "Reviewer"]
-    assert "kinds" not in canonical_form(_review())
+    assert submission.to_body()["kinds"] == ["Document", "Reviewer"]
+    assert "kinds" not in _review().to_body()
     # A declaration the protocol does not use is not part of it.
     padded = "kind Unused;\n" + REFS
     assert compile_charter(padded)["Submission"].content_hash == submission.content_hash
@@ -383,7 +382,7 @@ def test_declared_kinds_are_part_of_the_identity():
         "report: Ref<Document>?;", "report: Ref<Document>?;\n    editor: Ref<Editor>?;",
     ).replace("out report;", "out report;\n      out editor;")
     swapped = two.replace("kind Reviewer;\nkind Editor;", "kind Editor;\nkind Reviewer;")
-    assert canonical_form(compile_charter(two)["Submission"])["kinds"] == ["Document", "Editor", "Reviewer"]
+    assert compile_charter(two)["Submission"].to_body()["kinds"] == ["Document", "Editor", "Reviewer"]
     assert compile_charter(two)["Submission"].content_hash == compile_charter(swapped)["Submission"].content_hash
 
 
@@ -395,7 +394,7 @@ def build_vectors() -> dict:
             "id": vector_id,
             "source": source,
             "protocol": name,
-            "canonical": canonical_bytes(protocol).decode("utf-8"),
+            "canonical": canonical_json(protocol.to_body()).decode("utf-8"),
             "hash": protocol.content_hash,
         })
     return {"form": FORM, "vectors": entries}
@@ -542,7 +541,7 @@ def test_no_name_of_a_protocol_can_hold_such_a_character():
         "messages": [{"name": "M", "sender": "a", "receiver": "b", "in": [], "out": ["id", ASTRAL], "nil": []}],
     }
     with pytest.raises(ValueError, match="a parameter: the name .* is not one or more parts joined by"):
-        protocol_from_body(body)
+        Protocol.from_body(body)
 
 
 def test_half_a_surrogate_pair_is_refused_in_words():

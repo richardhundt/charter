@@ -17,8 +17,8 @@ from typing import Any
 import pytest
 
 from flint.ail import compile_charter
-from flint.document import protocol_document, protocol_from_body, protocol_from_document
-from flint.model.protocol import canonical_form
+from flint.document import ProtocolDocument
+from flint.model.protocol import Protocol
 from flint.model.models import RuleBroken, is_name, is_part
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -109,14 +109,14 @@ KINDS = {
 
 
 def test_the_body_with_one_name_of_each_kind_is_read() -> None:
-    assert canonical_form(protocol_from_body(_body())) == _body()
+    assert Protocol.from_body(_body()).to_body() == _body()
 
 
 @pytest.mark.parametrize("kind", sorted(KINDS))
 @pytest.mark.parametrize("name", ["unit price", "größe", "9lives", "_x", "a..b", ""], ids=repr)
 def test_every_kind_of_name_is_held_to_the_form(kind: str, name: str) -> None:
     with pytest.raises(RuleBroken) as refused:
-        protocol_from_body(_renamed(kind, name))
+        Protocol.from_body(_renamed(kind, name))
     assert f"{KINDS[kind]}: the name {name!r} is not one or more parts joined by '.', each a letter, then letters, digits and '_'" in str(refused.value)
 
 
@@ -124,8 +124,8 @@ def test_every_kind_of_name_is_held_to_the_form(kind: str, name: str) -> None:
 def test_every_kind_of_name_can_have_several_parts(kind: str) -> None:
     """The rule is one rule for the seven kinds of name."""
     body = _renamed(kind, "zz.Part")
-    protocol = protocol_from_body(body)
-    assert canonical_form(protocol) == body
+    protocol = Protocol.from_body(body)
+    assert protocol.to_body() == body
 
 
 def test_composition_writes_names_of_several_parts_and_they_are_names() -> None:
@@ -138,5 +138,5 @@ def test_composition_writes_names_of_several_parts_and_they_are_names() -> None:
         names = [protocol.name] + [r.name for r in protocol.roles] + [p.name for p in protocol.parameters] + [m.name for m in protocol.messages]
         assert all(is_name(name) for name in names)
         assert any(not is_part(name) for name in names)
-        document = json.loads(json.dumps(protocol_document(protocol)))
-        assert protocol_from_document(document).content_hash == protocol.content_hash
+        document = json.loads(json.dumps(ProtocolDocument(protocol).to_json()))
+        assert ProtocolDocument.from_json(document).protocol.content_hash == protocol.content_hash

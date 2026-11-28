@@ -27,7 +27,7 @@ from typing import Any
 import pytest
 
 from flint.ail import compile_charter
-from flint.engine import initial_record, step
+from flint.engine import Engine
 from flint.model.identity import canonical_json
 from flint.model.models import ScalarType
 from flint.model.schema import normalize_value, type_problem
@@ -166,20 +166,20 @@ def _report(reading: str, count: str, any_: str) -> dict[str, Any]:
 
 
 def test_the_engine_holds_each_number_as_its_double() -> None:
-    result = step(MEASURE, initial_record(MEASURE, {}), _report(LONG, "3.0", "[1.0, 9007199254740993]"))
+    result = Engine(MEASURE).step(Engine(MEASURE).initial_record({}), _report(LONG, "3.0", "[1.0, 9007199254740993]"))
     assert result["outcome"]["outcome"] == "accepted"
     [slot] = result["record"]["slots"]
     assert canonical_json(slot["out"]).decode() == '{"any":[1,9007199254740992],"count":3,"reading":1.2345678901234568e+22}'
 
 
 def test_a_message_with_the_same_doubles_is_the_same_message_sent_twice() -> None:
-    first = step(MEASURE, initial_record(MEASURE, {}), _report(LONG, "3", "[9007199254740992]"))
+    first = Engine(MEASURE).step(Engine(MEASURE).initial_record({}), _report(LONG, "3", "[9007199254740992]"))
     assert first["outcome"]["outcome"] == "accepted"
     # Other texts, the same doubles: the message is sent twice.
-    again = step(MEASURE, first["record"], _report("1.2345678901234568e22", "3.0", "[9007199254740993]"))
+    again = Engine(MEASURE).step(first["record"], _report("1.2345678901234568e22", "3.0", "[9007199254740993]"))
     assert again["outcome"] == {"outcome": "duplicate"}
     # Another double: another message, which would produce what is already known.
-    other = step(MEASURE, first["record"], _report("1.2345678901234570e22", "3", "[9007199254740992]"))
+    other = Engine(MEASURE).step(first["record"], _report("1.2345678901234570e22", "3", "[9007199254740992]"))
     assert other["outcome"]["outcome"] == "refused"
     assert {"parameter": "reading", "reason": "already known"} in other["outcome"]["reasons"]
 

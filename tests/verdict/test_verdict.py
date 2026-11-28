@@ -17,8 +17,8 @@ from typing import Any
 import pytest
 
 from flint.ail import compile_charter
-from flint.document import load, protocol_document, read_document
-from flint.engine import done, initial_record, step
+from flint.document import load, ProtocolDocument
+from flint.engine import Engine
 from flint.model.protocol import Protocol
 from flint.document.verdict import verdict_problem
 from flint.verifier.verdict import VERIFIER, forbidden_receipts, verdict
@@ -140,15 +140,15 @@ def test_with_no_key_below_the_entry_keys_completion_carries_whatever_is_receive
 
 def _reaches_done(protocol: Protocol, seed: dict[str, Any], transactions: list[dict[str, Any]], cap: int = 2_000) -> bool:
     """Whether some line of *protocol* built from *transactions* is done."""
-    start = initial_record(protocol, seed)
+    start = Engine(protocol).initial_record(seed)
     seen = {json.dumps(start, sort_keys=True)}
     queue = [start]
     while queue:
         record = queue.pop()
-        if done(protocol, record):
+        if Engine(protocol).done(record):
             return True
         for transaction in transactions:
-            result = step(protocol, record, transaction)
+            result = Engine(protocol).step(record, transaction)
             if result["outcome"]["outcome"] != "accepted":
                 continue
             after = result["record"]
@@ -182,12 +182,12 @@ def test_a_protocol_that_completes_under_lost_and_never_on_one_line_is_not_calle
         start = {"protocol": H, "message": "Start", "keys": {"t": "T"}, "out": {"r": r}}
         palette += [start, tx("E", r, p="P"), tx("F", r, q="Q"), tx("Win", r)]
     # the palette is live: a round can be opened and E or F sent in it, so the walk below is not empty
-    record = initial_record(RETRY_CROSS, {})
+    record = Engine(RETRY_CROSS).initial_record({})
     for transaction in (palette[0], palette[2], palette[3]):
-        result = step(RETRY_CROSS, record, transaction)
+        result = Engine(RETRY_CROSS).step(record, transaction)
         assert result["outcome"]["outcome"] == "accepted", transaction
         record = result["record"]
-    assert step(RETRY_CROSS, record, palette[4])["outcome"]["outcome"] == "refused"      # F after E, same round
+    assert Engine(RETRY_CROSS).step(record, palette[4])["outcome"]["outcome"] == "refused"      # F after E, same round
     assert not _reaches_done(RETRY_CROSS, {}, palette)
     # the walk can find done where there is one
     assert _reaches_done(REVIEW, {"id": "I", "spec": "S"}, [
@@ -201,13 +201,13 @@ def test_a_protocol_that_completes_under_lost_and_never_on_one_line_is_not_calle
 
 def test_a_verdict_travels_in_the_head_and_changes_no_hash() -> None:
     record = verdict(REVIEW, max_states=BUDGET)
-    without, with_one = protocol_document(REVIEW), protocol_document(REVIEW, {"verdicts": [record]})
+    without, with_one = ProtocolDocument(REVIEW).to_json(), ProtocolDocument(REVIEW, {"verdicts": [record]}).to_json()
     assert "verdicts" not in without["head"]
     assert with_one["head"]["verdicts"] == [record]
     assert with_one["body"] == without["body"] and with_one["head"]["hash"] == without["head"]["hash"]
-    read = read_document(json.loads(json.dumps(with_one)))
-    assert read.protocol.content_hash == REVIEW.content_hash and read.head["verdicts"] == [record]
-    assert "verdicts" not in read_document(without).head
+    read = ProtocolDocument.from_json(json.loads(json.dumps(with_one)))
+    assert read.protocol.content_hash == REVIEW.content_hash and read.head()["verdicts"] == [record]
+    assert "verdicts" not in ProtocolDocument.from_json(without).head()
 
 
 @pytest.mark.parametrize(("change", "sentence"), [
@@ -223,17 +223,17 @@ def test_a_verdict_travels_in_the_head_and_changes_no_hash() -> None:
 def test_a_verdict_that_does_not_fit_is_refused_by_the_reader_and_the_writer(change: Any, sentence: str) -> None:
     record = verdict(REVIEW, max_states=BUDGET)
     change(record)
-    document = protocol_document(REVIEW)
+    document = ProtocolDocument(REVIEW).to_json()
     document["head"]["verdicts"] = [record]
     with pytest.raises(ValueError) as refused:
-        read_document(document)
+        ProtocolDocument.from_json(document)
     assert sentence in str(refused.value)
     with pytest.raises(ValueError):
-        protocol_document(REVIEW, {"verdicts": [record]})
+        ProtocolDocument(REVIEW, {"verdicts": [record]}).to_json()
 
 
 def test_what_is_not_a_verdict() -> None:
-    assert verdict_problem("safe") == "a verdict is an object, not 'safe'"
+    assert verdict_problem("safe") == "a verdict is an object, not a string"
     assert verdict_problem(verdict(REVIEW, max_states=BUDGET)) is None
 
 
@@ -241,17 +241,17 @@ def test_what_is_not_a_verdict() -> None:
 
 
 def test_the_loader_takes_a_protocol_a_verdict_shows_safe() -> None:
-    document = protocol_document(REVIEW, {"verdicts": [verdict(REVIEW, max_states=BUDGET)]})
+    document = ProtocolDocument(REVIEW, {"verdicts": [verdict(REVIEW, max_states=BUDGET)]}).to_json()
     assert load(json.loads(json.dumps(document))).content_hash == REVIEW.content_hash
 
 
 def test_the_loader_refuses_a_protocol_with_no_verdict() -> None:
     with pytest.raises(ValueError, match=r"protocol 'Review' \(sha256:[0-9a-f]{64}\) is not shown safe: its document holds no verdict"):
-        load(protocol_document(REVIEW))
+        load(ProtocolDocument(REVIEW).to_json())
 
 
 def test_the_loader_refuses_a_protocol_no_verdict_shows_safe() -> None:
-    document = protocol_document(MIXED_PAIRS, {"verdicts": [verdict(MIXED_PAIRS, max_states=BUDGET)]})
+    document = ProtocolDocument(MIXED_PAIRS, {"verdicts": [verdict(MIXED_PAIRS, max_states=BUDGET)]}).to_json()
     with pytest.raises(ValueError, match="is not shown safe: its document holds 1 verdict\\(s\\), none showing it safe"):
         load(document)
 
@@ -260,8 +260,8 @@ def test_one_verdict_that_shows_safety_is_enough_and_completion_is_not_looked_at
     shown = verdict(REVIEW, max_states=BUDGET)
     not_shown = {**shown, "verifier": "another/1", "safe": {"shown": False}}
     refuted = {**shown, "verifier": "a-third/1", "completes": {"verdict": "refuted"}}
-    assert load(protocol_document(REVIEW, {"verdicts": [not_shown, refuted]})).name == "Review"
-    assert load(protocol_document(EITHER_OPENS, {"verdicts": [verdict(EITHER_OPENS, max_states=BUDGET)]})).name == "EitherOpens"
+    assert load(ProtocolDocument(REVIEW, {"verdicts": [not_shown, refuted]}).to_json()).name == "Review"
+    assert load(ProtocolDocument(EITHER_OPENS, {"verdicts": [verdict(EITHER_OPENS, max_states=BUDGET)]}).to_json()).name == "EitherOpens"
 
 
 # -- every fixture through the verifier and the loader -------------------------------------------
@@ -282,7 +282,7 @@ CORPUS = _corpus()
 def test_a_fixture_loads_exactly_when_its_verdict_shows_it_safe(where: str, protocol: Protocol) -> None:
     record = verdict(protocol, max_states=BUDGET)
     assert verdict_problem(record) is None and record["protocol"] == protocol.content_hash
-    document = json.loads(json.dumps(protocol_document(protocol, {"verdicts": [record]})))
+    document = json.loads(json.dumps(ProtocolDocument(protocol, {"verdicts": [record]}).to_json()))
     if record["safe"]["shown"]:
         assert load(document).content_hash == protocol.content_hash
     else:

@@ -28,21 +28,8 @@ from typing import Any
 import pytest
 
 from flint.ail import CharterError, compile_charter
-from flint.engine import (
-    InvalidSeed,
-    _decide,
-    _done,
-    _enabled,
-    _read_values,
-    _Rules,
-    apply,
-    decide,
-    done,
-    enabled,
-    fill,
-    initial_record,
-    step,
-)
+from flint.engine import Engine, InvalidSeed
+from flint.engine.reading import Reading
 from flint.verifier.history import Block, History, Instance, blockers, enabled_candidates, is_done, is_enabled
 from flint.model.integrity import check_key_integrity
 from flint.model.models import Designation
@@ -105,16 +92,16 @@ SLOTS = [_slot(message, r, **out) for message, r, out in _THREE]
 
 
 def _after_three() -> dict[str, Any]:
-    record = initial_record(REVIEW, SEED)
+    record = Engine(REVIEW).initial_record(SEED)
     for transaction in THREE:
-        result = step(REVIEW, record, transaction)
+        result = Engine(REVIEW).step(record, transaction)
         assert result["outcome"]["outcome"] == "accepted"
         record = result["record"]
     return record
 
 
 def test_the_record_is_the_seed_and_the_slots_in_the_order_accepted() -> None:
-    assert initial_record(REVIEW, SEED) == {"protocol": H, "seed": SEED, "slots": []}
+    assert Engine(REVIEW).initial_record(SEED) == {"protocol": H, "seed": SEED, "slots": []}
     assert _after_three() == {"protocol": H, "seed": SEED, "slots": SLOTS}
 
 
@@ -123,16 +110,16 @@ def test_a_minted_key_is_under_out_in_the_transaction_and_under_keys_in_the_slot
     message produces, the keys it mints included, so that an entry of
     ``enabled`` with its schema filled in is a transaction.  The record is as
     it was: a slot holds every key the message carries."""
-    start = initial_record(REVIEW, SEED)
+    start = Engine(REVIEW).initial_record(SEED)
     transaction = {"protocol": H, "message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": "1", "code": "commit 9f3c1e7"}}
-    result = step(REVIEW, start, transaction)
+    result = Engine(REVIEW).step(start, transaction)
     assert result["outcome"] == {
         "outcome": "accepted", "message": "Submit", "keys": {"id": "PR-482", "r": "1"},
         "in": {"spec": SEED["spec"]}, "out": {"code": "commit 9f3c1e7"},
     }
     assert result["record"]["slots"] == [{"message": "Submit", "keys": {"id": "PR-482", "r": "1"}, "out": {"code": "commit 9f3c1e7"}}]
     # the form a slot has is not a transaction: the minted key is in the wrong place
-    assert decide(REVIEW, start, {"protocol": H, **result["record"]["slots"][0]}) == {
+    assert Engine(REVIEW).decide(start, {"protocol": H, **result["record"]["slots"][0]}) == {
         "outcome": "malformed",
         "problems": [{"problem": "not expected", "at": ["keys", "r"]}, {"problem": "missing", "at": ["out", "r"]}],
     }
@@ -140,12 +127,12 @@ def test_a_minted_key_is_under_out_in_the_transaction_and_under_keys_in_the_slot
 
 def test_accepted_carries_the_message_with_what_it_read_filled_in() -> None:
     record = _after_three()
-    outcome = decide(REVIEW, record, _tx("Review", "2", verdict="approved"))
+    outcome = Engine(REVIEW).decide(record, _tx("Review", "2", verdict="approved"))
     assert outcome == {
         "outcome": "accepted", "message": "Review", "keys": {"id": "PR-482", "r": "2"},
         "in": {"code": "commit 4b8d2a0"}, "out": {"verdict": "approved"},
     }
-    after = apply(record, outcome)
+    after = Engine.apply(record, outcome)
     assert after["slots"] == [*SLOTS, _slot("Review", "2", verdict="approved")]
     assert record["slots"] == SLOTS                      # the record handed in is not changed
 
@@ -184,40 +171,40 @@ def test_accepted_carries_the_message_with_what_it_read_filled_in() -> None:
 ])
 def test_every_other_outcome_leaves_the_record_as_it_is(transaction: Any, outcome: dict[str, Any]) -> None:
     record = _after_three()
-    assert decide(REVIEW, record, transaction) == outcome
-    assert apply(record, outcome) is record
-    assert step(REVIEW, record, transaction) == {"outcome": outcome, "record": record}
+    assert Engine(REVIEW).decide(record, transaction) == outcome
+    assert Engine.apply(record, outcome) is record
+    assert Engine(REVIEW).step(record, transaction) == {"outcome": outcome, "record": record}
 
 
 def test_a_line_is_replayed_by_folding_apply_over_its_accepted_outcomes() -> None:
     """``apply`` runs no rule and needs no protocol: the outcomes recorded
     from one run rebuild its record."""
-    record = initial_record(REVIEW, SEED)
+    record = Engine(REVIEW).initial_record(SEED)
     recorded = []
     for transaction in [*THREE, _tx("Review", "9", verdict="x"), _tx("Review", "2", verdict="approved"), THREE[0]]:
-        result = step(REVIEW, record, transaction)
+        result = Engine(REVIEW).step(record, transaction)
         recorded.append(result["outcome"])
         record = result["record"]
     assert [o["outcome"] for o in recorded] == ["accepted", "accepted", "accepted", "refused", "accepted", "duplicate"]
-    assert reduce(apply, recorded, initial_record(REVIEW, SEED)) == record
+    assert reduce(Engine.apply, recorded, Engine(REVIEW).initial_record(SEED)) == record
     assert len(record["slots"]) == 4
 
 
 def test_enabled_answers_what_a_role_may_send_now() -> None:
-    start = initial_record(REVIEW, SEED)
-    assert enabled(REVIEW, start, "author") == [
+    start = Engine(REVIEW).initial_record(SEED)
+    assert Engine(REVIEW).enabled(start, "author") == [
         {"protocol": H, "message": "Submit", "keys": {"id": "PR-482"}, "in": {"spec": SEED["spec"]}, "supply": ["code", "r"]},
     ]
-    assert enabled(REVIEW, start, "reviewer") == []
+    assert Engine(REVIEW).enabled(start, "reviewer") == []
     record = _after_three()
-    assert enabled(REVIEW, record, "reviewer") == [
+    assert Engine(REVIEW).enabled(record, "reviewer") == [
         {"protocol": H, "message": "Review", "keys": {"id": "PR-482", "r": "2"}, "in": {"code": "commit 4b8d2a0"},
          "supply": ["verdict"]},
     ]
     # a new round is always open to the author: the answer is a shape to fill in
-    assert enabled(REVIEW, record, "author") == enabled(REVIEW, start, "author")
+    assert Engine(REVIEW).enabled(record, "author") == Engine(REVIEW).enabled(start, "author")
     with pytest.raises(ValueError, match="'auditor' is not a role of protocol 'Review'"):
-        enabled(REVIEW, record, "auditor")
+        Engine(REVIEW).enabled(record, "auditor")
 
 
 def test_a_message_template_filled_in_is_a_transaction() -> None:
@@ -225,30 +212,30 @@ def test_a_message_template_filled_in_is_a_transaction() -> None:
     templates, and ``fill`` makes a transaction of one: the template's
     protocol, message and keys as they are, and the supplied values as
     ``out``.  The code that fills a role writes values and no structure."""
-    start = initial_record(REVIEW, SEED)
-    [template] = enabled(REVIEW, start, "author")
+    start = Engine(REVIEW).initial_record(SEED)
+    [template] = Engine(REVIEW).enabled(start, "author")
     assert template["supply"] == ["code", "r"]          # the code it produces and the round it mints, by name
-    transaction = fill(template, {"r": "1", "code": "commit 9f3c1e7"})
+    transaction = Engine.fill(template, {"r": "1", "code": "commit 9f3c1e7"})
     assert transaction == {
         "protocol": H, "message": "Submit", "keys": {"id": "PR-482"}, "out": {"r": "1", "code": "commit 9f3c1e7"},
     }
-    assert decide(REVIEW, start, transaction)["outcome"] == "accepted"
+    assert Engine(REVIEW).decide(start, transaction)["outcome"] == "accepted"
     # fill judges nothing: decide names every problem with what was supplied
     for bad in ({"r": "1"}, {"r": "1", "code": 7}, {"r": "1", "code": "c", "spec": "x"}, {"code": "c"}):
-        assert decide(REVIEW, start, fill(template, bad))["outcome"] == "malformed"
+        assert Engine(REVIEW).decide(start, Engine.fill(template, bad))["outcome"] == "malformed"
     # a minted key that is already in use is refused: only the engine can say that
     record = _after_three()
-    [template] = enabled(REVIEW, record, "author")
-    assert decide(REVIEW, record, fill(template, {"r": "1", "code": "another"}))["outcome"] == "refused"
+    [template] = Engine(REVIEW).enabled(record, "author")
+    assert Engine(REVIEW).decide(record, Engine.fill(template, {"r": "1", "code": "another"}))["outcome"] == "refused"
     # what is filled is a copy: the template is not changed
-    made = fill(template, {"r": "9", "code": "c"})
+    made = Engine.fill(template, {"r": "9", "code": "c"})
     made["keys"]["id"] = "other"
     assert template["keys"] == {"id": "PR-482"}
     for wrong in ("Submit", {"message": "Submit"}, {**template, "sender": "author"}, {k: v for k, v in template.items() if k != "protocol"}):
         with pytest.raises(ValueError, match="a message template: an object with exactly"):
-            fill(wrong, {})
+            Engine.fill(wrong, {})
     with pytest.raises(ValueError, match="the values to supply are an object, not \\['c'\\]"):
-        fill(template, ["c"])
+        Engine.fill(template, ["c"])
 
 
 def test_a_record_a_template_and_a_transaction_name_their_protocol() -> None:
@@ -256,11 +243,11 @@ def test_a_record_a_template_and_a_transaction_name_their_protocol() -> None:
     protocol, and neither does a record.  Each names the protocol by its
     content hash, and the engine refuses one that names another."""
     assert H.startswith("sha256:") and len(H) == 71
-    start = initial_record(REVIEW, SEED)
+    start = Engine(REVIEW).initial_record(SEED)
     assert start["protocol"] == H
-    [template] = enabled(REVIEW, start, "author")
+    [template] = Engine(REVIEW).enabled(start, "author")
     assert template["protocol"] == H
-    result = step(REVIEW, start, fill(template, {"r": "1", "code": "c"}))
+    result = Engine(REVIEW).step(start, Engine.fill(template, {"r": "1", "code": "c"}))
     assert result["outcome"]["outcome"] == "accepted"
     assert result["record"]["protocol"] == H                 # the engine builds the next record whole
     # the same charter with one word changed is another protocol
@@ -273,17 +260,17 @@ def test_a_record_a_template_and_a_transaction_name_their_protocol() -> None:
       }
     }""")
     assert other.content_hash != H
-    stale = fill(template, {"r": "2", "code": "c"})         # written for the first protocol
-    assert decide(other, initial_record(other, SEED), stale) == {
+    stale = Engine.fill(template, {"r": "2", "code": "c"})         # written for the first protocol
+    assert Engine(other).decide(Engine(other).initial_record(SEED), stale) == {
         "outcome": "malformed",
         "problems": [{"problem": "another protocol", "at": ["protocol"]}],
     }
     with pytest.raises(ValueError, match="the record is of protocol 'sha256:[0-9a-f]{64}', and this is protocol 'Review'"):
-        decide(other, start, stale)
+        Engine(other).decide(start, stale)
     with pytest.raises(ValueError, match="the record is of protocol"):
-        enabled(other, start, "author")
+        Engine(other).enabled(start, "author")
     with pytest.raises(ValueError, match="the record is of protocol"):
-        done(other, start)
+        Engine(other).done(start)
 
 
 def test_the_engine_imports_no_schema_writer_and_no_adapter() -> None:
@@ -292,13 +279,23 @@ def test_the_engine_imports_no_schema_writer_and_no_adapter() -> None:
     the package."""
     import ast
 
-    tree = ast.parse((ROOT / "src" / "flint" / "engine" / "__init__.py").read_text())
-    froms = [node for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)]
+    folder = ROOT / "src" / "flint" / "engine"
+    files = sorted(folder.glob("*.py"))
+    assert [f.name for f in files] == ["__init__.py", "engine.py", "errors.py", "reading.py", "rules.py", "types.py"]
+    froms = []
+    for file in files:
+        tree = ast.parse(file.read_text())
+        froms.extend(node for node in ast.walk(tree) if isinstance(node, ast.ImportFrom))
+        assert not [node for node in ast.walk(tree) if isinstance(node, ast.Import) and any(a.name.startswith("flint") for a in node.names)]
     assert not [node for node in froms if node.level], "the engine names what it imports in full"
-    imported = {(node.module, alias.name) for node in froms if node.module.startswith("flint") for alias in node.names}
+    # What the engine's modules import of the project, beside each other.
+    imported = {
+        (node.module, alias.name) for node in froms
+        if node.module.startswith("flint") and not node.module.startswith("flint.engine") for alias in node.names
+    }
     assert imported == {
         ("flint.model.models", "Designation"), ("flint.model.models", "MessageDefinition"),
-        ("flint.model.models", "MessageParameter"), ("flint.model.protocol", "Protocol"),
+        ("flint.model.models", "MessageParameter"), ("flint.model.models", "ParamType"), ("flint.model.protocol", "Protocol"),
         ("flint.model.schema", "MISSING"), ("flint.model.schema", "NOT_EXPECTED"), ("flint.model.schema", "WRONG_TYPE"),
         ("flint.model.schema", "normalize_value"), ("flint.model.schema", "problem"), ("flint.model.schema", "type_problem"),
         ("flint.model.names", "sorted_names"),
@@ -308,7 +305,6 @@ def test_the_engine_imports_no_schema_writer_and_no_adapter() -> None:
     assert others <= {"__future__", "collections.abc", "dataclasses", "typing"}
     # of this project, the engine imports the model and nothing else
     assert {module.rsplit(".", 1)[0] for module, _ in imported} == {"flint.model"}
-    assert not [node for node in ast.walk(tree) if isinstance(node, ast.Import) and any(a.name.startswith("flint") for a in node.names)]
 
 
 
@@ -316,8 +312,8 @@ def test_the_engine_imports_no_schema_writer_and_no_adapter() -> None:
 
 def test_what_enabled_offers_is_accepted_once_filled_in() -> None:
     record = _after_three()
-    [template] = enabled(REVIEW, record, "reviewer")
-    outcome = decide(REVIEW, record, fill(template, {"verdict": "approved"}))
+    [template] = Engine(REVIEW).enabled(record, "reviewer")
+    outcome = Engine(REVIEW).decide(record, Engine.fill(template, {"verdict": "approved"}))
     assert outcome["outcome"] == "accepted" and outcome["in"] == template["in"]
 
 
@@ -325,15 +321,15 @@ def test_done_is_a_level_that_rises_and_falls() -> None:
     """Done is about what is bound, as of a record.  Each round that is
     submitted and not yet reviewed makes it false again; the engine fires no
     event, and a consumer outside it compares one record with the next."""
-    record = initial_record(REVIEW, SEED)
-    levels = [done(REVIEW, record)]
+    record = Engine(REVIEW).initial_record(SEED)
+    levels = [Engine(REVIEW).done(record)]
     for transaction in [*THREE, _tx("Review", "2", verdict="approved"), _tx("Submit", "3", code="commit 77aa")]:
-        record = step(REVIEW, record, transaction)["record"]
-        levels.append(done(REVIEW, record))
+        record = Engine(REVIEW).step(record, transaction)["record"]
+        levels.append(Engine(REVIEW).done(record))
     assert levels == [False, False, True, False, True, False]
     # and while it is done, the author may still open another round
-    after_four = reduce(lambda st, t: step(REVIEW, st, t)["record"], [*THREE, _tx("Review", "2", verdict="approved")], initial_record(REVIEW, SEED))
-    assert done(REVIEW, after_four) and enabled(REVIEW, after_four, "author")
+    after_four = reduce(lambda st, t: Engine(REVIEW).step(st, t)["record"], [*THREE, _tx("Review", "2", verdict="approved")], Engine(REVIEW).initial_record(SEED))
+    assert Engine(REVIEW).done(after_four) and Engine(REVIEW).enabled(after_four, "author")
 
 
 def test_values_are_held_in_their_normal_form() -> None:
@@ -342,15 +338,15 @@ def test_values_are_held_in_their_normal_form() -> None:
       bindings { id: UUID @key; amount: Decimal; }
       messages { a -> b.Quote { out id; out amount; } }
     }""")
-    record = initial_record(priced, {})
+    record = Engine(priced).initial_record({})
     quote = _t(priced, "Quote", {}, {"id": "0F3C7D9E-1B2A-4C5D-8E6F-7A8B9C0D1E2F", "amount": "9.990"})
-    record = step(priced, record, quote)["record"]
+    record = Engine(priced).step(record, quote)["record"]
     assert record["slots"] == [{"message": "Quote", "keys": {"id": "0f3c7d9e-1b2a-4c5d-8e6f-7a8b9c0d1e2f"}, "out": {"amount": "9.99"}}]
     again = _t(priced, "Quote", {}, {"id": "0f3c7d9e-1b2a-4c5d-8e6f-7a8b9c0d1e2f", "amount": "09.99"})
-    assert decide(priced, record, again) == {"outcome": "duplicate"}
+    assert Engine(priced).decide(record, again) == {"outcome": "duplicate"}
     # A Decimal is a string: the same amount as a JSON number is of the wrong type.
     as_number = _t(priced, "Quote", {}, {"id": "0f3c7d9e-1b2a-4c5d-8e6f-7a8b9c0d1e2f", "amount": 9.99})
-    assert decide(priced, record, as_number) == {"outcome": "malformed", "problems": [{"problem": "wrong type", "at": ["out", "amount"]}]}
+    assert Engine(priced).decide(record, as_number) == {"outcome": "malformed", "problems": [{"problem": "wrong type", "at": ["out", "amount"]}]}
 
 
 # -- the engine's own rules ---------------------------------------------------------------------
@@ -365,10 +361,10 @@ def test_a_conflict_is_an_enabled_message_that_would_produce_what_is_produced() 
       bindings { id: String @key @external; p: String; }
       messages { a -> b.X { in id; out p; } c -> b.Y { in id; out p; } }
     }""")
-    record = step(third, initial_record(third, {"id": "I"}), _t(third, "X", {"id": "I"}, {"p": "one"}))["record"]
-    outcome = decide(third, record, _t(third, "Y", {"id": "I"}, {"p": "two"}))
+    record = Engine(third).step(Engine(third).initial_record({"id": "I"}), _t(third, "X", {"id": "I"}, {"p": "one"}))["record"]
+    outcome = Engine(third).decide(record, _t(third, "Y", {"id": "I"}, {"p": "two"}))
     assert outcome == {"outcome": "conflict", "collisions": [{"parameter": "p", "slot": {"message": "X", "keys": {"id": "I"}}}]}
-    assert apply(record, outcome) is record
+    assert Engine.apply(record, outcome) is record
 
 
 def test_a_line_holds_one_enactment() -> None:
@@ -380,12 +376,12 @@ def test_a_line_holds_one_enactment() -> None:
       bindings { id: String @key; price: String; }
       messages { buyer -> seller.Bid { out id; out price; } seller -> buyer.Ask { out id; out price; } }
     }""")
-    record = step(either, initial_record(either, {}), _t(either, "Bid", {}, {"id": "A", "price": "10"}))["record"]
-    assert decide(either, record, _t(either, "Ask", {}, {"id": "B", "price": "12"})) == {
+    record = Engine(either).step(Engine(either).initial_record({}), _t(either, "Bid", {}, {"id": "A", "price": "10"}))["record"]
+    assert Engine(either).decide(record, _t(either, "Ask", {}, {"id": "B", "price": "12"})) == {
         "outcome": "refused", "reasons": [{"parameter": "id", "reason": "another enactment"}],
     }
     # the race on one id: the seller has seen the bid, so its ask is refused, not a conflict
-    assert decide(either, record, _t(either, "Ask", {}, {"id": "A", "price": "12"})) == {
+    assert Engine(either).decide(record, _t(either, "Ask", {}, {"id": "A", "price": "12"})) == {
         "outcome": "refused",
         "reasons": [{"parameter": "id", "reason": "already known"}, {"parameter": "price", "reason": "already known"}],
     }
@@ -397,14 +393,14 @@ def test_true_and_1_are_two_values_and_1_and_1_point_0_are_one() -> None:
       bindings { id: String @key @external; k: JSON @key; v: JSON; }
       messages { a -> b.Open { in id; out k; out v; } }
     }""")
-    record = initial_record(keyed, {"id": "I"})
+    record = Engine(keyed).initial_record({"id": "I"})
     for k in (True, 1):
-        result = step(keyed, record, _t(keyed, "Open", {"id": "I"}, {"k": k, "v": k}))
+        result = Engine(keyed).step(record, _t(keyed, "Open", {"id": "I"}, {"k": k, "v": k}))
         assert result["outcome"]["outcome"] == "accepted"
         record = result["record"]
     assert len(record["slots"]) == 2
-    assert decide(keyed, record, _t(keyed, "Open", {"id": "I"}, {"k": 1.0, "v": 1.0})) == {"outcome": "duplicate"}
-    assert decide(keyed, record, _t(keyed, "Open", {"id": "I"}, {"k": 1.0, "v": True}))["outcome"] == "refused"
+    assert Engine(keyed).decide(record, _t(keyed, "Open", {"id": "I"}, {"k": 1.0, "v": 1.0})) == {"outcome": "duplicate"}
+    assert Engine(keyed).decide(record, _t(keyed, "Open", {"id": "I"}, {"k": 1.0, "v": True}))["outcome"] == "refused"
 
 
 @pytest.mark.parametrize(("record", "sentence"), [
@@ -426,20 +422,20 @@ def test_true_and_1_are_two_values_and_1_and_1_point_0_are_one() -> None:
         "a slot of an unknown message", "a slot short of a key", "a slot with a value it only read"])
 def test_a_record_whose_form_is_wrong_is_an_error_not_an_outcome(record: Any, sentence: str) -> None:
     with pytest.raises(ValueError, match=sentence):
-        decide(REVIEW, record, _tx("Submit", "1", code="c"))
+        Engine(REVIEW).decide(record, _tx("Submit", "1", code="c"))
 
 
 def test_a_seed_is_a_value_of_its_type_for_each_external_parameter() -> None:
     """A seed that is refused carries every problem as data, each place
     counted from the top of the seed.  The message is for a person."""
     with pytest.raises(InvalidSeed, match="the seed: missing at spec; not expected at r") as refused:
-        initial_record(REVIEW, {"id": "PR-482", "r": "1"})
+        Engine(REVIEW).initial_record({"id": "PR-482", "r": "1"})
     assert refused.value.problems == [{"problem": "missing", "at": ["spec"]}, {"problem": "not expected", "at": ["r"]}]
     with pytest.raises(InvalidSeed) as refused:
-        initial_record(REVIEW, {"id": 7, "spec": "x"})
+        Engine(REVIEW).initial_record({"id": 7, "spec": "x"})
     assert refused.value.problems == [{"problem": "wrong type", "at": ["id"]}]
     with pytest.raises(InvalidSeed, match="the seed: wrong type") as refused:
-        initial_record(REVIEW, ["PR-482"])
+        Engine(REVIEW).initial_record(["PR-482"])
     assert refused.value.problems == [{"problem": "wrong type", "at": []}]
     assert isinstance(refused.value, ValueError)
 
@@ -469,7 +465,7 @@ def test_a_protocol_that_breaks_key_integrity_is_an_error() -> None:
       messages { a -> b.Mint { in id; out r; out q; } b -> a.Use { in id; in q; out p; } }
     }""")
     with pytest.raises(ValueError, match="breaks key integrity: 'Use' mentions 'q' without its keys"):
-        decide(lost, {"protocol": "any", "seed": {"id": "I"}, "slots": []}, {"protocol": "any", "message": "Mint", "keys": {"id": "I"}, "out": {"r": "1", "q": "x"}})
+        Engine(lost).decide({"protocol": "any", "seed": {"id": "I"}, "slots": []}, {"protocol": "any", "message": "Mint", "keys": {"id": "I"}, "out": {"r": "1", "q": "x"}})
 
 
 # -- held to the reference rules ----------------------------------------------------------------
@@ -498,7 +494,8 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
     the reference rules say of the transaction's completions: the rows that
     have its message, keys and produced values, with any values for what it
     reads.  Returns the lines walked and how often each outcome was met."""
-    rules = _Rules(protocol)
+    engine = Engine(protocol)      # made once: it holds the rules of the protocol
+    rules = engine.rules
     keys = rules.keys
     # Values in their normal form, as they are on a line: a value is
     # normalised when it is accepted.
@@ -558,10 +555,10 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
         }
         record = {"protocol": rules.hash, "seed": seed, "slots": [trimmed(t) for t in on_line]}
         # done, and what each role may send, as the reference rules give them
-        assert _done(rules, record) is is_done(protocol, views), (protocol.name, record["slots"])
+        assert engine.done(record) is is_done(protocol, views), (protocol.name, record["slots"])
         bound = set(seed) | {k for t in on_line for k in t.values if k in keys}
         for role in protocol.roles:
-            templates = _enabled(rules, record, role.name)
+            templates = engine.enabled(record, role.name)
             assert all(o["protocol"] == rules.hash and o["supply"] == rules.supplied[o["message"]] for o in templates), protocol.name
             offered = sorted(json.dumps([o["message"], {**o["keys"], **o["in"]}], sort_keys=True) for o in templates)
             expected = sorted(
@@ -574,7 +571,7 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
             met["offers"] += len(offered)
         for transaction, completions in groups.values():
             sender = messages[transaction["message"]].sender
-            outcome = _decide(rules, record, transaction)
+            outcome = engine.decide(record, transaction)
             kind = outcome["outcome"]
             met[kind] += 1
             enabled = [i for i in completions if i not in line and is_enabled(protocol, views[sender], rows[i])]
@@ -586,7 +583,7 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
                 assert kind == "refused", (protocol.name, transaction, outcome)
                 # the reasons, where the record has a value for all the transaction reads and
                 # the reference rules can be asked about that same completion
-                read = _reads(rules, record, transaction)
+                read = _reads(engine, record, transaction)
                 if len(read) == len(rules.read[transaction["message"]]):
                     same = Instance(transaction["message"], {**transaction["keys"], **transaction["out"], **read})
                     # the reference rules give the reasons in the message's order; the engine gives them by name
@@ -599,7 +596,7 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
                 [i] = enabled
                 assert kind == "accepted", (protocol.name, transaction, outcome)
                 assert outcome["in"] == {p: rows[i].values[p] for p in rules.read[transaction["message"]]}
-                assert apply(record, outcome)["slots"] == [*record["slots"], trimmed(rows[i])]
+                assert Engine.apply(record, outcome)["slots"] == [*record["slots"], trimmed(rows[i])]
                 longer = frozenset((*line, i))
                 if longer not in seen and len(seen) < CAP:
                     seen.add(longer)
@@ -607,17 +604,17 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
     return len(seen), met
 
 
-def _reads(rules: _Rules, record: dict[str, Any], transaction: dict[str, Any]) -> dict[str, Any]:
+def _reads(engine: Engine, record: dict[str, Any], transaction: dict[str, Any]) -> dict[str, Any]:
     """The values the record has for what *transaction* reads."""
     keys = {**transaction["keys"], **transaction["out"]}
-    return _read_values(rules, record["seed"], record["slots"], transaction["message"], keys)
+    return Reading(engine.rules, record).read_values(transaction["message"], keys)
 
 
 @pytest.mark.parametrize(("where", "protocol"), CORPUS, ids=[w for w, _ in CORPUS])
 def test_the_engine_gives_what_the_reference_rules_give(where: str, protocol: Protocol) -> None:
     if check_key_integrity(protocol):
         with pytest.raises(ValueError, match="breaks key integrity"):
-            _Rules(protocol)
+            Engine(protocol)
         return
     for wide in (1, 2):
         lines, met = _walk(protocol, wide)
@@ -680,31 +677,31 @@ def test_apply_and_fill_refuse_a_wrong_form_in_words() -> None:
     """Each used to fail with Python's own ``KeyError`` or ``TypeError``,
     which a port has nothing to imitate.  Every entry point of the engine
     refuses a wrong form with a ``ValueError`` that says what is expected."""
-    record = initial_record(REVIEW, {"id": "PR-482", "spec": "x"})
+    record = Engine(REVIEW).initial_record({"id": "PR-482", "spec": "x"})
     with pytest.raises(ValueError, match="an outcome: an object whose 'outcome' is one of accepted, duplicate"):
-        apply(record, {})
+        Engine.apply(record, {})
     with pytest.raises(ValueError, match="an outcome: an object whose 'outcome' is one of"):
-        apply(record, {"outcome": "approved"})
+        Engine.apply(record, {"outcome": "approved"})
     with pytest.raises(ValueError, match="the record: an object with exactly 'protocol', 'seed' and 'slots'"):
-        apply({"seed": {}}, {"outcome": "refused", "reasons": []})
+        Engine.apply({"seed": {}}, {"outcome": "refused", "reasons": []})
     with pytest.raises(ValueError, match="an accepted outcome: an object with exactly 'outcome', 'message', 'keys', 'in' and 'out' is expected"):
-        apply(record, {"outcome": "accepted"})
+        Engine.apply(record, {"outcome": "accepted"})
     # the form before 2026-11-27, with the message as an object of its own, is refused
     with pytest.raises(ValueError, match="an accepted outcome: an object with exactly"):
-        apply(record, {"outcome": "accepted", "message": {"message": "Open", "keys": {}, "in": {}, "out": {}}})
+        Engine.apply(record, {"outcome": "accepted", "message": {"message": "Open", "keys": {}, "in": {}, "out": {}}})
     with pytest.raises(ValueError, match="an accepted outcome: its 'keys' and its 'out' are objects"):
-        apply(record, {"outcome": "accepted", "message": "Open", "keys": [], "in": {}, "out": {}})
+        Engine.apply(record, {"outcome": "accepted", "message": "Open", "keys": [], "in": {}, "out": {}})
     with pytest.raises(ValueError, match="a message template: its 'keys' is an object"):
-        fill({"protocol": "p", "message": "Open", "keys": ["a"], "in": {}, "supply": []}, {})
+        Engine.fill({"protocol": "p", "message": "Open", "keys": ["a"], "in": {}, "supply": []}, {})
     # any outcome that is not an acceptance leaves the record as it is
-    assert apply(record, {"outcome": "duplicate"}) is record
+    assert Engine.apply(record, {"outcome": "duplicate"}) is record
 
 
 def test_the_choices_of_keys_come_in_one_stated_order() -> None:
     """One value from each list, the last list varying fastest.  With no list
     there is one way, the empty one: a message that takes no key is still
     offered.  With an empty list there is no way."""
-    from flint.engine import _combinations
+    from flint.engine.engine import _combinations
 
     assert _combinations([["a", "b"], [1, 2]]) == [["a", 1], ["a", 2], ["b", 1], ["b", 2]]
     assert _combinations([]) == [[]]
@@ -712,7 +709,7 @@ def test_the_choices_of_keys_come_in_one_stated_order() -> None:
 
 
 def test_the_outcomes_and_the_reasons_are_two_closed_sets() -> None:
-    from flint.engine import OUTCOMES, REASONS
+    from flint.engine import Engine, OUTCOMES, REASONS
 
     assert OUTCOMES == ("accepted", "duplicate", "refused", "malformed", "conflict")
     assert REASONS == ("unknown", "already known", "must be unknown", "another enactment")

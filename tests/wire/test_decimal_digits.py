@@ -18,11 +18,9 @@ from typing import Any
 import pytest
 
 from flint.ail import CharterError, compile_charter, library_from_sources, to_charter
-from flint.model.identity import canonical_type
-from flint.model.protocol import canonical_form
-from flint.document import protocol_from_body
+from flint.model.protocol import Protocol
 from flint.model.models import ScalarType
-from flint.engine import decide, initial_record, step
+from flint.engine import Engine
 from flint.ail.printer import describe_type
 from flint.model.schema import (
     digits_pattern,
@@ -42,7 +40,7 @@ def _charter(t: str) -> str:
 
 def _document(datatype: dict[str, Any]) -> dict[str, Any]:
     """``Priced`` as its canonical document, with *datatype* as the type of ``amount``."""
-    document = canonical_form(compile_charter(_charter("Decimal"))["Priced"])
+    document = compile_charter(_charter("Decimal"))["Priced"].to_body()
     document["parameters"] = [{**p, "type": datatype} if p["name"] == "amount" else p for p in document["parameters"]]
     return document
 
@@ -51,10 +49,10 @@ PRICED = compile_charter(_charter("Decimal(12, 2)"))["Priced"]
 
 
 def test_charter_and_document_give_one_protocol_and_its_hash() -> None:
-    from_document = protocol_from_body(_document({"type": "scalar", "name": "Decimal", **DIGITS}))
+    from_document = Protocol.from_body(_document({"type": "scalar", "name": "Decimal", **DIGITS}))
     amount = PRICED.parameter("amount").datatype
     assert amount == from_document.parameter("amount").datatype == ScalarType(name="Decimal", **DIGITS)
-    assert canonical_type(amount) == V["canonical_type"]
+    assert amount.to_body() == V["canonical_type"]
     assert PRICED.content_hash == from_document.content_hash == V["protocol_hash"]
     plain = compile_charter(_charter("Decimal"))["Priced"]
     assert plain.content_hash == V["plain_hash"] != V["protocol_hash"]
@@ -116,17 +114,17 @@ def test_more_places_than_declared_have_no_normal_form() -> None:
 
 
 def test_the_engine_keeps_the_places_and_two_spellings_are_one_message() -> None:
-    record = initial_record(PRICED, {})
-    first = step(PRICED, record, {"protocol": PRICED.content_hash, "message": "Quote", "keys": {}, "out": {"orderId": "o-1", "amount": "9.9"}})
+    record = Engine(PRICED).initial_record({})
+    first = Engine(PRICED).step(record, {"protocol": PRICED.content_hash, "message": "Quote", "keys": {}, "out": {"orderId": "o-1", "amount": "9.9"}})
     assert first["outcome"]["outcome"] == "accepted"
     assert first["outcome"]["out"] == {"amount": "9.90"}
     assert first["record"]["slots"] == [{"message": "Quote", "keys": {"orderId": "o-1"}, "out": {"amount": "9.90"}}]
     again = {"protocol": PRICED.content_hash, "message": "Quote", "keys": {}, "out": {"orderId": "o-1", "amount": "9.90"}}
-    assert decide(PRICED, first["record"], again) == {"outcome": "duplicate"}
+    assert Engine(PRICED).decide(first["record"], again) == {"outcome": "duplicate"}
     other = {"protocol": PRICED.content_hash, "message": "Quote", "keys": {}, "out": {"orderId": "o-1", "amount": "9.91"}}
-    assert decide(PRICED, first["record"], other)["outcome"] == "refused"
+    assert Engine(PRICED).decide(first["record"], other)["outcome"] == "refused"
     too_many = {"protocol": PRICED.content_hash, "message": "Quote", "keys": {}, "out": {"orderId": "o-2", "amount": "9.900"}}
-    assert decide(PRICED, record, too_many)["outcome"] == "malformed"
+    assert Engine(PRICED).decide(record, too_many)["outcome"] == "malformed"
 
 
 @pytest.mark.parametrize("case", V["largest"], ids=lambda c: f"Decimal({c['precision']}, {c['scale']})")
@@ -134,7 +132,7 @@ def test_the_largest_precision_compiles_and_loads(case: dict[str, Any]) -> None:
     """Record 0032: a precision of 38 is a type in charter and in a document."""
     digits = {"precision": case["precision"], "scale": case["scale"]}
     from_charter = compile_charter(_charter(f"Decimal({case['precision']}, {case['scale']})"))["Priced"]
-    from_document = protocol_from_body(_document({"type": "scalar", "name": "Decimal", **digits}))
+    from_document = Protocol.from_body(_document({"type": "scalar", "name": "Decimal", **digits}))
     amount = from_charter.parameter("amount").datatype
     assert amount == from_document.parameter("amount").datatype == ScalarType(name="Decimal", **digits)
     assert json_schema(amount) == case["schema"]
@@ -151,7 +149,7 @@ def test_a_declaration_with_no_such_digits_is_refused_in_charter(case: dict[str,
 @pytest.mark.parametrize("case", V["document_refused"], ids=lambda c: json.dumps(c["datatype"]))
 def test_a_declaration_with_no_such_digits_is_refused_in_a_document(case: dict[str, Any]) -> None:
     with pytest.raises(ValueError) as info:
-        protocol_from_body(_document(case["datatype"]))
+        Protocol.from_body(_document(case["datatype"]))
     assert case["error"] in str(info.value)
 
 

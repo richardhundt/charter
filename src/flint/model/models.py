@@ -15,6 +15,12 @@ type, with no conversion (``1`` is not ``True``, ``"in"`` is not an
 adornment).  A language with static types gets that from its types and
 leaves those checks out.
 
+**Each class reads and writes its own part of a body.**  ``from_body`` is a
+second constructor: it takes the part of a body that describes the value, a
+JSON value that nobody has checked, checks the JSON kind of every member,
+and hands the members to the constructor.  ``to_body`` writes that part.
+:mod:`flint.model.body` describes the shape of each part.
+
 Each class is a dataclass of the standard library for two things only: two
 values are equal when their members are equal, and a value has a printed
 form.  Nothing changes a member after the constructor has set it; the host
@@ -37,13 +43,27 @@ enumeration are the exception: their order is part of the type and is kept.
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, Literal, get_args
 
-from flint.model.names import sorted_by_name
-from flint.model.values import double_of, is_number
+from flint.model.body import (
+    EnumBody,
+    FieldBody,
+    ListBody,
+    MessageBody,
+    OptionalBody,
+    ParameterBody,
+    RefBody,
+    RoleBody,
+    RoleTypeBody,
+    ScalarBody,
+    StructBody,
+    TypeBody,
+)
+from flint.model.names import first_name, sorted_by_name
+from flint.model.values import double_of, is_number, kind_of
 
 
 FORM_RULE = "CONF-1"
@@ -65,6 +85,8 @@ class RuleBroken(ValueError):
 
     The text is a sentence for a person.  It is not part of any answer that
     is compared, so another implementation can word it in its own way."""
+
+    rules: list[str]
 
     def __init__(self, rule: str, sentence: str) -> None:
         super().__init__(sentence)
@@ -132,6 +154,70 @@ def list_of(value: Any, kind: type | tuple[type, ...], what: str, expected: str)
         _is(item, kind, what, expected)
     return list(value)
 
+
+# ---------------------------------------------------------------------------
+# Reading a JSON value that nobody has checked
+# ---------------------------------------------------------------------------
+#
+# Each function takes a JSON value and gives it back as the kind that is
+# expected there, or refuses with the rule of the form, naming the kind that
+# was found in the words of JSON.  *what* names the place, for the sentence.
+
+
+def read_object(value: object, what: str) -> Mapping[str, Any]:
+    if not isinstance(value, Mapping):
+        raise RuleBroken(FORM_RULE, f"{what}: an object is expected, not {kind_of(value)}")
+    return value
+
+
+def read_list(value: object, what: str) -> list[Any]:
+    if not isinstance(value, list):
+        raise RuleBroken(FORM_RULE, f"{what}: a list is expected, not {kind_of(value)}")
+    return value
+
+
+def read_string(value: object, what: str) -> str:
+    if not isinstance(value, str):
+        raise RuleBroken(FORM_RULE, f"{what}: a string is expected, not {kind_of(value)}")
+    return value
+
+
+def read_boolean(value: object, what: str) -> bool:
+    if not isinstance(value, bool):
+        raise RuleBroken(FORM_RULE, f"{what}: true or false is expected, not {kind_of(value)}")
+    return value
+
+
+def read_whole_number(value: object, what: str) -> int:
+    """*value*, a JSON number with no fraction, as an integer.  Every JSON
+    number is a double (:mod:`flint.model.values`), so ``12.0`` is the whole
+    number 12."""
+    if not is_number(value):
+        raise RuleBroken(FORM_RULE, f"{what}: a whole number is expected, not {kind_of(value)}")
+    double = double_of(value)
+    if double is None or not double.is_integer():
+        raise RuleBroken(FORM_RULE, f"{what}: a whole number is expected, and this number is not one")
+    return int(double)
+
+
+def read_members(value: object, what: str, required: Collection[str], optional: Collection[str] = ()) -> Mapping[str, Any]:
+    """*value* as an object with exactly these members: every one of
+    *required*, and any of *optional*.  Where several names are at fault,
+    the refusal reports the first in the order of names."""
+    members = read_object(value, what)
+    missing = first_name(name for name in required if name not in members)
+    if missing is not None:
+        raise RuleBroken(FORM_RULE, f"{what}: the member '{missing}' is missing")
+    unknown = first_name(name for name in members if name not in required and name not in optional)
+    if unknown is not None:
+        raise RuleBroken(FORM_RULE, f"{what}: the member '{unknown}' is not one a protocol document has")
+    # A member that may be left out is left out, never written as null: one
+    # protocol has one body, so that it has one hash.
+    absent = first_name(name for name in optional if name in members and members[name] is None)
+    if absent is not None:
+        raise RuleBroken(FORM_RULE, f"{what}: the member '{absent}' is null; a member with no value is left out")
+    return members
+
 # ---------------------------------------------------------------------------
 # The types of parameters (the specification's section 6)
 # ---------------------------------------------------------------------------
@@ -168,6 +254,27 @@ class ScalarType:
         self.precision = precision
         self.scale = scale
 
+    @classmethod
+    def from_body(cls, described: Mapping[str, Any]) -> ScalarType:
+        members = read_members(described, "a type 'scalar'", required=("type", "name"), optional=("precision", "scale"))
+        name = read_string(members["name"], "a scalar type, name")
+        precision = None
+        if "precision" in members:
+            precision = read_whole_number(members["precision"], f"{name}, precision")
+        scale = None
+        if "scale" in members:
+            scale = read_whole_number(members["scale"], f"{name}, scale")
+        return cls(name=name, precision=precision, scale=scale)
+
+    def to_body(self) -> ScalarBody:
+        body: ScalarBody = {"type": "scalar", "name": self.name}
+        # The digits are members only when the type declares them.
+        if self.precision is not None:
+            body["precision"] = self.precision
+        if self.scale is not None:
+            body["scale"] = self.scale
+        return body
+
 
 def _is_type(value: Any, what: str) -> None:
     if not isinstance(value, _PARAM_TYPES):
@@ -184,6 +291,14 @@ class OptionalType:
         _is_type(inner, "an optional type")
         self.inner = inner
 
+    @classmethod
+    def from_body(cls, described: Mapping[str, Any]) -> OptionalType:
+        members = read_members(described, "a type 'optional'", required=("type", "inner"))
+        return cls(inner=type_from_body(members["inner"]))
+
+    def to_body(self) -> OptionalBody:
+        return {"type": "optional", "inner": self.inner.to_body()}
+
 
 @dataclass(init=False)
 class ListType:
@@ -194,6 +309,14 @@ class ListType:
     def __init__(self, item: ParamType) -> None:
         _is_type(item, "a list type")
         self.item = item
+
+    @classmethod
+    def from_body(cls, described: Mapping[str, Any]) -> ListType:
+        members = read_members(described, "a type 'list'", required=("type", "item"))
+        return cls(item=type_from_body(members["item"]))
+
+    def to_body(self) -> ListBody:
+        return {"type": "list", "item": self.item.to_body()}
 
 
 @dataclass(init=False)
@@ -208,6 +331,14 @@ class StructField:
         _is_type(type, f"the field '{name}' of a struct")
         self.name = name
         self.type = type
+
+    @classmethod
+    def from_body(cls, entry: object) -> StructField:
+        members = read_members(entry, "a field of a struct", required=("name", "type"))
+        return cls(name=read_string(members["name"], "a field of a struct, name"), type=type_from_body(members["type"]))
+
+    def to_body(self) -> FieldBody:
+        return {"name": self.name, "type": self.type.to_body()}
 
 
 @dataclass(init=False)
@@ -225,6 +356,17 @@ class StructType:
                 raise RuleBroken(FORM_RULE, f"a struct type: the field '{struct_field.name}' is listed twice")
             seen.append(struct_field.name)
         self.fields = sorted_by_name(given)
+
+    @classmethod
+    def from_body(cls, described: Mapping[str, Any]) -> StructType:
+        members = read_members(described, "a type 'struct'", required=("type", "fields"))
+        fields: list[StructField] = []
+        for entry in read_list(members["fields"], "a struct's fields"):
+            fields.append(StructField.from_body(entry))
+        return cls(fields=fields)
+
+    def to_body(self) -> StructBody:
+        return {"type": "struct", "fields": [struct_field.to_body() for struct_field in self.fields]}
 
 
 @dataclass(init=False)
@@ -247,6 +389,14 @@ class RefType:
         _is(of, str, "a reference type", "the name of a kind")
         self.of = of
 
+    @classmethod
+    def from_body(cls, described: Mapping[str, Any]) -> RefType:
+        members = read_members(described, "a type 'ref'", required=("type", "of"))
+        return cls(of=read_string(members["of"], "a reference type, of"))
+
+    def to_body(self) -> RefBody:
+        return {"type": "ref", "of": self.of}
+
 
 @dataclass(init=False)
 class EnumType:
@@ -264,6 +414,17 @@ class EnumType:
             seen.append(value)
         self.values = given
 
+    @classmethod
+    def from_body(cls, described: Mapping[str, Any]) -> EnumType:
+        members = read_members(described, "a type 'enum'", required=("type", "values"))
+        values: list[str] = []
+        for entry in read_list(members["values"], "an enumeration's values"):
+            values.append(read_string(entry, "a value of an enumeration"))
+        return cls(values=values)
+
+    def to_body(self) -> EnumBody:
+        return {"type": "enum", "values": list(self.values)}
+
 
 ParamType = ScalarType | OptionalType | ListType | StructType | RefType | EnumType
 _PARAM_TYPES = (ScalarType, OptionalType, ListType, StructType, RefType, EnumType)
@@ -271,21 +432,48 @@ _PARAM_TYPES = (ScalarType, OptionalType, ListType, StructType, RefType, EnumTyp
 STRING_TYPE = ScalarType(name="String")
 
 
+def type_from_body(value: object) -> ParamType:
+    """The parameter type that *value* describes, as a body writes one.  Its
+    member ``type`` says which type it is."""
+    described = read_object(value, "a type")
+    if "type" not in described:
+        raise RuleBroken(FORM_RULE, "a type: the member 'type' is missing")
+    match read_string(described["type"], "a type, 'type'"):
+        case "scalar":
+            return ScalarType.from_body(described)
+        case "optional":
+            return OptionalType.from_body(described)
+        case "list":
+            return ListType.from_body(described)
+        case "struct":
+            return StructType.from_body(described)
+        case "ref":
+            return RefType.from_body(described)
+        case "enum":
+            return EnumType.from_body(described)
+        case unknown:
+            raise RuleBroken(FORM_RULE, f"a type: the 'type' '{unknown}' is not one a type has")
+
+
 def ref_types(t: ParamType) -> list[RefType]:
     """Every ``Ref<K>`` inside *t*, through ``?``, ``[]`` and the fields of a struct,
     in the order they are written."""
-    if isinstance(t, RefType):
-        return [t]
-    if isinstance(t, OptionalType):
-        return ref_types(t.inner)
-    if isinstance(t, ListType):
-        return ref_types(t.item)
-    if isinstance(t, StructType):
-        found: list[RefType] = []
-        for f in t.fields:
-            found.extend(ref_types(f.type))
-        return found
-    return []
+    match t:
+        case RefType():
+            return [t]
+        case OptionalType(inner=inner):
+            return ref_types(inner)
+        case ListType(item=item):
+            return ref_types(item)
+        case StructType(fields=fields):
+            found: list[RefType] = []
+            for struct_field in fields:
+                found.extend(ref_types(struct_field.type))
+            return found
+        case ScalarType() | EnumType():
+            return []
+        case _:
+            raise TypeError(f"{t!r} is not a parameter type")
 
 
 AGENT = "Agent"
@@ -314,11 +502,27 @@ class RoleTypeDefinition:
         self.name = name
         self.extends = extends
 
+    @classmethod
+    def from_body(cls, entry: object) -> RoleTypeDefinition:
+        members = read_members(entry, "a role type", required=("name", "extends"))
+        name = read_string(members["name"], "a role type, name")
+        return cls(name=name, extends=read_string(members["extends"], f"role type '{name}', extends"))
+
+    def to_body(self) -> RoleTypeBody:
+        return {"name": self.name, "extends": self.extends}
+
 
 class Designation(StrEnum):
     IN = "in"
     OUT = "out"
     NIL = "nil"
+
+    @classmethod
+    def from_body(cls, value: object, where: str) -> Designation:
+        written = read_string(value, f"{where}, 'is'")
+        if written not in ("in", "out", "nil"):
+            raise RuleBroken(FORM_RULE, f"{where}: 'is' is '{written}', not in, out or nil")
+        return cls(written)
 
 
 @dataclass(init=False)
@@ -334,6 +538,15 @@ class RoleDefinition:
         _is(type, str, f"Role '{name}'", "the name of a role type")
         self.name = name
         self.type = type
+
+    @classmethod
+    def from_body(cls, entry: object) -> RoleDefinition:
+        members = read_members(entry, "a role", required=("name", "type"))
+        name = read_string(members["name"], "a role, name")
+        return cls(name=name, type=read_string(members["type"], f"role '{name}', type"))
+
+    def to_body(self) -> RoleBody:
+        return {"name": self.name, "type": self.type}
 
 
 DIGITS_ARGUMENTS = "Decimal(p, s) takes two whole numbers, its precision p and its scale s"
@@ -365,36 +578,46 @@ every caller."""
 def has_empty_enumeration(t: ParamType) -> bool:
     """Whether *t* holds an enumeration with no values, through ``?``,
     ``[]`` and the fields of a struct."""
-    if isinstance(t, EnumType):
-        return len(t.values) == 0
-    if isinstance(t, OptionalType):
-        return has_empty_enumeration(t.inner)
-    if isinstance(t, ListType):
-        return has_empty_enumeration(t.item)
-    if isinstance(t, StructType):
-        for f in t.fields:
-            if has_empty_enumeration(f.type):
-                return True
-    return False
+    match t:
+        case EnumType(values=values):
+            return len(values) == 0
+        case OptionalType(inner=inner):
+            return has_empty_enumeration(inner)
+        case ListType(item=item):
+            return has_empty_enumeration(item)
+        case StructType(fields=fields):
+            for struct_field in fields:
+                if has_empty_enumeration(struct_field.type):
+                    return True
+            return False
+        case ScalarType() | RefType():
+            return False
+        case _:
+            raise TypeError(f"{t!r} is not a parameter type")
 
 
 def type_digits_refusal(t: ParamType) -> str | None:
     """:func:`digits_refusal` for every scalar inside *t*, and digits on a
     scalar that is not a ``Decimal``."""
-    if isinstance(t, ScalarType):
-        if t.name != "Decimal" and (t.precision is not None or t.scale is not None):
-            return f"{t.name} declares no digits; a Decimal does"
-        return digits_refusal(t.precision, t.scale)
-    if isinstance(t, OptionalType):
-        return type_digits_refusal(t.inner)
-    if isinstance(t, ListType):
-        return type_digits_refusal(t.item)
-    if isinstance(t, StructType):
-        for f in t.fields:
-            reason = type_digits_refusal(f.type)
-            if reason is not None:
-                return reason
-    return None
+    match t:
+        case ScalarType(name=name, precision=precision, scale=scale):
+            if name != "Decimal" and (precision is not None or scale is not None):
+                return f"{name} declares no digits; a Decimal does"
+            return digits_refusal(precision, scale)
+        case OptionalType(inner=inner):
+            return type_digits_refusal(inner)
+        case ListType(item=item):
+            return type_digits_refusal(item)
+        case StructType(fields=fields):
+            for struct_field in fields:
+                reason = type_digits_refusal(struct_field.type)
+                if reason is not None:
+                    return reason
+            return None
+        case RefType() | EnumType():
+            return None
+        case _:
+            raise TypeError(f"{t!r} is not a parameter type")
 
 
 BUILTIN_ANNOTATIONS: frozenset[str] = frozenset({"key", "external", "role", "private", "nilable", "personal"})
@@ -527,6 +750,54 @@ class ParameterDefinition:
         self.nilable = nilable
         self.personal = personal
 
+    @classmethod
+    def from_body(cls, entry: object) -> ParameterDefinition:
+        members = read_members(
+            entry, "a parameter", required=("name", "is", "key", "type"), optional=("role", "private", "nilable", "personal"),
+        )
+        name = read_string(members["name"], "a parameter, name")
+        try:
+            datatype = type_from_body(members["type"])
+        except RuleBroken as broken:
+            raise RuleBroken(broken.rules[0], f"parameter '{name}': invalid datatype: {broken}") from broken
+        role = None
+        if "role" in members:
+            role = read_string(members["role"], f"parameter '{name}', role")
+        # A mark that is left out is false.
+        marks = {"private": False, "nilable": False, "personal": False}
+        for mark in ("private", "nilable", "personal"):
+            if mark in members:
+                marks[mark] = read_boolean(members[mark], f"parameter '{name}', {mark}")
+        return cls(
+            name=name,
+            is_=Designation.from_body(members["is"], f"parameter '{name}'"),
+            key=read_boolean(members["key"], f"parameter '{name}', key"),
+            datatype=datatype,
+            role=role,
+            private=marks["private"],
+            nilable=marks["nilable"],
+            personal=marks["personal"],
+        )
+
+    def to_body(self) -> ParameterBody:
+        """A mark that is false is left out, and so is the role when the
+        parameter names none: a protocol without them keeps its hash."""
+        body: ParameterBody = {
+            "name": self.name,
+            "is": self.is_.value,    # type: ignore[typeddict-item]  # the constructor refuses nil
+            "key": self.key,
+            "type": self.datatype.to_body(),
+        }
+        if self.role is not None:
+            body["role"] = self.role
+        if self.private:
+            body["private"] = True
+        if self.nilable:
+            body["nilable"] = True
+        if self.personal:
+            body["personal"] = True
+        return body
+
 
 @dataclass(init=False)
 class MessageParameter:
@@ -577,3 +848,34 @@ class MessageDefinition:
         self.sender = sender
         self.receiver = receiver
         self.parameters = ordered
+
+    @classmethod
+    def from_body(cls, entry: object) -> MessageDefinition:
+        members = read_members(entry, "a message", required=("name", "sender", "receiver", "in", "out", "nil"))
+        name = read_string(members["name"], "a message, name")
+        parameters: list[MessageParameter] = []
+        for adornment in (Designation.IN, Designation.OUT, Designation.NIL):
+            for carried in read_list(members[adornment.value], f"message '{name}', '{adornment.value}'"):
+                where = f"message '{name}', a parameter under '{adornment.value}'"
+                parameters.append(MessageParameter(name=read_string(carried, where), is_=adornment))
+        return cls(
+            name=name,
+            sender=read_string(members["sender"], f"message '{name}', sender"),
+            receiver=read_string(members["receiver"], f"message '{name}', receiver"),
+            parameters=parameters,
+        )
+
+    def to_body(self) -> MessageBody:
+        """The parameters by their adornment, each list in the order of
+        names."""
+        carried: dict[str, list[str]] = {"in": [], "out": [], "nil": []}
+        for parameter in self.parameters:
+            carried[parameter.is_.value].append(parameter.name)
+        return {
+            "name": self.name,
+            "sender": self.sender,
+            "receiver": self.receiver,
+            "in": carried["in"],
+            "out": carried["out"],
+            "nil": carried["nil"],
+        }

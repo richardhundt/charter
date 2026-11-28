@@ -21,10 +21,9 @@ rule of the specification that is broken and the place of the declaration.
 
 from __future__ import annotations
 
-import json
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, get_args
 
 from flint.model import models as mt
@@ -37,7 +36,6 @@ from flint.model.models import (
     AGENT,
     RoleDefinition,
     RoleTypeDefinition,
-    ScalarName,
     BUILTIN_ANNOTATIONS,
     digits_refusal,
     nilable_refusal,
@@ -47,6 +45,9 @@ from flint.model.models import (
 from flint.model.protocol import Protocol
 from flint.ail.ast import (
     Adornment,
+    AliasDecl,
+    AlignDecl,
+    BindingDecl,
     DecimalType,
     EnumType,
     ListType,
@@ -54,12 +55,13 @@ from flint.ail.ast import (
     NamedType,
     OptionalType,
     ProtocolDecl,
-    StructType,
     RefType,
+    RoleTypeDecl,
+    StructType,
     TypeExpr,
 )
 from flint.ail.errors import CHARTER_RULE, CharterError, Span
-from flint.document import protocol_document
+from flint.document import ProtocolDocument
 from flint.model.values import parse_json_text
 from flint.ail.grammar import ANNOTATION_KEYWORD, KIND_KEYWORD
 
@@ -140,6 +142,18 @@ class _Flat:
     params: dict[str, _Param] = field(default_factory=dict)
     messages: list[_Message] = field(default_factory=list)
 
+    def replace(self, roles: dict[str, _Role], params: dict[str, _Param], messages: list[_Message]) -> None:
+        """Put the declarations of a composition in the place of the
+        protocol's own."""
+        self.roles = roles
+        self.params = params
+        self.messages = messages
+
+
+# The built-in marks of a binding that take no argument.  ``@role`` is the
+# one built-in mark that takes one.
+MARKS_WITHOUT_ARGUMENT = ("key", "external", "private", "nilable", "personal")
+
 
 # --- Compiler ---------------------------------------------------------------
 
@@ -152,6 +166,23 @@ class Compiler:
     the module's own declarations take precedence.
     """
 
+    module: Module
+    library: list[Module]
+    source: str | None
+    """The text that the places of refusals are in.  While a protocol of the
+    library is flattened, it is the text of that protocol's module."""
+
+    # What the module and the library declare beside protocols.
+    _type_aliases: dict[str, TypeExpr]
+    _kinds: set[str]
+    _annotations: set[str]
+    _role_type_bases: dict[str, str]
+    _role_type_metadata: dict[str, dict[str, Any]]
+    # Each protocol that is flattened already, by its name.
+    _flat_cache: dict[str, _Flat]
+    # The text that a declaration's places are in, by the declaration's identity.
+    _origin: dict[int, str | None]
+
     def __init__(
         self,
         module: Module,
@@ -162,14 +193,13 @@ class Compiler:
         self.module = module
         self.library = list(library or [])
         self.source = source if source is not None else module.source
-        self._type_aliases: dict[str, TypeExpr] = {}
-        self._kinds: set[str] = set()
-        self._annotations: set[str] = set()
-        self._role_type_bases: dict[str, str] = {}
-        self._role_type_metadata: dict[str, dict[str, Any]] = {}
-        self._flat_cache: dict[str, _Flat] = {}
-        # Declaration object -> the source text its spans index into.
-        self._origin: dict[int, str | None] = {}
+        self._type_aliases = {}
+        self._kinds = set()
+        self._annotations = set()
+        self._role_type_bases = {}
+        self._role_type_metadata = {}
+        self._flat_cache = {}
+        self._origin = {}
         self._collect_declarations()
 
     # -- public ------------------------------------------------------------
@@ -182,7 +212,7 @@ class Compiler:
 
     def compile(self, name: str) -> Protocol:
         """The protocol *name* of the charter: what the body of its document
-        describes, with its lists in the order the charter declares them."""
+        describes."""
         return self._compiled(name)[0]
 
     def compile_document(self, name: str) -> dict[str, Any]:
@@ -197,7 +227,7 @@ class Compiler:
         flat = self._flatten(decl, ())
         try:
             protocol, head = self._emit(decl, flat)
-            document = protocol_document(protocol, head)
+            document = ProtocolDocument(protocol, head).to_json()
         except CharterError:
             raise
         except mt.RuleBroken as broken:
@@ -211,88 +241,130 @@ class Compiler:
             raise self._error(rule, str(broken), decl.span) from None
         return protocol, document
 
-    # -- declarations ------------------------------------------------------
-
     def _error(self, rule: str, message: str, span: Span | None, source: str | None = None) -> CharterError:
         return CharterError(rule, message, span, self.source if source is None else source)
 
+    # -- declarations ------------------------------------------------------
+
     def _collect_declarations(self) -> None:
-        """Gather types, kinds and role types from the module, then
-        the library.
+        """Gather types, kinds, annotations and role types from the module,
+        then the library.
 
         A library declaration never shadows a local one; the same type or
         role type name in two library modules is an error rather than a
         silent pick.  Kinds are nominal and have no body, so the same kind
-        declared in several modules is one kind.  A name is a type or a kind,
-        never both.
+        declared in several modules is one kind, and so it is with
+        annotations.  A name is a type or a kind, never both.
         """
-        library_type_owner: dict[str, Module] = {}
-        library_role_type_owner: dict[str, Module] = {}
-        for t in self.module.types:
-            if t.name in BUILTIN_TYPES or t.name in self._type_aliases:
-                raise self._error(CHARTER_RULE, f"type '{t.name}' is already declared", t.span)
-            self._type_aliases[t.name] = t.type
-            self._origin[id(t)] = self.module.source
-        local_kinds: set[str] = set()
-        for k in self.module.kinds:
-            if k.name in local_kinds:
-                raise self._error(CHARTER_RULE, f"{KIND_KEYWORD} '{k.name}' is already declared", k.span)
-            local_kinds.add(k.name)
-        # Annotations are nominal and have no body, as kinds are: the same
-        # one declared in several modules is one annotation.
-        local_annotations: set[str] = set()
-        for a in self.module.annotations:
-            if a.name in local_annotations:
-                raise self._error(CHARTER_RULE, f"{ANNOTATION_KEYWORD} '{a.name}' is already declared", a.span)
-            local_annotations.add(a.name)
-        for module in (self.module, *self.library):
-            for a in module.annotations:
-                if a.name in BUILTIN_ANNOTATIONS:
-                    raise self._error(CHARTER_RULE, f"{ANNOTATION_KEYWORD} '{a.name}' is a built-in annotation", a.span, module.source,
-                    )
-                self._annotations.add(a.name)
-        for rt in self.module.role_types:
-            # ROL-2: Agent is built in, and a role type is declared once.
-            if rt.name in BUILTIN_ROLE_TYPES or rt.name in self._role_type_bases:
-                raise self._error("ROL-2", f"roleType '{rt.name}' is already declared", rt.span)
-            self._role_type_bases[rt.name] = rt.base or AGENT
-            self._role_type_metadata[rt.name] = self._role_type_body(rt, self.module.source)
-            self._origin[id(rt)] = self.module.source
-        for p in self.module.protocols:
-            self._origin[id(p)] = self.module.source
+        self._declare_own_types()
+        self._check_own_kinds()
+        self._check_own_annotations()
+        self._declare_annotations()
+        self._declare_own_role_types()
+        for protocol in self.module.protocols:
+            self._origin[id(protocol)] = self.module.source
+        library_types: set[str] = set()
+        library_role_types: set[str] = set()
         for module in self.library:
-            for t in module.types:
-                if t.name in BUILTIN_TYPES or t.name in library_type_owner:
-                    raise self._error(CHARTER_RULE, f"type '{t.name}' is declared twice in the library", t.span, module.source)
-                library_type_owner[t.name] = module
-                if t.name not in self._type_aliases:
-                    self._type_aliases[t.name] = t.type
-                    self._origin[id(t)] = module.source
-            for rt in module.role_types:
-                if rt.name in BUILTIN_ROLE_TYPES or rt.name in library_role_type_owner:
-                    raise self._error(CHARTER_RULE, f"roleType '{rt.name}' is declared twice in the library", rt.span, module.source)
-                library_role_type_owner[rt.name] = module
-                if rt.name not in self._role_type_bases:
-                    self._role_type_bases[rt.name] = rt.base or AGENT
-                    self._role_type_metadata[rt.name] = self._role_type_body(rt, module.source)
-                    self._origin[id(rt)] = module.source
-            for p in module.protocols:
-                self._origin.setdefault(id(p), module.source)
+            self._declare_library_types(module, library_types)
+            self._declare_library_role_types(module, library_role_types)
+            for protocol in module.protocols:
+                self._origin.setdefault(id(protocol), module.source)
+        self._declare_kinds()
+        self._check_declarations()
+
+    def _declare_own_types(self) -> None:
+        for declared in self.module.types:
+            if declared.name in BUILTIN_TYPES or declared.name in self._type_aliases:
+                raise self._error(CHARTER_RULE, f"type '{declared.name}' is already declared", declared.span)
+            self._type_aliases[declared.name] = declared.type
+            self._origin[id(declared)] = self.module.source
+
+    def _check_own_kinds(self) -> None:
+        seen: set[str] = set()
+        for declared in self.module.kinds:
+            if declared.name in seen:
+                raise self._error(CHARTER_RULE, f"{KIND_KEYWORD} '{declared.name}' is already declared", declared.span)
+            seen.add(declared.name)
+
+    def _check_own_annotations(self) -> None:
+        seen: set[str] = set()
+        for declared in self.module.annotations:
+            if declared.name in seen:
+                raise self._error(CHARTER_RULE, f"{ANNOTATION_KEYWORD} '{declared.name}' is already declared", declared.span)
+            seen.add(declared.name)
+
+    def _declare_annotations(self) -> None:
         for module in (self.module, *self.library):
-            for e in module.kinds:
-                if e.name in BUILTIN_TYPES:
-                    raise self._error(CHARTER_RULE, f"{KIND_KEYWORD} '{e.name}' is a built-in type", e.span, module.source)
-                if e.name in self._type_aliases:
-                    raise self._error(CHARTER_RULE,
-                        f"{KIND_KEYWORD} '{e.name}' is already declared as a type; a name is a type or a kind, not both",
-                        e.span, module.source,
+            for declared in module.annotations:
+                if declared.name in BUILTIN_ANNOTATIONS:
+                    raise self._error(
+                        CHARTER_RULE, f"{ANNOTATION_KEYWORD} '{declared.name}' is a built-in annotation", declared.span, module.source,
                     )
-                self._kinds.add(e.name)
+                self._annotations.add(declared.name)
+
+    def _declare_own_role_types(self) -> None:
+        for declared in self.module.role_types:
+            # ROL-2: Agent is built in, and a role type is declared once.
+            if declared.name in BUILTIN_ROLE_TYPES or declared.name in self._role_type_bases:
+                raise self._error("ROL-2", f"roleType '{declared.name}' is already declared", declared.span)
+            self._declare_role_type(declared, self.module.source)
+
+    def _declare_role_type(self, declared: RoleTypeDecl, source: str | None) -> None:
+        self._role_type_bases[declared.name] = declared.base or AGENT
+        self._role_type_metadata[declared.name] = self._role_type_body(declared, source)
+        self._origin[id(declared)] = source
+
+    def _declare_library_types(self, module: Module, library_types: set[str]) -> None:
+        """The types of one library module.  *library_types* holds the names
+        that the library modules before it declare."""
+        for declared in module.types:
+            if declared.name in BUILTIN_TYPES or declared.name in library_types:
+                raise self._error(
+                    CHARTER_RULE, f"type '{declared.name}' is declared twice in the library", declared.span, module.source,
+                )
+            library_types.add(declared.name)
+            if declared.name not in self._type_aliases:
+                self._type_aliases[declared.name] = declared.type
+                self._origin[id(declared)] = module.source
+
+    def _declare_library_role_types(self, module: Module, library_role_types: set[str]) -> None:
+        """The role types of one library module.  *library_role_types* holds
+        the names that the library modules before it declare."""
+        for declared in module.role_types:
+            if declared.name in BUILTIN_ROLE_TYPES or declared.name in library_role_types:
+                raise self._error(
+                    CHARTER_RULE, f"roleType '{declared.name}' is declared twice in the library", declared.span, module.source,
+                )
+            library_role_types.add(declared.name)
+            if declared.name not in self._role_type_bases:
+                self._declare_role_type(declared, module.source)
+
+    def _declare_kinds(self) -> None:
         for module in (self.module, *self.library):
-            for rt in module.role_types:
-                self._role_type_chain(rt.name, rt.span)  # bases exist, no cycles
-            for t in module.types:
-                self._check_digits(self._expand_type(t.type, t.span, (), module.source), f"type '{t.name}'", t.span, module.source)
+            for declared in module.kinds:
+                if declared.name in BUILTIN_TYPES:
+                    raise self._error(
+                        CHARTER_RULE, f"{KIND_KEYWORD} '{declared.name}' is a built-in type", declared.span, module.source,
+                    )
+                if declared.name in self._type_aliases:
+                    raise self._error(
+                        CHARTER_RULE,
+                        f"{KIND_KEYWORD} '{declared.name}' is already declared as a type; a name is a type or a kind, not both",
+                        declared.span, module.source,
+                    )
+                self._kinds.add(declared.name)
+
+    def _check_declarations(self) -> None:
+        """Every role type extends a declared one and none extends itself;
+        every declared type names only what is declared, and its digits are
+        digits."""
+        for module in (self.module, *self.library):
+            for role_type in module.role_types:
+                self._role_type_chain(role_type.name, role_type.span)
+            for declared in module.types:
+                expanded = self._expand_type(declared.type, declared.span, (), module.source)
+                self._check_digits(expanded, f"type '{declared.name}'", declared.span, module.source)
 
     def _find_protocol(self, name: str, span: Span | None) -> ProtocolDecl:
         for module in (self.module, *self.library):
@@ -307,91 +379,122 @@ class Compiler:
         self, t: TypeExpr, span: Span | None, seen: tuple[str, ...], source: str | None = None,
     ) -> TypeExpr:
         """Replace type aliases by their definitions, recursively, and check
-        the kind of each ``Ref<K>``.  *source* is the text *span* indexes
-        into, when it is not the one being compiled."""
-        if isinstance(t, NamedType):
-            if t.name in BUILTIN_TYPES:
+        the kind of each ``Ref<K>``.  *seen* holds the aliases that are being
+        expanded.  *source* is the text *span* indexes into, when it is not
+        the one being compiled."""
+        match t:
+            case NamedType():
+                return self._expand_named_type(t, span, seen, source)
+            case OptionalType(inner=inner):
+                return OptionalType(self._expand_type(inner, span, seen, source))
+            case ListType(inner=inner):
+                return ListType(self._expand_type(inner, span, seen, source))
+            case StructType(fields=fields):
+                expanded: list[tuple[str, TypeExpr]] = []
+                for name, field_type in fields:
+                    expanded.append((name, self._expand_type(field_type, span, seen, source)))
+                return StructType(tuple(expanded))
+            case EnumType(values=values):
+                self._check_enumeration(values, span, source)
                 return t
-            if t.name in self._type_aliases:
-                if t.name in seen:
-                    raise self._error(CHARTER_RULE, f"type '{t.name}' is defined in terms of itself", span, source)
-                return self._expand_type(self._type_aliases[t.name], span, (*seen, t.name), source)
-            if t.name in self._kinds:
-                raise self._error(CHARTER_RULE,
-                    f"'{t.name}' is a kind, not a type; a binding refers to one as Ref<{t.name}>",
-                    span, source,
-                )
-            raise self._error(CHARTER_RULE, f"unknown type '{t.name}'", span, source)
-        if isinstance(t, OptionalType):
-            return OptionalType(self._expand_type(t.inner, span, seen, source))
-        if isinstance(t, ListType):
-            return ListType(self._expand_type(t.inner, span, seen, source))
-        if isinstance(t, StructType):
-            return StructType(tuple((n, self._expand_type(ft, span, seen, source)) for n, ft in t.fields))
-        if isinstance(t, EnumType):
-            repeated = next((v for i, v in enumerate(t.values) if v in t.values[:i]), None)
-            if repeated is not None:
-                raise self._error(CHARTER_RULE, f"enumeration repeats the value {repeated!r}", span, source)
+            case DecimalType(args=args):
+                if self._digits_refusal(t) is not None:
+                    return t    # refused later, where the owner of the type is known (_check_digits)
+                # Two spellings of one number are one type (``Decimal(012, 2)``).
+                return DecimalType((str(int(args[0])), str(int(args[1]))))
+            case RefType():
+                self._check_ref_kind(t, span, source)
+                return t
+            case _:
+                raise TypeError(f"{t!r} is not a type of the syntax tree")
+
+    def _expand_named_type(self, t: NamedType, span: Span | None, seen: tuple[str, ...], source: str | None) -> TypeExpr:
+        """A name is a built-in scalar, or a declared type, which is
+        replaced by its definition.  Any other name is refused."""
+        if t.name in BUILTIN_TYPES:
             return t
-        if isinstance(t, DecimalType):
-            # Two spellings of one number are one type (``Decimal(012, 2)``).
-            digits = self._digits(t)
-            return t if isinstance(digits, str) else DecimalType((str(digits[0]), str(digits[1])))
-        self._check_ref_kind(t, span, source)
-        return t
+        if t.name in self._type_aliases:
+            if t.name in seen:
+                raise self._error(CHARTER_RULE, f"type '{t.name}' is defined in terms of itself", span, source)
+            return self._expand_type(self._type_aliases[t.name], span, (*seen, t.name), source)
+        if t.name in self._kinds:
+            raise self._error(
+                CHARTER_RULE, f"'{t.name}' is a kind, not a type; a binding refers to one as Ref<{t.name}>", span, source,
+            )
+        raise self._error(CHARTER_RULE, f"unknown type '{t.name}'", span, source)
+
+    def _check_enumeration(self, values: tuple[str, ...], span: Span | None, source: str | None) -> None:
+        """No value of an enumeration is written twice."""
+        seen: list[str] = []
+        for value in values:
+            if value in seen:
+                raise self._error(CHARTER_RULE, f"enumeration repeats the value {value!r}", span, source)
+            seen.append(value)
 
     @staticmethod
-    def _digits(t: DecimalType) -> tuple[int, int] | str:
-        """``Decimal(p, s)``'s digits, or why they are not (record 0030):
-        two whole numbers, the precision at least 1, the scale from 0 to it
-        (:func:`~flint.model.models.digits_refusal`, the model's wording)."""
-        if len(t.args) != 2 or not all(re.fullmatch(r"[0-9]+", a) for a in t.args):
+    def _digits_refusal(t: DecimalType) -> str | None:
+        """Why the digits of ``Decimal(p, s)`` are not digits, or ``None``
+        (record 0030): two whole numbers, the precision at least 1, the scale
+        from 0 to it (:func:`~flint.model.models.digits_refusal`, the model's
+        wording)."""
+        if len(t.args) != 2:
             return f"Decimal({', '.join(t.args)}): {DIGITS_ARGUMENTS}"
-        precision, scale = int(t.args[0]), int(t.args[1])
-        return digits_refusal(precision, scale) or (precision, scale)
+        for written in t.args:
+            if re.fullmatch(r"[0-9]+", written) is None:
+                return f"Decimal({', '.join(t.args)}): {DIGITS_ARGUMENTS}"
+        return digits_refusal(int(t.args[0]), int(t.args[1]))
 
     def _check_digits(self, t: TypeExpr, owner: str, span: Span | None, source: str | None = None) -> None:
         """Refuse a ``Decimal(p, s)`` anywhere in the expanded *t* whose
         digits are not, naming *owner* (``binding 'amount'``, ``type 'Money'``)."""
-        if isinstance(t, DecimalType):
-            digits = self._digits(t)
-            if isinstance(digits, str):
-                raise self._error(CHARTER_RULE, f"{owner}: {digits}", span, source)
-        elif isinstance(t, OptionalType | ListType):
-            self._check_digits(t.inner, owner, span, source)
-        elif isinstance(t, StructType):
-            for _, ft in t.fields:
-                self._check_digits(ft, owner, span, source)
+        match t:
+            case DecimalType():
+                reason = self._digits_refusal(t)
+                if reason is not None:
+                    raise self._error(CHARTER_RULE, f"{owner}: {reason}", span, source)
+            case OptionalType(inner=inner) | ListType(inner=inner):
+                self._check_digits(inner, owner, span, source)
+            case StructType(fields=fields):
+                for _, field_type in fields:
+                    self._check_digits(field_type, owner, span, source)
+            case NamedType() | RefType() | EnumType():
+                pass    # no digits
+            case _:
+                raise TypeError(f"{t!r} is not a type of the syntax tree")
 
     def _check_ref_kind(self, t: RefType, span: Span | None, source: str | None) -> None:
         """``K`` is a kind the charter declares.  None is built in, so a
         mistyped kind is noticed."""
         if t.of in self._kinds:
             return
-        raise self._error(CHARTER_RULE,
-            f"unknown kind '{t.of}' in Ref<{t.of}>: declare it with '{KIND_KEYWORD} {t.of};'",
-            span, source,
+        raise self._error(
+            CHARTER_RULE, f"unknown kind '{t.of}' in Ref<{t.of}>: declare it with '{KIND_KEYWORD} {t.of};'", span, source,
         )
 
     @staticmethod
     def _lower_type(t: TypeExpr) -> mt.ParamType:
-        """Map an alias-expanded syntax type to the model's declared type."""
-        if isinstance(t, NamedType):
-            name: ScalarName = t.name  # type: ignore[assignment]  # validated against BUILTIN_TYPES
-            return mt.ScalarType(name=name)
-        if isinstance(t, OptionalType):
-            return mt.OptionalType(inner=Compiler._lower_type(t.inner))
-        if isinstance(t, ListType):
-            return mt.ListType(item=Compiler._lower_type(t.inner))
-        if isinstance(t, RefType):
-            return mt.RefType(of=t.of)
-        if isinstance(t, EnumType):
-            return mt.EnumType(values=list(t.values))
-        if isinstance(t, DecimalType):
-            return mt.ScalarType(name="Decimal", precision=int(t.args[0]), scale=int(t.args[1]))
-        return mt.StructType(fields=[
-            mt.StructField(name=n, type=Compiler._lower_type(ft)) for n, ft in t.fields
-        ])
+        """The type of the model for *t*, a type of the syntax tree with its
+        aliases expanded and its digits checked."""
+        match t:
+            case NamedType(name=name):
+                return mt.ScalarType(name=name)    # one of BUILTIN_TYPES: every other name was expanded or refused
+            case OptionalType(inner=inner):
+                return mt.OptionalType(inner=Compiler._lower_type(inner))
+            case ListType(inner=inner):
+                return mt.ListType(item=Compiler._lower_type(inner))
+            case RefType(of=of):
+                return mt.RefType(of=of)
+            case EnumType(values=values):
+                return mt.EnumType(values=list(values))
+            case DecimalType(args=args):
+                return mt.ScalarType(name="Decimal", precision=int(args[0]), scale=int(args[1]))
+            case StructType(fields=fields):
+                lowered: list[mt.StructField] = []
+                for name, field_type in fields:
+                    lowered.append(mt.StructField(name=name, type=Compiler._lower_type(field_type)))
+                return mt.StructType(fields=lowered)
+            case _:
+                raise TypeError(f"{t!r} is not a type of the syntax tree")
 
     @staticmethod
     def _types_compatible(a: TypeExpr, b: TypeExpr) -> TypeExpr | None:
@@ -406,14 +509,13 @@ class Compiler:
 
     # -- role types --------------------------------------------------------
 
-    def _role_type_body(self, rt: Any, source: str | None) -> dict[str, Any]:
+    def _role_type_body(self, declared: RoleTypeDecl, source: str | None) -> dict[str, Any]:
         """The entries of a ``roleType`` declaration's body, by name.  An
         entry written twice is refused."""
         body: dict[str, Any] = {}
-        for key, value in rt.metadata:
+        for key, value in declared.metadata:
             if key in body:
-                raise self._error(CHARTER_RULE, f"roleType '{rt.name}' gives the entry '{key}' twice", rt.span, source,
-                )
+                raise self._error(CHARTER_RULE, f"roleType '{declared.name}' gives the entry '{key}' twice", declared.span, source)
             body[key] = value
         return body
 
@@ -463,7 +565,9 @@ class Compiler:
             raise self._error(CHARTER_RULE, f"protocol '{decl.name}' includes itself via {' -> '.join(stack)}", decl.span)
 
         flat = _Flat()
-        self._add_own_declarations(decl, flat)
+        self._add_role_declarations(decl, flat)
+        self._add_binding_declarations(decl, flat)
+        self._add_message_declarations(decl, flat)
 
         if decl.includes or decl.aliases or decl.aligns:
             self._compose(decl, flat, stack)
@@ -471,6 +575,89 @@ class Compiler:
         self._check_messages(decl, flat)
         self._flat_cache[decl.name] = flat
         return flat
+
+    # -- the declarations of one protocol ------------------------------------
+
+    def _add_role_declarations(self, decl: ProtocolDecl, flat: _Flat) -> None:
+        for role in decl.roles:
+            if role.name in flat.roles:
+                raise self._error("PRO-3", f"role '{role.name}' is declared twice", role.span)
+            self._role_type_chain(role.type, role.span)     # the type is Agent or declared
+            flat.roles[role.name] = _Role(role.name, role.type, role.span)
+
+    def _add_binding_declarations(self, decl: ProtocolDecl, flat: _Flat) -> None:
+        for binding in decl.bindings:
+            if binding.name in flat.params:
+                raise self._error("PRO-3", f"binding '{binding.name}' is declared twice", binding.span)
+            flat.params[binding.name] = self._parameter_of(binding)
+
+    def _add_message_declarations(self, decl: ProtocolDecl, flat: _Flat) -> None:
+        for message in decl.messages:
+            for earlier in flat.messages:
+                if earlier.name == message.name:
+                    raise self._error("PRO-3", f"message '{message.name}' is declared twice", message.span)
+            adorned: dict[str, Adornment] = {}
+            for parameter in message.params:
+                if parameter.name in adorned:
+                    # MSG-3 when the two adornments differ; MSG-2 when the
+                    # parameter is written twice with one adornment.
+                    rule = "MSG-2" if adorned[parameter.name] is parameter.adornment else "MSG-3"
+                    raise self._error(rule, f"'{parameter.name}' appears twice in message '{message.name}'", parameter.span)
+                adorned[parameter.name] = parameter.adornment
+            flat.messages.append(_Message(
+                name=message.name,
+                sender=message.sender,
+                receiver=message.receiver,
+                params=tuple((parameter.adornment, parameter.name) for parameter in message.params),
+                doc=message.doc,
+                span=message.span,
+            ))
+
+    # -- one binding -----------------------------------------------------------
+
+    def _parameter_of(self, binding: BindingDecl) -> _Param:
+        """The parameter that *binding* declares: its annotations read and
+        checked, and its type with the aliases expanded."""
+        passed = self._passed_annotations(binding)
+        marks = self._marks_of(binding)
+        key = "key" in marks
+        external = "external" in marks
+        private = "private" in marks
+        nilable = "nilable" in marks
+        personal = "personal" in marks
+        self._check_marks_agree(binding, key, external, private, nilable, personal)
+        return _Param(
+            name=binding.name,
+            type=self._binding_type(binding, key),
+            key=key,
+            external=external,
+            role=self._role_of(binding),
+            span=binding.span,
+            private=private,
+            nilable=nilable,
+            personal=personal,
+            annotations=tuple(sorted(passed.items())),
+        )
+
+    def _passed_annotations(self, binding: BindingDecl) -> dict[str, Any]:
+        """The annotations of *binding* that the charter declares, each with
+        its argument.  The compiler passes them through and reads nothing
+        into them."""
+        passed: dict[str, Any] = {}
+        for annotation in binding.annotations:
+            if annotation.name in KNOWN_ANNOTATIONS:
+                continue
+            if annotation.name not in self._annotations:
+                raise self._error(
+                    CHARTER_RULE,
+                    f"binding '{binding.name}': unknown annotation '@{annotation.name}'; "
+                    f"one that is not built in is declared first, as in '{ANNOTATION_KEYWORD} {annotation.name};'",
+                    binding.span,
+                )
+            if annotation.name in passed:
+                raise self._error(CHARTER_RULE, f"binding '{binding.name}': '@{annotation.name}' is written twice", binding.span)
+            passed[annotation.name] = self._annotation_argument(binding.name, annotation.name, annotation.args, binding.span)
+        return passed
 
     def _annotation_argument(self, binding: str, name: str, raw: str | None, span: Span | None) -> Any:
         """The argument of a passed-through annotation: nothing, written
@@ -481,286 +668,127 @@ class Compiler:
         try:
             argument = parse_json_text(raw)
         except ValueError:
-            raise self._error(CHARTER_RULE, f"binding '{binding}': the argument of '@{name}' is one JSON value, not {raw.strip()!r}", span,
+            raise self._error(
+                CHARTER_RULE, f"binding '{binding}': the argument of '@{name}' is one JSON value, not {raw.strip()!r}", span,
             ) from None
         if argument is None:
-            raise self._error(CHARTER_RULE, f"binding '{binding}': '@{name}(null)' has no argument; write '@{name}'", span,
-            )
+            raise self._error(CHARTER_RULE, f"binding '{binding}': '@{name}(null)' has no argument; write '@{name}'", span)
         return argument
 
-    def _add_own_declarations(self, decl: ProtocolDecl, flat: _Flat) -> None:
-        for r in decl.roles:
-            if r.name in flat.roles:
-                raise self._error("PRO-3", f"role '{r.name}' is declared twice", r.span)
-            self._role_type_chain(r.type, r.span)
-            flat.roles[r.name] = _Role(r.name, r.type, r.span)
-        for b in decl.bindings:
-            if b.name in flat.params:
-                raise self._error("PRO-3", f"binding '{b.name}' is declared twice", b.span)
-            passed: dict[str, Any] = {}
-            for a in b.annotations:
-                if a.name in KNOWN_ANNOTATIONS:
-                    continue
-                if a.name not in self._annotations:
-                    raise self._error(CHARTER_RULE,
-                        f"binding '{b.name}': unknown annotation '@{a.name}'; "
-                        f"one that is not built in is declared first, as in '{ANNOTATION_KEYWORD} {a.name};'",
-                        b.span,
+    def _marks_of(self, binding: BindingDecl) -> set[str]:
+        """The built-in marks that *binding* carries, of those that take no
+        argument: ``key``, ``external``, ``private``, ``nilable``,
+        ``personal``.  One written with an argument is refused."""
+        marks: set[str] = set()
+        for annotation in binding.annotations:
+            if annotation.name in MARKS_WITHOUT_ARGUMENT:
+                if annotation.args is not None:
+                    raise self._error(CHARTER_RULE, f"binding '{binding.name}': @{annotation.name} takes no argument", binding.span)
+                marks.add(annotation.name)
+        return marks
+
+    def _check_marks_agree(
+        self, binding: BindingDecl, key: bool, external: bool, private: bool, nilable: bool, personal: bool,
+    ) -> None:
+        """The rules about the marks of one parameter (PAR-2, PAR-3, PAR-5,
+        PAR-6), in the model's wording."""
+        reason = personal_refusal(personal, key)
+        if reason is not None:
+            raise self._error("PAR-5", f"binding '{binding.name}': {reason}", binding.span)
+        if private and key:
+            raise self._error("PAR-2", f"binding '{binding.name}': a key is public and cannot be @private", binding.span)
+        reason = nilable_refusal(nilable, key, private, external)
+        if reason is not None:
+            # PAR-3: a key is not nilable.  PAR-6: a nilable parameter is
+            # neither private nor external.
+            rule = "PAR-3" if key else "PAR-6"
+            raise self._error(rule, f"binding '{binding.name}': {reason}", binding.span)
+
+    def _binding_type(self, binding: BindingDecl, key: bool) -> TypeExpr:
+        """The type of *binding* with its aliases expanded and its digits
+        checked.  A key has no optional type (PAR-4)."""
+        expanded = self._expand_type(binding.type, binding.span, ())
+        self._check_digits(expanded, f"binding '{binding.name}'", binding.span)
+        if key and isinstance(expanded, OptionalType):
+            raise self._error("PAR-4", f"key '{binding.name}' cannot have an optional type", binding.span)
+        return expanded
+
+    def _role_of(self, binding: BindingDecl) -> str | None:
+        """The role that ``@role(Name)`` names on *binding*, or ``None``."""
+        role: str | None = None
+        for annotation in binding.annotations:
+            if annotation.name == "role":
+                if not annotation.args or not mt.is_part(annotation.args.strip()):
+                    raise self._error(
+                        CHARTER_RULE, f"binding '{binding.name}': @role needs a role name, as in @role(Worker)", binding.span,
                     )
-                if a.name in passed:
-                    raise self._error(CHARTER_RULE, f"binding '{b.name}': '@{a.name}' is written twice", b.span)
-                passed[a.name] = self._annotation_argument(b.name, a.name, a.args, b.span)
-            for a in b.annotations:
-                if a.name in ("key", "external", "private", "nilable") and a.args is not None:
-                    raise self._error(CHARTER_RULE, f"binding '{b.name}': @{a.name} takes no argument", b.span)
-            external = any(a.name == "external" for a in b.annotations)
-            personal = False
-            for a in b.annotations:
-                if a.name == "personal":
-                    if a.args is not None:
-                        raise self._error(CHARTER_RULE, f"binding '{b.name}': @personal takes no argument", b.span)
-                    personal = True
-            reason = personal_refusal(personal, b.is_key)
-            if reason is not None:
-                raise self._error("PAR-5", f"binding '{b.name}': {reason}", b.span)
-            private = any(a.name == "private" for a in b.annotations)
-            if private and b.is_key:
-                raise self._error("PAR-2", f"binding '{b.name}': a key is public and cannot be @private", b.span)
-            nilable = any(a.name == "nilable" for a in b.annotations)
-            reason = nilable_refusal(nilable, b.is_key, private, external)
-            if reason is not None:
-                # PAR-3: a key is not nilable.  PAR-6: a nilable parameter
-                # is neither private nor external.
-                rule = "PAR-3" if b.is_key else "PAR-6"
-                raise self._error(rule, f"binding '{b.name}': {reason}", b.span)
-            expanded = self._expand_type(b.type, b.span, ())
-            self._check_digits(expanded, f"binding '{b.name}'", b.span)
-            if b.is_key and isinstance(expanded, OptionalType):
-                raise self._error("PAR-4", f"key '{b.name}' cannot have an optional type", b.span)
-            role: str | None = None
-            for a in b.annotations:
-                if a.name == "role":
-                    if not a.args or not mt.is_part(a.args.strip()):
-                        raise self._error(CHARTER_RULE, f"binding '{b.name}': @role needs a role name, as in @role(Worker)", b.span)
-                    role = a.args.strip()
-            flat.params[b.name] = _Param(
-                b.name, expanded, b.is_key, external, role, b.span, private, nilable, personal, tuple(sorted(passed.items())),
-            )
-        for m in decl.messages:
-            qualified = m.name
-            if any(x.name == qualified for x in flat.messages):
-                raise self._error("PRO-3", f"message '{m.name}' is declared twice", m.span)
-            seen: dict[str, Any] = {}
-            for p in m.params:
-                if p.name in seen:
-                    # MSG-3 when the two adornments differ; MSG-2 when the
-                    # parameter is written twice with one adornment.
-                    rule = "MSG-2" if seen[p.name] is p.adornment else "MSG-3"
-                    raise self._error(rule, f"'{p.name}' appears twice in message '{m.name}'", p.span)
-                seen[p.name] = p.adornment
-            flat.messages.append(_Message(
-                qualified, m.sender, m.receiver,
-                tuple((p.adornment, p.name) for p in m.params), m.doc, m.span,
-            ))
+                role = annotation.args.strip()
+        return role
+
+    # -- composition -------------------------------------------------------
 
     def _compose(self, decl: ProtocolDecl, flat: _Flat, stack: tuple[str, ...]) -> None:
-        """Section 16.6: expand includes, alpha-rename, fold aliases."""
-        # 1-2. Expand and namespace each component.
-        namespaces: dict[str, _Flat] = {}
-        for inc in decl.includes:
-            if inc.alias in namespaces:
-                raise self._error(CHARTER_RULE, f"include alias '{inc.alias}' is used twice", inc.span)
-            component = self._flatten(self._find_protocol(inc.protocol, inc.span), (*stack, decl.name))
-            namespaces[inc.alias] = component
-
-        def kind_of(qualified: str, span: Span) -> tuple[str, str, str]:
-            """(kind, namespace, local) for a member reference."""
-            ns, _, local = qualified.rpartition(".")
-            if ns:
-                if ns not in namespaces:
-                    raise self._error(CHARTER_RULE, f"'{ns}' is not an include alias", span)
-                target = namespaces[ns]
-            else:
-                target = flat
-            if local in target.roles:
-                return ("role", ns, local)
-            if local in target.params:
-                return ("binding", ns, local)
-            raise self._error(CHARTER_RULE, f"'{qualified}' names neither a role nor a binding", span)
-
-        # 4. Equivalence classes.  canonical[(ns, local)] -> canonical name
-        canonical: dict[tuple[str, str], str] = {}
-        class_kind: dict[str, str] = {}
-        class_members: dict[str, list[tuple[str, str, Span]]] = {}
-        order: list[str] = []
-
-        def unite(name: str, members: list[tuple[str, str, Span]], kind: str, span: Span) -> None:
-            if name in class_kind and class_kind[name] != kind:
-                raise self._error(CHARTER_RULE, f"'{name}' aliases both a role and a binding", span)
-            class_kind[name] = kind
-            if name not in class_members:
-                class_members[name] = []
-                order.append(name)
-            for ns, local, mspan in members:
-                key = (ns, local)
-                if key in canonical and canonical[key] != name:
-                    raise self._error(CHARTER_RULE,
-                        f"'{ns + '.' if ns else ''}{local}' is already aliased as '{canonical[key]}'",
-                        mspan,
-                    )
-                canonical[key] = name
-                class_members[name].append((ns, local, mspan))
-
-        for a in decl.aliases:
-            kinds = [kind_of(m, a.span) for m in a.members]
-            kind = kinds[0][0]
-            if any(k[0] != kind for k in kinds):
-                raise self._error(CHARTER_RULE, f"alias '{a.name}' mixes roles and bindings", a.span)
-            own_kind = "role" if a.name in flat.roles else "binding" if a.name in flat.params else None
-            if own_kind is not None and own_kind != kind:
-                raise self._error(CHARTER_RULE, f"alias '{a.name}' collides with a declared {own_kind}", a.span)
-            members = [(ns, local, a.span) for _, ns, local in kinds]
-            if own_kind is not None:
-                members.append(("", a.name, a.span))
-            unite(a.name, members, kind, a.span)
-
-        for al in decl.aligns:
-            lk = kind_of(al.left, al.span)
-            rk = kind_of(al.right, al.span)
-            if lk[0] != rk[0]:
-                raise self._error(CHARTER_RULE, f"'{al.left}' and '{al.right}' are not the same kind", al.span)
-            existing = canonical.get((lk[1], lk[2])) or canonical.get((rk[1], rk[2]))
-            name = existing or al.left
-            unite(name, [(lk[1], lk[2], al.span), (rk[1], rk[2], al.span)], lk[0], al.span)
-
-        # 5-6. Build the renamed, merged declarations and validate classes.
-        def rename(ns: str, local: str) -> str:
-            return canonical.get((ns, local), f"{ns}.{local}" if ns else local)
-
-        merged_roles: dict[str, _Role] = {}
-        merged_params: dict[str, _Param] = {}
-
-        def merge_role(name: str, role: _Role, span: Span | None) -> None:
-            if name not in merged_roles:
-                merged_roles[name] = _Role(name, role.type, span or role.span)
-                return
-            joined = self._role_types_compatible(merged_roles[name].type, role.type, span)
-            if joined is None:
-                raise self._error(CHARTER_RULE,
-                    f"role '{name}' aliases incompatible role types "
-                    f"'{merged_roles[name].type}' and '{role.type}'",
-                    span,
-                )
-            merged_roles[name] = _Role(name, joined, span or role.span)
-
-        def merge_param(name: str, param: _Param, span: Span | None) -> None:
-            if name not in merged_params:
-                merged_params[name] = _Param(
-                    name, param.type, param.key, param.external, param.role, span or param.span,
-                    param.private, param.nilable, param.personal, param.annotations,
-                )
-                return
-            current = merged_params[name]
-            joined = self._types_compatible(current.type, param.type)
-            if joined is None:
-                raise self._error(CHARTER_RULE, f"binding '{name}' aliases incompatible types", span)
-            if current.key != param.key:
-                raise self._error(CHARTER_RULE, f"binding '{name}' aliases a key with a non-key", span)
-            # The annotations of both, each once; one name with two arguments is refused.
-            carried = dict(current.annotations)
-            for annotation, argument in param.annotations:
-                if annotation in carried and carried[annotation] != argument:
-                    raise self._error(CHARTER_RULE, f"binding '{name}' aliases two arguments of '@{annotation}'", span,
-                    )
-                carried[annotation] = argument
-            merged_params[name] = _Param(
-                name, joined, current.key, current.external and param.external,
-                current.role or param.role, span or param.span,
-                # Aliasing a private binding with a public one makes it public.
-                current.private and param.private,
-                # Nilable only when every member of the class is (R-9.11-6).
-                current.nilable and param.nilable,
-                # Personal when any member of the class is: the data is the same data.
-                current.personal or param.personal,
-                tuple(sorted(carried.items())),
-            )
-
-        # Aliased classes first, in declaration order: this fixes the
-        # composite key order (section 16.5) and role order.
-        for name in order:
-            for ns, local, span in class_members[name]:
-                target = namespaces[ns] if ns else flat
-                if class_kind[name] == "role":
-                    merge_role(name, target.roles[local], span)
-                else:
-                    merge_param(name, target.params[local], span)
-        # Then the composite's own declarations and each component's rest.
-        for local, role in flat.roles.items():
-            merge_role(rename("", local), role, role.span)
-        for local, param in flat.params.items():
-            merge_param(rename("", local), param, param.span)
-        for ns, component in namespaces.items():
-            for local, role in component.roles.items():
-                merge_role(rename(ns, local), role, None)
-            for local, param in component.params.items():
-                renamed = param if param.role is None else _Param(
-                    param.name, param.type, param.key, param.external, rename(ns, param.role), param.span,
-                    param.private, param.nilable, param.personal, param.annotations,
-                )
-                merge_param(rename(ns, local), renamed, None)
-
-        merged_messages: list[_Message] = [
-            _Message(
-                m.name, rename("", m.sender), rename("", m.receiver),
-                tuple((ad, rename("", p)) for ad, p in m.params), m.doc, m.span,
-            )
-            for m in flat.messages
-        ]
-        for ns, component in namespaces.items():
-            for m in component.messages:
-                merged_messages.append(_Message(
-                    f"{ns}.{m.name}", rename(ns, m.sender), rename(ns, m.receiver),
-                    tuple((ad, rename(ns, p)) for ad, p in m.params), m.doc, None,
-                ))
-
-        flat.roles = merged_roles
-        flat.params = merged_params
-        flat.messages = merged_messages
+        """Section 16.6: expand the includes, give each member its name in
+        the composite, and fold what ``aliases`` and ``align`` say is one."""
+        components: dict[str, _Flat] = {}
+        for include in decl.includes:
+            if include.alias in components:
+                raise self._error(CHARTER_RULE, f"include alias '{include.alias}' is used twice", include.span)
+            included = self._find_protocol(include.protocol, include.span)
+            components[include.alias] = self._flatten(included, (*stack, decl.name))
+        composition = _Composition(self, flat, components)
+        for alias in decl.aliases:
+            composition.add_alias(alias)
+        for align in decl.aligns:
+            composition.add_align(align)
+        composition.merge()
 
     def _check_messages(self, decl: ProtocolDecl, flat: _Flat) -> None:
-        for m in flat.messages:
-            if m.sender not in flat.roles:
-                raise self._error("MSG-1", f"message '{m.name}': unknown sender '{m.sender}'", m.span)
-            if m.receiver not in flat.roles:
-                raise self._error("MSG-1", f"message '{m.name}': unknown recipient '{m.receiver}'", m.span)
-            if m.sender == m.receiver:
-                raise self._error("MSG-1", f"message '{m.name}': sender and recipient are both '{m.sender}'", m.span)
-            for adornment, name in m.params:
+        for message in flat.messages:
+            if message.sender not in flat.roles:
+                raise self._error("MSG-1", f"message '{message.name}': unknown sender '{message.sender}'", message.span)
+            if message.receiver not in flat.roles:
+                raise self._error("MSG-1", f"message '{message.name}': unknown recipient '{message.receiver}'", message.span)
+            if message.sender == message.receiver:
+                raise self._error(
+                    "MSG-1", f"message '{message.name}': sender and recipient are both '{message.sender}'", message.span,
+                )
+            for adornment, name in message.params:
                 if name not in flat.params:
-                    raise self._error("MSG-2", f"message '{m.name}': unknown binding '{name}'", m.span)
-                if adornment is Adornment.NIL and flat.params[name].key:
-                    raise self._error("MSG-5", f"message '{m.name}': key '{name}' must not be adorned nil", m.span)
-                if adornment is Adornment.OUT and flat.params[name].external:
-                    raise self._error("MSG-6", f"message '{m.name}': '{name}' is @external and cannot be produced", m.span)
-                if adornment is Adornment.NIL and flat.params[name].external:
-                    raise self._error("MSG-6", f"message '{m.name}': '{name}' is @external and cannot be adorned nil", m.span)
-        produced = {name for m in flat.messages for adornment, name in m.params if adornment is Adornment.OUT}
-        for p in flat.params.values():
-            if p.role is not None and p.role not in flat.roles:
-                raise self._error("PAR-8", f"binding '{p.name}': @role names unknown role '{p.role}'", p.span)
+                    raise self._error("MSG-2", f"message '{message.name}': unknown binding '{name}'", message.span)
+                param = flat.params[name]
+                if adornment is Adornment.NIL and param.key:
+                    raise self._error("MSG-5", f"message '{message.name}': key '{name}' must not be adorned nil", message.span)
+                if adornment is Adornment.OUT and param.external:
+                    raise self._error(
+                        "MSG-6", f"message '{message.name}': '{name}' is @external and cannot be produced", message.span,
+                    )
+                if adornment is Adornment.NIL and param.external:
+                    raise self._error(
+                        "MSG-6", f"message '{message.name}': '{name}' is @external and cannot be adorned nil", message.span,
+                    )
+        produced: set[str] = set()
+        for message in flat.messages:
+            for adornment, name in message.params:
+                if adornment is Adornment.OUT:
+                    produced.add(name)
+        for param in flat.params.values():
+            if param.role is not None and param.role not in flat.roles:
+                raise self._error("PAR-8", f"binding '{param.name}': @role names unknown role '{param.role}'", param.span)
             # BSPL section 3.3: "a parameter that is adorned out in the
             # declaration must be out in at least one reference".  A binding
             # that is not @external and that no message binds out never has
             # a value.  The model refuses the same in any form.
-            if not p.external and p.name not in produced:
-                raise self._error("MSG-7", f"binding '{p.name}' is not @external and no message binds it out", p.span,
+            if not param.external and param.name not in produced:
+                raise self._error(
+                    "MSG-7", f"binding '{param.name}' is not @external and no message binds it out", param.span,
                 )
-        if not any(p.key for p in flat.params.values()):
+        if not any(param.key for param in flat.params.values()):
             raise self._error("PAR-1", f"protocol '{decl.name}' declares no @key binding", decl.span)
         # Every message carries a key (R-11.1-2, BSPL L3; record 0020).
-        for m in flat.messages:
-            if not any(flat.params[name].key for _, name in m.params):
-                raise self._error("MSG-4", f"message '{m.name}' carries no @key binding", m.span)
+        for message in flat.messages:
+            if not any(flat.params[name].key for _, name in message.params):
+                raise self._error("MSG-4", f"message '{message.name}' carries no @key binding", message.span)
 
     # -- emission ----------------------------------------------------------
 
@@ -808,3 +836,256 @@ class Compiler:
             name=decl.name, roles=roles, parameters=parameters, messages=messages, kinds=kinds, role_types=role_types,
         )
         return protocol, head
+
+
+# --- Composition ------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class _Member:
+    """A role or a binding that an alias or an ``align`` names: of the
+    composite itself, when *namespace* is the empty string, or of the
+    component that was included under the alias *namespace*."""
+
+    kind: str   # "role" or "binding"
+    namespace: str
+    name: str
+
+    def written(self) -> str:
+        """The member as a charter writes it: ``review.itemId``, or ``itemId``."""
+        return f"{self.namespace}.{self.name}" if self.namespace else self.name
+
+
+class _Composition:
+    """One protocol put together from the protocols that it includes.
+
+    Each included protocol is a *component*, flattened already, under the
+    alias of its ``include``.  A member of a component gets the name
+    ``alias.member`` in the composite.
+
+    ``aliases`` and ``align`` say that several members are one.  The members
+    that are one form a *class*.  A class has one name, which every member
+    of it gets, and it is of roles or of bindings.
+
+    :meth:`add_alias` and :meth:`add_align` form the classes.  :meth:`merge`
+    then makes one declaration of each class, gives every other member its
+    name, renames the messages, and puts the result in the place of the
+    composite's own declarations.
+    """
+
+    # The compiler, for refusals and for the rules of types and role types.
+    _compiler: Compiler
+    # What the composite declares itself.
+    _own: _Flat
+    # Each included protocol, by the alias of its include.
+    _components: dict[str, _Flat]
+    # The classes, in the order they are formed; of each its kind ("role" or
+    # "binding") and its members; and of each member, by its namespace and
+    # name, its class.
+    _classes: list[str]
+    _kind_of_class: dict[str, str]
+    _members_of_class: dict[str, list[tuple[_Member, Span]]]
+    _class_of: dict[tuple[str, str], str]
+    # The declarations of the composite, by their names in it.
+    _roles: dict[str, _Role]
+    _params: dict[str, _Param]
+
+    def __init__(self, compiler: Compiler, own: _Flat, components: dict[str, _Flat]) -> None:
+        self._compiler = compiler
+        self._own = own
+        self._components = components
+        self._classes = []
+        self._kind_of_class = {}
+        self._members_of_class = {}
+        self._class_of = {}
+        self._roles = {}
+        self._params = {}
+
+    def _error(self, message: str, span: Span | None) -> CharterError:
+        return self._compiler._error(CHARTER_RULE, message, span)
+
+    def _declarations(self, namespace: str) -> _Flat:
+        """What the composite itself declares, or what a component does."""
+        return self._components[namespace] if namespace else self._own
+
+    # -- forming the classes ---------------------------------------------------
+
+    def add_alias(self, alias: AliasDecl) -> None:
+        """``name: a.x | b.y;``: the members are one, under *name*.  When
+        the composite declares *name* itself, that declaration is one more
+        member."""
+        members = [self._member(written, alias.span) for written in alias.members]
+        kind = members[0].kind
+        for member in members:
+            if member.kind != kind:
+                raise self._error(f"alias '{alias.name}' mixes roles and bindings", alias.span)
+        own_kind = self._own_kind(alias.name)
+        if own_kind is not None and own_kind != kind:
+            raise self._error(f"alias '{alias.name}' collides with a declared {own_kind}", alias.span)
+        if own_kind is not None:
+            members.append(_Member(kind, "", alias.name))
+        self._unite(alias.name, members, kind, alias.span)
+
+    def add_align(self, align: AlignDecl) -> None:
+        """``a.x == b.y;``: the two are one.  The class is the one that
+        either is in already, or a new one named as the left side is
+        written."""
+        left = self._member(align.left, align.span)
+        right = self._member(align.right, align.span)
+        if left.kind != right.kind:
+            raise self._error(f"'{align.left}' and '{align.right}' are not the same kind", align.span)
+        existing = self._class_of.get((left.namespace, left.name)) or self._class_of.get((right.namespace, right.name))
+        self._unite(existing or align.left, [left, right], left.kind, align.span)
+
+    def _member(self, written: str, span: Span) -> _Member:
+        """The member that *written* names: ``alias.name`` for a member of a
+        component, ``name`` for one the composite declares."""
+        namespace, _, name = written.rpartition(".")
+        if namespace and namespace not in self._components:
+            raise self._error(f"'{namespace}' is not an include alias", span)
+        declared = self._declarations(namespace)
+        if name in declared.roles:
+            return _Member("role", namespace, name)
+        if name in declared.params:
+            return _Member("binding", namespace, name)
+        raise self._error(f"'{written}' names neither a role nor a binding", span)
+
+    def _own_kind(self, name: str) -> str | None:
+        """Whether the composite itself declares *name*, and as what."""
+        if name in self._own.roles:
+            return "role"
+        if name in self._own.params:
+            return "binding"
+        return None
+
+    def _unite(self, class_name: str, members: list[_Member], kind: str, span: Span) -> None:
+        """Put *members* in the class *class_name*, which is of *kind*."""
+        if class_name in self._kind_of_class and self._kind_of_class[class_name] != kind:
+            raise self._error(f"'{class_name}' aliases both a role and a binding", span)
+        self._kind_of_class[class_name] = kind
+        if class_name not in self._members_of_class:
+            self._members_of_class[class_name] = []
+            self._classes.append(class_name)
+        for member in members:
+            key = (member.namespace, member.name)
+            if key in self._class_of and self._class_of[key] != class_name:
+                raise self._error(f"'{member.written()}' is already aliased as '{self._class_of[key]}'", span)
+            self._class_of[key] = class_name
+            self._members_of_class[class_name].append((member, span))
+
+    # -- merging ---------------------------------------------------------------
+
+    def merge(self) -> None:
+        """Make the declarations of the composite and put them in the place
+        of its own."""
+        self._merge_classes()
+        self._merge_own_declarations()
+        self._merge_components()
+        self._own.replace(self._roles, self._params, self._renamed_messages())
+
+    def _name_in_composite(self, namespace: str, name: str) -> str:
+        """The name that a member has in the composite: the name of its
+        class; with no class, ``alias.name`` for a member of a component and
+        the name itself for one the composite declares."""
+        key = (namespace, name)
+        if key in self._class_of:
+            return self._class_of[key]
+        return f"{namespace}.{name}" if namespace else name
+
+    def _merge_classes(self) -> None:
+        """The classes first, in the order they were formed: this fixes the
+        order of the composite's keys (section 16.5) and of its roles."""
+        for class_name in self._classes:
+            for member, span in self._members_of_class[class_name]:
+                declared = self._declarations(member.namespace)
+                if self._kind_of_class[class_name] == "role":
+                    self._merge_role(class_name, declared.roles[member.name], span)
+                else:
+                    self._merge_param(class_name, declared.params[member.name], span)
+
+    def _merge_own_declarations(self) -> None:
+        for name, role in self._own.roles.items():
+            self._merge_role(self._name_in_composite("", name), role, role.span)
+        for name, param in self._own.params.items():
+            self._merge_param(self._name_in_composite("", name), param, param.span)
+
+    def _merge_components(self) -> None:
+        for namespace, component in self._components.items():
+            for name, role in component.roles.items():
+                self._merge_role(self._name_in_composite(namespace, name), role, None)
+            for name, param in component.params.items():
+                if param.role is not None:
+                    # The role that the parameter names has a name in the composite too.
+                    param = replace(param, role=self._name_in_composite(namespace, param.role))
+                self._merge_param(self._name_in_composite(namespace, name), param, None)
+
+    def _merge_role(self, name: str, role: _Role, span: Span | None) -> None:
+        """Add *role* under *name*.  Where a role of that name is there
+        already, the two are one, with the more specific of their types."""
+        if name not in self._roles:
+            self._roles[name] = _Role(name, role.type, span or role.span)
+            return
+        current = self._roles[name]
+        joined = self._compiler._role_types_compatible(current.type, role.type, span)
+        if joined is None:
+            raise self._error(f"role '{name}' aliases incompatible role types '{current.type}' and '{role.type}'", span)
+        self._roles[name] = _Role(name, joined, span or role.span)
+
+    def _merge_param(self, name: str, param: _Param, span: Span | None) -> None:
+        """Add *param* under *name*.  Where a parameter of that name is
+        there already, the two are one."""
+        if name not in self._params:
+            self._params[name] = replace(param, name=name, span=span or param.span)
+            return
+        current = self._params[name]
+        joined = Compiler._types_compatible(current.type, param.type)
+        if joined is None:
+            raise self._error(f"binding '{name}' aliases incompatible types", span)
+        if current.key != param.key:
+            raise self._error(f"binding '{name}' aliases a key with a non-key", span)
+        # The annotations of both, each once; one name with two arguments is refused.
+        carried = dict(current.annotations)
+        for annotation, argument in param.annotations:
+            if annotation in carried and carried[annotation] != argument:
+                raise self._error(f"binding '{name}' aliases two arguments of '@{annotation}'", span)
+            carried[annotation] = argument
+        self._params[name] = _Param(
+            name=name,
+            type=joined,
+            key=current.key,
+            external=current.external and param.external,
+            role=current.role or param.role,
+            span=span or param.span,
+            # Aliasing a private binding with a public one makes it public.
+            private=current.private and param.private,
+            # Nilable only when every member of the class is (R-9.11-6).
+            nilable=current.nilable and param.nilable,
+            # Personal when any member of the class is: the data is the same data.
+            personal=current.personal or param.personal,
+            annotations=tuple(sorted(carried.items())),
+        )
+
+    def _renamed_messages(self) -> list[_Message]:
+        """The messages of the composite: its own, then those of each
+        component under ``alias.Message``, each with its roles and
+        parameters under their names in the composite."""
+        messages: list[_Message] = []
+        for message in self._own.messages:
+            messages.append(self._renamed(message, ""))
+        for namespace, component in self._components.items():
+            for message in component.messages:
+                messages.append(self._renamed(message, namespace))
+        return messages
+
+    def _renamed(self, message: _Message, namespace: str) -> _Message:
+        params: list[tuple[Adornment, str]] = []
+        for adornment, name in message.params:
+            params.append((adornment, self._name_in_composite(namespace, name)))
+        return _Message(
+            name=f"{namespace}.{message.name}" if namespace else message.name,
+            sender=self._name_in_composite(namespace, message.sender),
+            receiver=self._name_in_composite(namespace, message.receiver),
+            params=tuple(params),
+            doc=message.doc,
+            span=None if namespace else message.span,
+        )

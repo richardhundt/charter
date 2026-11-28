@@ -17,9 +17,9 @@ from typing import Any
 import pytest
 
 from flint.ail import CharterError, compile_charter, compile_documents, library_from_sources, to_charter
-from flint.document import load, protocol_document, protocol_from_body, read_document
-from flint.engine import decide, enabled, fill, initial_record
-from flint.model.protocol import Protocol, canonical_form
+from flint.document import load, ProtocolDocument
+from flint.engine import Engine
+from flint.model.protocol import Protocol
 from flint.model.models import BUILTIN_ANNOTATIONS, Designation, ParameterDefinition
 from flint.verifier.verdict import verdict
 
@@ -155,7 +155,7 @@ def test_a_passed_through_annotation_is_no_part_of_the_hash_and_travels_in_the_h
     bare = _signup(without)
     assert _annotations(without) == {} and _parameter(bare, "email").personal
     assert signup.content_hash == bare.content_hash
-    assert canonical_form(signup) == canonical_form(bare)
+    assert signup.to_body() == bare.to_body()
     # A protocol is the body and nothing else: the two are one protocol.
     assert signup == bare
     document = _document()
@@ -167,13 +167,13 @@ def test_a_passed_through_annotation_is_no_part_of_the_hash_and_travels_in_the_h
         },
     }
     assert "annotations" not in _document(without)["head"]
-    assert "annotations" not in protocol_document(signup)["head"]      # the writer is handed no head content here
-    whole = read_document(document)
+    assert "annotations" not in ProtocolDocument(signup).to_json()["head"]      # the writer is handed no head content here
+    whole = ProtocolDocument.from_json(document)
     read = whole.protocol
-    assert whole.head == document["head"] and "verdicts" not in whole.head
-    assert protocol_document(read, {"annotations": whole.head["annotations"]}) == document
+    assert whole.head() == document["head"] and "verdicts" not in whole.head()
+    assert ProtocolDocument(read, {"annotations": whole.head()["annotations"]}).to_json() == document
     # the body alone reads to the same protocol
-    assert protocol_from_body(document["body"]) == read
+    assert Protocol.from_body(document["body"]) == read
 
 
 @pytest.mark.parametrize(("annotations", "sentence"), [
@@ -190,7 +190,7 @@ def test_a_head_whose_annotations_are_not_annotations_is_refused(annotations: An
     document = _document()
     document["head"]["annotations"] = annotations
     with pytest.raises(ValueError, match=sentence):
-        read_document(document)
+        ProtocolDocument.from_json(document)
 
 
 def test_the_printer_declares_each_annotation_once_ahead_of_the_protocol() -> None:
@@ -213,10 +213,10 @@ def test_personal_is_on_the_parameter_and_part_of_the_hash() -> None:
     plain = _signup(CHARTER.replace(" @personal", ""))
     assert not _parameter(plain, "email").personal
     assert signup.content_hash != plain.content_hash
-    by_name = {p["name"]: p for p in canonical_form(signup)["parameters"]}
+    by_name = {p["name"]: p for p in signup.to_body()["parameters"]}
     assert by_name["email"] == {"name": "email", "is": "out", "key": False, "type": {"type": "scalar", "name": "String"}, "personal": True}
     assert "personal" not in by_name["welcome"]              # absent when it is not, so other protocols keep their hash
-    assert _parameter(protocol_from_body(canonical_form(signup)), "email").personal
+    assert _parameter(Protocol.from_body(signup.to_body()), "email").personal
 
 
 def test_a_personal_parameter_is_never_a_key() -> None:
@@ -224,12 +224,12 @@ def test_a_personal_parameter_is_never_a_key() -> None:
     assert _refused(CHARTER.replace("id: String @key;", "id: String @key @personal;")) == f"PAR-5: binding 'id': {sentence}"
     with pytest.raises(ValueError, match=f"parameter 'id': {sentence}"):
         ParameterDefinition(name="id", is_=Designation.OUT, key=True, personal=True)
-    body = canonical_form(_signup())
+    body = _signup().to_body()
     for entry in body["parameters"]:
         if entry["name"] == "id":
             entry["personal"] = True
     with pytest.raises(ValueError, match=f"parameter 'id': {sentence}"):
-        protocol_from_body(body)
+        Protocol.from_body(body)
     for wrong in ("yes", 1, None):
         with pytest.raises(ValueError, match="parameter 'email', personal: true or false is expected"):
             ParameterDefinition(name="email", is_=Designation.OUT, personal=wrong)
@@ -300,14 +300,14 @@ def test_the_engine_answers_the_same_with_and_without_annotations() -> None:
     plain = _signup(CHARTER.replace(" @personal", ""))
     answers = []
     for protocol in (signup, bare, plain):
-        start = initial_record(protocol, {})
-        [template] = enabled(protocol, start, "visitor")
-        outcome = decide(protocol, start, fill(template, {"id": "S-1", "email": "ada@example.org", "note": "hello"}))
+        start = Engine(protocol).initial_record({})
+        [template] = Engine(protocol).enabled(start, "visitor")
+        outcome = Engine(protocol).decide(start, Engine.fill(template, {"id": "S-1", "email": "ada@example.org", "note": "hello"}))
         answers.append({"supply": template["supply"], "outcome": outcome})
     assert answers[0] == answers[1] == answers[2]
     assert answers[0]["outcome"]["outcome"] == "accepted"
     # and the loader and the verifier read the document as before
-    loaded = load(protocol_document(signup, {"verdicts": [verdict(signup, max_states=3_000)]}))
+    loaded = load(ProtocolDocument(signup, {"verdicts": [verdict(signup, max_states=3_000)]}).to_json())
     assert loaded.content_hash == signup.content_hash
 
 

@@ -16,7 +16,7 @@ from __future__ import annotations
 import pytest
 
 from flint.ail import CharterError, compile_charter, compile_documents, to_charter
-from flint.model.protocol import Protocol, canonical_form
+from flint.model.protocol import Protocol
 from flint.ail.printer import describe_type
 from flint.model.schema import json_schema
 
@@ -46,7 +46,7 @@ def test_a_character_is_read_as_it_is_written(value: str) -> None:
     assert head["roleTypes"] == {"Human": {"desk": value}}
     # and it reaches the schema and the canonical form as that value
     assert json_schema(protocol.parameter("size").datatype)["enum"] == [value, "klein"]
-    size = next(p for p in canonical_form(protocol)["parameters"] if p["name"] == "size")
+    size = next(p for p in protocol.to_body()["parameters"] if p["name"] == "size")
     assert size["type"] == {"type": "enum", "values": [value, "klein"]}
 
 

@@ -23,8 +23,8 @@ from typing import Any
 import pytest
 
 from flint.ail import compile_charter
-from flint.document import protocol_document, protocol_from_document
-from flint.engine import decide, enabled, initial_record, step
+from flint.document import ProtocolDocument
+from flint.engine import Engine
 from flint.model.models import StructType
 from flint.model.protocol import Protocol
 from flint.model.schema import message_schema
@@ -59,7 +59,7 @@ def _held_in_reverse(protocol: Protocol) -> Protocol:
 def _reversed_document(protocol: Protocol) -> dict[str, Any]:
     """The document of *protocol* with every list of its body in the
     opposite order."""
-    document = json.loads(json.dumps(protocol_document(protocol)))
+    document = json.loads(json.dumps(ProtocolDocument(protocol).to_json()))
     body = document["body"]
     for member in ("roles", "parameters", "messages"):
         body[member].reverse()
@@ -74,7 +74,7 @@ def _reversed_document(protocol: Protocol) -> dict[str, Any]:
 
 FORMS = {
     "compiled from the charter": WRITTEN,
-    "read from its document": protocol_from_document(json.loads(json.dumps(protocol_document(WRITTEN)))),
+    "read from its document": ProtocolDocument.from_json(json.loads(json.dumps(ProtocolDocument(WRITTEN).to_json()))).protocol,
     "held with its lists reversed": _held_in_reverse(WRITTEN),
 }
 H = WRITTEN.content_hash
@@ -92,7 +92,7 @@ def test_the_three_forms_are_one_protocol_held_in_one_order() -> None:
 
 def test_a_document_with_its_lists_in_another_order_is_not_read() -> None:
     with pytest.raises(ValueError, match="the body is not the canonical form of protocol 'Race'"):
-        protocol_from_document(_reversed_document(WRITTEN))
+        ProtocolDocument.from_json(_reversed_document(WRITTEN)).protocol
 
 
 def _transaction(message: str, keys: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
@@ -100,16 +100,16 @@ def _transaction(message: str, keys: dict[str, Any], out: dict[str, Any]) -> dic
 
 
 def _answers(protocol: Protocol) -> dict[str, Any]:
-    start = initial_record(protocol, {})
-    opened = step(protocol, start, _transaction("Open", {}, {"id": "r-1", "box": BOX}))["record"]
-    one = step(protocol, opened, _transaction("One", {"id": "r-1"}, {"z": "z1", "m": "m1"}))["record"]
+    start = Engine(protocol).initial_record({})
+    opened = Engine(protocol).step(start, _transaction("Open", {}, {"id": "r-1", "box": BOX}))["record"]
+    one = Engine(protocol).step(opened, _transaction("One", {"id": "r-1"}, {"z": "z1", "m": "m1"}))["record"]
     return {
-        "templates at the start": enabled(protocol, start, "a"),
-        "templates after Open": enabled(protocol, opened, "a"),
-        "refused": decide(protocol, start, _transaction("One", {"id": "r-1"}, {"z": "z1", "m": "m1"})),
-        "malformed": decide(protocol, start, _transaction("Open", {"id": "r-1"}, {"box": {"x": 1}, "z": 1, "a": 1})),
-        "a struct with no field": decide(protocol, start, _transaction("Open", {}, {"id": "r-1", "box": {}})),
-        "conflict": decide(protocol, one, _transaction("Two", {"id": "r-1"}, {"z": "z2", "m": "m2"})),
+        "templates at the start": Engine(protocol).enabled(start, "a"),
+        "templates after Open": Engine(protocol).enabled(opened, "a"),
+        "refused": Engine(protocol).decide(start, _transaction("One", {"id": "r-1"}, {"z": "z1", "m": "m1"})),
+        "malformed": Engine(protocol).decide(start, _transaction("Open", {"id": "r-1"}, {"box": {"x": 1}, "z": 1, "a": 1})),
+        "a struct with no field": Engine(protocol).decide(start, _transaction("Open", {}, {"id": "r-1", "box": {}})),
+        "conflict": Engine(protocol).decide(one, _transaction("Two", {"id": "r-1"}, {"z": "z2", "m": "m2"})),
         "the published schema": message_schema(next(m for m in protocol.messages if m.name == "One"), protocol),
         "the schema of the struct": message_schema(next(m for m in protocol.messages if m.name == "Open"), protocol),
     }
@@ -159,10 +159,10 @@ def test_the_reasons_of_a_refusal_are_by_name() -> None:
     """``Two`` adorns ``z`` before ``m``; the role that already knows both is
     told ``m`` first."""
     protocol = WRITTEN
-    start = initial_record(protocol, {})
-    opened = step(protocol, start, _transaction("Open", {}, {"id": "r-1", "box": BOX}))["record"]
-    one = step(protocol, opened, _transaction("One", {"id": "r-1"}, {"z": "z1", "m": "m1"}))["record"]
-    again = decide(protocol, one, _transaction("One", {"id": "r-1"}, {"z": "z2", "m": "m2"}))
+    start = Engine(protocol).initial_record({})
+    opened = Engine(protocol).step(start, _transaction("Open", {}, {"id": "r-1", "box": BOX}))["record"]
+    one = Engine(protocol).step(opened, _transaction("One", {"id": "r-1"}, {"z": "z1", "m": "m1"}))["record"]
+    again = Engine(protocol).decide(one, _transaction("One", {"id": "r-1"}, {"z": "z2", "m": "m2"}))
     assert again == {"outcome": "refused", "reasons": [
         {"parameter": "m", "reason": "already known"}, {"parameter": "z", "reason": "already known"},
     ]}
@@ -178,12 +178,12 @@ def test_the_choices_of_a_key_follow_the_record_and_not_names() -> None:
       messages { a -> b.Ask { out id; } a -> b.Round { in id; out r; out note; } b -> a.Reply { in id; in r; out reply; } }
     }""")["Rounds"]
     h = rounds.content_hash
-    record = initial_record(rounds, {})
+    record = Engine(rounds).initial_record({})
     for message, keys, out in (
         ("Ask", {}, {"id": "t"}), ("Round", {"id": "t"}, {"r": "zz", "note": "first"}), ("Round", {"id": "t"}, {"r": "aa", "note": "second"}),
     ):
-        record = step(rounds, record, {"protocol": h, "message": message, "keys": keys, "out": out})["record"]
-    assert [t["keys"]["r"] for t in enabled(rounds, record, "b")] == ["zz", "aa"]
+        record = Engine(rounds).step(record, {"protocol": h, "message": message, "keys": keys, "out": out})["record"]
+    assert [t["keys"]["r"] for t in Engine(rounds).enabled(record, "b")] == ["zz", "aa"]
 
 
 def test_by_name_is_by_utf_16_code_units_as_rfc_8785_has_it() -> None:
@@ -193,8 +193,8 @@ def test_by_name_is_by_utf_16_code_units_as_rfc_8785_has_it() -> None:
     transaction can carry any member, and the engine lists what is not
     expected by name."""
     private, astral = "\ue000", "\U00010000"
-    start = initial_record(WRITTEN, {})
-    odd = decide(WRITTEN, start, _transaction("Open", {}, {"id": "r-1", "box": BOX, private: 1, astral: 2, "zz": 3}))
+    start = Engine(WRITTEN).initial_record({})
+    odd = Engine(WRITTEN).decide(start, _transaction("Open", {}, {"id": "r-1", "box": BOX, private: 1, astral: 2, "zz": 3}))
     assert odd == {"outcome": "malformed", "problems": [
         {"problem": "not expected", "at": ["out", "zz"]},
         {"problem": "not expected", "at": ["out", astral]},
