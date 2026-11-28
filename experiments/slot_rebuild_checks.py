@@ -21,7 +21,7 @@ from flint.ail import Charters
 from flint.verifier.history import History, Instance, is_enabled
 from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment
-from flint.model.synthetic import synthetic_value
+from flint.verifier.synthetic import synthetic_value
 from fork_order_checks import STOP, LEARNED
 
 CAP = 20_000

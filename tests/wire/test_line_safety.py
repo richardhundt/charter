@@ -36,7 +36,7 @@ from flint.verifier.line_safety import Check, Exposed, _by_constraints, exposed_
 from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.verifier.search import Verdict, verdicts
-from flint.model.synthetic import synthetic_value
+from flint.verifier.synthetic import synthetic_value
 
 ROOT = Path(__file__).parents[2]
 MAX_STATES = 3_000

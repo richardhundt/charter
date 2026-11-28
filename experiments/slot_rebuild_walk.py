@@ -28,7 +28,7 @@ from flint.verifier.history import (
 )
 from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment as D
-from flint.model.synthetic import synthetic_value
+from flint.verifier.synthetic import synthetic_value
 
 from binding_mint_checks import PROJECT, SAME_BINDINGS
 from fork_order_checks import LEARNED, STOP
@@ -232,7 +232,7 @@ def lost_home():
     # compiler now refuses (BSPL section 3.3).  The check itself is unchanged.
     for source in (LOST_HOME, LOST_HOME.replace('in q; out p;', 'in q;').replace(' p: String;', '')):
         p, = Charters().compile(source).values()
-        assert [(x.context['message'], x.context['parameter']) for x in KeyIntegrity(p).violations] == [('Use', 'q')]
+        assert [(x.details['message'], x.details['parameter']) for x in KeyIntegrity(p).violations] == [('Use', 'q')]
         producer = Instance('Mint', {'id': 'I', 'r': 'R0', 'q': 'A'})
         other = Instance('Mint', {'id': 'I', 'r': 'R1', 'q': 'B'})
         with_outputs = any(a.adornment == D.OUT for a in p.messages[1].parameters)

@@ -236,7 +236,7 @@ from flint.verifier.history import (
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import rounds
 from flint.verifier.runs import Unbound, Witness
-from flint.model.synthetic import domain_size, synthetic_value
+from flint.verifier.synthetic import domain_size, synthetic_value
 from flint.verifier.constraints.autonomy import Certificate, certificate
 from flint.verifier.constraints.machine import Machine, Position, ReplayError, indices
 

@@ -3,16 +3,15 @@
 
 This is the one place that works it out (:class:`KeyIntegrity`).  The
 engine reads it and refuses a protocol that has violations.  The verifier
-reports the violations (:mod:`flint.verifier.verify`), checks them before
-the safety verdicts under LoST (the number of rounds assumes key
-integrity), and reads the place of a parameter for its reference rules.
-It reads the model only.
+lists the violations in its report (:mod:`flint.verifier.verify`), checks
+them before the safety verdicts under LoST (the number of rounds assumes
+key integrity), and reads the place of a parameter for its reference
+rules.  It reads the model only.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from enum import StrEnum
+from dataclasses import dataclass
 from typing import Any
 
 from flint.model.names import sorted_names
@@ -20,19 +19,15 @@ from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 
 
-class Severity(StrEnum):
-    ERROR = "error"
-    WARNING = "warning"
-
-
 @dataclass(frozen=True)
-class Violation:
-    """A protocol verification violation."""
+class KeyIntegrityViolation:
+    """One way in which a protocol breaks key integrity."""
 
-    check: str
-    severity: Severity
-    message: str
-    context: dict[str, Any] = field(default_factory=dict)
+    sentence: str
+    """What is broken, for a person."""
+    details: dict[str, Any]
+    """The same as data: the parameter, and either its homes, or the
+    message that mentions it without its home."""
 
 
 class TwoHomes(ValueError):
@@ -68,11 +63,11 @@ class KeyIntegrity:
     parameter whose home has fewer, so a message of one round can read a
     value that belongs to the whole task.
 
-    Every violation is an error.  Every list of keys here is by name.
+    Every list of keys here is by name.
     """
 
     protocol: Protocol
-    violations: list[Violation]
+    violations: list[KeyIntegrityViolation]
     """Each way in which the protocol breaks key integrity, in the order of
     the protocol's parameters and then of its messages.  Empty when the
     protocol has key integrity."""
@@ -172,39 +167,35 @@ class KeyIntegrity:
             common = [key for key in common if key in self._carried[name]]
         return common
 
-    def _more_than_one_home(self, parameter: str, homes: list[Home]) -> Violation:
+    def _more_than_one_home(self, parameter: str, homes: list[Home]) -> KeyIntegrityViolation:
         """One home: two producers under different keys, reported once."""
         listed = " and ".join(
             f"by {', '.join(repr(m) for m in messages)} under {list(keys)}" for keys, messages in homes
         )
-        return Violation(
-            check="safety:key_integrity",
-            severity=Severity.ERROR,
-            message=f"Parameter '{parameter}' is bound out under more than one key: {listed}",
-            context={
+        return KeyIntegrityViolation(
+            sentence=f"Parameter '{parameter}' is bound out under more than one key: {listed}",
+            details={
                 "parameter": parameter,
                 "homes": [{"keys": list(keys), "messages": messages} for keys, messages in homes],
             },
         )
 
-    def _home_not_carried(self, parameter: str, home: Home, mentions: list[Mention]) -> list[Violation]:
+    def _home_not_carried(self, parameter: str, home: Home, mentions: list[Mention]) -> list[KeyIntegrityViolation]:
         """Home carried: a violation for each message that mentions
         *parameter* and does not carry every key of its home."""
         keys, home_messages = home
-        violations: list[Violation] = []
+        violations: list[KeyIntegrityViolation] = []
         for name, adornment in mentions:
             carried = self._carried[name]
             if all(key in carried for key in keys):
                 continue
-            violations.append(Violation(
-                check="safety:key_integrity",
-                severity=Severity.ERROR,
-                message=(
+            violations.append(KeyIntegrityViolation(
+                sentence=(
                     f"Message '{name}' mentions '{parameter}' ({adornment.value}) carrying the keys "
                     f"{carried}, not its home {list(keys)}, the keys "
                     f"{', '.join(repr(m) for m in home_messages)} binds it under"
                 ),
-                context={
+                details={
                     "parameter": parameter,
                     "home": list(keys),
                     "home_messages": home_messages,

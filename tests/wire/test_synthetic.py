@@ -1,4 +1,4 @@
-"""The values the verifier's searches make (:mod:`flint.model.synthetic`)
+"""The values the verifier's searches make (:mod:`flint.verifier.synthetic`)
 satisfy every declared type.  The Rust plane has the same tests in
 ``crates/flint-wire/src/synthetic.rs``.
 """
@@ -22,7 +22,7 @@ from flint.model.models import (
     ScalarType,
 )
 from tests.support import both_accept
-from flint.model.synthetic import domain_size, synthetic_value
+from flint.verifier.synthetic import domain_size, synthetic_value
 
 _BOOLEAN = ScalarType(name=Scalar.BOOLEAN)
 _ENUM = EnumType(values=["low", "high"])

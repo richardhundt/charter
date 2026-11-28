@@ -8,11 +8,13 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from enum import StrEnum
+from typing import Any
 
 from flint.verifier.analysis import ProtocolAnalysis, analyze_protocol, role_binding_params
 from flint.verifier.history import INITIAL
-from flint.model.integrity import KeyIntegrity, Severity, Violation
+from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, Broken, round_keys
@@ -30,6 +32,22 @@ from flint.verifier.search import (
     run_text,
     verdicts,
 )
+
+
+class Severity(StrEnum):
+    ERROR = "error"
+    WARNING = "warning"
+
+
+@dataclass(frozen=True)
+class Violation:
+    """One entry of the report of the structural checks."""
+
+    check: str
+    """The check that found it, by its name, as ``safety:key_integrity``."""
+    severity: Severity
+    message: str
+    context: dict[str, Any] = field(default_factory=dict)
 
 
 def verify(protocol: Protocol) -> list[Violation]:
@@ -56,7 +74,22 @@ def check_safety(protocol: Protocol) -> list[Violation]:
     """Check the structural safety properties of the protocol."""
     violations: list[Violation] = []
     violations.extend(_check_nil_consistency(protocol))
-    violations.extend(KeyIntegrity(protocol).violations)
+    violations.extend(_check_key_integrity(protocol))
+    return violations
+
+
+def _check_key_integrity(protocol: Protocol) -> list[Violation]:
+    """Each violation of key integrity that the model finds
+    (:class:`~flint.model.integrity.KeyIntegrity`), as an error of this
+    report."""
+    violations: list[Violation] = []
+    for found in KeyIntegrity(protocol).violations:
+        violations.append(Violation(
+            check="safety:key_integrity",
+            severity=Severity.ERROR,
+            message=found.sentence,
+            context=found.details,
+        ))
     return violations
 
 

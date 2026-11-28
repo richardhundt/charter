@@ -14,7 +14,7 @@ from flint.verifier.history import History, Instance, Refused, insert, is_done, 
 from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment
 from flint.verifier.search import verdicts
-from flint.model.synthetic import synthetic_value
+from flint.verifier.synthetic import synthetic_value
 
 from line_copy_checks import EITHER
 from line_pair_checks import MIXED

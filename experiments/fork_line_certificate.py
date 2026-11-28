@@ -17,7 +17,7 @@ from flint.model.models import Adornment as D, MessageDefinition
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import rounds
 from flint.verifier.search import verdicts
-from flint.model.synthetic import domain_size, synthetic_value
+from flint.verifier.synthetic import domain_size, synthetic_value
 from fork_order_checks import CYCLE, LEARNED, SIBLING, STOP
 
 ROOT = Path(__file__).resolve().parents[1]

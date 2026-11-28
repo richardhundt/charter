@@ -86,7 +86,7 @@ def key_first(protocol, history, role):
 
 
 def compare(protocol, role, history, tally):
-    from flint.model.synthetic import synthetic_value
+    from flint.verifier.synthetic import synthetic_value
 
     expected = enabled_candidates(protocol, history, role)
     actual = key_first(protocol, history, role)

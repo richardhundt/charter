@@ -46,7 +46,7 @@ class Line:
         self.protocol, = Charters().compile(source).values()
         violations = KeyIntegrity(self.protocol).violations
         if bad_home:
-            assert [(e.context["message"], e.context["parameter"]) for e in violations] == [("Use", "q")]
+            assert [(e.details["message"], e.details["parameter"]) for e in violations] == [("Use", "q")]
         else:
             assert not violations
         self.schemas = {m.name: m for m in self.protocol.messages}

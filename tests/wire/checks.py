@@ -71,7 +71,7 @@ from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, round_keys, rounds
 from flint.verifier.search import Conflict, Life, Move, Rests, Searched, Step, Verdict, Witness, search, verdicts
-from flint.model.synthetic import domain_size, synthetic_value
+from flint.verifier.synthetic import domain_size, synthetic_value
 from tests.wire.generated import (
     CHAIN_CAPACITIES,
     CHAIN_LIVENESS_BUDGET,

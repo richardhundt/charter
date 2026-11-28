@@ -58,7 +58,7 @@ from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.model.schema import normalize_value
-from flint.model.synthetic import synthetic_value
+from flint.verifier.synthetic import synthetic_value
 
 ROOT = Path(__file__).resolve().parents[1]
 LINES = 40

@@ -128,7 +128,7 @@ def test_the_search_reads_the_rules_from_history() -> None:
         "flint.verifier.history", "flint.model.identity", "flint.model.integrity", "flint.model.models", "flint.model.protocol",
         "flint.verifier.rounds", "flint.verifier.rounds", "flint.verifier.runs", "flint.verifier.constraints.autonomy",
         "flint.verifier.constraints.histories", "flint.verifier.constraints.machine", "flint.verifier.constraints.safety",
-        "flint.verifier.constraints.sets", "flint.model.synthetic",
+        "flint.verifier.constraints.sets", "flint.verifier.synthetic",
     ]
 
 

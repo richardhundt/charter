@@ -32,7 +32,7 @@ from flint.verifier.constraints.safety import safety as by_constraints
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, rounds
 from flint.verifier.search import Life, Liveness, Rests, Safety, Verdict, search, verdicts
-from flint.model.synthetic import domain_size
+from flint.verifier.synthetic import domain_size
 from tests.wire.checks import conflict_replays, limits, liveness_by_search, witness_replays
 from tests.wire.generated import BUDGET, OUTSIDE_SEEDS, OUTSIDE_VECTOR, SEEDS, VECTOR, charter, outside
 

@@ -134,7 +134,7 @@ from enum import StrEnum
 
 from flint.model.models import Adornment, MessageDefinition
 from flint.model.protocol import Protocol
-from flint.model.synthetic import domain_size
+from flint.verifier.synthetic import domain_size
 
 
 class Basis(StrEnum):

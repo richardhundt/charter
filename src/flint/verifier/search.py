@@ -21,7 +21,7 @@ instances in flight.  An instance in flight goes to its message's receiver,
 so the instance names it.  Two states with the same sets are one state,
 whatever path reached them.  Every role's initial knowledge is the same and
 never changes: every ``@external`` binding of the protocol, each with the
-value :func:`~flint.model.synthetic.synthetic_value` makes first for its type
+value :func:`~flint.verifier.synthetic.synthetic_value` makes first for its type
 (R-13.2-1, R-13.2-2).  Nothing is in flight at the start.
 
 **Two kinds of step**, from each state in this order:
@@ -222,7 +222,7 @@ from flint.verifier.history import (
     unextended,
 )
 from flint.model.identity import canonical_json
-from flint.model.integrity import KeyIntegrity, Violation
+from flint.model.integrity import KeyIntegrity, KeyIntegrityViolation
 from flint.model.models import Adornment, ParamType
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, Broken, KeyCount, Rounds, round_keys
@@ -239,7 +239,7 @@ from flint.verifier.constraints.histories import liveness as by_histories
 from flint.verifier.constraints.machine import Covered, coverage
 from flint.verifier.constraints.safety import safety as by_constraints, series
 from flint.verifier.constraints.sets import chain_liveness, degrees, one_child, one_enactment, one_round
-from flint.model.synthetic import domain_size, synthetic_value
+from flint.verifier.synthetic import domain_size, synthetic_value
 
 
 @dataclass(frozen=True)
@@ -973,7 +973,7 @@ class Safety:
     is no number."""
     breaches: tuple[Broken, ...]
     """The conditions :func:`~flint.verifier.rounds.rounds` found broken."""
-    integrity: tuple[Violation, ...]
+    integrity: tuple[KeyIntegrityViolation, ...]
     """Record 0013's errors."""
     searches: tuple[Searched, ...]
     """Each search made, in order of its round limit."""
@@ -1282,7 +1282,7 @@ class _Verdicts:
     protocol: Protocol
     max_states: int
     number: Rounds
-    integrity: tuple[Violation, ...]
+    integrity: tuple[KeyIntegrityViolation, ...]
     """The errors of key integrity (record 0013)."""
     counts: tuple[KeyCount, ...]
     keys: tuple[str, ...]

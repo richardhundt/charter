@@ -34,7 +34,7 @@ from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, rounds
 from flint.verifier.runs import Step
-from flint.model.synthetic import domain_size
+from flint.verifier.synthetic import domain_size
 from tests.wire.checks import (
     chain,
     conflict_replays,

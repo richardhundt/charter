@@ -70,7 +70,7 @@ kind only its own child.  From that table, for each slot:
 M1 (a receipt follows its send) is kept by every set of events built: a
 receipt is never chosen without its send.
 
-**Values**, the search's (:mod:`flint.model.synthetic`): the initial
+**Values**, the search's (:mod:`flint.verifier.synthetic`): the initial
 knowledge is ``synthetic_value(type, p, 0)`` for every outside parameter; a
 non-key ``out`` takes ``synthetic_value(type, p, i)``, ``i`` the place of
 the message among the messages that bind ``p`` ``out``; a key not on the
@@ -114,7 +114,7 @@ from flint.model.models import Adornment, MessageDefinition, ParamType
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, rounds
 from flint.verifier.runs import Conflict, Move, Step
-from flint.model.synthetic import domain_size, synthetic_value
+from flint.verifier.synthetic import domain_size, synthetic_value
 
 
 class Uncovered(StrEnum):

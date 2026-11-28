@@ -36,7 +36,7 @@ from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.model.names import sorted_names
 from flint.model.schema import normalize_value
-from flint.model.synthetic import synthetic_value
+from flint.verifier.synthetic import synthetic_value
 
 ROOT = Path(__file__).parents[2]
 

@@ -119,4 +119,4 @@ def test_the_module_reads_the_model_only() -> None:
     a type from ``synthetic``."""
     source = (ROOT / "src/flint/verifier/rounds.py").read_text()
     imports = [line.split()[1] for line in source.splitlines() if line.startswith(("from flint", "import flint", "from ."))]
-    assert imports == ["flint.model.models", "flint.model.protocol", "flint.model.synthetic"]
+    assert imports == ["flint.model.models", "flint.model.protocol", "flint.verifier.synthetic"]

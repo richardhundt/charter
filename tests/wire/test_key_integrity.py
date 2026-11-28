@@ -143,7 +143,7 @@ def test_the_engine_reads_key_integrity_from_the_model(case_id: str) -> None:
         return
     with pytest.raises(UnusableProtocol) as refused:
         Engine(protocol)
-    assert str(refused.value) == f"protocol '{protocol.name}' breaks key integrity: {integrity.violations[0].message}"
+    assert str(refused.value) == f"protocol '{protocol.name}' breaks key integrity: {integrity.violations[0].sentence}"
 
 
 def test_every_violation_is_an_error() -> None:

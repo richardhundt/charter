@@ -54,7 +54,7 @@ from __future__ import annotations
 from typing import Any
 
 from flint.verifier.history import unbound_parameters
-from flint.model.synthetic import synthetic_value
+from flint.verifier.synthetic import synthetic_value
 from flint.verifier.constraints.machine import Machine, indices
 from flint.verifier.constraints.sets import Groups, Sets, histories
 

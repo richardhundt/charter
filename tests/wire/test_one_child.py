@@ -28,7 +28,7 @@ from flint.verifier.constraints.sets import ChainBy, ChainLiveness, OneChild, ch
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import rounds
 from flint.verifier.search import Witness, verdicts
-from flint.model.synthetic import domain_size, synthetic_value
+from flint.verifier.synthetic import domain_size, synthetic_value
 from tests.wire.checks import (
     Named,
     certificate_result,

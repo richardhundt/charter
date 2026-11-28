@@ -105,7 +105,7 @@ from dataclasses import dataclass
 from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.verifier.runs import Witness
-from flint.model.synthetic import domain_size
+from flint.verifier.synthetic import domain_size
 from flint.verifier.constraints.answers import Answers
 from flint.verifier.constraints.machine import Machine, indices
 from flint.verifier.constraints.sets import Budget, Sets, Spent, witness

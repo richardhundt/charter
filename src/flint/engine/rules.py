@@ -122,7 +122,7 @@ class Rules:
         integrity = KeyIntegrity(self.protocol)
         if not integrity.holds():
             first = integrity.violations[0]
-            raise UnusableProtocol(f"protocol '{self.protocol.name}' breaks key integrity: {first.message}")
+            raise UnusableProtocol(f"protocol '{self.protocol.name}' breaks key integrity: {first.sentence}")
         return integrity
 
     def _entry_keys(self) -> set[str]:
