@@ -88,10 +88,11 @@ class Reading:
         name = slot["message"]
         if not isinstance(name, str) or name not in rules.messages:
             raise InvalidRecord(f"the record: a slot names {name!r}, which is not a message of the protocol")
+        message = rules.messages[name]
         keys, out = slot["keys"], slot["out"]
-        if not isinstance(keys, Mapping) or set(keys) != set(rules.carried_keys[name]):
+        if not isinstance(keys, Mapping) or set(keys) != set(message.carried_keys):
             raise InvalidRecord(f"the record: a slot of '{name}' has a value for each key the message carries and no other")
-        if not isinstance(out, Mapping) or set(out) != set(rules.produced[name]):
+        if not isinstance(out, Mapping) or set(out) != set(message.produced):
             raise InvalidRecord(
                 f"the record: a slot of '{name}' has a value for each non-key the message produces and no other"
             )
@@ -115,7 +116,7 @@ class Reading:
         """The value of each non-key that *message* reads at *keys*, for
         those that have a value."""
         read: Values = {}
-        for parameter in self.rules.read[message]:
+        for parameter in self.rules.messages[message].read:
             looked = self.lookup(parameter, keys)
             if looked.found:
                 read[parameter] = looked.value
@@ -128,7 +129,7 @@ class Reading:
         record made some other way it can be missing, and the row then has
         null for it."""
         row = {**slot["keys"], **slot["out"]}
-        for parameter in self.rules.read[slot["message"]]:
+        for parameter in self.rules.messages[slot["message"]].read:
             row[parameter] = self.lookup(parameter, slot["keys"]).value
         return row
 

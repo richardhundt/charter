@@ -24,6 +24,51 @@ def has_all(given: Iterable[str], names: Iterable[str]) -> bool:
     return True
 
 
+class MessageRules:
+    """What the rules read of one message: who sends and receives it, and
+    its parameters by what the message does with each.
+
+    Every list is by name.  A key is read or minted, never nil (the model
+    refuses that)."""
+
+    name: str
+    sender: str
+    receiver: str
+    parameters: list[MessageParameter]
+    """The parameters of the message, each with its adornment."""
+    taken: list[str]
+    """The keys the message reads."""
+    minted: list[str]
+    """The keys the message makes."""
+    carried_keys: list[str]
+    """Every key the message carries, read or minted."""
+    read: list[str]
+    """The non-keys the message reads."""
+    produced: list[str]
+    """The non-keys the message produces."""
+    supplied: list[str]
+    """What a sender must supply: the keys it mints and the non-keys it
+    produces."""
+
+    def __init__(self, message: MessageDefinition, keys: set[str]) -> None:
+        by_name = {carried.name: carried for carried in message.parameters}
+        self.name = message.name
+        self.sender = message.sender
+        self.receiver = message.receiver
+        self.parameters = [by_name[name] for name in sorted_names(by_name)]
+        self.taken = self._names(Adornment.IN, keys, are_keys=True)
+        self.minted = self._names(Adornment.OUT, keys, are_keys=True)
+        self.read = self._names(Adornment.IN, keys, are_keys=False)
+        self.produced = self._names(Adornment.OUT, keys, are_keys=False)
+        self.carried_keys = [carried.name for carried in self.parameters if carried.name in keys]
+        self.supplied = [carried.name for carried in self.parameters if carried.adornment is Adornment.OUT]
+
+    def _names(self, adornment: Adornment, keys: set[str], *, are_keys: bool) -> list[str]:
+        """The names of the parameters that have *adornment* and that are
+        keys, or are not."""
+        return [carried.name for carried in self.parameters if carried.adornment is adornment and (carried.name in keys) == are_keys]
+
+
 class Rules:
     """The tables that the rules read, made from one protocol.
 
@@ -38,31 +83,13 @@ class Rules:
     protocol: Protocol
     hash: str
     """The protocol's content hash, a member of every protocol."""
-    messages: dict[str, MessageDefinition]
-    """Each message, by its name."""
+    messages: dict[str, MessageRules]
+    """What the rules read of each message, by its name."""
     message_names: list[str]
-    parameters: dict[str, list[MessageParameter]]
-    """The parameters of each message, by name."""
     types: dict[str, ParamType]
     """The declared type of each parameter."""
     keys: set[str]
     external: set[str]
-
-    # For each message, by its name, lists of parameter names.  A key is read
-    # or minted, never nil (the model refuses that).
-    taken: dict[str, list[str]]
-    """The keys the message reads."""
-    minted: dict[str, list[str]]
-    """The keys the message makes."""
-    carried_keys: dict[str, list[str]]
-    """Every key the message carries, read or minted."""
-    read: dict[str, list[str]]
-    """The non-keys the message reads."""
-    produced: dict[str, list[str]]
-    """The non-keys the message produces."""
-    supplied: dict[str, list[str]]
-    """What a sender must supply: the keys it mints and the non-keys it
-    produces."""
 
     home: dict[str, list[str]]
     """The home of a non-key that a message produces: the keys of the
@@ -81,40 +108,16 @@ class Rules:
     def __init__(self, protocol: Protocol) -> None:
         self.protocol = protocol
         self.hash = protocol.content_hash
-        self.messages = {message.name: message for message in protocol.messages}
-        self.message_names = sorted_names(self.messages)
-        self.parameters = {message.name: self._by_name(message) for message in protocol.messages}
         self.types = {parameter.name: parameter.type for parameter in protocol.parameters}
         self.keys = {parameter.name for parameter in protocol.parameters if parameter.key}
         self.external = {parameter.name for parameter in protocol.parameters if parameter.external}
-        self.taken = self._names_of_each_message(Adornment.IN, keys=True)
-        self.minted = self._names_of_each_message(Adornment.OUT, keys=True)
-        self.read = self._names_of_each_message(Adornment.IN, keys=False)
-        self.produced = self._names_of_each_message(Adornment.OUT, keys=False)
-        self.carried_keys = {
-            name: [carried.name for carried in adorned if carried.name in self.keys] for name, adorned in self.parameters.items()
-        }
-        self.supplied = {
-            name: [carried.name for carried in adorned if carried.adornment is Adornment.OUT] for name, adorned in self.parameters.items()
-        }
+        self.messages = {message.name: MessageRules(message, self.keys) for message in protocol.messages}
+        self.message_names = sorted_names(self.messages)
         integrity = self._key_integrity()
         self.home = integrity.homes
         self.place = integrity.places
         self.required = [p.name for p in protocol.parameters if not (p.key or p.private or p.nilable)]
         self.entry = self._entry_keys()
-
-    @staticmethod
-    def _by_name(message: MessageDefinition) -> list[MessageParameter]:
-        by_name = {carried.name: carried for carried in message.parameters}
-        return [by_name[name] for name in sorted_names(by_name)]
-
-    def _names_of_each_message(self, adornment: Adornment, *, keys: bool) -> dict[str, list[str]]:
-        """For each message, the names of its parameters that have
-        *adornment* and that are keys, or are not."""
-        found: dict[str, list[str]] = {}
-        for name, adorned in self.parameters.items():
-            found[name] = [carried.name for carried in adorned if carried.adornment is adornment and (carried.name in self.keys) == keys]
-        return found
 
     def _key_integrity(self) -> KeyIntegrity:
         """The key integrity of the protocol, which has no violation.  A
@@ -127,11 +130,11 @@ class Rules:
 
     def _entry_keys(self) -> set[str]:
         entry = {key for key in self.keys if key in self.external}
-        for message in self.protocol.messages:
-            takes_no_key = len(self.taken[message.name]) == 0
+        for message in self.messages.values():
+            takes_no_key = len(message.taken) == 0
             if takes_no_key:
-                entry |= set(self.minted[message.name])
+                entry |= set(message.minted)
         return entry
 
 
-__all__ = ["Rules", "has_all"]
+__all__ = ["MessageRules", "Rules", "has_all"]

@@ -520,8 +520,8 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
     def trimmed(t: Instance) -> dict[str, Any]:
         return {
             "message": t.message,
-            "keys": {k: t.values[k] for k in rules.carried_keys[t.message]},
-            "out": {p: t.values[p] for p in rules.produced[t.message]},
+            "keys": {k: t.values[k] for k in rules.messages[t.message].carried_keys},
+            "out": {p: t.values[p] for p in rules.messages[t.message].produced},
         }
 
     def handed_in(t: Instance) -> dict[str, Any]:
@@ -529,8 +529,8 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
         return {
             "protocol": rules.hash,
             "message": t.message,
-            "keys": {k: t.values[k] for k in rules.taken[t.message]},
-            "out": {p: t.values[p] for p in rules.supplied[t.message]},
+            "keys": {k: t.values[k] for k in rules.messages[t.message].taken},
+            "out": {p: t.values[p] for p in rules.messages[t.message].supplied},
         }
 
     # A transaction, and its completions: the rows that differ only in what they read.
@@ -561,13 +561,13 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
         bound = set(seed) | {k for t in on_line for k in t.values if k in keys}
         for role in protocol.roles:
             templates = engine.enabled(record, role.name)
-            assert all(o["protocol"] == rules.hash and o["supply"] == rules.supplied[o["message"]] for o in templates), protocol.name
+            assert all(o["protocol"] == rules.hash and o["supply"] == rules.messages[o["message"]].supplied for o in templates), protocol.name
             offered = sorted(json.dumps([o["message"], {**o["keys"], **o["in"]}], sort_keys=True) for o in templates)
             expected = sorted(
                 json.dumps([c.message, dict(c.inputs)], sort_keys=True)
                 for c in enabled_candidates(protocol, views[role.name], role.name)
                 # one enactment on a line: the engine does not offer to mint an entry key the line has
-                if not any(k in rules.entry and k in bound for k in rules.minted[c.message])
+                if not any(k in rules.entry and k in bound for k in rules.messages[c.message].minted)
             )
             assert offered == expected, (protocol.name, role.name, record["slots"])
             met["offers"] += len(offered)
@@ -586,7 +586,7 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
                 # the reasons, where the record has a value for all the transaction reads and
                 # the reference rules can be asked about that same completion
                 read = _reads(engine, record, transaction)
-                if len(read) == len(rules.read[transaction["message"]]):
+                if len(read) == len(rules.messages[transaction["message"]].read):
                     same = Instance(transaction["message"], {**transaction["keys"], **transaction["out"], **read})
                     # the reference rules give the reasons in the message's order; the engine gives them by name
                     why = {b.parameter: _WHY[b.reason] for b in blockers(protocol, views[sender], same)}
@@ -597,7 +597,7 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
             else:
                 [i] = enabled
                 assert kind == "accepted", (protocol.name, transaction, outcome)
-                assert outcome["in"] == {p: rows[i].values[p] for p in rules.read[transaction["message"]]}
+                assert outcome["in"] == {p: rows[i].values[p] for p in rules.messages[transaction["message"]].read}
                 assert Engine.apply(record, outcome)["slots"] == [*record["slots"], trimmed(rows[i])]
                 longer = frozenset((*line, i))
                 if longer not in seen and len(seen) < CAP:

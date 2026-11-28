@@ -11,7 +11,7 @@ from typing import Any
 
 from flint.engine.errors import InvalidOutcome, InvalidRecord, InvalidSeed, InvalidTemplate, InvalidValues, UnknownRole
 from flint.engine.reading import RECORD_MEMBERS, Reading, Row, same_at
-from flint.engine.rules import Rules, has_all
+from flint.engine.rules import MessageRules, Rules, has_all
 from flint.engine.types import (
     ACCEPTED,
     ALREADY_KNOWN,
@@ -38,7 +38,7 @@ from flint.engine.types import (
     Transaction,
     Values,
 )
-from flint.model.models import Adornment, MessageDefinition
+from flint.model.models import Adornment
 from flint.model.names import sorted_names
 from flint.model.protocol import Protocol
 from flint.model.check import problem, type_problem
@@ -126,7 +126,7 @@ class Engine:
     def _mints_an_entry_key_that_is_held(self, message: str, keys_held: set[str]) -> bool:
         """One enactment in a record: a message that would mint an entry key
         that the record has already is not offered."""
-        for key in self.rules.minted[message]:
+        for key in self.rules.messages[message].minted:
             if key in self.rules.entry and key in keys_held:
                 return True
         return False
@@ -139,20 +139,20 @@ class Engine:
         offered that way."""
         rules = self.rules
         message = rules.messages[name]
-        taken = rules.taken[name]
+        taken = message.taken
         templates: list[Template] = []
         for chosen in _combinations(self._choices(view, taken)):
             keys: Values = {}
             for i in range(len(taken)):
                 keys[taken[i]] = chosen[i]
             read = reading.read_values(name, keys)
-            reads_all = has_all(read, rules.read[name])
+            reads_all = has_all(read, message.read)
             if not reads_all:
                 continue
             if len(self._reasons(view, message, {**keys, **read})) > 0:
                 continue
             templates.append({
-                "protocol": rules.hash, "message": name, "keys": keys, "in": read, "supply": list(rules.supplied[name]),
+                "protocol": rules.hash, "message": name, "keys": keys, "in": read, "supply": list(message.supplied),
             })
         return templates
 
@@ -186,8 +186,8 @@ class Engine:
         # The message as its slot would hold it: every key it carries, read
         # or minted, together; and the non-keys it produces.
         given = {**transaction["keys"], **transaction["out"]}   # type: ignore[index]
-        keys = {key: normalize_value(given[key], rules.types[key]) for key in rules.carried_keys[name]}
-        out = {produced: normalize_value(given[produced], rules.types[produced]) for produced in rules.produced[name]}
+        keys = {key: normalize_value(given[key], rules.types[key]) for key in message.carried_keys}
+        out = {produced: normalize_value(given[produced], rules.types[produced]) for produced in message.produced}
 
         reasons = self._of_another_enactment(reading, name, keys)
         if len(reasons) > 0:
@@ -278,9 +278,10 @@ class Engine:
         name = transaction["message"]   # type: ignore[index]
         if not isinstance(name, str) or name not in rules.messages:
             return [problem(UNKNOWN_MESSAGE, ["message"])]
-        problems = _member_problems(transaction["keys"], rules.taken[name], ["keys"])     # type: ignore[index]
-        problems += _member_problems(transaction["out"], rules.supplied[name], ["out"])   # type: ignore[index]
-        for member, names in (("keys", rules.taken[name]), ("out", rules.supplied[name])):
+        message = rules.messages[name]
+        problems = _member_problems(transaction["keys"], message.taken, ["keys"])     # type: ignore[index]
+        problems += _member_problems(transaction["out"], message.supplied, ["out"])   # type: ignore[index]
+        for member, names in (("keys", message.taken), ("out", message.supplied)):
             given = transaction[member]     # type: ignore[index]
             for parameter in names:
                 if isinstance(given, Mapping) and parameter in given:
@@ -294,19 +295,19 @@ class Engine:
         reason for each entry key of *message* that the record holds with
         another value."""
         reasons: list[Reason] = []
-        for key in self.rules.carried_keys[message]:
+        for key in self.rules.messages[message].carried_keys:
             if key in self.rules.entry:
                 held = reading.held(key)
                 if held.found and not same_value(held.value, keys[key]):
                     reasons.append({"parameter": key, "reason": ANOTHER_ENACTMENT})
         return reasons
 
-    def _reasons(self, view: list[Row], message: MessageDefinition, candidate: Row) -> list[Reason]:
+    def _reasons(self, view: list[Row], message: MessageRules, candidate: Row) -> list[Reason]:
         """Every parameter that keeps *candidate* from being sent by the
         role whose *view* this is, by the name of the parameter: an ``in``
         it does not know, an ``out`` or a ``nil`` it knows."""
         reasons: list[Reason] = []
-        for carried in self.rules.parameters[message.name]:
+        for carried in message.parameters:
             known = self._knows(view, message, candidate, carried.name)
             if carried.adornment is Adornment.IN and not known:
                 reasons.append({"parameter": carried.name, "reason": UNKNOWN})
@@ -316,7 +317,7 @@ class Engine:
                 reasons.append({"parameter": carried.name, "reason": MUST_BE_UNKNOWN})
         return reasons
 
-    def _knows(self, view: list[Row], message: MessageDefinition, candidate: Row, parameter: str) -> bool:
+    def _knows(self, view: list[Row], message: MessageRules, candidate: Row, parameter: str) -> bool:
         """Whether the role whose *view* this is knows *parameter* for
         *candidate*: a row it has seen carries the parameter and agrees with
         the candidate."""
@@ -325,7 +326,7 @@ class Engine:
                 return True
         return False
 
-    def _agrees(self, row: Row, message: MessageDefinition, candidate: Row) -> bool:
+    def _agrees(self, row: Row, message: MessageRules, candidate: Row) -> bool:
         """Whether *row* agrees with a candidate of *message*: they have the
         same value for every parameter both carry, leaving out every ``nil``
         of the message and every non-key that it produces."""
@@ -339,22 +340,22 @@ class Engine:
                 return False
         return True
 
-    def _collisions(self, reading: Reading, message: str, keys: Values) -> list[Collision]:
-        """A second production: of a non-key at its home, or of a key by a
-        message that mints it and has the same value for every key both
-        carry.  By slot, in the order of the record; for one slot, by the
-        name of the parameter."""
-        rules = self.rules
+    def _collisions(self, reading: Reading, name: str, keys: Values) -> list[Collision]:
+        """A second production by the message *name*: of a non-key at its
+        home, or of a key by a message that mints it and has the same value
+        for every key both carry.  By slot, in the order of the record; for
+        one slot, by the name of the parameter."""
+        message = self.rules.messages[name]
         collisions: list[Collision] = []
         for slot in reading.slots:
-            other = slot["message"]
-            shared = [key for key in rules.carried_keys[other] if key in keys]
+            other = self.rules.messages[slot["message"]]
+            shared = [key for key in other.carried_keys if key in keys]
             if not same_at(slot["keys"], keys, shared):
                 continue
-            collided = [produced for produced in rules.produced[message] if produced in slot["out"]]
-            collided += [key for key in rules.minted[message] if key in rules.minted[other]]
+            collided = [produced for produced in message.produced if produced in slot["out"]]
+            collided += [key for key in message.minted if key in other.minted]
             for parameter in sorted_names(collided):
-                collisions.append({"parameter": parameter, "message": other, "keys": dict(slot["keys"])})
+                collisions.append({"parameter": parameter, "message": other.name, "keys": dict(slot["keys"])})
         return collisions
 
     # -- whether an enactment is done ---------------------------------------------------
