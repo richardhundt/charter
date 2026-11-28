@@ -316,13 +316,17 @@ The words `NaN`, `Infinity` and `-Infinity` are not values. [RFC 8259, section 6
 
 A string in the text does not contain half of a surrogate pair that stands alone. The name of a member is a string. [RFC 8785, sections 3.1 and 3.2.2.2; RFC 7493, section 2.1]
 
+The depth of nesting of the text is 64 or less. The depth of a value that is not an array and not an object is 0. The depth of an empty array or an empty object is 1. The depth of any other array or object is 1 more than the largest depth of a value in it. [ours]
+
 A text that breaks one of these statements is not a protocol document. A loader refuses it (CONF-1).
 
 Note: RFC 8259 (section 4) says only that the names in an object "SHOULD be unique". The standard parsers of some languages keep the last of two members with one name and give no error. Some accept `NaN`. Some put another character in the place of half of a surrogate pair. An implementation makes its parser refuse these texts, or it does the checks itself.
 
 Note: the hash of the body is the hash of the canonical JSON of RFC 8785. That RFC requires the first and the third of these statements of the data that is hashed. Here they apply to the head also, which is not hashed.
 
-Note: a parser can have a limit on the depth of nesting (RFC 8259, section 9). The depth that each loader accepts is not decided. The reference loader refuses a text that is nested deeper than its parser reads.
+Note: RFC 8259 (section 9) lets each parser set its own limit on the depth of nesting. With one number here, two loaders give the same answer for each text. A text of depth 64 is accepted, and a text of depth 65 is refused. An implementation sets the limit of its parser to 64 or more, and it counts the depth as this document does.
+
+Note: the depth of a document with types that are not nested is 5. A struct around a type adds 3, and a list adds 1. Thus a struct that is nested 19 times gives the depth 62.
 
 # Part II. Agent Interaction Language
 

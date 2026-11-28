@@ -218,6 +218,29 @@ def holds_half_of_a_pair(value: Any) -> bool:
             return False
 
 
+def nests_deeper_than(value: Any, limit: int) -> bool:
+    """Whether the depth of nesting of the JSON value *value* is more than
+    *limit*.  The depth of a value that is not a list and not an object is
+    0; that of an empty list or object is 1; that of any other list or
+    object is 1 more than the largest depth of a value in it.
+
+    It stops as soon as the answer is known, so it never goes deeper into
+    *value* than *limit* and one more."""
+    match value:
+        case list() | tuple():
+            members: Iterable[Any] = value
+        case Mapping():
+            members = value.values()
+        case _:
+            return False
+    if limit == 0:
+        return True
+    for member in members:
+        if nests_deeper_than(member, limit - 1):
+            return True
+    return False
+
+
 def parse_json_text(text: str) -> Any:
     """The JSON value that *text* writes, or a ``ValueError``.
 
@@ -232,8 +255,9 @@ def parse_json_text(text: str) -> Any:
     member, with half of a surrogate pair.
 
     A text that is nested deeper than the host's parser reads is refused
-    too, and is not an error of the host.  The specification does not say
-    yet how deep a text every reader has to read."""
+    too, and is not an error of the host.  That limit is the host's.  The
+    limit of the specification is for the text of a protocol document, and
+    the reader of a document counts it (:func:`nests_deeper_than`)."""
     try:
         value = json.loads(
             text, object_pairs_hook=_no_member_twice, parse_constant=_no_constant,
@@ -249,5 +273,5 @@ def parse_json_text(text: str) -> Any:
 
 __all__ = [
     "HALF_OF_A_PAIR", "MAX_SAFE_INTEGER", "TOO_DEEP", "among", "double_of", "has_half_of_a_pair", "holds_half_of_a_pair",
-    "is_number", "kind_of", "number_form", "parse_json_text", "same_value",
+    "is_number", "kind_of", "nests_deeper_than", "number_form", "parse_json_text", "same_value",
 ]

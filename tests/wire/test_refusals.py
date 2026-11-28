@@ -18,7 +18,9 @@ rules.  No program checks that a list is complete.
 A vector holds its document as a JSON value, under ``document``.  Where the
 fault is in the text itself (a member written twice, a word that is not
 JSON, half of a surrogate pair), no JSON value can hold it, and the vector
-holds the text as a string, under ``text``.
+holds the text as a string, under ``text``.  The two vectors about the depth
+of nesting hold a text too, so that the file of vectors is itself not
+nested deeper than a document may be.
 
 ``vectors/refusals.json`` holds the vectors for an implementation in another
 language.  Write it with ``python tests/wire/test_refusals.py --write``.
@@ -38,8 +40,10 @@ import pytest
 
 from flint.ail import Charters
 from flint.document import check, check_text, load, load_text, ProtocolDocument
+from flint.document.document import MAX_DEPTH
 from flint.model.identity import canonical_json
 from flint.model.models import RuleBroken
+from flint.model.values import nests_deeper_than
 from flint.verifier.verdict import verdict
 
 ROOT = Path(__file__).parents[2]
@@ -199,6 +203,26 @@ def _verdict_is_one_of_red(body: dict[str, Any]) -> None:
     _parameter(body, "verdict")["type"] = {"type": "enum", "values": ["red"]}
 
 
+def _nested_type(structs: int, lists: int) -> dict[str, Any]:
+    """A type as a body writes it: ``String`` inside *lists* lists inside
+    *structs* structs.  A list adds 1 to the depth and a struct adds 3."""
+    nested: dict[str, Any] = {"type": "scalar", "name": "String"}
+    for _ in range(lists):
+        nested = {"type": "list", "item": nested}
+    for _ in range(structs):
+        nested = {"type": "struct", "fields": [{"name": "f", "type": nested}]}
+    return nested
+
+
+def _document_of_depth(depth: int) -> dict[str, Any]:
+    """The good document with the type of ``verdict`` nested so that the
+    document has exactly *depth*: a document is at 5 with a plain type."""
+    structs, lists = divmod(depth - 5, 3)
+    document = _with_body(lambda body: _parameter(body, "verdict").update(type=_nested_type(structs, lists)))
+    assert nests_deeper_than(document, depth - 1) and not nests_deeper_than(document, depth)
+    return document
+
+
 def _text_cases() -> list[tuple[str, str]]:
     """Texts that are not the text of a protocol document, each the text of
     the good document with one change (the specification, the statements
@@ -236,6 +260,10 @@ def build_vectors() -> dict[str, Any]:
     })
     for name, text in _text_cases():
         vectors.append({"name": name, "text": text, "answer": "refused", "breaks": ["CONF-1"]})
+    vectors.append({"name": "a text nested 64 deep", "text": json.dumps(_document_of_depth(64)), "answer": "accepted"})
+    vectors.append({
+        "name": "a text nested 65 deep", "text": json.dumps(_document_of_depth(65)), "answer": "refused", "breaks": ["CONF-1"],
+    })
     return {
         "description": (
             "Protocol documents and the answer of a loader to each (CONF-7). 'breaks' lists every rule that the document "
@@ -307,9 +335,39 @@ def test_a_text_that_is_not_the_text_of_a_document_is_refused(vector: dict[str, 
 def test_each_text_vector_differs_from_the_good_text_and_only_there() -> None:
     good = json.dumps(_good())
     assert check_text(good) == {"document": "accepted"}
-    assert len(REFUSED_TEXTS) == 7
+    assert len(REFUSED_TEXTS) == 8
     for vector in REFUSED_TEXTS:
         assert vector["text"] != good
+
+
+def test_a_document_nested_64_deep_is_accepted_and_one_nested_65_deep_is_refused() -> None:
+    """The depth of nesting of a document is 64 or less (Richard,
+    2026-11-28: "Yes, exactly 64").  The same answer for the text and for
+    the document handed in as data."""
+    assert MAX_DEPTH == 64
+    by_name = {vector["name"]: vector for vector in VECTORS}
+    at_the_limit = by_name["a text nested 64 deep"]
+    assert at_the_limit["answer"] == "accepted"
+    assert check_text(at_the_limit["text"]) == {"document": "accepted"}
+    assert check(_document_of_depth(64)) == {"document": "accepted"}
+    assert load_text(at_the_limit["text"]).name == "Review"
+    assert check(_document_of_depth(65)) == {"document": "refused", "rules": ["CONF-1"]}
+    with pytest.raises(RuleBroken, match="the document: it is nested deeper than 64"):
+        load(_document_of_depth(65))
+
+
+def test_the_file_of_vectors_is_not_nested_deeper_than_a_document_may_be() -> None:
+    """A parser with the limit of the specification reads the vectors."""
+    assert not nests_deeper_than(json.loads(VECTORS_PATH.read_text(encoding="utf-8")), MAX_DEPTH)
+
+
+def test_the_depth_of_a_value_is_counted_as_the_specification_says() -> None:
+    for value in (None, True, 1, "a"):
+        assert not nests_deeper_than(value, 0)
+    assert nests_deeper_than([], 0) and not nests_deeper_than([], 1)
+    assert nests_deeper_than({}, 0) and not nests_deeper_than({}, 1)
+    assert nests_deeper_than([[1]], 1) and not nests_deeper_than([[1]], 2)
+    assert nests_deeper_than({"a": 1, "b": [{}]}, 2) and not nests_deeper_than({"a": 1, "b": [{}]}, 3)
 
 
 def test_half_of_a_surrogate_pair_in_the_head_is_refused_as_data_too() -> None:
@@ -325,8 +383,8 @@ def test_half_of_a_surrogate_pair_in_the_head_is_refused_as_data_too() -> None:
 
 
 def test_a_text_that_is_nested_too_deep_is_refused_and_is_no_error_of_the_host() -> None:
-    """The depth that every loader accepts is not decided.  Whatever the
-    limit of the host's parser is, the answer is a refusal."""
+    """A text that the host's parser cannot read for depth is far deeper
+    than a document may be, and the answer is a refusal."""
     deep = "[" * 100_000 + "]" * 100_000
     assert check_text(deep) == {"document": "refused", "rules": ["CONF-1"]}
     good = json.dumps(_good())

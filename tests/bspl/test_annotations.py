@@ -331,3 +331,22 @@ def test_a_check_by_annotation_is_a_plain_function_over_the_compiled_document() 
     assert (finding["holds"], finding["missing"]) == (False, ["email"])
     # the charter compiled all the same: what is in the language does not depend on who checked it
     assert careless["head"]["hash"] == signup["head"]["hash"]
+
+
+def test_a_charter_whose_document_would_nest_deeper_than_64_is_refused() -> None:
+    """What a compiler makes is a protocol document, and the depth of
+    nesting of a document is 64 or less (the specification, the statements
+    decided for section 7).  The argument of an annotation is in the head:
+    the document, the head, the annotations and the parameter are four
+    levels, so an argument nested 60 deep is at the limit."""
+    charter = """annotation note;
+protocol P {
+  roles { a: Agent; b: Agent; }
+  bindings { id: String @key @note(%s); p: String; }
+  messages { a -> b.Open { out id; out p; } }
+}"""
+    [document] = Charters().documents(charter % ("[" * 60 + "]" * 60)).values()
+    assert document["head"]["annotations"]["id"]["note"][0][0] is not None
+    with pytest.raises(CharterError, match="the document: it is nested deeper than 64") as refused:
+        Charters().documents(charter % ("[" * 61 + "]" * 61))
+    assert refused.value.rules == ["CONF-8"]

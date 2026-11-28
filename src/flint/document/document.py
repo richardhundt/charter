@@ -27,7 +27,15 @@ from flint.model.models import (
 )
 from flint.model.names import first_name
 from flint.model.protocol import Protocol
-from flint.model.values import HALF_OF_A_PAIR, double_of, holds_half_of_a_pair, is_number, kind_of, parse_json_text
+from flint.model.values import (
+    HALF_OF_A_PAIR,
+    double_of,
+    holds_half_of_a_pair,
+    is_number,
+    kind_of,
+    nests_deeper_than,
+    parse_json_text,
+)
 
 HEAD_CONTENT = ("roleTypes", "instructions", "annotations", "verdicts")
 """The members of a head beside its hash."""
@@ -45,6 +53,14 @@ def annotation_refusal(name: object, argument: object) -> str | None:
     if argument is not None and not is_json_value(argument):
         return f"the argument of '@{name}' is a JSON value"
     return None
+
+
+MAX_DEPTH = 64
+"""The depth of nesting of a protocol document is this or less (the
+specification, the statements decided for section 7).  The document's own
+object is at depth 1."""
+
+TOO_DEEP_FOR_A_DOCUMENT = f"the document: it is nested deeper than {MAX_DEPTH}"
 
 
 def parse_document_text(text: str) -> object:
@@ -83,6 +99,11 @@ class ProtocolDocument:
 
     def __init__(self, protocol: Protocol, head: HeadContent | None = None) -> None:
         given = read_members({} if head is None else head, "the head", required=(), optional=HEAD_CONTENT)
+        if nests_deeper_than({"head": given, "body": protocol.to_body()}, MAX_DEPTH):
+            # What a compiler makes is a protocol document too: a type or an
+            # argument of an annotation that is nested too deep is refused
+            # here, and not later by a loader.
+            raise RuleBroken(FORM_RULE, TOO_DEEP_FOR_A_DOCUMENT)
         if holds_half_of_a_pair(given):
             # The body has no hash with such a string; the head is not
             # hashed, so it is looked at here.
@@ -104,6 +125,9 @@ class ProtocolDocument:
         head is refused (the constructor), and when the head's hash is not
         the hash of the body.
         """
+        if nests_deeper_than(document, MAX_DEPTH):
+            # First of all: nothing below reads deeper than this.
+            raise RuleBroken(FORM_RULE, TOO_DEEP_FOR_A_DOCUMENT)
         members = read_members(document, "the document", required=("head", "body"))
         head = read_members(members["head"], "the head", required=("hash",), optional=HEAD_CONTENT)
         protocol = Protocol.from_body(members["body"])
