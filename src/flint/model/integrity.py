@@ -13,7 +13,8 @@ from enum import StrEnum
 from typing import Any
 
 from flint.model.names import sorted_names
-from flint.model.models import Designation, Protocol
+from flint.model.models import Designation
+from flint.model.protocol import Protocol
 
 
 class Severity(StrEnum):
@@ -50,7 +51,7 @@ def check_key_integrity(protocol: Protocol) -> list[Violation]:
     value that belongs to the whole task.  A parameter no message binds ``out``
     has no home, and nothing is checked for it.
     """
-    key_names = {p.name for p in protocol.key_params}
+    key_names = {p.name for p in protocol.key_parameters()}
     carried = {
         msg.name: sorted_names(mp.name for mp in msg.parameters if mp.name in key_names and mp.is_ != Designation.NIL)
         for msg in protocol.messages

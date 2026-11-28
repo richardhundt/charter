@@ -262,12 +262,11 @@ protocol Typed {
 
     def test_declared_types_survive_compile_and_print(self):
         typed = compile_charter(self.SOURCE)["Typed"]
-        defs = typed.param_defs
-        assert defs["note"].datatype == OptionalType(inner=ScalarType(name="String"))
-        assert defs["tags"].datatype == ListType(item=ScalarType(name="String"))
-        assert defs["total"].datatype == MONEY
-        assert defs["reviewer"].datatype == RefType(of="Person")
-        assert defs["body"].datatype == ScalarType(name="String")
+        assert typed.parameter("note").datatype == OptionalType(inner=ScalarType(name="String"))
+        assert typed.parameter("tags").datatype == ListType(item=ScalarType(name="String"))
+        assert typed.parameter("total").datatype == MONEY
+        assert typed.parameter("reviewer").datatype == RefType(of="Person")
+        assert typed.parameter("body").datatype == ScalarType(name="String")
         printed = to_charter(typed)
         assert "    total: { amount: Decimal; currency: String; };\n" in printed
         assert compile_charter(printed)["Typed"] == typed
@@ -380,27 +379,27 @@ class TestEnum:
         from flint.model.models import EnumType
 
         p = self._triage()
-        assert p.param_defs["priority"].datatype == EnumType(values=["low", "normal", "high"])
-        assert p.param_defs["decision"].datatype == EnumType(values=["approve", "reject"])
-        assert p.param_defs["note"].datatype == OptionalType(inner=EnumType(values=["short", "long"]))
+        assert p.parameter("priority").datatype == EnumType(values=["low", "normal", "high"])
+        assert p.parameter("decision").datatype == EnumType(values=["approve", "reject"])
+        assert p.parameter("note").datatype == OptionalType(inner=EnumType(values=["short", "long"]))
 
     def test_json_schema_and_description(self):
         p = self._triage()
-        assert json_schema(p.param_defs["decision"].datatype) == {"type": "string", "enum": ["approve", "reject"]}
+        assert json_schema(p.parameter("decision").datatype) == {"type": "string", "enum": ["approve", "reject"]}
         # An optional enumeration lists null among its values: ``enum`` is read
         # beside ``type``, and both must admit it.
-        assert json_schema(p.param_defs["note"].datatype) == {"type": ["string", "null"], "enum": ["short", "long", None]}
-        assert describe_type(p.param_defs["priority"].datatype) == '"low" | "normal" | "high"'
+        assert json_schema(p.parameter("note").datatype) == {"type": ["string", "null"], "enum": ["short", "long", None]}
+        assert describe_type(p.parameter("priority").datatype) == '"low" | "normal" | "high"'
         decide = next(m for m in p.messages if m.name == "Decide")
         assert message_schema(decide, p)["properties"]["decision"]["enum"] == ["approve", "reject"]
 
     def test_values_outside_the_set_are_rejected(self):
         p = self._triage()
-        decision = p.param_defs["decision"].datatype
+        decision = p.parameter("decision").datatype
         assert accepts("approve", decision)
         assert not accepts("maybe", decision)
         assert not accepts(None, decision)
-        assert accepts(None, p.param_defs["note"].datatype)
+        assert accepts(None, p.parameter("note").datatype)
 
         decide = next(m for m in p.messages if m.name == "Decide")
         assert validate_out_values(decide, p, {"decision": "reject", "note": None}) == {"decision": "reject", "note": None}

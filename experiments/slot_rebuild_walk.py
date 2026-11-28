@@ -66,7 +66,7 @@ class Trial:
     def __init__(self, source, width):
         self.p, = compile_charter(source).values()
         assert not check_key_integrity(self.p)
-        self.keys = {p.name for p in self.p.key_params}
+        self.keys = {p.name for p in self.p.key_parameters()}
         self.schemas = {m.name: m for m in self.p.messages}
         self.roles = [r.name for r in self.p.roles]
         self.keys_of = {m.name: self.keys & {a.name for a in m.parameters} for m in self.p.messages}
@@ -306,7 +306,7 @@ if __name__ == '__main__':
                    charter('history.json', 'SiblingKeys'), PROJECT, SAME_BINDINGS,
                    (ROOT / 'tests/bspl/protocols/refund.charter').read_text()):
         p, = compile_charter(source).values()
-        for width in ((1, 2) if len(p.key_params) > len(entry_keys(p)) else (1,)):
+        for width in ((1, 2) if len(p.key_parameters()) > len(entry_keys(p)) else (1,)):
             counts = walk(Trial(source, width))
             total.update(counts)
             print(p.name, width, *(counts[k] for k in names), sep=' | ', flush=True)

@@ -102,7 +102,8 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from flint.model.models import Designation, Protocol
+from flint.model.models import Designation
+from flint.model.protocol import Protocol
 from flint.verifier.runs import Witness
 from flint.model.synthetic import domain_size
 from flint.verifier.constraints.answers import Answers

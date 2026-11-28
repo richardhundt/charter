@@ -63,7 +63,7 @@ def held(p, events):
 
 def marginals(p, histories):
     """Return each role's actual tuples and its fact and key bindings separately."""
-    keys = {k.name for k in p.key_params}
+    keys = {k.name for k in p.key_parameters()}
     summary = {}
     for role, history in histories.items():
         tuples = set()

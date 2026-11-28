@@ -19,8 +19,8 @@ import pytest
 from flint.ail import CharterError, compile_charter, compile_documents, library_from_sources, to_charter
 from flint.document import load, protocol_document, protocol_from_body, read_document
 from flint.engine import decide, enabled, fill, initial_record
-from flint.model.identity import canonical_form
-from flint.model.models import BUILTIN_ANNOTATIONS, Designation, ParameterDefinition, Protocol
+from flint.model.protocol import Protocol, canonical_form
+from flint.model.models import BUILTIN_ANNOTATIONS, Designation, ParameterDefinition
 from flint.verifier.verdict import verdict
 
 CHARTER = """annotation retention;

@@ -27,7 +27,7 @@ import pytest
 from flint.ail import compile_charter
 from flint.ail import CharterError
 from flint.document import protocol_from_body
-from flint.model.identity import canonical_form
+from flint.model.protocol import canonical_form
 
 VECTORS_PATH = Path(__file__).parent / "vectors" / "private_production.json"
 
@@ -63,7 +63,7 @@ protocol Quote {{
 """
 
 def _document(*, produced: bool) -> dict[str, Any]:
-    """``Quote`` as its canonical document (``flint.model.identity.canonical_form``),
+    """``Quote`` as its canonical document (``flint.model.protocol.canonical_form``),
     with ``Answer`` binding the private note ``out``, or with no message
     mentioning it, which only a document can say: the compiler refuses that
     charter."""

@@ -132,7 +132,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 
-from flint.model.models import Designation, Protocol
+from flint.model.models import Designation
+from flint.model.protocol import Protocol
 from flint.model.synthetic import domain_size
 
 

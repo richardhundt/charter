@@ -22,11 +22,9 @@ import pytest
 from flint.ail import compile_charter, compile_documents
 from flint.model.identity import (
     FORM,
-    canonical_bytes,
-    canonical_form,
     canonical_json,
-    content_hash,
 )
+from flint.model.protocol import canonical_bytes, canonical_form
 from flint.ail import load_protocol_file
 from flint.document import protocol_from_body
 
@@ -101,7 +99,7 @@ def test_canonical_form_is_the_semantic_core_sorted():
 def test_hash_is_sha256_of_the_canonical_bytes():
     protocol = _review()
     digest = hashlib.sha256(canonical_bytes(protocol)).hexdigest()
-    assert content_hash(protocol) == f"sha256:{digest}"
+    assert protocol.content_hash == f"sha256:{digest}"
 
 
 def test_canonical_json_is_rfc8785_shaped():
@@ -126,8 +124,8 @@ def test_doc_comments_and_layout_do_not_change_the_hash():
         "    /// Ask for a review of the subject.\n    requester -> reviewer.Request {",
     )
     squeezed = "\n".join(line.strip() for line in REVIEW.splitlines() if line.strip())
-    assert content_hash(_review(documented)) == content_hash(_review())
-    assert content_hash(_review(squeezed)) == content_hash(_review())
+    assert _review(documented).content_hash == _review().content_hash
+    assert _review(squeezed).content_hash == _review().content_hash
     # The instruction is in the head of the compiled document, not in the
     # protocol: the two charters compile to one protocol.
     [document] = compile_documents(documented).values()
@@ -163,12 +161,12 @@ protocol Review {
   }
 }
 """
-    assert content_hash(_review(reordered)) == content_hash(_review())
+    assert _review(reordered).content_hash == _review().content_hash
 
 
 def test_type_aliases_do_not_change_the_hash():
     aliased = "type ReviewId = UUID;\n\n" + REVIEW.replace("reviewId: UUID @key;", "reviewId: ReviewId @key;")
-    assert content_hash(_review(aliased)) == content_hash(_review())
+    assert _review(aliased).content_hash == _review().content_hash
 
 
 def test_a_narrower_role_type_is_another_protocol_and_its_body_is_metadata():
@@ -178,8 +176,8 @@ def test_a_narrower_role_type_is_another_protocol_and_its_body_is_metadata():
     narrowed = REVIEW.replace("reviewer: User;", "reviewer: Approver;")
     bare = "roleType Approver extends User\n\n" + narrowed
     with_body = "roleType Approver extends User {\n  interactive: true;\n}\n\n" + narrowed
-    assert content_hash(_review(bare)) != content_hash(_review())
-    assert content_hash(_review(with_body)) == content_hash(_review(bare))
+    assert _review(bare).content_hash != _review().content_hash
+    assert _review(with_body).content_hash == _review(bare).content_hash
 
 
 def test_a_printed_charter_has_the_identity_of_its_protocol():
@@ -188,7 +186,7 @@ def test_a_printed_charter_has_the_identity_of_its_protocol():
 
     purchase = load_protocol_file(PROTOCOLS_DIR / "purchase.charter")
     [reprinted] = compile_charter(to_charter(purchase)).values()
-    assert content_hash(reprinted) == content_hash(purchase)
+    assert reprinted.content_hash == purchase.content_hash
 
 
 # ── What does change it ──────────────────────────────────────────────
@@ -216,7 +214,7 @@ def test_semantic_edits_change_the_hash(edit: tuple[str, str]):
     edited = REVIEW.replace(old, new)
     protocols = compile_charter(edited)
     [protocol] = protocols.values()
-    assert content_hash(protocol) != content_hash(_review())
+    assert protocol.content_hash != _review().content_hash
 
 
 def test_adornment_swap_changes_the_hash():
@@ -224,14 +222,14 @@ def test_adornment_swap_changes_the_hash():
     swapped = REVIEW.replace("      in reviewId;\n      out approved;", "      in reviewId;\n      in approved;")
     swapped = swapped.replace("      out subject;", "      out subject;\n      out approved;")
     [protocol] = compile_charter(swapped).values()
-    assert content_hash(protocol) != content_hash(_review())
+    assert protocol.content_hash != _review().content_hash
 
 
 def test_composite_hashes_by_its_normalized_form():
     composite = compile_charter(COMPOSITION)["ReviewedCollection"]
     form = canonical_form(composite)
     assert any("." in m["name"] for m in form["messages"]), "namespaced names survive normalization"
-    assert content_hash(composite) != content_hash(compile_charter(COMPOSITION)["Review"])
+    assert composite.content_hash != compile_charter(COMPOSITION)["Review"].content_hash
 
 
 # ── Conformance vectors ──────────────────────────────────────────────
@@ -330,7 +328,7 @@ def test_private_is_in_the_form_only_when_set():
     private = {p["name"]: p.get("private") for p in form["parameters"]}
     assert private == {"quoteId": None, "item": None, "outcome": None, "price": True, "refusal": True}
     public = QUOTE.replace(" @private", "")
-    assert content_hash(compile_charter(public)["Quote"]) != content_hash(compile_charter(QUOTE)["Quote"])
+    assert compile_charter(public)["Quote"].content_hash != compile_charter(QUOTE)["Quote"].content_hash
 
 
 def test_private_false_is_left_out_of_a_body_and_never_written():
@@ -339,7 +337,7 @@ def test_private_false_is_left_out_of_a_body_and_never_written():
     canonical form, so it is not read."""
     document = canonical_form(compile_charter(QUOTE)["Quote"])
     absent = protocol_from_body(document)
-    assert absent.param_defs["item"].private is False
+    assert absent.parameter("item").private is False
     assert all("private" not in p for p in document["parameters"] if p["name"] == "item")
     spelled = {
         **document,
@@ -352,7 +350,7 @@ def test_private_false_is_left_out_of_a_body_and_never_written():
 def test_enumeration_order_is_part_of_the_identity():
     """Spec 6.9: the value list is declared meaning, so reordering it is a different protocol."""
     reordered = TRIAGE.replace('"low" | "normal" | "high"', '"high" | "normal" | "low"')
-    assert content_hash(compile_charter(reordered)["Triage"]) != content_hash(compile_charter(TRIAGE)["Triage"])
+    assert compile_charter(reordered)["Triage"].content_hash != compile_charter(TRIAGE)["Triage"].content_hash
     form = canonical_form(compile_charter(TRIAGE)["Triage"])
     priority = next(p for p in form["parameters"] if p["name"] == "priority")
     assert priority["type"] == {"type": "enum", "values": ["low", "normal", "high"]}
@@ -368,7 +366,7 @@ def test_reference_types_are_canonical_by_what_they_refer_to():
     relabelled = REFS.replace("kind Reviewer;", "kind Referee;").replace(
         "assignee: Ref<Reviewer>;", "assignee: Ref<Referee>;",
     )
-    assert content_hash(compile_charter(relabelled)["Submission"]) != content_hash(compile_charter(REFS)["Submission"])
+    assert compile_charter(relabelled)["Submission"].content_hash != compile_charter(REFS)["Submission"].content_hash
 
 
 def test_declared_kinds_are_part_of_the_identity():
@@ -379,14 +377,14 @@ def test_declared_kinds_are_part_of_the_identity():
     assert "kinds" not in canonical_form(_review())
     # A declaration the protocol does not use is not part of it.
     padded = "kind Unused;\n" + REFS
-    assert content_hash(compile_charter(padded)["Submission"]) == content_hash(submission)
+    assert compile_charter(padded)["Submission"].content_hash == submission.content_hash
     # Two kinds in either declaration order are one identity.
     two = REFS.replace("kind Reviewer;", "kind Reviewer;\nkind Editor;").replace(
         "report: Ref<Document>?;", "report: Ref<Document>?;\n    editor: Ref<Editor>?;",
     ).replace("out report;", "out report;\n      out editor;")
     swapped = two.replace("kind Reviewer;\nkind Editor;", "kind Editor;\nkind Reviewer;")
     assert canonical_form(compile_charter(two)["Submission"])["kinds"] == ["Document", "Editor", "Reviewer"]
-    assert content_hash(compile_charter(two)["Submission"]) == content_hash(compile_charter(swapped)["Submission"])
+    assert compile_charter(two)["Submission"].content_hash == compile_charter(swapped)["Submission"].content_hash
 
 
 def build_vectors() -> dict:
@@ -398,7 +396,7 @@ def build_vectors() -> dict:
             "source": source,
             "protocol": name,
             "canonical": canonical_bytes(protocol).decode("utf-8"),
-            "hash": content_hash(protocol),
+            "hash": protocol.content_hash,
         })
     return {"form": FORM, "vectors": entries}
 

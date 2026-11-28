@@ -28,7 +28,7 @@ import flint.model.models
 from flint.ail import compile_charter
 from flint.driver import drive, hop, run
 from flint.engine import done, fill, initial_record
-from flint.model.models import Protocol
+from flint.model.protocol import Protocol
 
 ROOT = Path(__file__).parents[2]
 FOLDER = ROOT / "examples" / "returns-desk"
@@ -290,7 +290,7 @@ def test_the_driver_reads_the_engine_and_the_core_does_not_read_the_driver() -> 
         for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and (node.level or node.module.startswith("flint"))
         for alias in node.names
     }
-    assert imported == {("flint.engine", "enabled"), ("flint.engine", "step"), ("flint.model.models", "Protocol")}
+    assert imported == {("flint.engine", "enabled"), ("flint.engine", "step"), ("flint.model.protocol", "Protocol")}
     for path in source.rglob("*.py"):
         if "driver" in path.relative_to(source).parts:
             continue

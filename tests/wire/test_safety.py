@@ -30,7 +30,7 @@ from flint.verifier.constraints.machine import Covered, coverage
 from flint.verifier.constraints.safety import safety
 from flint.verifier.history import Instance
 from flint.ail import load_protocol_file
-from flint.model.models import Protocol
+from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, round_keys, rounds
 from flint.verifier.search import Safety, Step, search, verdicts
 from tests.wire.checks import ORACLE_LAST, SLOW_ORACLE, conflict_replays, limits, marked, points, safety_top

@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass, field
 
-from flint.model.models import Designation, Protocol
+from flint.model.models import Designation
+from flint.model.protocol import Protocol
 
 
 @dataclass(frozen=True)
@@ -76,7 +77,7 @@ def analyze_protocol(protocol: Protocol) -> ProtocolAnalysis:
 
             roles_before = len(bound_roles)
             for param_name in facts.out_params:
-                bound_role = protocol.param_defs[param_name].role
+                bound_role = protocol.parameter(param_name).role
                 if bound_role is not None:
                     bound_roles.add(bound_role)
             changed = changed or len(bound_roles) != roles_before
@@ -91,7 +92,6 @@ def analyze_protocol(protocol: Protocol) -> ProtocolAnalysis:
 
 def message_facts(protocol: Protocol) -> dict[str, MessageFacts]:
     """Return static facts for all messages in a protocol."""
-    param_defs = protocol.param_defs
     result: dict[str, MessageFacts] = {}
 
     for msg in protocol.messages:
@@ -102,7 +102,7 @@ def message_facts(protocol: Protocol) -> dict[str, MessageFacts]:
         has_fresh_key = False
 
         for mp in msg.parameters:
-            if param_defs[mp.name].key:
+            if protocol.parameter(mp.name).key:
                 key_scope.add(mp.name)
                 if mp.is_ == Designation.OUT:
                     has_fresh_key = True

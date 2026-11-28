@@ -9,7 +9,8 @@ from flint.verifier.constraints import safety as safety_module
 from flint.verifier.constraints.machine import Machine
 from flint.verifier.history import History, Instance, insert, is_enabled
 from flint.model.integrity import check_key_integrity
-from flint.model.models import Designation, Protocol
+from flint.model.models import Designation
+from flint.model.protocol import Protocol
 from flint.verifier.runs import Move
 from flint.verifier.search import _Search
 

@@ -25,7 +25,7 @@ import pytest
 from flint.verifier.constraints.autonomy import Disturbance, certificate, disturbance
 from flint.verifier.constraints.machine import Covered, Position, coverage
 from flint.verifier.constraints.sets import ChainBy, ChainLiveness, OneChild, chain_liveness, degrees, one_child
-from flint.model.models import Protocol
+from flint.model.protocol import Protocol
 from flint.verifier.rounds import rounds
 from flint.verifier.search import Witness, verdicts
 from flint.model.synthetic import domain_size, synthetic_value

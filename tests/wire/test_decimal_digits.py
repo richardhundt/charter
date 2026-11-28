@@ -18,7 +18,8 @@ from typing import Any
 import pytest
 
 from flint.ail import CharterError, compile_charter, library_from_sources, to_charter
-from flint.model.identity import canonical_form, canonical_type, content_hash
+from flint.model.identity import canonical_type
+from flint.model.protocol import canonical_form
 from flint.document import protocol_from_body
 from flint.model.models import ScalarType
 from flint.engine import decide, initial_record, step
@@ -51,22 +52,22 @@ PRICED = compile_charter(_charter("Decimal(12, 2)"))["Priced"]
 
 def test_charter_and_document_give_one_protocol_and_its_hash() -> None:
     from_document = protocol_from_body(_document({"type": "scalar", "name": "Decimal", **DIGITS}))
-    amount = PRICED.param_defs["amount"].datatype
-    assert amount == from_document.param_defs["amount"].datatype == ScalarType(name="Decimal", **DIGITS)
+    amount = PRICED.parameter("amount").datatype
+    assert amount == from_document.parameter("amount").datatype == ScalarType(name="Decimal", **DIGITS)
     assert canonical_type(amount) == V["canonical_type"]
-    assert content_hash(PRICED) == content_hash(from_document) == V["protocol_hash"]
+    assert PRICED.content_hash == from_document.content_hash == V["protocol_hash"]
     plain = compile_charter(_charter("Decimal"))["Priced"]
-    assert content_hash(plain) == V["plain_hash"] != V["protocol_hash"]
+    assert plain.content_hash == V["plain_hash"] != V["protocol_hash"]
     # A plain Decimal's dump and canonical form carry no digits.
-    assert plain.param_defs["amount"].datatype == ScalarType(name="Decimal")
+    assert plain.parameter("amount").datatype == ScalarType(name="Decimal")
     assert describe_type(amount) == "Decimal(12, 2)"
     assert compile_charter(to_charter(PRICED))["Priced"] == PRICED
     # Two spellings of one number are one type.
-    assert content_hash(compile_charter(_charter("Decimal(012, 2)"))["Priced"]) == V["protocol_hash"]
+    assert compile_charter(_charter("Decimal(012, 2)"))["Priced"].content_hash == V["protocol_hash"]
 
 
 def test_the_schema_is_the_records() -> None:
-    assert json_schema(PRICED.param_defs["amount"].datatype) == V["schema"]
+    assert json_schema(PRICED.parameter("amount").datatype) == V["schema"]
     for case in V["patterns"]:
         assert digits_pattern(case["precision"], case["scale"]) == case["pattern"]
 
@@ -83,7 +84,7 @@ def test_values_within_the_digits_are_bound_normalised_and_others_refused() -> N
 def test_a_value_is_kept_with_exactly_the_declared_places() -> None:
     """Flint, 2026-11-25: the normal form of ``Decimal(p, s)`` has ``s`` digits
     after the point, and no point when ``s`` is 0.  One number, one spelling."""
-    amount = PRICED.param_defs["amount"].datatype
+    amount = PRICED.parameter("amount").datatype
     for case in V["accepted"]:
         assert normalize_value(case["value"], amount) == case["bound"]
     for case in V["places"]:
@@ -93,7 +94,7 @@ def test_a_value_is_kept_with_exactly_the_declared_places() -> None:
 
 
 def test_the_normal_form_is_a_value_of_the_type_and_its_own_normal_form() -> None:
-    amount = PRICED.param_defs["amount"].datatype
+    amount = PRICED.parameter("amount").datatype
     cases = [(amount, c["bound"]) for c in V["accepted"]] + [
         (ScalarType(name="Decimal", precision=c["precision"], scale=c["scale"]), c["bound"]) for c in V["places"]
     ]
@@ -134,8 +135,8 @@ def test_the_largest_precision_compiles_and_loads(case: dict[str, Any]) -> None:
     digits = {"precision": case["precision"], "scale": case["scale"]}
     from_charter = compile_charter(_charter(f"Decimal({case['precision']}, {case['scale']})"))["Priced"]
     from_document = protocol_from_body(_document({"type": "scalar", "name": "Decimal", **digits}))
-    amount = from_charter.param_defs["amount"].datatype
-    assert amount == from_document.param_defs["amount"].datatype == ScalarType(name="Decimal", **digits)
+    amount = from_charter.parameter("amount").datatype
+    assert amount == from_document.parameter("amount").datatype == ScalarType(name="Decimal", **digits)
     assert json_schema(amount) == case["schema"]
 
 

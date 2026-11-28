@@ -23,7 +23,8 @@ from flint.verifier.constraints.histories import Walk
 from flint.verifier.constraints.machine import Covered, Machine, ReplayError, Uncovered, coverage
 from flint.verifier.constraints.safety import safety
 from flint.verifier.constraints.sets import Budget, Sets
-from flint.model.models import Designation, Protocol
+from flint.model.models import Designation
+from flint.model.protocol import Protocol
 
 ROOT = Path(__file__).parents[2]
 HERE = Path(__file__).parent / "vectors"

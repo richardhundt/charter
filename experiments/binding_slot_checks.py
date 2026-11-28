@@ -25,7 +25,7 @@ SEED_ECHO = """protocol SeedEcho {
 
 def observe(source, seed, events):
     protocol, = compile_charter(source).values()
-    keys = {p.name for p in protocol.key_params}
+    keys = {p.name for p in protocol.key_parameters()}
     histories = {r.name: History(initial=seed) for r in protocol.roles}
     state = Summary()
     if seed:

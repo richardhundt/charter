@@ -7,7 +7,8 @@ import pytest
 from flint.ail import CharterError, compile_charter, compile_documents, library_from_sources, load_charter_file, to_charter
 from flint.verifier.history import History, Instance, insert
 from flint.ail import load_protocol_file
-from flint.model.models import Designation, Protocol, ScalarType
+from flint.model.models import Designation, ScalarType
+from flint.model.protocol import Protocol
 from flint.verifier.verify import verify
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"
@@ -59,10 +60,9 @@ class TestRefund:
         assert verify(refund) == []
 
     def test_types_are_the_declared_types(self, refund: Protocol):
-        defs = refund.param_defs
-        assert defs["shippedAt"].datatype == ScalarType(name="DateTime")
-        assert defs["amount"].datatype == ScalarType(name="Decimal")
-        assert defs["orderId"].datatype == ScalarType(name="String")
+        assert refund.parameter("shippedAt").datatype == ScalarType(name="DateTime")
+        assert refund.parameter("amount").datatype == ScalarType(name="Decimal")
+        assert refund.parameter("orderId").datatype == ScalarType(name="String")
 
     def test_doc_comment_becomes_instruction(self, refund: Protocol):
         """An instruction is in the head of the document, by the message's
@@ -93,14 +93,14 @@ class TestCanonicalExamples:
 
     def test_type_aliases_resolve_to_builtins(self, protocols: dict[str, Protocol]):
         ping = protocols["PingPong"]
-        assert ping.param_defs["sessionId"].datatype == ScalarType(name="UUID")
-        amount = protocols["Purchase"].param_defs["amount"]
+        assert ping.parameter("sessionId").datatype == ScalarType(name="UUID")
+        amount = protocols["Purchase"].parameter("amount")
         assert amount.datatype == ScalarType(name="Decimal")
-        assert [p.name for p in ping.key_params] == ["n", "sessionId"]
+        assert [p.name for p in ping.key_parameters()] == ["n", "sessionId"]
 
     def test_external_lowers_to_protocol_level_in(self, protocols: dict[str, Protocol]):
-        assert protocols["Fulfilment"].param_defs["orderId"].is_ is Designation.IN
-        assert protocols["Purchase"].param_defs["orderId"].is_ is Designation.OUT
+        assert protocols["Fulfilment"].parameter("orderId").is_ is Designation.IN
+        assert protocols["Purchase"].parameter("orderId").is_ is Designation.OUT
 
     def test_a_role_keeps_its_declared_type(self, protocols: dict[str, Protocol]):
         assert _role(protocols["Purchase"], "bank").type == "Service"
@@ -132,8 +132,8 @@ class TestComposition:
         assert [(p.name, p.is_) for p in request.parameters] == [("item", Designation.IN), ("itemId", Designation.IN)]
 
     def test_external_is_dropped_once_a_component_produces_it(self, composite: Protocol):
-        assert composite.param_defs["itemId"].is_ is Designation.OUT
-        assert composite.param_defs["itemId"].key is True
+        assert composite.parameter("itemId").is_ is Designation.OUT
+        assert composite.parameter("itemId").key is True
 
     def test_a_declared_role_type_keeps_its_name_and_its_chain(self, composite: Protocol):
         assert _role(composite, "reviewer").type == "Reviewer"
@@ -172,7 +172,7 @@ class TestComposition:
             }
         """, library)["Aligned"]
         assert [r.name for r in aligned.roles] == ["collect.collector", "collect.source", "review.reviewer"]
-        assert [p.name for p in aligned.key_params] == ["collect.itemId"]
+        assert [p.name for p in aligned.key_parameters()] == ["collect.itemId"]
         assert verify(aligned) == []
 
     def test_incompatible_binding_types_are_refused(self, source: str):
@@ -211,7 +211,7 @@ class TestComposition:
             "protocol Twice { include A as p; include A as q; aliases { k: p.k | q.k; } }", library,
         )["Twice"]
         assert [m.name for m in twice.messages] == ["p.M", "q.M"]
-        assert [p.name for p in twice.key_params] == ["k"]
+        assert [p.name for p in twice.key_parameters()] == ["k"]
 
     def test_library_error_points_into_the_library_source(self, source: str):
         broken = source.replace("reviewer: Reviewer;", "reviewer: Nobody;")
@@ -302,7 +302,7 @@ class TestErrors:
 
     def test_role_annotation(self):
         p = _compile_one("id: UUID @key; who: String @role(b);", "a -> b.M { out id; out who; }")
-        assert p.param_defs["who"].role == "b"
+        assert p.parameter("who").role == "b"
         assert _error(MINIMAL.format(bindings="id: UUID @key; who: String @role(c);", messages="a -> b.M { out id; out who; }")).rules == ["PAR-8"]
         assert _error(MINIMAL.format(bindings="id: UUID @key; who: String @role;", messages="a -> b.M { out id; out who; }")).rules == ["CONF-8"]
 
@@ -313,7 +313,7 @@ class TestErrors:
         assert refused.rules == ["CONF-8"]
         assert "unknown type 'Text'" in str(refused)
         p = _compile_one("id: UUID @key; body: String;", "a -> b.M { out id; out body; }")
-        assert p.param_defs["body"].datatype == ScalarType(name="String")
+        assert p.parameter("body").datatype == ScalarType(name="String")
 
     def test_cyclic_type_alias(self):
         err = _error("type A = B; type B = A; " + MINIMAL.format(bindings="id: A @key;", messages="a -> b.M { out id; }"))

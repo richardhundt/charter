@@ -29,7 +29,7 @@ from flint.ail import compile_charter
 from flint.verifier.constraints.histories import liveness as by_histories
 from flint.verifier.constraints.machine import Covered, coverage
 from flint.verifier.constraints.safety import safety as by_constraints
-from flint.model.models import Protocol
+from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, rounds
 from flint.verifier.search import Life, Liveness, Rests, Safety, Verdict, search, verdicts
 from flint.model.synthetic import domain_size

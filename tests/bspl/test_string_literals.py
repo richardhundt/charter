@@ -16,8 +16,7 @@ from __future__ import annotations
 import pytest
 
 from flint.ail import CharterError, compile_charter, compile_documents, to_charter
-from flint.model.identity import canonical_form, content_hash
-from flint.model.models import Protocol
+from flint.model.protocol import Protocol, canonical_form
 from flint.ail.printer import describe_type
 from flint.model.schema import json_schema
 
@@ -36,7 +35,7 @@ def _compile(size: str, desk: str = '"north"') -> Protocol:
 
 
 def _values(protocol: Protocol) -> list[str]:
-    return protocol.param_defs["size"].datatype.values
+    return protocol.parameter("size").datatype.values
 
 
 @pytest.mark.parametrize("value", ["Größe", "返品 ✓", "naïve café", "😀", "Ω", "a b"])
@@ -46,7 +45,7 @@ def test_a_character_is_read_as_it_is_written(value: str) -> None:
     head = compile_documents(_charter(f'"{value}" | "klein"', desk=f'"{value}"'))["P"]["head"]
     assert head["roleTypes"] == {"Human": {"desk": value}}
     # and it reaches the schema and the canonical form as that value
-    assert json_schema(protocol.param_defs["size"].datatype)["enum"] == [value, "klein"]
+    assert json_schema(protocol.parameter("size").datatype)["enum"] == [value, "klein"]
     size = next(p for p in canonical_form(protocol)["parameters"] if p["name"] == "size")
     assert size["type"] == {"type": "enum", "values": [value, "klein"]}
 
@@ -62,8 +61,8 @@ def test_an_escape_is_read_as_json_reads_it(written: str, value: str) -> None:
 def test_the_escaped_and_the_plain_spelling_are_one_protocol() -> None:
     plain = _compile('"Größe" | "klein"')
     escaped = _compile(r'"Größe" | "klein"')
-    assert plain == escaped and content_hash(plain) == content_hash(escaped)
-    assert content_hash(plain) != content_hash(_compile('"Grosse" | "klein"'))
+    assert plain == escaped and plain.content_hash == escaped.content_hash
+    assert plain.content_hash != _compile('"Grosse" | "klein"').content_hash
 
 
 @pytest.mark.parametrize("written", [
@@ -84,4 +83,4 @@ def test_the_printer_writes_the_value_and_it_compiles_back() -> None:
     assert '    size: "Größe" | "a\\"b" | "line\\nbreak";' in printed.splitlines()
     assert compile_charter(printed)["P"] == protocol
     assert compile_documents(printed)["P"] == document
-    assert describe_type(protocol.param_defs["size"].datatype) == '"Größe" | "a\\"b" | "line\\nbreak"'
+    assert describe_type(protocol.parameter("size").datatype) == '"Größe" | "a\\"b" | "line\\nbreak"'

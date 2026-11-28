@@ -1,11 +1,18 @@
 """Protocol identity: the canonical form of a compiled protocol and its hash.
 
+This module describes the form and holds what writes it for a type
+(:func:`canonical_type`), the canonical JSON (:func:`canonical_json`) and
+the hash of its bytes (:func:`hash_of`).  The form of a whole protocol is
+written by :func:`flint.model.protocol.canonical_form`, and the hash is
+worked out there, when a protocol is built.  This module does not read
+that one.
+
 Two parties can only agree to a protocol if they can name it precisely.
 The name alone does not do that (anyone can call a protocol ``Refund``),
 and the source text does not either (comments, layout and declaration
 order change the text without changing what the protocol means).  The
 **content hash** names the protocol by its meaning: it is SHA-256 over a
-canonical serialisation of the compiled :class:`~flint.model.models.Protocol`,
+canonical serialisation of the compiled :class:`~flint.model.protocol.Protocol`,
 keeping exactly what the engine and the verifier act on and dropping
 everything that is documentation.
 
@@ -61,7 +68,7 @@ import math
 import re
 from typing import Any
 
-from flint.model.models import EnumType, ListType, OptionalType, ParamType, Protocol, StructType, RefType, ScalarType
+from flint.model.models import EnumType, ListType, OptionalType, ParamType, StructType, RefType, ScalarType
 from flint.model.names import sorted_names
 from flint.model.values import MAX_SAFE_INTEGER, double_of, is_number
 
@@ -105,63 +112,6 @@ def canonical_type(t: ParamType) -> dict[str, Any]:
             ],
         }
     raise TypeError(f"unknown parameter type {t!r}")
-
-
-def canonical_form(protocol: Protocol) -> dict[str, Any]:
-    """The canonical JSON document of *protocol*: its semantic core.  Each
-    list is written as the model holds it, which is in the order of names."""
-    parameters: list[dict[str, Any]] = []
-    for p in protocol.parameters:
-        entry: dict[str, Any] = {
-            "name": p.name,
-            "is": p.is_.value,
-            "key": p.key,
-            "type": canonical_type(p.datatype),
-        }
-        if p.role is not None:
-            entry["role"] = p.role
-        if p.private:
-            entry["private"] = True
-        if p.nilable:
-            entry["nilable"] = True
-        if p.personal:
-            entry["personal"] = True
-        parameters.append(entry)
-
-    messages: list[dict[str, Any]] = []
-    for m in protocol.messages:
-        by_adornment: dict[str, list[str]] = {"in": [], "out": [], "nil": []}
-        for mp in m.parameters:
-            by_adornment[mp.is_.value].append(mp.name)
-        messages.append({
-            "name": m.name,
-            "sender": m.sender,
-            "receiver": m.receiver,
-            "in": by_adornment["in"],
-            "out": by_adornment["out"],
-            "nil": by_adornment["nil"],
-        })
-
-    document: dict[str, Any] = {
-        "form": FORM,
-        "name": protocol.name,
-        "roles": [
-            {"name": r.name, "type": r.type}
-            for r in protocol.roles
-        ],
-        "parameters": parameters,
-        "messages": messages,
-    }
-    # Absent, not empty, when the protocol declares no role type.
-    if len(protocol.role_types) > 0:
-        document["roleTypes"] = [
-            {"name": t.name, "extends": t.extends}
-            for t in protocol.role_types
-        ]
-    # Absent, not empty, when the protocol declares no kind.
-    if len(protocol.kinds) > 0:
-        document["kinds"] = list(protocol.kinds)
-    return document
 
 
 def canonical_json(document: Any) -> bytes:
@@ -412,14 +362,10 @@ def normalize_datetime(value: str) -> str:
     return date + "T" + time + "." + fraction + "Z"
 
 
-def canonical_bytes(protocol: Protocol) -> bytes:
-    """The bytes the content hash is computed over."""
-    return canonical_json(canonical_form(protocol))
-
-
-def content_hash(protocol: Protocol) -> str:
-    """The content identity of *protocol*: ``sha256:`` plus 64 hex digits."""
-    return HASH_PREFIX + hashlib.sha256(canonical_bytes(protocol)).hexdigest()
+def hash_of(written: bytes) -> str:
+    """The hash of *written*, the bytes of a canonical JSON: ``sha256:`` and
+    the SHA-256 in 64 lower-case hexadecimal digits."""
+    return HASH_PREFIX + hashlib.sha256(written).hexdigest()
 
 
 __all__ = [
@@ -427,12 +373,10 @@ __all__ = [
     "HASH_PREFIX",
     "MAX_SAFE_INTEGER",
     "PLAIN_DECIMAL_PATTERN",
-    "canonical_bytes",
-    "canonical_form",
     "canonical_json",
     "canonical_type",
-    "content_hash",
     "float_text",
+    "hash_of",
     "normalize_datetime",
     "normalize_decimal",
     "shortest_digits",

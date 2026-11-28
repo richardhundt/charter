@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def check(protocol, sizes):
     assert not check_key_integrity(protocol), protocol.name
-    keys = {p.name for p in protocol.key_params}
+    keys = {p.name for p in protocol.key_parameters()}
     external = {p.name for p in protocol.parameters if p.is_ is Designation.IN}
     domains = {p.name: [synthetic_value(p.datatype, p.name, i) for i in range(sizes.get(p.name, 1))] for p in protocol.parameters}
     seed = {name: domains[name][0] for name in external}

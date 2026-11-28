@@ -19,7 +19,7 @@ import pytest
 import flint.adapters.schemas
 import flint.document
 import flint.engine
-import flint.model.models
+import flint.model.protocol
 from flint.adapters.schemas import supply_schema, transaction_schema
 from tests.support import schema_validator
 
@@ -40,7 +40,7 @@ walk = _script("walk")
 
 
 @pytest.fixture(scope="module")
-def protocol() -> flint.model.models.Protocol:
+def protocol() -> flint.model.protocol.Protocol:
     return walk.load_protocol()
 
 

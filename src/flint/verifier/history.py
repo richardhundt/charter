@@ -41,7 +41,8 @@ from enum import StrEnum
 from itertools import product
 from typing import Any
 
-from flint.model.models import Designation, MessageDefinition, Protocol
+from flint.model.models import Designation, MessageDefinition
+from flint.model.protocol import Protocol
 from flint.model.values import among, same_value
 
 
@@ -143,7 +144,7 @@ def _message(protocol: Protocol, name: str) -> MessageDefinition:
 
 
 def _keys(protocol: Protocol) -> frozenset[str]:
-    return frozenset(p.name for p in protocol.key_params)
+    return frozenset(p.name for p in protocol.key_parameters())
 
 
 def _bound(m: MessageDefinition) -> frozenset[str]:
@@ -486,7 +487,7 @@ def never_together(protocol: Protocol) -> tuple[str, ...]:
     external = {p.name for p in protocol.parameters if p.is_ is Designation.IN}
     if entry <= external or any(entry <= _bound(m) for m in protocol.messages):
         return ()
-    return tuple(p.name for p in protocol.key_params if p.name in entry)
+    return tuple(p.name for p in protocol.key_parameters() if p.name in entry)
 
 
 @dataclass(frozen=True)
@@ -505,7 +506,7 @@ def entry_keys(protocol: Protocol) -> frozenset[str]:
     (the platform's record 0041), so each binding of the ``@external`` keys is its
     own enactment.  How a caller names an enactment is not specified."""
     keys = _keys(protocol)
-    external = {p.name for p in protocol.key_params if p.is_ is Designation.IN}
+    external = {p.name for p in protocol.key_parameters() if p.is_ is Designation.IN}
     minted = {
         mp.name
         for m in protocol.messages

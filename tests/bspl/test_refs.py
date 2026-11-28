@@ -28,8 +28,8 @@ from tests.support import as_dict, both_accept, from_dict
 from flint.ail import CharterError, compile_charter, parse_charter, to_charter
 from flint.ail.ast import KindDecl
 from flint.document import protocol_from_body
-from flint.model.identity import canonical_form, content_hash
-from flint.model.models import ListType, MessageDefinition, OptionalType, ParamType, Protocol, RefType, ScalarType
+from flint.model.protocol import Protocol, canonical_form
+from flint.model.models import ListType, MessageDefinition, OptionalType, ParamType, RefType, ScalarType
 from flint.ail.printer import describe_type
 from flint.model.schema import URI_PATTERN, json_schema, message_schema
 from tests.support import validate_out_values
@@ -78,9 +78,9 @@ class TestType:
     def test_compiles_and_prints_both_ways(self):
         p = _submission()
         assert p.kinds == ["Document", "Reviewer"]
-        assert p.param_defs["manuscript"].datatype == DOCUMENT
-        assert p.param_defs["assignee"].datatype == REVIEWER
-        assert p.param_defs["report"].datatype == OptionalType(inner=DOCUMENT)
+        assert p.parameter("manuscript").datatype == DOCUMENT
+        assert p.parameter("assignee").datatype == REVIEWER
+        assert p.parameter("report").datatype == OptionalType(inner=DOCUMENT)
         printed = to_charter(p)
         assert printed.startswith("kind Document;\nkind Reviewer;\nroleType User { }\n\nprotocol Submission {\n")
         assert "    manuscript: Ref<Document>;\n" in printed
@@ -104,10 +104,10 @@ class TestType:
         as_document = compile_charter(_with("kind Document;\nkind Report;", "x: Ref<Document>;"))["P"]
         as_report = compile_charter(_with("kind Document;\nkind Report;", "x: Ref<Report>;"))["P"]
         as_uri = compile_charter(_with("", "x: URI;"))["P"]
-        assert len({content_hash(as_document), content_hash(as_report), content_hash(as_uri)}) == 3
+        assert len({as_document.content_hash, as_report.content_hash, as_uri.content_hash}) == 3
 
     def test_there_is_no_bare_ref_and_uri_is_the_pointer_to_anything(self):
-        assert compile_charter(_with("", "x: URI;"))["P"].param_defs["x"].datatype == URI
+        assert compile_charter(_with("", "x: URI;"))["P"].parameter("x").datatype == URI
         err = _refused(_with("", "x: Ref;"))
         assert (err.rules, err.message) == (["CONF-8"], "unknown type 'Ref'")
 
@@ -139,7 +139,7 @@ class TestKindDeclarations:
 
     def test_a_kind_may_be_named_through_an_alias(self):
         p = compile_charter(_with("kind Reviewer;\ntype Assignee = Ref<Reviewer>?;", "assignee: Assignee;"))["P"]
-        assert p.param_defs["assignee"].datatype == OptionalType(inner=REVIEWER)
+        assert p.parameter("assignee").datatype == OptionalType(inner=REVIEWER)
         assert p.kinds == ["Reviewer"]
 
     def test_an_undeclared_kind_is_an_error_naming_it(self):
@@ -263,8 +263,8 @@ class TestValues:
 class TestDocument:
     def test_document_protocol_agrees_with_charter(self):
         p = protocol_from_body(canonical_form(_submission()))
-        assert p.param_defs["manuscript"].datatype == DOCUMENT
-        assert p.param_defs["assignee"].datatype == REVIEWER
+        assert p.parameter("manuscript").datatype == DOCUMENT
+        assert p.parameter("assignee").datatype == REVIEWER
         assert p.kinds == ["Document", "Reviewer"]
         assert "    assignee: Ref<Reviewer>;\n" in to_charter(p)
 

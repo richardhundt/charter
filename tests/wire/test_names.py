@@ -18,7 +18,7 @@ import pytest
 
 from flint.ail import compile_charter
 from flint.document import protocol_document, protocol_from_body, protocol_from_document
-from flint.model.identity import canonical_form
+from flint.model.protocol import canonical_form
 from flint.model.models import RuleBroken, is_name, is_part
 
 ROOT = Path(__file__).resolve().parents[2]

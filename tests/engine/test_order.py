@@ -25,7 +25,8 @@ import pytest
 from flint.ail import compile_charter
 from flint.document import protocol_document, protocol_from_document
 from flint.engine import decide, enabled, initial_record, step
-from flint.model.models import Protocol, StructType
+from flint.model.models import StructType
+from flint.model.protocol import Protocol
 from flint.model.schema import message_schema
 
 # Declared against the order of names on purpose: messages, parameters and

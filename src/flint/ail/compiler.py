@@ -1,4 +1,4 @@
-"""Lower a charter :class:`Module` to :class:`flint.model.models.Protocol`.
+"""Lower a charter :class:`Module` to :class:`flint.model.protocol.Protocol`.
 
 The compiler is the test of the promise that charter is sugar over BSPL:
 every construct lowers to the protocol model the engine already runs.
@@ -34,7 +34,6 @@ from flint.model.models import (
     MessageDefinition,
     MessageParameter,
     ParameterDefinition,
-    Protocol,
     AGENT,
     RoleDefinition,
     RoleTypeDefinition,
@@ -45,6 +44,7 @@ from flint.model.models import (
     personal_refusal,
     ref_types,
 )
+from flint.model.protocol import Protocol
 from flint.ail.ast import (
     Adornment,
     DecimalType,

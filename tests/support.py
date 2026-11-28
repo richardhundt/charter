@@ -31,7 +31,6 @@ from flint.model.models import (
     MessageParameter,
     OptionalType,
     ParameterDefinition,
-    Protocol,
     StructField,
     StructType,
     RefType,
@@ -39,17 +38,19 @@ from flint.model.models import (
     RoleTypeDefinition,
     ScalarType,
 )
+from flint.model.protocol import Protocol
 
 _KIND = {ScalarType: "scalar", OptionalType: "optional", ListType: "list", StructType: "struct", RefType: "ref", EnumType: "enum"}
 
 
 def as_dict(value: Any) -> Any:
-    """*value* as plain data: a class of the model as a dict of its fields
-    (``is`` for the adornment; a type with its ``type``, a scalar without
-    digits it does not declare), a list item by item, an enumeration member
-    as its value."""
+    """*value* as plain data: a class of the model as a dict of the fields it
+    is built from (``is`` for the adornment; a type with its ``type``, a
+    scalar without digits it does not declare), a list item by item, an
+    enumeration member as its value.  The hash of a protocol is not among
+    them: it is worked out when a protocol is built and is not handed in."""
     if is_dataclass(value) and not isinstance(value, type):
-        out = {("is" if f.name == "is_" else f.name): as_dict(getattr(value, f.name)) for f in fields(value)}
+        out = {("is" if f.name == "is_" else f.name): as_dict(getattr(value, f.name)) for f in fields(value) if f.init}
         if type(value) in _KIND:
             out = {"type": _KIND[type(value)], **out}
         if isinstance(value, ScalarType):
@@ -165,9 +166,9 @@ def validate_out_values(message: MessageDefinition, protocol: Protocol, values: 
     if extra:
         raise ValueError(f"Message '{message.name}': '{extra[0]}' is not a parameter the message produces")
     for name in outs:
-        declared = protocol.param_defs[name].datatype
+        declared = protocol.parameter(name).datatype
         found = type_problem(values[name], declared, [name])
         if found is not None:
             place = ".".join(str(step) for step in found["at"])
             raise ValueError(f"Parameter '{name}': expected type '{describe_type(declared)}'; {found['problem']} at {place}")
-    return {name: normalize_value(value, protocol.param_defs[name].datatype) for name, value in values.items()}
+    return {name: normalize_value(value, protocol.parameter(name).datatype) for name, value in values.items()}

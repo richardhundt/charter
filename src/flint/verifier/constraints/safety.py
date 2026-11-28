@@ -123,7 +123,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-from flint.model.models import Protocol
+from flint.model.protocol import Protocol
 from flint.verifier.rounds import rounds as number_of_rounds
 from flint.verifier.runs import Conflict
 from flint.model.synthetic import domain_size

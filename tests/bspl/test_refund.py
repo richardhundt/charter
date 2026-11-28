@@ -22,7 +22,7 @@ from pathlib import Path
 import pytest
 
 from flint.ail import load_protocol_file
-from flint.model.models import Protocol
+from flint.model.protocol import Protocol
 from flint.verifier.verify import Severity, verify
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"
@@ -44,7 +44,7 @@ class TestRefundShape:
     def test_loads_with_expected_shape(self, refund: Protocol):
         assert refund.name == "Refund"
         assert [r.name for r in refund.roles] == ROLES
-        assert [p.name for p in refund.key_params] == ["returnId"]
+        assert [p.name for p in refund.key_parameters()] == ["returnId"]
         assert len(refund.messages) == 9
 
     def test_public_and_private(self, refund: Protocol):

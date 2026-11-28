@@ -55,7 +55,8 @@ from typing import Any
 from flint.ail import compile_charter
 from flint.engine import decide, done, enabled, fill, initial_record
 from flint.model.integrity import check_key_integrity
-from flint.model.models import Designation, Protocol
+from flint.model.models import Designation
+from flint.model.protocol import Protocol
 from flint.model.schema import normalize_value
 from flint.model.synthetic import synthetic_value
 

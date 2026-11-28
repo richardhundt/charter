@@ -33,7 +33,7 @@ import pytest
 from flint.ail import compile_charter
 from flint.verifier.constraints.machine import Machine
 from flint.model.integrity import Severity, check_key_integrity
-from flint.model.models import Protocol
+from flint.model.protocol import Protocol
 from flint.verifier.rounds import rounds
 from flint.model.synthetic import domain_size
 from tests.wire.checks import Graph, chain, machine_graph, rules_graph, two_kinds

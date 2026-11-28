@@ -39,7 +39,7 @@ class Check:
     def __init__(self, source):
         self.protocol, = compile_charter(source).values()
         assert not check_key_integrity(self.protocol)
-        self.keys = {p.name for p in self.protocol.key_params}
+        self.keys = {p.name for p in self.protocol.key_parameters()}
         self.seed = {p.name: p.name for p in self.protocol.parameters if p.is_ == Designation.IN}
         self.messages = {m.name: m for m in self.protocol.messages}
         self.outputs = {m.name: {p.name for p in m.parameters if p.is_ == Designation.OUT}

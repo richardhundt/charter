@@ -50,7 +50,7 @@ def as_blockers(message, known):
 def answers(protocol, history, candidate):
     message = next(m for m in protocol.messages if m.name == candidate.message)
     _check_candidate(message, candidate)
-    keys = {p.name for p in protocol.key_params}
+    keys = {p.name for p in protocol.key_parameters()}
     eligible = compatible(carried(history), keys, message, candidate.values)
     exact_rows = [row for row in eligible if _agrees(protocol, row, candidate)]
     one = {p.name for p in message.parameters if any(p.name in row for row in exact_rows)}
@@ -62,7 +62,7 @@ def answers(protocol, history, candidate):
 
 def key_first(protocol, history, role):
     rows = carried(history)
-    keys = {p.name for p in protocol.key_params}
+    keys = {p.name for p in protocol.key_parameters()}
     found = []
     for m in protocol.messages:
         if m.sender != role:
@@ -92,7 +92,7 @@ def compare(protocol, role, history, tally):
     actual = key_first(protocol, history, role)
     assert len(expected) == len(actual) and all(c in actual for c in expected), (expected, actual)
     rows = carried(history)
-    keys = {p.name for p in protocol.key_params}
+    keys = {p.name for p in protocol.key_parameters()}
     types = {p.name: p.datatype for p in protocol.parameters}
     for m in protocol.messages:
         if m.sender != role:

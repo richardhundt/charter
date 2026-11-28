@@ -31,7 +31,7 @@ from flint.verifier.history import (
     is_enabled,
     tasks,
 )
-from flint.model.models import Protocol
+from flint.model.protocol import Protocol
 from flint.model.values import among, same_value
 from tests.support import validate_out_values
 

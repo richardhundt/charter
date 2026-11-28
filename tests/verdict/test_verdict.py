@@ -19,8 +19,7 @@ import pytest
 from flint.ail import compile_charter
 from flint.document import load, protocol_document, read_document
 from flint.engine import done, initial_record, step
-from flint.model.identity import content_hash
-from flint.model.models import Protocol
+from flint.model.protocol import Protocol
 from flint.document.verdict import verdict_problem
 from flint.verifier.verdict import VERIFIER, forbidden_receipts, verdict
 
@@ -95,7 +94,7 @@ LOST_HOME = _one("""protocol LostHome {
 
 def test_a_verdict_names_its_protocol_its_verifier_and_what_it_found() -> None:
     assert verdict(REVIEW, max_states=BUDGET) == {
-        "protocol": content_hash(REVIEW),
+        "protocol": REVIEW.content_hash,
         "verifier": VERIFIER,
         "budget": BUDGET,
         "safe": {"shown": True, "by": ["transfer", "mutual visibility", "exposed pairs"]},
@@ -207,7 +206,7 @@ def test_a_verdict_travels_in_the_head_and_changes_no_hash() -> None:
     assert with_one["head"]["verdicts"] == [record]
     assert with_one["body"] == without["body"] and with_one["head"]["hash"] == without["head"]["hash"]
     read = read_document(json.loads(json.dumps(with_one)))
-    assert content_hash(read.protocol) == content_hash(REVIEW) and read.head["verdicts"] == [record]
+    assert read.protocol.content_hash == REVIEW.content_hash and read.head["verdicts"] == [record]
     assert "verdicts" not in read_document(without).head
 
 
@@ -243,7 +242,7 @@ def test_what_is_not_a_verdict() -> None:
 
 def test_the_loader_takes_a_protocol_a_verdict_shows_safe() -> None:
     document = protocol_document(REVIEW, {"verdicts": [verdict(REVIEW, max_states=BUDGET)]})
-    assert content_hash(load(json.loads(json.dumps(document)))) == content_hash(REVIEW)
+    assert load(json.loads(json.dumps(document))).content_hash == REVIEW.content_hash
 
 
 def test_the_loader_refuses_a_protocol_with_no_verdict() -> None:
@@ -282,10 +281,10 @@ CORPUS = _corpus()
 @pytest.mark.parametrize(("where", "protocol"), CORPUS, ids=[w for w, _ in CORPUS])
 def test_a_fixture_loads_exactly_when_its_verdict_shows_it_safe(where: str, protocol: Protocol) -> None:
     record = verdict(protocol, max_states=BUDGET)
-    assert verdict_problem(record) is None and record["protocol"] == content_hash(protocol)
+    assert verdict_problem(record) is None and record["protocol"] == protocol.content_hash
     document = json.loads(json.dumps(protocol_document(protocol, {"verdicts": [record]})))
     if record["safe"]["shown"]:
-        assert content_hash(load(document)) == content_hash(protocol)
+        assert load(document).content_hash == protocol.content_hash
     else:
         assert record["completes"] == {"verdict": "not established"}
         with pytest.raises(ValueError, match="is not shown safe"):

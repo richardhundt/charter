@@ -22,8 +22,8 @@ from tests.support import as_dict, from_dict
 from flint.ail import compile_charter
 from flint.ail import CharterError
 from flint.document import protocol_from_body
-from flint.model.identity import canonical_form, content_hash
-from flint.model.models import Protocol, RuleBroken
+from flint.model.protocol import Protocol, canonical_form
+from flint.model.models import RuleBroken
 
 GOOD = """protocol P {
   roles { a: Agent; b: Agent; }
@@ -69,7 +69,7 @@ def _adorned(e: str) -> list[dict[str, Any]]:
 
 def test_the_nearest_well_formed_protocol_is_accepted_in_every_form() -> None:
     assert _model() == compile_charter(GOOD)["P"]
-    assert content_hash(protocol_from_body(_document())) == content_hash(compile_charter(GOOD)["P"])
+    assert protocol_from_body(_document()).content_hash == compile_charter(GOOD)["P"].content_hash
 
 
 # -- an @external parameter is in wherever a message carries it (R-9.7-2; BSPL section 3.3) --

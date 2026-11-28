@@ -30,7 +30,8 @@ import pytest
 
 from flint.ail import compile_charter
 from flint.verifier.constraints.safety import Series, safety, series
-from flint.model.models import Designation, Protocol
+from flint.model.models import Designation
+from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, rounds
 from flint.verifier.runs import Step
 from flint.model.synthetic import domain_size
@@ -161,7 +162,7 @@ def _section_4_1(protocol: Protocol, kinds: tuple[str, ...]) -> list[int]:
     A parameter is of the task's scope when a message binds it ``out`` with
     neither kind's key, or, when none binds it, the messages carrying it do
     not all carry one kind's key."""
-    task = next(p.name for p in protocol.key_params if p.name not in kinds)
+    task = next(p.name for p in protocol.key_parameters() if p.name not in kinds)
     outside = {p.name for p in protocol.parameters if p.is_ is Designation.IN}
 
     def of_kind(m: Any, k: str) -> bool:

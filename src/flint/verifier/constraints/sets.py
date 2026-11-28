@@ -233,7 +233,7 @@ from flint.verifier.history import (
     unbound_parameters,
     unextended,
 )
-from flint.model.models import Protocol
+from flint.model.protocol import Protocol
 from flint.verifier.rounds import rounds
 from flint.verifier.runs import Unbound, Witness
 from flint.model.synthetic import domain_size, synthetic_value

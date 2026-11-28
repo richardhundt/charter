@@ -3,7 +3,7 @@
 One node per declaration in the v0.3 language spec, each carrying the
 :class:`~flint.ail.errors.Span` of its source text.  The tree is
 syntax only: names are unresolved strings, types are unresolved
-expressions.  Resolution and lowering to :class:`flint.model.models.Protocol`
+expressions.  Resolution and lowering to :class:`flint.model.protocol.Protocol`
 happen in :mod:`flint.ail.compiler`.
 """
 

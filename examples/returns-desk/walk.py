@@ -21,18 +21,18 @@ from pathlib import Path
 import flint.adapters.texts
 import flint.document
 import flint.engine
-import flint.model.models
+import flint.model.protocol
 
 HERE = Path(__file__).parent
 DOCUMENT = HERE / "refund.protocol.json"
 RUNS = HERE / "runs"
 
 
-def load_protocol() -> flint.model.models.Protocol:
+def load_protocol() -> flint.model.protocol.Protocol:
     return flint.document.load(json.loads(DOCUMENT.read_text(encoding="utf-8")))
 
 
-def offered(protocol: flint.model.models.Protocol, record: dict, role: str, transaction: dict) -> bool:
+def offered(protocol: flint.model.protocol.Protocol, record: dict, role: str, transaction: dict) -> bool:
     """Whether the engine's answer for ``role`` has a message template that
     this transaction fills: the same message at the same keys, with ``out``
     naming exactly what the template asks the sender to supply."""
@@ -43,7 +43,7 @@ def offered(protocol: flint.model.models.Protocol, record: dict, role: str, tran
     return False
 
 
-def replay(protocol: flint.model.models.Protocol, run: dict) -> tuple[dict, list[dict]]:
+def replay(protocol: flint.model.protocol.Protocol, run: dict) -> tuple[dict, list[dict]]:
     """The record a run ends in, and what the engine answered at each step."""
     record = flint.engine.initial_record(protocol, run["seed"])
     answers = []

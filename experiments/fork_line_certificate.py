@@ -13,7 +13,8 @@ if __name__ == "__main__":
 
 from flint.ail import compile_charter
 from flint.verifier.history import Block, History, Instance, blockers, insert
-from flint.model.models import Designation as D, MessageDefinition, Protocol
+from flint.model.models import Designation as D, MessageDefinition
+from flint.model.protocol import Protocol
 from flint.verifier.rounds import rounds
 from flint.verifier.search import verdicts
 from flint.model.synthetic import domain_size, synthetic_value
@@ -29,7 +30,7 @@ def keys_of(m: MessageDefinition, keys: set[str], mode: D) -> frozenset[str]:
 
 def uncertified(p: Protocol) -> set[tuple[str, str, str]]:
     """An uncovered triple is a possible observation, not a reachability finding."""
-    keys = {x.name for x in p.key_params}
+    keys = {x.name for x in p.key_parameters()}
     found = set()
     for m in p.messages:
         read = keys_of(m, keys, D.IN)
@@ -57,8 +58,8 @@ type Node = tuple[tuple[str, object], ...]
 
 
 def walk(p: Protocol, palette: int) -> tuple[int, bool, set[str]]:
-    keys = {x.name for x in p.key_params}
-    assert all(x.is_ != D.IN for x in p.key_params), "this control walks minted roots only"
+    keys = {x.name for x in p.key_parameters()}
+    assert all(x.is_ != D.IN for x in p.key_parameters()), "this control walks minted roots only"
     events = []
     reads: list[Node] = []
     writes: list[Node] = []

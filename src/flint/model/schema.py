@@ -43,11 +43,11 @@ from flint.model.models import (
     MessageDefinition,
     OptionalType,
     ParamType,
-    Protocol,
     StructType,
     RefType,
     ScalarType,
 )
+from flint.model.protocol import Protocol
 
 JSON_SCHEMA_DIALECT = "https://json-schema.org/draft/2020-12/schema"
 """The dialect every message schema names in ``$schema`` and is validated in."""
@@ -511,14 +511,13 @@ def message_schema(message: MessageDefinition, protocol: Protocol) -> dict[str, 
     ``tests/wire/vectors/message_schemas.json`` holds it for every
     implementation.
     """
-    param_defs = protocol.param_defs
     properties: dict[str, Any] = {}
     required: list[str] = []
 
     for mp in message.parameters:
         if mp.is_ != Designation.OUT:
             continue
-        properties[mp.name] = json_schema(param_defs[mp.name].datatype)
+        properties[mp.name] = json_schema(protocol.parameter(mp.name).datatype)
         required.append(mp.name)
     required = sorted_names(required)
 

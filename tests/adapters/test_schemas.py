@@ -27,7 +27,8 @@ from flint.adapters.schemas import supply_schema, transaction_schema
 from flint.ail import compile_charter
 from flint.engine import decide, enabled, fill, initial_record, step
 from flint.model.integrity import check_key_integrity
-from flint.model.models import Designation, Protocol
+from flint.model.models import Designation
+from flint.model.protocol import Protocol
 from flint.model.schema import message_schema, normalize_value
 from flint.model.synthetic import synthetic_value
 from tests.support import schema_validator
@@ -205,7 +206,7 @@ def test_the_adapter_reads_the_core_and_the_core_does_not_read_it() -> None:
         for alias in node.names
     }
     assert imported == {
-        ("flint.model.models", "Designation"), ("flint.model.models", "MessageDefinition"), ("flint.model.models", "Protocol"),
+        ("flint.model.models", "Designation"), ("flint.model.models", "MessageDefinition"), ("flint.model.protocol", "Protocol"),
         ("flint.model.names", "sorted_names"),
         ("flint.model.schema", "JSON_SCHEMA_DIALECT"), ("flint.model.schema", "message_schema"),
     }

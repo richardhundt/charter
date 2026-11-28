@@ -11,7 +11,8 @@ from collections import Counter
 from flint.ail import compile_charter
 from flint.verifier.history import Block, Blocker, History, Instance, enabled_candidates, insert, is_enabled
 from flint.model.integrity import check_key_integrity
-from flint.model.models import Designation, Protocol
+from flint.model.models import Designation
+from flint.model.protocol import Protocol
 from flint.verifier.search import Verdict, verdicts
 from history_lookups import answers, key_first
 
@@ -116,7 +117,7 @@ def two_tellers():
 
 
 def fact_multiset(p, h):
-    keys = {param.name for param in p.key_params}
+    keys = {param.name for param in p.key_parameters()}
     facts = Counter()
     for row in (h.initial, *(s.values for s in h.instances)):
         carrying_key = tuple(sorted((k, row[k]) for k in keys if k in row))
@@ -155,7 +156,7 @@ def same_facts():
     delayed = next(s for s in apart["a"].instances if s.message == "SetA")
     other = next(s for s in apart["d"].instances if s.values.get("q") == "b")
     after = insert(p, apart["d"], delayed)
-    shared_keys = {k.name for k in p.key_params} & delayed.values.keys() & other.values.keys()
+    shared_keys = {k.name for k in p.key_parameters()} & delayed.values.keys() & other.values.keys()
     assert delayed in after.instances and shared_keys == {"id"}
     assert delayed.values["id"] == other.values["id"] and delayed.values["q"] != other.values["q"]
 
@@ -187,7 +188,7 @@ def unchecked_nil_key():
     [u] = [a for a in candidate_schema.parameters if a.name == "u"]
     [v] = [a for a in candidate_schema.parameters if a.name == "v"]
     changed = replace(candidate_schema, parameters=[replace(u, is_=Designation.NIL), v])
-    unchecked = {f.name: getattr(p, f.name) for f in fields(p)} | {"messages": [*others, changed]}
+    unchecked = {f.name: getattr(p, f.name) for f in fields(p) if f.init} | {"messages": [*others, changed]}
     raw = object.__new__(Protocol)  # built without the model's checks, which refuse a nil key
     for name, value in unchecked.items():
         object.__setattr__(raw, name, value)

@@ -63,7 +63,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from flint.model.models import Protocol
+from flint.model.protocol import Protocol
 from flint.verifier.constraints.machine import Machine
 from flint.verifier.constraints.safety import closure
 

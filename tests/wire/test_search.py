@@ -19,7 +19,7 @@ import pytest
 from flint.ail import compile_charter
 from flint.verifier.history import History, Instance, enabled_candidates, is_enabled
 from flint.ail import load_protocol_file
-from flint.model.models import Protocol
+from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, rounds
 from flint.verifier.search import Move, Outcome, Step, _Search, search
 
@@ -125,7 +125,7 @@ def test_the_search_reads_the_rules_from_history() -> None:
     source = (ROOT / "src/flint/verifier/search.py").read_text()
     imports = [line.split()[1] for line in source.splitlines() if line.startswith(("from flint", "import flint", "from ."))]
     assert imports == [
-        "flint.verifier.history", "flint.model.identity", "flint.model.integrity", "flint.model.models",
+        "flint.verifier.history", "flint.model.identity", "flint.model.integrity", "flint.model.models", "flint.model.protocol",
         "flint.verifier.rounds", "flint.verifier.rounds", "flint.verifier.runs", "flint.verifier.constraints.autonomy",
         "flint.verifier.constraints.histories", "flint.verifier.constraints.machine", "flint.verifier.constraints.safety",
         "flint.verifier.constraints.sets", "flint.model.synthetic",

@@ -33,7 +33,8 @@ from flint.ail import compile_charter
 from flint.verifier.history import History, Instance, is_enabled
 from flint.verifier.constraints.machine import Covered, coverage
 from flint.verifier.line_safety import Check, Exposed, _by_constraints, exposed_pairs, exposed_search, line_safety
-from flint.model.models import Designation, Protocol
+from flint.model.models import Designation
+from flint.model.protocol import Protocol
 from flint.verifier.search import Verdict, verdicts
 from flint.model.synthetic import synthetic_value
 
@@ -179,7 +180,7 @@ def doubles_on_one_line(
     production is an instance that shares an output with an earlier one and
     agrees with it on every key both carry.
     """
-    keys = {p.name for p in protocol.key_params}
+    keys = {p.name for p in protocol.key_parameters()}
     domains = {
         p.name: [synthetic_value(p.datatype, p.name, i) for i in range(sizes.get(p.name, 1))]
         for p in protocol.parameters

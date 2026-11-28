@@ -16,9 +16,9 @@ from flint.model.models import (
     MessageDefinition,
     MessageParameter,
     ParameterDefinition,
-    Protocol,
     RoleDefinition,
 )
+from flint.model.protocol import Protocol
 from flint.verifier.verify import (
     Severity,
     check_completeness,

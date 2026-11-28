@@ -6,7 +6,7 @@ A protocol travels as data, a JSON document of two members::
               "verdicts": [...]},
      "body": {"form": "flint.protocol/1", "name": ..., "roles": [...], ...}}
 
-* The **body** is the canonical form of :func:`flint.model.identity.canonical_form`:
+* The **body** is the canonical form of :func:`flint.model.protocol.canonical_form`:
   the protocol's meaning and nothing of its text.  The protocol's hash is the
   hash of the body alone, and the rules, the verifier and the engine read
   only the body.
@@ -66,7 +66,8 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from flint.model.identity import FORM, canonical_form
+from flint.model.identity import FORM
+from flint.model.protocol import Protocol, canonical_form
 from flint.model.names import sorted_names
 from flint.model.values import double_of, is_number, kind_of, parse_json_text, same_value
 from flint.document.verdict import shows_safe, verdict_problem
@@ -82,7 +83,6 @@ from flint.model.models import (
     OptionalType,
     ParameterDefinition,
     ParamType,
-    Protocol,
     StructField,
     StructType,
     RefType,
@@ -387,12 +387,7 @@ def _head_content(content: Any, protocol: Protocol) -> dict[str, Any]:
     if empty is not None:
         raise RuleBroken(FORM_RULE, f"the head: '{empty}' is listed under 'annotations' and carries none")
 
-    try:
-        protocol_hash = protocol.content_hash
-    except ValueError as err:
-        # A string that holds half of a surrogate pair has no canonical JSON,
-        # so a body that holds one has no hash.
-        raise RuleBroken(FORM_RULE, f"the body: {err}") from err
+    protocol_hash = protocol.content_hash
     checked: dict[str, Any] = {}
     if "roleTypes" in given:
         checked["roleTypes"] = {name: dict(entries) for name, entries in bodies.items()}

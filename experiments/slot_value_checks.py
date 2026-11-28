@@ -50,7 +50,7 @@ def take(payload):
 
 def different_strings(type_name, first, second, canonical):
     protocol = round_reader(type_name)
-    ptype = protocol.param_defs["p"].datatype
+    ptype = protocol.parameter("p").datatype
     assert accepts(first, ptype) and accepts(second, ptype)
     history = received_give(protocol, first)
     assert not is_enabled(protocol, history, take(second))
@@ -65,7 +65,7 @@ def different_strings(type_name, first, second, canonical):
 
 def present_null():
     protocol = round_reader("String?")
-    assert accepts(None, protocol.param_defs["p"].datatype)
+    assert accepts(None, protocol.parameter("p").datatype)
     candidate = take(None)
     assert not is_enabled(protocol, History(initial={"id": "I"}), candidate)
     history = received_give(protocol, None)
@@ -90,7 +90,7 @@ def equal_in_python():
     # blocked.
     protocol, = compile_charter(EXTERNAL_JSON).values()
     assert not check_key_integrity(protocol)
-    ptype = protocol.param_defs["p"].datatype
+    ptype = protocol.parameter("p").datatype
     for original, copied in ((True, 1), ({"v": [True]}, {"v": [1]})):
         assert accepts(original, ptype) and accepts(copied, ptype)
         seed = {"id": "I", "p": normalize_value(original, ptype)}

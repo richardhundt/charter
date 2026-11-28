@@ -26,10 +26,10 @@ message mints is under ``out`` in the transaction, as BSPL has it (a minted
 key is an ``out`` parameter), and under ``keys`` in the slot, with the other
 keys the message carries.
 
-**Which protocol.**  The engine is handed a protocol and asks the model for
-its hash (``Protocol.content_hash``).  The model works the hash out the
-first time it is asked, which can be during a call of the engine; the
-engine has no hashing of its own.  A record that names another
+**Which protocol.**  The engine is handed a protocol and reads its hash,
+the member ``content_hash``, which every protocol has from the moment it is
+built (:mod:`flint.model.protocol`).  No call of the engine works a hash
+out; the engine has no hashing of its own.  A record that names another
 protocol is a ``ValueError``, as a record of the wrong form is: the caller
 handed in a record that is not this protocol's.  A transaction that names
 another protocol is ``malformed``, with that as its one problem: nothing
@@ -129,7 +129,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from flint.model.names import sorted_names
-from flint.model.models import Designation, MessageDefinition, MessageParameter, Protocol
+from flint.model.models import Designation, MessageDefinition, MessageParameter
+from flint.model.protocol import Protocol
 from flint.model.schema import MISSING, NOT_EXPECTED, WRONG_TYPE, normalize_value, problem, type_problem
 from flint.model.values import among, same_value
 
@@ -175,7 +176,7 @@ class _Rules:
 
     def __init__(self, protocol: Protocol) -> None:
         self.protocol = protocol
-        self.hash = protocol.content_hash       # the model's to work out (the module's doc)
+        self.hash = protocol.content_hash       # a member of every protocol (the module's doc)
         self.messages: dict[str, MessageDefinition] = {m.name: m for m in protocol.messages}
         # The names of the messages, and for each message its parameters,
         # by name: the order of every list in an answer (the module's doc).

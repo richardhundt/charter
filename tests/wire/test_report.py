@@ -21,7 +21,7 @@ from typing import Any
 import pytest
 
 from flint.ail import compile_charter
-from flint.model.models import Protocol
+from flint.model.protocol import Protocol
 from flint.verifier.search import MAX_STATES
 from flint.verifier.verify import Report, report, rounds_text
 

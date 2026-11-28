@@ -37,7 +37,7 @@ from flint.verifier.history import (
     unbound_parameters,
     unextended,
 )
-from flint.model.models import Protocol
+from flint.model.protocol import Protocol
 
 ROOT = Path(__file__).parents[2]
 VECTORS = json.loads((Path(__file__).parent / "vectors" / "history.json").read_text())
@@ -183,11 +183,12 @@ def test_the_core_reads_the_protocol_model_and_nothing_else() -> None:
     source = (ROOT / "src/flint/verifier/history.py").read_text()
     imports = [line for line in source.splitlines() if line.startswith(("import ", "from "))]
     assert [line for line in imports if line.startswith(("from flint", "import flint", "from ."))] == [
-        "from flint.model.models import Designation, MessageDefinition, Protocol",
+        "from flint.model.models import Designation, MessageDefinition",
+        "from flint.model.protocol import Protocol",
         "from flint.model.values import among, same_value",
     ]
     assert all(line.split()[1] in {"__future__", "collections.abc", "dataclasses", "enum", "itertools", "typing",
-                                   "flint.model.models", "flint.model.values"}
+                                   "flint.model.models", "flint.model.protocol", "flint.model.values"}
                for line in imports)
     values = (ROOT / "src/flint/model/values.py").read_text()
     assert not [line for line in values.splitlines() if line.startswith(("from .", "from flint", "import flint"))]

@@ -44,7 +44,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from typing import Any
 
 from flint.engine import enabled, step
-from flint.model.models import Protocol
+from flint.model.protocol import Protocol
 
 Mapper = Callable[[list[dict[str, Any]]], Any]
 """A mapper: the message templates its role may fill, in; a transaction, or

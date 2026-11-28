@@ -13,7 +13,8 @@ from dataclasses import dataclass
 from flint.verifier.analysis import analyze_protocol, role_binding_params
 from flint.verifier.history import INITIAL
 from flint.model.integrity import Severity, Violation, check_key_integrity
-from flint.model.models import Designation, Protocol
+from flint.model.models import Designation
+from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, Broken, round_keys
 from flint.verifier.search import (
     Life,
@@ -388,7 +389,7 @@ def _message_conflicts(protocol: Protocol) -> dict[str, _Choice]:
 
     for facts in analysis.message_facts.values():
         for param_name in facts.out_params:
-            if protocol.param_defs[param_name].key:
+            if protocol.parameter(param_name).key:
                 continue
             by_param_scope[(param_name, facts.key_scope)].append((
                 facts.name,

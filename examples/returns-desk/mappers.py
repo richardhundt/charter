@@ -19,7 +19,7 @@ from pathlib import Path
 import flint.document
 import flint.driver
 import flint.engine
-import flint.model.models
+import flint.model.protocol
 from flint.driver import run
 
 HERE = Path(__file__).parent
@@ -72,7 +72,7 @@ def finance(templates: list[dict]) -> dict | None:
     return None
 
 
-def mappers(protocol: flint.model.models.Protocol) -> list[tuple]:
+def mappers(protocol: flint.model.protocol.Protocol) -> list[tuple]:
     return [
         (protocol, "customer", customer), (protocol, "support", support), (protocol, "carrier", carrier),
         (protocol, "payments", payments), (protocol, "finance", finance),

@@ -33,14 +33,13 @@ import pytest
 from flint.ail import compile_charter, compile_documents
 from flint.ail.printer import to_charter
 from flint.document import read_document
-from flint.model.identity import canonical_form
+from flint.model.protocol import Protocol, canonical_form
 from flint.model.models import (
     Designation,
     EnumType,
     MessageDefinition,
     MessageParameter,
     ParameterDefinition,
-    Protocol,
     RoleDefinition,
     RoleTypeDefinition,
     StructField,
@@ -93,7 +92,7 @@ def test_a_compiled_protocol_is_held_in_the_order_of_names() -> None:
     assert _names(p.messages) == ["Add", "Answer", "Start"]
     assert _names(p.role_types) == ["Boss", "Worker"]
     assert p.kinds == ["Apple", "Zebra"]
-    assert _names(p.key_params) == ["row", "task"]
+    assert _names(p.key_parameters()) == ["row", "task"]
 
 
 def test_the_parameters_of_a_message_are_held_as_the_body_lists_them() -> None:
@@ -110,9 +109,9 @@ def test_the_parameters_of_a_message_are_held_as_the_body_lists_them() -> None:
 
 def test_the_fields_of_a_struct_are_in_the_order_of_names_and_the_values_of_an_enumeration_keep_theirs() -> None:
     p = compile_charter(WRITTEN)["Tangle"]
-    box = p.param_defs["box"].datatype
+    box = p.parameter("box").datatype
     assert isinstance(box, StructType) and _names(box.fields) == ["d", "w"]
-    level = p.param_defs["level"].datatype
+    level = p.parameter("level").datatype
     assert level == EnumType(values=["low", "high", "between"])
     assert level != EnumType(values=["between", "high", "low"])
     inner = StructType(fields=[StructField("z", ScalarType(name="String")), StructField("a", ScalarType(name="String"))])

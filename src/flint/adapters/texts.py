@@ -19,7 +19,8 @@ from typing import Any
 
 from flint.ail.printer import describe_type
 from flint.engine import ANOTHER_PROTOCOL, MISSING, NOT_EXPECTED, UNKNOWN_MESSAGE, WRONG_TYPE
-from flint.model.models import ListType, OptionalType, ParamType, Protocol, StructType
+from flint.model.models import ListType, OptionalType, ParamType, StructType
+from flint.model.protocol import Protocol
 
 
 def place_text(at: list[Any]) -> str:
@@ -58,7 +59,7 @@ def _type_at(protocol: Protocol, at: list[Any]) -> ParamType:
     ``keys`` or ``out``: the type of the parameter that the second step
     names, and from there the type of a list's item for each position and
     of a struct's field for each name."""
-    t = protocol.param_defs[at[1]].datatype
+    t = protocol.parameter(at[1]).datatype
     for step in at[2:]:
         while isinstance(t, OptionalType):
             t = t.inner

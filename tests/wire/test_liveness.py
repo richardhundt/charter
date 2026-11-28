@@ -24,7 +24,7 @@ from flint.verifier.constraints.autonomy import disturbance
 from flint.verifier.constraints.machine import Covered, coverage
 from flint.verifier.constraints.sets import chain_liveness, one_child
 from flint.ail import load_protocol_file
-from flint.model.models import Protocol
+from flint.model.protocol import Protocol
 from flint.verifier.rounds import round_keys, rounds
 from flint.verifier.search import Life, Liveness, LivenessBy, Reason, Verdict, search, verdicts
 from tests.wire.checks import ORACLE_LAST, SLOW_ORACLE, limits, liveness_by_search, marked, points, witness_replays

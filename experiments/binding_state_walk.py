@@ -158,7 +158,7 @@ def walk(source, width):
     protocol, = compile_charter(source).values()
     assert not check_key_integrity(protocol)
     roles = [r.name for r in protocol.roles]
-    keys = {p.name for p in protocol.key_params}
+    keys = {p.name for p in protocol.key_parameters()}
     entry = entry_keys(protocol)
     external = {p.name for p in protocol.parameters if p.is_ == Designation.IN}
     seed = {p: p + '0' for p in external}
@@ -307,7 +307,7 @@ def main():
     print('protocol inner-width states role-probes bool-diff blocker-list-diff nonrepeat-carrier-excess enabled-excess')
     for source in sources:
         protocol, = compile_charter(source).values()
-        for width in ((1, 2) if len(protocol.key_params) > len(entry_keys(protocol)) else (1,)):
+        for width in ((1, 2) if len(protocol.key_parameters()) > len(entry_keys(protocol)) else (1,)):
             print(protocol.name, width, *walk(source, width))
 
 

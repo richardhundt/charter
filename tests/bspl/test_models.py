@@ -10,10 +10,10 @@ from flint.model.models import (
     MessageDefinition,
     MessageParameter,
     ParameterDefinition,
-    Protocol,
     RoleDefinition,
     RoleTypeDefinition,
 )
+from flint.model.protocol import Protocol
 
 
 def _make_purchase_protocol(**overrides):
@@ -65,7 +65,7 @@ class TestProtocolValidation:
         proto = _make_purchase_protocol()
         assert proto.name == "Purchase"
         assert len(proto.roles) == 2
-        assert len(proto.key_params) == 1
+        assert len(proto.key_parameters()) == 1
 
     def test_missing_key_param_raises(self):
         with pytest.raises(RuleBroken, match="at least one key parameter"):
@@ -144,11 +144,18 @@ class TestProtocolValidation:
         with pytest.raises(RuleBroken, match="the role type 'invalid' is neither 'Agent' nor declared"):
             from_dict(Protocol, {**as_dict(proto), "roles": roles})
 
-    def test_param_defs_property(self):
+    def test_a_parameter_is_found_by_its_name(self):
         proto = _make_purchase_protocol()
-        defs = proto.param_defs
-        assert "ID" in defs
-        assert defs["ID"].key is True
+        assert proto.parameter("ID").name == "ID"
+        assert proto.parameter("ID").key is True
+        assert proto.parameter("ID") is [p for p in proto.parameters if p.name == "ID"][0]
+        with pytest.raises(KeyError):
+            proto.parameter("absent")
+
+    def test_the_key_parameters_are_the_parameters_that_are_keys(self):
+        proto = _make_purchase_protocol()
+        assert proto.key_parameters() == [p for p in proto.parameters if p.key]
+        assert [p.name for p in proto.key_parameters()] == ["ID"]
 
 
 class TestDesignation:

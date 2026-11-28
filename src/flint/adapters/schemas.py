@@ -44,7 +44,8 @@ from collections.abc import Mapping
 from typing import Any
 
 from flint.model.names import sorted_names
-from flint.model.models import Designation, MessageDefinition, Protocol
+from flint.model.models import Designation, MessageDefinition
+from flint.model.protocol import Protocol
 from flint.model.schema import JSON_SCHEMA_DIALECT, message_schema
 
 _TEMPLATE = {"protocol", "message", "keys", "in", "supply"}

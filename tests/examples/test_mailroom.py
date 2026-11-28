@@ -21,7 +21,7 @@ import flint.ail
 import flint.document
 import flint.driver
 import flint.engine
-import flint.model.models
+import flint.model.protocol
 from flint.driver import hop, run
 
 ROOT = Path(__file__).parents[2]
@@ -41,7 +41,7 @@ room = _script("mappers")
 
 
 @pytest.fixture(scope="module")
-def protocol() -> flint.model.models.Protocol:
+def protocol() -> flint.model.protocol.Protocol:
     return flint.document.load(json.loads((FOLDER / "mail.protocol.json").read_text(encoding="utf-8")))
 
 

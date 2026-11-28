@@ -223,7 +223,8 @@ from flint.verifier.history import (
 )
 from flint.model.identity import canonical_json
 from flint.model.integrity import Severity, Violation, check_key_integrity
-from flint.model.models import Designation, Protocol
+from flint.model.models import Designation
+from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, Broken, KeyCount, round_keys
 from flint.verifier.rounds import rounds as number_of_rounds
 from flint.verifier.runs import (
@@ -332,7 +333,7 @@ class _Search:
         self.max_states = max_states
         self.reduced = reduced
         self.roles = [r.name for r in protocol.roles]
-        self.keys = frozenset(p.name for p in protocol.key_params)
+        self.keys = frozenset(p.name for p in protocol.key_parameters())
         self.types = {p.name: p.datatype for p in protocol.parameters}
         self.receiver = {m.name: self.roles.index(m.receiver) for m in protocol.messages}
         self.taken = {

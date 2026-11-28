@@ -27,9 +27,8 @@ from flint.ail import compile_charter
 from flint.verifier.history import History, is_complete, unbound_parameters
 from flint.ail import CharterError
 from flint.ail.printer import to_charter
-from flint.model.identity import canonical_form, content_hash
+from flint.model.protocol import Protocol, canonical_form
 from flint.document import protocol_from_body
-from flint.model.models import Protocol
 from flint.verifier.verify import verify
 
 ROOT = Path(__file__).parents[2]
@@ -61,7 +60,7 @@ protocol Line {{
 """
 
 def _document(*, key: dict[str, Any] | None = None, qty: dict[str, Any] | None = None) -> dict[str, Any]:
-    """``Line`` as its canonical document (``flint.model.identity.canonical_form``),
+    """``Line`` as its canonical document (``flint.model.protocol.canonical_form``),
     with members added to ``lineId`` and to ``qty``.  A ``qty`` taken ``in``
     is adorned ``in`` in ``Add`` as well."""
     document = canonical_form(compile_charter(ONE.format(key="", qty=""))["Line"])
@@ -184,7 +183,7 @@ def _observe(case: dict[str, Any]) -> dict[str, Any]:
     except CharterError as err:
         line, column = err.span.line_col(source) if err.span else (0, 0)
         return {"refused": {"rules": err.rules, "message": err.message, "line": line, "column": column}}
-    observed: dict[str, Any] = {"refused": None, "parameters": _parameters(protocol), "hash": content_hash(protocol)}
+    observed: dict[str, Any] = {"refused": None, "parameters": _parameters(protocol), "hash": protocol.content_hash}
     if "initial" in case:
         observed["incomplete"] = unbound_parameters(protocol, {"buyer": History(initial=case["initial"])}, LINE)
         observed["verify"] = sorted({v.check for v in verify(protocol)})
@@ -244,7 +243,7 @@ def test_the_printer_writes_it_back() -> None:
     cart = compile_charter(CART.read_text())["Cart"]
     printed = to_charter(cart)
     assert "qty: Integer @nilable;" in printed
-    assert content_hash(compile_charter(printed)["Cart"]) == content_hash(cart)
+    assert compile_charter(printed)["Cart"].content_hash == cart.content_hash
 
 
 def test_completion_skips_it_and_nothing_else() -> None:

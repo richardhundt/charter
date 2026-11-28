@@ -10,9 +10,9 @@ from flint.model.models import (
     MessageDefinition,
     MessageParameter,
     ParameterDefinition,
-    Protocol,
     RoleDefinition,
 )
+from flint.model.protocol import Protocol
 from flint.model.schema import UUID_PATTERN, message_schema
 from tests.support import validate_out_values
 

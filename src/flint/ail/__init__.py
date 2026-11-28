@@ -8,7 +8,7 @@ protocol, in a charter.  Part II of the specification.
   that is not part of the protocol (instructions, the entries of role
   types, passed-through annotations).
 * :func:`compile_charter` gives only the protocols,
-  :class:`flint.model.models.Protocol`, for a caller that hands them to the
+  :class:`flint.model.protocol.Protocol`, for a caller that hands them to the
   engine or the verifier.  A protocol is the body and nothing else.
 * :func:`check_charter` is the compiler's answer as data: accepted, or
   refused with the rules of the specification that are broken.
@@ -29,7 +29,7 @@ from pathlib import Path
 
 from flint.document import read_text
 from flint.model.names import sorted_names
-from flint.model.models import Protocol
+from flint.model.protocol import Protocol
 from flint.ail.ast import Module, ProtocolDecl
 from flint.ail.compiler import Compiler
 from flint.ail.errors import CHARTER_RULE, CannotPrint, CharterError, Span

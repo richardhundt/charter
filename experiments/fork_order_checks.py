@@ -11,7 +11,8 @@ if __name__ == "__main__":
 from flint.ail import compile_charter
 from flint.verifier.history import Block, History, Instance, Refused, agrees, blockers, insert, is_enabled
 from flint.model.integrity import check_key_integrity
-from flint.model.models import Designation, Protocol
+from flint.model.models import Designation
+from flint.model.protocol import Protocol
 from flint.verifier.search import Verdict, verdicts
 
 
@@ -87,7 +88,7 @@ def view(p: Protocol, rows: Sequence[Instance], role: str) -> History:
 
 def fork_prefix(p: Protocol, rows: Sequence[Instance]) -> dict[Key, list[Instance]]:
     """The three emission rules. None of the witnesses executes Down or Join."""
-    keys = {k.name for k in p.key_params}
+    keys = {k.name for k in p.key_parameters()}
     schemas = {m.name: m for m in p.messages}
     lines: dict[Key, list[Instance]] = {}
     for instance in rows:

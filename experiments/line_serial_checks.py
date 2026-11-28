@@ -11,7 +11,7 @@ from collections.abc import Iterator
 from flint.ail import compile_charter
 from flint.verifier.history import Block, Blocker, History, Instance, blockers, insert, is_done, is_enabled
 from flint.model.integrity import check_key_integrity
-from flint.model.models import Protocol
+from flint.model.protocol import Protocol
 from flint.verifier.search import verdicts
 
 

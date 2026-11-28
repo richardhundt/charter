@@ -1,4 +1,4 @@
-"""Print a :class:`flint.model.models.Protocol` as charter source.
+"""Print a :class:`flint.model.protocol.Protocol` as charter source.
 
 The inverse of the compiler, as far as the protocol model allows: a role
 prints with its declared role type, the role types the protocol declares
@@ -27,11 +27,11 @@ from flint.model.models import (
     OptionalType,
     ParameterDefinition,
     ParamType,
-    Protocol,
     RefType,
     RoleTypeDefinition,
     ScalarType,
 )
+from flint.model.protocol import Protocol
 from flint.ail.errors import CannotPrint
 from flint.ail.grammar import ANNOTATION_KEYWORD, KIND_KEYWORD
 

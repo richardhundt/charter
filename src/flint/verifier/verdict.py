@@ -46,9 +46,9 @@ from typing import Any
 
 from flint.document.verdict import NOT_ESTABLISHED, PROVED
 from flint.verifier.constraints.machine import Covered, coverage
-from flint.model.identity import content_hash
 from flint.verifier.line_safety import line_safety
-from flint.model.models import Designation, Protocol
+from flint.model.models import Designation
+from flint.model.protocol import Protocol
 from flint.verifier.rounds import round_keys
 from flint.verifier.search import Life, Liveness, Safety, Verdict, verdicts
 from flint.verifier.verify import safety_text
@@ -107,7 +107,7 @@ def verdict(protocol: Protocol, *, max_states: int) -> dict[str, Any]:
             "under_lost": safety_text(safety, round_keys(protocol), max_states=max_states),
         }
     return {
-        "protocol": content_hash(protocol),
+        "protocol": protocol.content_hash,
         "verifier": VERIFIER,
         "budget": max_states,
         "safe": safe,

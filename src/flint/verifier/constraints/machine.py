@@ -110,7 +110,8 @@ from typing import Any
 
 from flint.verifier.history import History, Instance, Refused, insert, is_enabled
 from flint.model.integrity import Severity, check_key_integrity
-from flint.model.models import Designation, MessageDefinition, Protocol
+from flint.model.models import Designation, MessageDefinition
+from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, rounds
 from flint.verifier.runs import Conflict, Move, Step
 from flint.model.synthetic import domain_size, synthetic_value
@@ -142,7 +143,7 @@ def coverage(protocol: Protocol) -> Covered | Uncovered:
     doc)."""
     if any(v.severity is Severity.ERROR for v in check_key_integrity(protocol)):
         return Uncovered.KEY_INTEGRITY
-    keys = {p.name for p in protocol.key_params}
+    keys = {p.name for p in protocol.key_parameters()}
     flat = True
     for m in protocol.messages:
         carried = {mp.name: mp.is_ for mp in m.parameters if mp.name in keys}
@@ -232,12 +233,12 @@ class Machine:
         self.protocol = protocol
         self.inner = inner
         self.limit = limit
-        self.keys = frozenset(p.name for p in protocol.key_params)
+        self.keys = frozenset(p.name for p in protocol.key_parameters())
         self.types = {p.name: p.datatype for p in protocol.parameters}
         levels: tuple[tuple[str, int], ...] = ()
         if inner is not None:
             levels = ((inner, limit), *below) if beside is None else ((inner, limit), beside)
-            order = [p.name for p in protocol.key_params]
+            order = [p.name for p in protocol.key_parameters()]
             if beside is not None and order.index(beside[0]) <= order.index(inner):
                 raise ValueError(f"'{inner}' and '{beside[0]}' are not two kinds in the protocol's order of keys")
         self.chain: tuple[str, ...] = tuple(k for k, _ in levels) if beside is None else ()

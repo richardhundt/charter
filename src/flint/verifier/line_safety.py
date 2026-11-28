@@ -60,7 +60,8 @@ from itertools import combinations
 from flint.verifier.constraints.machine import Covered, coverage
 from flint.verifier.constraints.safety import Only, safety, series
 from flint.model.integrity import check_key_integrity
-from flint.model.models import Designation, MessageDefinition, Protocol
+from flint.model.models import Designation, MessageDefinition
+from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis
 from flint.verifier.rounds import rounds as number_of_rounds
 from flint.verifier.runs import Conflict

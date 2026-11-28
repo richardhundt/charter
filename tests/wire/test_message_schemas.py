@@ -35,18 +35,18 @@ from typing import Any
 import pytest
 
 from flint.ail import compile_charter
-from flint.model.identity import canonical_json, content_hash
+from flint.model.identity import canonical_json
 from flint.model.models import (
     Designation,
     EnumType,
     ListType,
     OptionalType,
     ParamType,
-    Protocol,
     StructType,
     RefType,
     ScalarType,
 )
+from flint.model.protocol import Protocol
 from flint.model.schema import JSON_SCHEMA_DIALECT, X_TYPE_SCALARS, message_schema
 from tests.support import schema_validator, validate_out_values
 
@@ -124,8 +124,7 @@ def _protocols() -> list[tuple[str, Protocol]]:
 
 def _base(protocol: Protocol, message: str) -> dict[str, Any]:
     msg = next(m for m in protocol.messages if m.name == message)
-    defs = protocol.param_defs
-    return {mp.name: sample(defs[mp.name].datatype) for mp in msg.parameters if mp.is_ == Designation.OUT}
+    return {mp.name: sample(protocol.parameter(mp.name).datatype) for mp in msg.parameters if mp.is_ == Designation.OUT}
 
 
 # (protocol, message, overrides, valid, reason)
@@ -245,7 +244,7 @@ def build_vectors() -> dict[str, Any]:
             {
                 "source": source,
                 "name": protocol.name,
-                "protocol_hash": content_hash(protocol),
+                "protocol_hash": protocol.content_hash,
                 "messages": [
                     {"name": msg.name, "schema": message_schema(msg, protocol)} for msg in protocol.messages
                 ],
@@ -275,7 +274,7 @@ def test_every_schema_is_derived_byte_identically():
     protocols = {p.name: p for _, p in _protocols()}
     for entry in vectors["protocols"]:
         protocol = protocols[entry["name"]]
-        assert content_hash(protocol) == entry["protocol_hash"]
+        assert protocol.content_hash == entry["protocol_hash"]
         for msg_entry in entry["messages"]:
             msg = next(m for m in protocol.messages if m.name == msg_entry["name"])
             assert canonical_json(message_schema(msg, protocol)) == canonical_json(msg_entry["schema"])

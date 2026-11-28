@@ -46,7 +46,7 @@ TOKEN = """protocol TokenChoice {
 
 
 def walk(protocol, sizes):
-    keys = {p.name for p in protocol.key_params}
+    keys = {p.name for p in protocol.key_parameters()}
     domains = {p.name: [synthetic_value(p.datatype, p.name, i) for i in range(sizes.get(p.name, 1))]
                for p in protocol.parameters}
     seed = {p.name: domains[p.name][0] for p in protocol.parameters if p.is_ == Designation.IN}
@@ -122,8 +122,8 @@ def main():
         base = walk(p, {})
         # Exercise multiple entries on flat protocols and both minted keys on
         # the irregular ones, keeping the outer task fixed for the latter.
-        varied = {k.name: 2 for k in p.key_params if k.is_ != Designation.IN}
-        if len(p.key_params) > 1:
+        varied = {k.name: 2 for k in p.key_parameters() if k.is_ != Designation.IN}
+        if len(p.key_parameters()) > 1:
             varied.pop("t", None)
             varied.pop("id", None)
         wider = walk(p, varied)

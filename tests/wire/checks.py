@@ -67,7 +67,8 @@ from flint.verifier.history import (
     unbound_parameters,
     unextended,
 )
-from flint.model.models import Designation, Protocol
+from flint.model.models import Designation
+from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, round_keys, rounds
 from flint.verifier.search import Conflict, Life, Move, Rests, Searched, Step, Verdict, Witness, search, verdicts
 from flint.model.synthetic import domain_size, synthetic_value
@@ -131,7 +132,7 @@ def _replay(protocol: Protocol, run: tuple[Step, ...]) -> tuple[dict[str, Histor
     with the ``out`` values the search supplies, each receipt of an instance
     then in flight.  Returns the histories before the last step, a send, and
     the instance that step sends."""
-    keys = {p.name for p in protocol.key_params}
+    keys = {p.name for p in protocol.key_parameters()}
     initial = {p.name: synthetic_value(p.datatype, p.name, 0) for p in protocol.parameters if p.is_ is Designation.IN}
     types = {p.name: p.datatype for p in protocol.parameters}
     histories = {r.name: History((), initial) for r in protocol.roles}
@@ -169,7 +170,7 @@ def conflict_replays(protocol: Protocol, conflict: Conflict) -> None:
     (R-17A-8) the second is the sender's candidate with the first's values of
     the keys it mints, enabled for the sender."""
     histories, last = _replay(protocol, conflict.run)
-    keys = {p.name for p in protocol.key_params}
+    keys = {p.name for p in protocol.key_parameters()}
     assert conflict.run[-1].move is Move.SEND
     held = [
         s for h in histories.values()
@@ -202,7 +203,7 @@ def witness_replays(protocol: Protocol, witness: Witness) -> None:
     candidate is already in its sender's history, mints a second entry key
     value (another entry enactment), or mints a key of a finite type with
     every value used under its parent."""
-    keys = {p.name for p in protocol.key_params}
+    keys = {p.name for p in protocol.key_parameters()}
     types = {p.name: p.datatype for p in protocol.parameters}
     initial = {p.name: synthetic_value(p.datatype, p.name, 0) for p in protocol.parameters if p.is_ is Designation.IN}
     histories = {r.name: History((), initial) for r in protocol.roles}
@@ -391,7 +392,7 @@ class Graph:
 
 def _parents(protocol: Protocol) -> dict[str, frozenset[str]]:
     """For each key minted under another, the keys its mint takes."""
-    keys = {p.name for p in protocol.key_params}
+    keys = {p.name for p in protocol.key_parameters()}
     parent: dict[str, frozenset[str]] = {}
     for m in protocol.messages:
         taken = frozenset(mp.name for mp in m.parameters if mp.is_ is Designation.IN and mp.name in keys)
@@ -406,7 +407,7 @@ def chain(protocol: Protocol) -> tuple[str, ...]:
     under the ones before it; or of two kinds of round under the task
     (:func:`two_kinds`), in the protocol's order of keys."""
     parent = _parents(protocol)
-    order = [p.name for p in protocol.key_params]
+    order = [p.name for p in protocol.key_parameters()]
     return tuple(sorted(parent, key=lambda k: (len(parent[k]), order.index(k))))
 
 
@@ -589,7 +590,7 @@ def rules_graph(protocol: Protocol, levels: Sequence[tuple[str, int]], limit: in
     flight; an insertion refused fails the walk."""
     capacity = dict(levels)
     assert chain(protocol) == tuple(capacity), chain(protocol)
-    keys = frozenset(p.name for p in protocol.key_params)
+    keys = frozenset(p.name for p in protocol.key_parameters())
     types = {p.name: p.datatype for p in protocol.parameters}
     roles = [r.name for r in protocol.roles]
     sender = {m.name: m.sender for m in protocol.messages}
