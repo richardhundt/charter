@@ -152,11 +152,36 @@ def _members(value: Any, what: str, shape: tuple[set[str], set[str]]) -> Mapping
     return value
 
 
-def _name(value: Any, what: str) -> str:
-    """*value* as a name, which is a string, or a refusal naming *what*."""
+# The reader checks the JSON kind of every member itself, here, before it
+# makes a value of the model: a string, true or false, a whole number, a
+# list, an object.  So the model is handed only members of the right kind,
+# and a refusal names the kind in the words of JSON (``kind_of``).
+
+
+def _string(value: Any, what: str) -> str:
+    """*value*, which is a string, or a refusal naming *what*."""
     if not isinstance(value, str):
-        raise RuleBroken(FORM_RULE, f"{what}: a name is expected, not {value!r}")
+        raise RuleBroken(FORM_RULE, f"{what}: a string is expected, not {kind_of(value)}")
     return value
+
+
+def _boolean(value: Any, what: str) -> bool:
+    """*value*, which is ``true`` or ``false``, or a refusal naming *what*."""
+    if not isinstance(value, bool):
+        raise RuleBroken(FORM_RULE, f"{what}: true or false is expected, not {kind_of(value)}")
+    return value
+
+
+def _whole_number(value: Any, what: str) -> int:
+    """*value*, a JSON number with no fraction, as an integer, or a refusal
+    naming *what*.  Every JSON number is a double
+    (:mod:`flint.model.values`), so ``12.0`` is the whole number 12."""
+    if not is_number(value):
+        raise RuleBroken(FORM_RULE, f"{what}: a whole number is expected, not {kind_of(value)}")
+    double = double_of(value)
+    if double is None or not double.is_integer():
+        raise RuleBroken(FORM_RULE, f"{what}: a whole number is expected, and this number is not one")
+    return int(double)
 
 
 def _type(value: Any) -> ParamType:
@@ -167,30 +192,42 @@ def _type(value: Any) -> ParamType:
     if "type" not in value:
         raise RuleBroken(FORM_RULE, "a type: the member 'type' is missing")
     which = value["type"]
-    if not isinstance(which, str) or which not in _TYPES:
-        raise RuleBroken(FORM_RULE, f"a type: the 'type' {which!r} is not one a type has")
+    which = _string(which, "a type, 'type'")
+    if which not in _TYPES:
+        raise RuleBroken(FORM_RULE, f"a type: the 'type' '{which}' is not one a type has")
     t = _members(value, f"a type '{which}'", _TYPES[which])
     if which == "scalar":
-        return ScalarType(name=t["name"], precision=t.get("precision"), scale=t.get("scale"))
+        scalar_name = _string(t["name"], "a scalar type, name")
+        precision = None
+        if "precision" in t:
+            precision = _whole_number(t["precision"], f"{scalar_name}, precision")
+        scale = None
+        if "scale" in t:
+            scale = _whole_number(t["scale"], f"{scalar_name}, scale")
+        return ScalarType(name=scalar_name, precision=precision, scale=scale)
     if which == "optional":
         return OptionalType(inner=_type(t["inner"]))
     if which == "list":
         return ListType(item=_type(t["item"]))
     if which == "ref":
-        return RefType(of=t["of"])
+        return RefType(of=_string(t["of"], "a reference type, of"))
     if which == "enum":
-        return EnumType(values=_list(t["values"], "an enumeration's values"))
+        values: list[str] = []
+        for entry in _list(t["values"], "an enumeration's values"):
+            values.append(_string(entry, "a value of an enumeration"))
+        return EnumType(values=values)
     # What is left is a struct type.
     fields: list[StructField] = []
     for entry in _list(t["fields"], "a struct's fields"):
         f = _members(entry, "a field of a struct", _FIELD)
-        fields.append(StructField(name=f["name"], type=_type(f["type"])))
+        fields.append(StructField(name=_string(f["name"], "a field of a struct, name"), type=_type(f["type"])))
     return StructType(fields=fields)
 
 
 def _adornment(value: Any, where: str) -> Designation:
-    if not isinstance(value, str) or value not in ("in", "out", "nil"):
-        raise RuleBroken(FORM_RULE, f"{where}: 'is' is {value!r}, not in, out or nil")
+    value = _string(value, f"{where}, 'is'")
+    if value not in ("in", "out", "nil"):
+        raise RuleBroken(FORM_RULE, f"{where}: 'is' is '{value}', not in, out or nil")
     return Designation(value)
 
 
@@ -198,73 +235,87 @@ def protocol_from_body(body: Any) -> Protocol:
     """The protocol that the canonical form *body* describes.
 
     Refused (:class:`~flint.model.models.RuleBroken`) when the shape is not the canonical form's, when
-    a member has not the JSON type the form gives it (nothing is converted:
+    a member has not the JSON kind the form gives it (nothing is converted:
     ``1`` is not ``true``), or when the protocol it describes breaks a rule
-    of the model.  A protocol is the body and nothing else: the
+    of the model.  This reader checks the kind of every member itself,
+    before it makes a value of the model, so the model is handed only
+    members of the right kind.  A protocol is the body and nothing else: the
     instructions, the entries of role types and the passed-through
     annotations are in the head, and :func:`read_document` gives the head
     beside the protocol.
     """
     doc = _members(body, "the body", _BODY)
-    if doc["form"] != FORM:
-        raise RuleBroken(FORM_RULE, f"the body: the form {doc['form']!r} is not {FORM!r}, the one this reads")
+    form = _string(doc["form"], "the body, form")
+    if form != FORM:
+        raise RuleBroken(FORM_RULE, f"the body: the form '{form}' is not '{FORM}', the one this reads")
+    protocol_name = _string(doc["name"], "the body, name")
 
     roles: list[RoleDefinition] = []
     for entry in _list(doc["roles"], "roles"):
         r = _members(entry, "a role", _ROLE)
-        roles.append(RoleDefinition(name=r["name"], type=r["type"]))
+        role_name = _string(r["name"], "a role, name")
+        roles.append(RoleDefinition(name=role_name, type=_string(r["type"], f"role '{role_name}', type")))
 
     parameters: list[ParameterDefinition] = []
     for entry in _list(doc["parameters"], "parameters"):
         p = _members(entry, "a parameter", _PARAMETER)
-        name = _name(p["name"], "a parameter")
+        name = _string(p["name"], "a parameter, name")
         try:
             datatype = _type(p["type"])
         except RuleBroken as broken:
             raise RuleBroken(broken.rules[0], f"parameter '{name}': invalid datatype: {broken}") from broken
         role = None
         if "role" in p:
-            role = p["role"]
-            if not isinstance(role, str):
-                raise RuleBroken(FORM_RULE, f"parameter '{name}', role: the name of a role is expected, not {role!r}")
+            role = _string(p["role"], f"parameter '{name}', role")
+        # A mark that is left out is false.
+        marks = {"private": False, "nilable": False, "personal": False}
+        for mark in ("private", "nilable", "personal"):
+            if mark in p:
+                marks[mark] = _boolean(p[mark], f"parameter '{name}', {mark}")
         parameters.append(ParameterDefinition(
             name=name,
             is_=_adornment(p["is"], f"parameter '{name}'"),
-            key=p["key"],
+            key=_boolean(p["key"], f"parameter '{name}', key"),
             datatype=datatype,
             role=role,
-            private=p.get("private", False),
-            nilable=p.get("nilable", False),
-            personal=p.get("personal", False),
+            private=marks["private"],
+            nilable=marks["nilable"],
+            personal=marks["personal"],
         ))
 
     messages: list[MessageDefinition] = []
     for entry in _list(doc["messages"], "messages"):
         m = _members(entry, "a message", _MESSAGE)
-        message_name = _name(m["name"], "a message")
+        message_name = _string(m["name"], "a message, name")
         carried: list[MessageParameter] = []
         for adornment in ("in", "out", "nil"):
             for n in _list(m[adornment], f"message '{message_name}', '{adornment}'"):
-                carried.append(MessageParameter(name=n, is_=Designation(adornment)))
+                carried.append(MessageParameter(
+                    name=_string(n, f"message '{message_name}', a parameter under '{adornment}'"), is_=Designation(adornment),
+                ))
         messages.append(MessageDefinition(
             name=message_name,
-            sender=m["sender"],
-            receiver=m["receiver"],
+            sender=_string(m["sender"], f"message '{message_name}', sender"),
+            receiver=_string(m["receiver"], f"message '{message_name}', receiver"),
             parameters=carried,
         ))
 
     role_types: list[RoleTypeDefinition] = []
     for entry in _list(doc.get("roleTypes", []), "roleTypes"):
         t = _members(entry, "a role type", _ROLE_TYPE)
-        type_name = _name(t["name"], "a role type")
-        role_types.append(RoleTypeDefinition(name=type_name, extends=t["extends"]))
+        type_name = _string(t["name"], "a role type, name")
+        role_types.append(RoleTypeDefinition(name=type_name, extends=_string(t["extends"], f"role type '{type_name}', extends")))
+
+    kinds: list[str] = []
+    for entry in _list(doc.get("kinds", []), "kinds"):
+        kinds.append(_string(entry, "a kind"))
 
     protocol = Protocol(
-        name=doc["name"],
+        name=protocol_name,
         roles=roles,
         parameters=parameters,
         messages=messages,
-        kinds=list(_list(doc.get("kinds", []), "kinds")),
+        kinds=kinds,
         role_types=role_types,
     )
     # One protocol has one body (the module's doc).

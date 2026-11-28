@@ -2,12 +2,25 @@
 of parameters.  A protocol itself, with the step that builds it, is in
 :mod:`flint.model.protocol`, which sits above this module.
 
-Each class is a frozen dataclass of the standard library.  A value is checked
-when it is built: every field has the type it is declared with, with no
-conversion (``1`` is not ``True``, ``"in"`` is not an adornment), and every
-rule about a protocol is checked by :class:`~flint.model.protocol.Protocol`.  What breaks one is
-refused with :class:`RuleBroken`, which names the rule that is broken and
-holds a sentence for a person.  A list handed in is copied.
+**A value is made by its constructor and in no other way.**  The constructor
+of each class is written out as plain steps: it checks what it is handed,
+puts a list in order, and sets each member once.  When a check fails it
+refuses with :class:`RuleBroken`, which names the rule that is broken and
+holds a sentence for a person, and no value is made.  So no unchecked value
+exists.  A list handed in is copied.  Every rule about a whole protocol is
+checked by the constructor of :class:`~flint.model.protocol.Protocol`.
+
+A constructor also checks that each thing it is handed is of the declared
+type, with no conversion (``1`` is not ``True``, ``"in"`` is not an
+adornment).  A language with static types gets that from its types and
+leaves those checks out.
+
+Each class is a dataclass of the standard library for two things only: two
+values are equal when their members are equal, and a value has a printed
+form.  Nothing changes a member after the constructor has set it; the host
+does not enforce that, and a test holds the source to it
+(``tests/wire/test_constructors.py``).  A value is not used as a member of a
+set or as a key of a table.
 
 **One protocol is held in one way.**  A protocol is a set of roles,
 parameters and messages, and the order in which they are written says
@@ -24,6 +37,7 @@ enumeration are the exception: their order is part of the type and is kept.
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, Literal, get_args
@@ -131,7 +145,7 @@ ScalarName = Literal[
 SCALAR_NAMES: frozenset[str] = frozenset(get_args(ScalarName))
 
 
-@dataclass(frozen=True)
+@dataclass(init=False)
 class ScalarType:
     """A built-in scalar: ``String``, ``UUID``, ``Decimal`` and so on.
 
@@ -140,15 +154,19 @@ class ScalarType:
     Both are absent otherwise, and then absent from the canonical form."""
 
     name: str
-    precision: int | None = None
-    scale: int | None = None
+    precision: int | None
+    scale: int | None
 
-    def __post_init__(self) -> None:
-        if not isinstance(self.name, str) or self.name not in SCALAR_NAMES:
-            raise RuleBroken(FORM_RULE, f"a scalar type: {self.name!r} is not the name of a scalar")
-        for what, digits in (("precision", self.precision), ("scale", self.scale)):
-            if digits is not None:
-                _is(digits, int, f"{self.name}, {what}", "a whole number")
+    def __init__(self, name: str, precision: int | None = None, scale: int | None = None) -> None:
+        if not isinstance(name, str) or name not in SCALAR_NAMES:
+            raise RuleBroken(FORM_RULE, f"a scalar type: {name!r} is not the name of a scalar")
+        if precision is not None:
+            _is(precision, int, f"{name}, precision", "a whole number")
+        if scale is not None:
+            _is(scale, int, f"{name}, scale", "a whole number")
+        self.name = name
+        self.precision = precision
+        self.scale = scale
 
 
 def _is_type(value: Any, what: str) -> None:
@@ -156,54 +174,60 @@ def _is_type(value: Any, what: str) -> None:
         raise RuleBroken(FORM_RULE, f"{what}: a parameter type is expected, not {value!r}")
 
 
-@dataclass(frozen=True)
+@dataclass(init=False)
 class OptionalType:
     """``T?``: the values of ``T``, and ``null``."""
 
     inner: ParamType
 
-    def __post_init__(self) -> None:
-        _is_type(self.inner, "an optional type")
+    def __init__(self, inner: ParamType) -> None:
+        _is_type(inner, "an optional type")
+        self.inner = inner
 
 
-@dataclass(frozen=True)
+@dataclass(init=False)
 class ListType:
     """``T[]``."""
 
     item: ParamType
 
-    def __post_init__(self) -> None:
-        _is_type(self.item, "a list type")
+    def __init__(self, item: ParamType) -> None:
+        _is_type(item, "a list type")
+        self.item = item
 
 
-@dataclass(frozen=True)
+@dataclass(init=False)
 class StructField:
+    """A field of a struct: its name and its type."""
+
     name: str
     type: ParamType
 
-    def __post_init__(self) -> None:
-        check_name(self.name, "a field of a struct")
-        _is_type(self.type, f"the field '{self.name}' of a struct")
+    def __init__(self, name: str, type: ParamType) -> None:
+        check_name(name, "a field of a struct")
+        _is_type(type, f"the field '{name}' of a struct")
+        self.name = name
+        self.type = type
 
 
-@dataclass(frozen=True)
+@dataclass(init=False)
 class StructType:
     """``{ amount: Decimal; currency: String; }``.  The fields are held in
     the order of names."""
 
     fields: list[StructField]
 
-    def __post_init__(self) -> None:
-        object.__setattr__(self, "fields", list_of(self.fields, StructField, "a struct type", "a field of a struct"))
+    def __init__(self, fields: Sequence[StructField]) -> None:
+        given = list_of(fields, StructField, "a struct type", "a field of a struct")
         seen: list[str] = []
-        for struct_field in self.fields:
+        for struct_field in given:
             if struct_field.name in seen:
                 raise RuleBroken(FORM_RULE, f"a struct type: the field '{struct_field.name}' is listed twice")
             seen.append(struct_field.name)
-        object.__setattr__(self, "fields", sorted_by_name(self.fields))
+        self.fields = sorted_by_name(given)
 
 
-@dataclass(frozen=True)
+@dataclass(init=False)
 class RefType:
     """``Ref<K>``: a reference, a pointer to something that is not carried
     inline.  Its value is a URI, a string, of any scheme.
@@ -219,24 +243,26 @@ class RefType:
 
     of: str
 
-    def __post_init__(self) -> None:
-        _is(self.of, str, "a reference type", "the name of a kind")
+    def __init__(self, of: str) -> None:
+        _is(of, str, "a reference type", "the name of a kind")
+        self.of = of
 
 
-@dataclass(frozen=True)
+@dataclass(init=False)
 class EnumType:
     """``"approve" | "reject"``: a closed set of string values, in declared
     order.  The set is part of the protocol and of its identity."""
 
     values: list[str]
 
-    def __post_init__(self) -> None:
-        object.__setattr__(self, "values", list_of(self.values, str, "an enumeration", "a string"))
+    def __init__(self, values: Sequence[str]) -> None:
+        given = list_of(values, str, "an enumeration", "a string")
         seen: list[str] = []
-        for value in self.values:
+        for value in given:
             if value in seen:
                 raise RuleBroken(FORM_RULE, f"an enumeration: the value {value!r} is listed twice")
             seen.append(value)
+        self.values = given
 
 
 ParamType = ScalarType | OptionalType | ListType | StructType | RefType | EnumType
@@ -270,7 +296,7 @@ that.  Nothing in the rules reads a role's type: it is part of the protocol's
 identity, and it is there for a system around the engine to route by."""
 
 
-@dataclass(frozen=True)
+@dataclass(init=False)
 class RoleTypeDefinition:
     """A role type the protocol declares, with the type it extends, which it
     narrows.
@@ -280,11 +306,13 @@ class RoleTypeDefinition:
     the head of the protocol document (:mod:`flint.document`)."""
 
     name: str
-    extends: str = AGENT
+    extends: str
 
-    def __post_init__(self) -> None:
-        check_name(self.name, "a role type")
-        _is(self.extends, str, f"Role type '{self.name}'", "the name of the type it extends")
+    def __init__(self, name: str, extends: str = AGENT) -> None:
+        check_name(name, "a role type")
+        _is(extends, str, f"Role type '{name}'", "the name of the type it extends")
+        self.name = name
+        self.extends = extends
 
 
 class Designation(StrEnum):
@@ -293,17 +321,19 @@ class Designation(StrEnum):
     NIL = "nil"
 
 
-@dataclass(frozen=True)
+@dataclass(init=False)
 class RoleDefinition:
     """Protocol-level role with its declared role type: ``Agent`` or the name
     of a type the protocol declares."""
 
     name: str
-    type: str = AGENT
+    type: str
 
-    def __post_init__(self) -> None:
-        check_name(self.name, "a role")
-        _is(self.type, str, f"Role '{self.name}'", "the name of a role type")
+    def __init__(self, name: str, type: str = AGENT) -> None:
+        check_name(name, "a role")
+        _is(type, str, f"Role '{name}'", "the name of a role type")
+        self.name = name
+        self.type = type
 
 
 DIGITS_ARGUMENTS = "Decimal(p, s) takes two whole numbers, its precision p and its scale s"
@@ -415,7 +445,7 @@ def nilable_refusal(nilable: bool, key: bool, private: bool, external: bool) -> 
     return None
 
 
-@dataclass(frozen=True)
+@dataclass(init=False)
 class ParameterDefinition:
     """A parameter of a protocol.
 
@@ -425,74 +455,94 @@ class ParameterDefinition:
 
     name: str
     is_: Designation
-    key: bool = False
-    datatype: ParamType = STRING_TYPE
-    role: str | None = None
-    private: bool = False
+    key: bool
+    datatype: ParamType
+    role: str | None
+    private: bool
     """A *private* parameter (BSPL): bound, carried and known like any other,
     but not part of the protocol's public interface, so an enactment can be
     done while it has no value.  A key is always public (PAR-2)."""
-    nilable: bool = False
+    nilable: bool
     """A *nilable* parameter: public and not a key, and an enactment can be
     done while it has no value.  It changes nothing else.  Never a key,
     private or external (PAR-3, PAR-6)."""
-    personal: bool = False
+    personal: bool
     """A *personal* parameter: its values are personal data.  Its one effect
     in the core is that it is never a key (PAR-5); it is part of the
     protocol's identity.  What a driver or a mapper does with the mark is
     theirs."""
 
-    def __post_init__(self) -> None:
-        check_name(self.name, "a parameter")
-        where = f"parameter '{self.name}'"
-        _is(self.is_, Designation, where, "in or out")
-        if self.is_ is Designation.NIL:
+    def __init__(
+        self,
+        name: str,
+        is_: Designation,
+        key: bool = False,
+        datatype: ParamType = STRING_TYPE,
+        role: str | None = None,
+        private: bool = False,
+        nilable: bool = False,
+        personal: bool = False,
+    ) -> None:
+        check_name(name, "a parameter")
+        where = f"parameter '{name}'"
+        _is(is_, Designation, where, "in or out")
+        if is_ is Designation.NIL:
             # nil is an adornment of a parameter in a message; a parameter of a
             # protocol is given from outside (in) or produced by a message (out)
             raise RuleBroken(FORM_RULE, f"{where}: a parameter of a protocol is in or out, not nil")
-        _is(self.key, bool, f"{where}, key", "true or false")
-        _is(self.private, bool, f"{where}, private", "true or false")
-        _is(self.nilable, bool, f"{where}, nilable", "true or false")
-        _is(self.personal, bool, f"{where}, personal", "true or false")
-        reason = personal_refusal(self.personal, self.key)
+        _is(key, bool, f"{where}, key", "true or false")
+        _is(private, bool, f"{where}, private", "true or false")
+        _is(nilable, bool, f"{where}, nilable", "true or false")
+        _is(personal, bool, f"{where}, personal", "true or false")
+        reason = personal_refusal(personal, key)
         if reason is not None:
-            raise RuleBroken("PAR-5", f"parameter '{self.name}': {reason}")
-        _is_type(self.datatype, where)
-        if self.role is not None:
-            _is(self.role, str, f"{where}, role", "the name of a role")
+            raise RuleBroken("PAR-5", f"parameter '{name}': {reason}")
+        _is_type(datatype, where)
+        if role is not None:
+            _is(role, str, f"{where}, role", "the name of a role")
         # PAR-2: a key is not private.
-        if self.key and self.private:
-            raise RuleBroken("PAR-2", f"parameter '{self.name}': a key is public and cannot be private")
-        reason = nilable_refusal(self.nilable, self.key, self.private, self.is_ is Designation.IN)
+        if key and private:
+            raise RuleBroken("PAR-2", f"parameter '{name}': a key is public and cannot be private")
+        reason = nilable_refusal(nilable, key, private, is_ is Designation.IN)
         if reason is not None:
             # PAR-3: a key is not nilable.  PAR-6: a nilable parameter is
             # neither private nor external.
-            if self.key:
-                raise RuleBroken("PAR-3", f"parameter '{self.name}': {reason}")
-            raise RuleBroken("PAR-6", f"parameter '{self.name}': {reason}")
-        reason = type_digits_refusal(self.datatype)
+            if key:
+                raise RuleBroken("PAR-3", f"parameter '{name}': {reason}")
+            raise RuleBroken("PAR-6", f"parameter '{name}': {reason}")
+        reason = type_digits_refusal(datatype)
         if reason is not None:
-            raise RuleBroken(FORM_RULE, f"parameter '{self.name}': {reason}")
-        if has_empty_enumeration(self.datatype):
-            raise RuleBroken(FORM_RULE, f"parameter '{self.name}': {EMPTY_ENUMERATION}")
+            raise RuleBroken(FORM_RULE, f"parameter '{name}': {reason}")
+        if has_empty_enumeration(datatype):
+            raise RuleBroken(FORM_RULE, f"parameter '{name}': {EMPTY_ENUMERATION}")
         # PAR-4: a key value identifies an enactment, and null identifies nothing.
-        if self.key and isinstance(self.datatype, OptionalType):
-            raise RuleBroken("PAR-4", f"parameter '{self.name}': a key cannot have an optional type")
+        if key and isinstance(datatype, OptionalType):
+            raise RuleBroken("PAR-4", f"parameter '{name}': a key cannot have an optional type")
+        self.name = name
+        self.is_ = is_
+        self.key = key
+        self.datatype = datatype
+        self.role = role
+        self.private = private
+        self.nilable = nilable
+        self.personal = personal
 
 
-@dataclass(frozen=True)
+@dataclass(init=False)
 class MessageParameter:
     """A parameter in the list of a message, with its adornment (MSG-3)."""
 
     name: str
     is_: Designation
 
-    def __post_init__(self) -> None:
-        _is(self.name, str, "a message's parameter", "a name")
-        _is(self.is_, Designation, f"a message's parameter '{self.name}'", "in, out or nil")
+    def __init__(self, name: str, is_: Designation) -> None:
+        _is(name, str, "a message's parameter", "a name")
+        _is(is_, Designation, f"a message's parameter '{name}'", "in, out or nil")
+        self.name = name
+        self.is_ = is_
 
 
-@dataclass(frozen=True)
+@dataclass(init=False)
 class MessageDefinition:
     """A message in the protocol.  Its instruction, a text for whoever
     sends it, is not here: it is not part of the protocol's identity, and it
@@ -507,16 +557,23 @@ class MessageDefinition:
     receiver: str
     parameters: list[MessageParameter]
 
-    def __post_init__(self) -> None:
-        check_name(self.name, "a message")
-        where = f"Message '{self.name}'"
-        _is(self.sender, str, f"{where}, sender", "the name of a role")
-        _is(self.receiver, str, f"{where}, receiver", "the name of a role")
-        given = list_of(self.parameters, MessageParameter, where, "a parameter")
+    def __init__(self, name: str, sender: str, receiver: str, parameters: Sequence[MessageParameter]) -> None:
+        check_name(name, "a message")
+        where = f"Message '{name}'"
+        _is(sender, str, f"{where}, sender", "the name of a role")
+        _is(receiver, str, f"{where}, receiver", "the name of a role")
+        given = list_of(parameters, MessageParameter, where, "a parameter")
         ordered: list[MessageParameter] = []
         for adornment in (Designation.IN, Designation.OUT, Designation.NIL):
-            ordered.extend(sorted_by_name([mp for mp in given if mp.is_ is adornment]))
-        object.__setattr__(self, "parameters", ordered)
+            carried: list[MessageParameter] = []
+            for mp in given:
+                if mp.is_ is adornment:
+                    carried.append(mp)
+            ordered.extend(sorted_by_name(carried))
         # MSG-1, its second half: the sender is not the receiver.
-        if self.sender == self.receiver:
-            raise RuleBroken("MSG-1", f"Message '{self.name}': sender and receiver must differ")
+        if sender == receiver:
+            raise RuleBroken("MSG-1", f"Message '{name}': sender and receiver must differ")
+        self.name = name
+        self.sender = sender
+        self.receiver = receiver
+        self.parameters = ordered

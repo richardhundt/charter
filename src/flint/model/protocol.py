@@ -2,7 +2,8 @@
 
 A protocol is built from its parts (:mod:`flint.model.models`): a name, and
 lists of roles, parameters, messages, kinds and role types.  Building one is
-one step, and it does three things in this order:
+one step, the constructor of :class:`Protocol`, and it does three things in
+this order:
 
 1. it puts each list in the order of names;
 2. it checks the rules of section 5 of the specification, and refuses with
@@ -32,6 +33,7 @@ it.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -52,7 +54,7 @@ from flint.model.models import (
 from flint.model.names import sorted_by_name, sorted_names
 
 
-@dataclass(frozen=True)
+@dataclass(init=False)
 class Protocol:
     """A protocol.  The rules of section 5 of the specification are checked
     when one is built, whatever form the protocol was written in.  PRO-4,
@@ -69,11 +71,11 @@ class Protocol:
     roles: list[RoleDefinition]
     parameters: list[ParameterDefinition]
     messages: list[MessageDefinition]
-    kinds: list[str] = field(default_factory=list)
+    kinds: list[str]
     """The declared kinds the protocol's references name: each a name,
     without structure, and part of the protocol's identity.  None is built
     in."""
-    role_types: list[RoleTypeDefinition] = field(default_factory=list)
+    role_types: list[RoleTypeDefinition]
     """The role types the protocol declares, each with the type it extends.
     They are part of the protocol's identity.  ``Agent`` is built in and is
     not listed."""
@@ -86,38 +88,36 @@ class Protocol:
     hash in the head of the protocol's document.  It is worked out when the
     protocol is built and is not handed in."""
 
-    def role_type_chain(self, name: str) -> list[str]:
-        """``[name, the type it extends, ..., "Agent"]`` for a role type of
-        this protocol."""
-        extends = {t.name: t.extends for t in self.role_types}
-        chain = [name]
-        while chain[-1] != AGENT:
-            chain.append(extends[chain[-1]])
-        return chain
-
-    def __post_init__(self) -> None:
-        check_name(self.name, "a protocol")
-        where = f"Protocol '{self.name}'"
-        for name, kind, expected in (
-            ("roles", RoleDefinition, "a role"),
-            ("parameters", ParameterDefinition, "a parameter"),
-            ("messages", MessageDefinition, "a message"),
-            ("kinds", str, "the name of a kind"),
-            ("role_types", RoleTypeDefinition, "a role type"),
-        ):
-            given = list_of(getattr(self, name), kind, f"{where}, {name}", expected)
-            ordered = sorted_names(given) if kind is str else sorted_by_name(given)
-            object.__setattr__(self, name, ordered)
+    def __init__(
+        self,
+        name: str,
+        roles: Sequence[RoleDefinition],
+        parameters: Sequence[ParameterDefinition],
+        messages: Sequence[MessageDefinition],
+        kinds: Sequence[str] = (),
+        role_types: Sequence[RoleTypeDefinition] = (),
+    ) -> None:
+        check_name(name, "a protocol")
+        where = f"Protocol '{name}'"
+        # 1. Each list, in the order of names.
+        self.name = name
+        self.roles = sorted_by_name(list_of(roles, RoleDefinition, f"{where}, roles", "a role"))
+        self.parameters = sorted_by_name(list_of(parameters, ParameterDefinition, f"{where}, parameters", "a parameter"))
+        self.messages = sorted_by_name(list_of(messages, MessageDefinition, f"{where}, messages", "a message"))
+        self.kinds = sorted_names(list_of(kinds, str, f"{where}, kinds", "the name of a kind"))
+        self.role_types = sorted_by_name(list_of(role_types, RoleTypeDefinition, f"{where}, role_types", "a role type"))
+        # 2. The rules of section 5.  They read the lists set above.  When
+        # one is broken the constructor refuses and no protocol is made.
         self._check_rules()
-        # The hash is the last step of building: it reads the lists above,
-        # which are in order and checked, and nothing else.
+        # 3. The hash.  It reads the lists above, which are in order and
+        # checked, and nothing else.
         try:
             written = canonical_json(canonical_form(self))
         except ValueError as err:
             # A string that holds half of a surrogate pair has no canonical
             # JSON.  What holds one has no hash, so it is not a protocol.
             raise RuleBroken(FORM_RULE, f"{where}: {err}") from err
-        object.__setattr__(self, "content_hash", hash_of(written))
+        self.content_hash = hash_of(written)
 
     def _check_rules(self) -> None:
         # ROL-2: Agent is built in, and a role type is declared once.
@@ -256,6 +256,15 @@ class Protocol:
         for p in self.parameters:
             if p.role is not None and p.role not in role_names:
                 raise RuleBroken("PAR-8", f"Parameter '{p.name}': role '{p.role}' not in roles")
+
+    def role_type_chain(self, name: str) -> list[str]:
+        """``[name, the type it extends, ..., "Agent"]`` for a role type of
+        this protocol."""
+        extends = {t.name: t.extends for t in self.role_types}
+        chain = [name]
+        while chain[-1] != AGENT:
+            chain.append(extends[chain[-1]])
+        return chain
 
     def parameter(self, name: str) -> ParameterDefinition:
         """The parameter named *name*.  A ``KeyError`` when the protocol has
