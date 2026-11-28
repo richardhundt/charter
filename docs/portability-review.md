@@ -92,6 +92,31 @@ Richard's choices, one at a time, from 2026-11-26:
 | M2 | A value of the model is made by its constructor, written out as plain steps: it checks what it is handed, puts a list in order, and sets each member once. No hook runs after construction and no member of a value is replaced. Built in all 13 classes; what a caller writes did not change. Given up: Python no longer refuses a later assignment to a member, and a test holds the source to it. With it, needing no decision: the document reader checks the JSON kind of every member itself (it handed 59 of 145 to the model unchecked), and a whole number written `12.0` in a body handed in as data is the number 12 | "Yes, constructors" |
 | M10 | Follows from E2, no choice left: the charter spelling of a type left the model for the language's printer; the engine and the model hold nothing of Part II | |
 
+## After the readability pass (2026-11-28)
+
+Richard read the code and set the choices below aside for a readability pass ("I'm still at basic readability"; `founding.md` has his words and what was built). When the pass was done he asked to "revisit the structural issues we were working through before if they still apply". This table is Claude's reading of each open choice against the code as it is after the pass. It decides nothing.
+
+| Finding | Still applies? | Why |
+|---|---|---|
+| E3 | in part | The members of each outcome are now stated in one place, as typed dictionaries (`flint.engine.types`). What is left is a choice about a form: a collision names a `slot` that holds a message and keys only, so it is not a slot |
+| E5 | in part | The rules of a protocol are worked out once for an engine, and the refusal of a protocol that breaks key integrity is a named error. What is left is taste: six tables that go by the name of a message, or one record for each message |
+| E6 | yes | Key integrity is still written three times: in the engine's rules, in the model's integrity module and in the verifier's history module |
+| E21 | no | `decide` calls one method for each of its stages |
+| M7 | no | Every function over the types is a `match` with a last case that refuses, and a type writes its own part of a body |
+| M8 | yes | The twelve scalars are still told apart by a string, and every scalar has members for the digits of a `Decimal` |
+| M9 | yes | `flint.model.schema` still holds the check of a value, the normal form, the patterns and the JSON Schema, and the engine imports it |
+| M13 | yes | `flint.model.integrity` and `flint.model.synthetic` are still imported by the verifier alone |
+| M22 | in part | The rules of a whole protocol are checked by one function for each group of rules. One function for each rule, named by its identifier, is not done |
+| M24 | yes | `Designation` in the model and `Adornment` in the language; `datatype` beside `type`; "external" written as a comparison in 23 places |
+| M28 | no | `tests/wire/vectors/scalars.json` holds the final pattern of each of the six string scalars, so the composition at import is held by a vector |
+| D3 | yes | The specification does not say that a loader refuses a member written twice, or the words `NaN` and `Infinity`; the reference does, by a feature of Python's parser |
+| A9 | yes | Each rule that the compiler checks is still written a second time in the model, with other words |
+| A10 | yes | `OptionalType`, `ListType`, `StructType`, `RefType` and `EnumType` are each two classes, one in the syntax tree and one in the model |
+| V1 | no | Closed by D1 and V5: nothing outside the verifier imports it but the language's examples and tests |
+| V3 | in part | The nested functions and the lambdas are gone. Exceptions that end a search at its budget, generators and states used as keys of tables are left, as the review proposed |
+
+Found in the pass and not in the review: the compiler changes its current source text while it flattens a protocol of a library; the texts of the language package (9 places) and of the verifier (193 places) still cite the platform's records and rule numbers; a verdict whose budget is written `3000.0` in a document handed in as data is refused, the same defect as the digits written `12.0`; a document head that holds an empty list of verdicts is read without that member.
+
 ## 1. Summary
 
 1. The shape is right for a port: the engine is 540 lines of pure functions over JSON-shaped data, the dependency directions hold with one exception, and there is no module state in the engine. The work is in what the code *says*, and in a few places where Python's own behaviour is part of the result.

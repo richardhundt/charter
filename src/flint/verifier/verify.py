@@ -7,10 +7,10 @@ All checks are pure functions over the Protocol model.
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
-from flint.verifier.analysis import analyze_protocol, role_binding_params
+from flint.verifier.analysis import ProtocolAnalysis, analyze_protocol, role_binding_params
 from flint.verifier.history import INITIAL
 from flint.model.integrity import Severity, Violation, check_key_integrity
 from flint.model.models import Designation
@@ -68,72 +68,68 @@ def _check_nil_consistency(protocol: Protocol) -> list[Violation]:
     receive the same parameter elsewhere.
     """
     violations: list[Violation] = []
-    analysis = analyze_protocol(protocol)
-    external = {
-        p.name for p in protocol.parameters if p.is_ == Designation.IN
-    }
-
-    # Collect role-local known occurrences and nil occurrences per parameter.
-    known_scopes: dict[
-        tuple[str, str], list[tuple[str, frozenset[str]]]
-    ] = defaultdict(list)
-    nil_scopes: dict[
-        tuple[str, str], list[tuple[str, frozenset[str]]]
-    ] = defaultdict(list)
-
-    for facts in analysis.message_facts.values():
-        carried = facts.in_params | facts.out_params
-        for param_name in carried:
-            known_scopes[(facts.sender, param_name)].append(
-                (facts.name, facts.key_scope)
-            )
-            known_scopes[(facts.receiver, param_name)].append(
-                (facts.name, facts.key_scope)
-            )
-        for param_name in facts.nil_params:
-            nil_scopes[(facts.sender, param_name)].append(
-                (facts.name, facts.key_scope)
-            )
-
+    external = {p.name for p in protocol.parameters if p.is_ == Designation.IN}
+    known_scopes, nil_scopes = _scopes_by_role(analyze_protocol(protocol))
     for (role, param_name), nil_entries in nil_scopes.items():
         if param_name in external:
             for nil_msg, nil_scope in nil_entries:
-                violations.append(Violation(
-                    check="safety:nil_knowledge",
-                    severity=Severity.ERROR,
-                    message=(
-                        f"Message '{nil_msg}': sender '{role}' declares "
-                        f"externally seeded parameter '{param_name}' as nil"
-                    ),
-                    context={
-                        "message": nil_msg,
-                        "role": role,
-                        "parameter": param_name,
-                        "key_scope": sorted(nil_scope),
-                    },
-                ))
+                violations.append(_nil_of_an_external(role, param_name, nil_msg, nil_scope))
         for nil_msg, nil_scope in nil_entries:
             for known_msg, known_scope in known_scopes.get((role, param_name), []):
                 if nil_scope != known_scope:
-                    violations.append(Violation(
-                        check="safety:nil_consistency",
-                        severity=Severity.WARNING,
-                        message=(
-                            f"Parameter '{param_name}' is nil in '{nil_msg}' "
-                            f"for role '{role}', but the same role can know it "
-                            f"via '{known_msg}' in a different key scope"
-                        ),
-                        context={
-                            "parameter": param_name,
-                            "role": role,
-                            "nil_message": nil_msg,
-                            "nil_scope": sorted(nil_scope),
-                            "known_message": known_msg,
-                            "known_scope": sorted(known_scope),
-                        },
-                    ))
-
+                    violations.append(_nil_known_elsewhere(role, param_name, nil_msg, nil_scope, known_msg, known_scope))
     return violations
+
+
+Scopes = dict[tuple[str, str], list[tuple[str, frozenset[str]]]]
+"""For a role and a parameter, each message of the role that mentions the
+parameter, with the keys the message carries."""
+
+
+def _scopes_by_role(analysis: ProtocolAnalysis) -> tuple[Scopes, Scopes]:
+    """Where each role can know a parameter (it sends or receives a message
+    that carries it), and where it declares the parameter nil (it sends a
+    message that adorns it ``nil``)."""
+    known_scopes: Scopes = defaultdict(list)
+    nil_scopes: Scopes = defaultdict(list)
+    for facts in analysis.message_facts.values():
+        for param_name in facts.in_params | facts.out_params:
+            known_scopes[(facts.sender, param_name)].append((facts.name, facts.key_scope))
+            known_scopes[(facts.receiver, param_name)].append((facts.name, facts.key_scope))
+        for param_name in facts.nil_params:
+            nil_scopes[(facts.sender, param_name)].append((facts.name, facts.key_scope))
+    return known_scopes, nil_scopes
+
+
+def _nil_of_an_external(role: str, param_name: str, nil_msg: str, nil_scope: frozenset[str]) -> Violation:
+    return Violation(
+        check="safety:nil_knowledge",
+        severity=Severity.ERROR,
+        message=f"Message '{nil_msg}': sender '{role}' declares externally seeded parameter '{param_name}' as nil",
+        context={"message": nil_msg, "role": role, "parameter": param_name, "key_scope": sorted(nil_scope)},
+    )
+
+
+def _nil_known_elsewhere(
+    role: str, param_name: str, nil_msg: str, nil_scope: frozenset[str], known_msg: str, known_scope: frozenset[str],
+) -> Violation:
+    return Violation(
+        check="safety:nil_consistency",
+        severity=Severity.WARNING,
+        message=(
+            f"Parameter '{param_name}' is nil in '{nil_msg}' "
+            f"for role '{role}', but the same role can know it "
+            f"via '{known_msg}' in a different key scope"
+        ),
+        context={
+            "parameter": param_name,
+            "role": role,
+            "nil_message": nil_msg,
+            "nil_scope": sorted(nil_scope),
+            "known_message": known_msg,
+            "known_scope": sorted(known_scope),
+        },
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -191,63 +187,56 @@ def _check_sender_knowledge(protocol: Protocol) -> list[Violation]:
     """
     violations: list[Violation] = []
     analysis = analyze_protocol(protocol)
-
     for msg in protocol.messages:
         sender = msg.sender
         facts = analysis.message_facts[msg.name]
         for mp in msg.parameters:
-            if (
-                mp.is_ == Designation.IN
-                and mp.name not in analysis.role_knowledge[sender]
-            ):
-                violations.append(Violation(
-                    check="enactability:sender_knowledge",
-                    severity=Severity.ERROR,
-                    message=(
-                        f"Message '{msg.name}': sender '{sender}' requires "
-                        f"in-param '{mp.name}' but never receives or produces it"
-                    ),
-                    context={
-                        "message": msg.name,
-                        "sender": sender,
-                        "parameter": mp.name,
-                    },
-                ))
+            if mp.is_ == Designation.IN and mp.name not in analysis.role_knowledge[sender]:
+                violations.append(_sender_never_knows(msg.name, sender, mp.name))
         if sender not in analysis.bound_roles:
-            violations.append(Violation(
-                check="enactability:sender_role_binding",
-                severity=Severity.ERROR,
-                message=(
-                    f"Message '{msg.name}': sender role '{sender}' is dynamically "
-                    "bound but its binding is not causally producible"
-                ),
-                context={
-                    "message": msg.name,
-                    "sender": sender,
-                },
-            ))
+            violations.append(_sender_is_never_bound(msg.name, sender))
         receiver_role_params = role_binding_params(protocol).get(msg.receiver, ())
         if (
             receiver_role_params
             and msg.receiver not in analysis.bound_roles
             and not any(param in facts.out_params for param in receiver_role_params)
         ):
-            violations.append(Violation(
-                check="enactability:receiver_role_binding",
-                severity=Severity.ERROR,
-                message=(
-                    f"Message '{msg.name}': receiver role '{msg.receiver}' is "
-                    "dynamically bound but the message neither has a bound "
-                    "receiver nor produces the receiver binding"
-                ),
-                context={
-                    "message": msg.name,
-                    "receiver": msg.receiver,
-                    "role_parameters": sorted(receiver_role_params),
-                },
-            ))
-
+            violations.append(_receiver_is_never_bound(msg.name, msg.receiver, receiver_role_params))
     return violations
+
+
+def _sender_never_knows(message: str, sender: str, parameter: str) -> Violation:
+    return Violation(
+        check="enactability:sender_knowledge",
+        severity=Severity.ERROR,
+        message=f"Message '{message}': sender '{sender}' requires in-param '{parameter}' but never receives or produces it",
+        context={"message": message, "sender": sender, "parameter": parameter},
+    )
+
+
+def _sender_is_never_bound(message: str, sender: str) -> Violation:
+    return Violation(
+        check="enactability:sender_role_binding",
+        severity=Severity.ERROR,
+        message=(
+            f"Message '{message}': sender role '{sender}' is dynamically "
+            "bound but its binding is not causally producible"
+        ),
+        context={"message": message, "sender": sender},
+    )
+
+
+def _receiver_is_never_bound(message: str, receiver: str, role_parameters: Iterable[str]) -> Violation:
+    return Violation(
+        check="enactability:receiver_role_binding",
+        severity=Severity.ERROR,
+        message=(
+            f"Message '{message}': receiver role '{receiver}' is "
+            "dynamically bound but the message neither has a bound "
+            "receiver nor produces the receiver binding"
+        ),
+        context={"message": message, "receiver": receiver, "role_parameters": sorted(role_parameters)},
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -545,28 +534,7 @@ def _bounded_text(
     if reason is Reason.KEY_INTEGRITY:
         return "record 0013 is broken, so there is no number of rounds and nothing was searched"
     if reason is Reason.BUDGET:
-        last = rounds_text(searches[-1].rounds if searches else tuple(0 for _ in keys), keys)
-
-        def to_the_end(done: str) -> str:
-            return f", with {rounds_text(searched, keys)} {done} to the end" if keys else ""
-
-        if by is SafetyBy.CONSTRAINTS:
-            return (
-                f"the constraints of {last} stopped at their budget of {max_states} candidate "
-                f"supports{to_the_end('decided')}"
-            )
-        if isinstance(by, LivenessBy) and by is not LivenessBy.SEARCH and not searches:
-            return "safety stopped at its budget, so liveness was not asked"
-        if by is LivenessBy.ONE_ENACTMENT or by is LivenessBy.ONE_ROUND:
-            return f"the sets of {by} stopped at their budget of {max_states} sets"
-        if by in _CHAIN:
-            return f"the sets of {last} stopped at their budget of {max_states} sets{to_the_end('walked')}"
-        if by is LivenessBy.HISTORIES:
-            return (
-                f"the walk over send and receive histories of {last} stopped at its budget of "
-                f"{max_states} histories and sets{to_the_end('walked')}"
-            )
-        return f"the search of {last} stopped at its budget of {max_states} states{to_the_end('searched')}"
+        return _budget_text(searches, searched, keys, max_states, by)
     if reason is Reason.ARGUED_NUMBER:
         return f"nothing found in {rounds_text(searched, keys)}, a number the study argues and does not prove"
     if reason is Reason.NOT_SAFE and isinstance(by, LivenessBy) and by is not LivenessBy.SEARCH:
@@ -574,6 +542,41 @@ def _bounded_text(
     if reason is Reason.NOT_SAFE:
         return "a search met a conflict, past which it does not explore, so nothing was judged"
     raise AssertionError('each verdict words "no number" itself')
+
+
+def _budget_text(
+    searches: tuple[Searched, ...],
+    searched: tuple[int, ...],
+    keys: tuple[str, ...],
+    max_states: int,
+    by: SafetyBy | LivenessBy,
+) -> str:
+    """Why a verdict is bounded by the budget, in the words of the way that
+    decided it."""
+    last = rounds_text(searches[-1].rounds if searches else tuple(0 for _ in keys), keys)
+    if by is SafetyBy.CONSTRAINTS:
+        return (
+            f"the constraints of {last} stopped at their budget of {max_states} candidate "
+            f"supports{_to_the_end('decided', searched, keys)}"
+        )
+    if isinstance(by, LivenessBy) and by is not LivenessBy.SEARCH and not searches:
+        return "safety stopped at its budget, so liveness was not asked"
+    if by is LivenessBy.ONE_ENACTMENT or by is LivenessBy.ONE_ROUND:
+        return f"the sets of {by} stopped at their budget of {max_states} sets"
+    if by in _CHAIN:
+        return f"the sets of {last} stopped at their budget of {max_states} sets{_to_the_end('walked', searched, keys)}"
+    if by is LivenessBy.HISTORIES:
+        return (
+            f"the walk over send and receive histories of {last} stopped at its budget of "
+            f"{max_states} histories and sets{_to_the_end('walked', searched, keys)}"
+        )
+    return f"the search of {last} stopped at its budget of {max_states} states{_to_the_end('searched', searched, keys)}"
+
+
+def _to_the_end(done: str, searched: tuple[int, ...], keys: tuple[str, ...]) -> str:
+    """How far the work got before the budget, for a protocol with round
+    keys; nothing for one key level."""
+    return f", with {rounds_text(searched, keys)} {done} to the end" if keys else ""
 
 
 def safety_text(safety: Safety, keys: tuple[str, ...], *, max_states: int) -> str | None:

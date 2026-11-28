@@ -51,6 +51,8 @@ the next takes.
 
 from __future__ import annotations
 
+from typing import Any
+
 from flint.verifier.history import unbound_parameters
 from flint.model.synthetic import synthetic_value
 from flint.verifier.constraints.machine import Machine, indices
@@ -61,14 +63,30 @@ class Answers:
     """The guard facts of one machine, the retirement test, and the answers
     shared by bases with one key (the module's doc)."""
 
+    machine: Machine
+    sets: Sets
+    guards: list[tuple[int, int]]
+    """For each viable-to-be message of the task, its slot and its facts."""
+    observations: list[int]
+    """For each fact, the events that make it true."""
+    exports: list[int]
+    """For each slot, the facts its receipt makes true."""
+    local: frozenset[str]
+    """The parameters every carrier of which carries the round key."""
+    enactment: dict[str, Any]
+    """The enactment of round 0."""
+    completed: dict[int, bool]
+    """Whether a round of each profile is complete."""
+    answers: dict[tuple[int, int, int, tuple[tuple[int, int], ...]], bool]
+    """The answer of each key asked."""
+
     def __init__(self, machine: Machine, sets: Sets) -> None:
         if machine.inner is None:
             raise ValueError("a question from a fixed history with rounds needs a round key")
         self.machine = machine
         self.sets = sets
         facts: dict[tuple[str, str], int] = {}
-        self.guards: list[tuple[int, int]] = []
-        """For each viable-to-be message of the task, its slot and its facts."""
+        self.guards = []
         for i in indices(machine.task):
             slot = machine.slots[i]
             if slot.outs & machine.keys or machine.impossible >> i & 1:
@@ -78,9 +96,7 @@ class Answers:
                 mask |= facts.setdefault((slot.message.sender, p), 1 << len(facts))
             self.guards.append((i, mask))
         self.observations = [0] * len(facts)
-        """For each fact, the events that make it true."""
-        self.exports: list[int] = []
-        """For each slot, the facts its receipt makes true."""
+        self.exports = []
         for i, slot in enumerate(machine.slots):
             export = 0
             for p in slot.ins | slot.outs:
@@ -97,13 +113,9 @@ class Answers:
             if all(any(mp.name == inner for mp in m.parameters)
                    for m in machine.protocol.messages if any(mp.name == p.name for mp in m.parameters))
         )
-        """The parameters every carrier of which carries the round key."""
         self.enactment = {k: synthetic_value(machine.types[k], k, 0) for k in machine.keys}
-        """The enactment of round 0."""
-        self.completed: dict[int, bool] = {}
-        """Whether a round of each profile is complete."""
-        self.answers: dict[tuple[int, int, int, tuple[tuple[int, int], ...]], bool] = {}
-        """The answer of each key asked."""
+        self.completed = {}
+        self.answers = {}
 
     def facts(self, sent: int, events: int) -> tuple[int, int]:
         """The facts true at a cut, and those missing (the module's doc)."""

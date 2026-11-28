@@ -109,7 +109,11 @@ def exposed_pairs(protocol: Protocol) -> tuple[Exposed, ...]:
         if not _visible(a, b)
         for parameter in _produced(a) & _produced(b)
     ]
-    return tuple(sorted(found, key=lambda e: (e.first, e.second, e.parameter)))
+    return tuple(sorted(found, key=_by_messages_then_parameter))
+
+
+def _by_messages_then_parameter(exposed: Exposed) -> tuple[str, str, str]:
+    return (exposed.first, exposed.second, exposed.parameter)
 
 
 @dataclass(frozen=True)
@@ -166,8 +170,21 @@ def _by_constraints(protocol: Protocol, only: Only, *, max_states: int) -> Expos
 def exposed_search(protocol: Protocol, *, max_states: int) -> ExposedSearch:
     """Ask the pair solver about the exposed pairs of *protocol* only, each
     query trying at most *max_states* candidate supports."""
-    names = {frozenset((e.first, e.second)) for e in exposed_pairs(protocol)}
-    return _by_constraints(protocol, lambda a, b: frozenset((a, b)) in names, max_states=max_states)
+    pairs = {frozenset((e.first, e.second)) for e in exposed_pairs(protocol)}
+    return _by_constraints(protocol, _OneOf(pairs), max_states=max_states)
+
+
+class _OneOf:
+    """The question that the pair solver asks about two messages: whether
+    they are one of the pairs given."""
+
+    pairs: set[frozenset[str]]
+
+    def __init__(self, pairs: set[frozenset[str]]) -> None:
+        self.pairs = pairs
+
+    def __call__(self, first: str, second: str) -> bool:
+        return frozenset((first, second)) in self.pairs
 
 
 @dataclass(frozen=True)

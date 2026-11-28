@@ -110,7 +110,7 @@ from typing import Any
 
 from flint.verifier.history import History, Instance, Refused, insert, is_enabled
 from flint.model.integrity import Severity, check_key_integrity
-from flint.model.models import Designation, MessageDefinition
+from flint.model.models import Designation, MessageDefinition, ParamType
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, rounds
 from flint.verifier.runs import Conflict, Move, Step
@@ -165,6 +165,8 @@ class ReplayError(ValueError):
     refused with its text.  Rust:
     ``flint_wire::constraints::machine::ReplayError``, with the same text."""
 
+    protocol: str
+
     def __init__(self, protocol: str, step: int, why: str) -> None:
         super().__init__(f"The verifier's run on protocol '{protocol}' does not replay: at step {step}, {why}")
         self.protocol = protocol
@@ -202,11 +204,16 @@ class Slot:
         return self.position[0][1] if self.position else None
 
 
-def _slot(m: MessageDefinition, position: Position) -> Slot:
-    def named(d: Designation) -> frozenset[str]:
-        return frozenset(mp.name for mp in m.parameters if mp.is_ is d)
+def _adorned(message: MessageDefinition, adornment: Designation) -> frozenset[str]:
+    """The parameters that *message* carries with *adornment*."""
+    return frozenset(carried.name for carried in message.parameters if carried.is_ is adornment)
 
-    return Slot(m, position, named(Designation.IN), named(Designation.OUT), named(Designation.NIL))
+
+def _slot(message: MessageDefinition, position: Position) -> Slot:
+    return Slot(
+        message, position,
+        _adorned(message, Designation.IN), _adorned(message, Designation.OUT), _adorned(message, Designation.NIL),
+    )
 
 
 class Machine:
@@ -215,6 +222,41 @@ class Machine:
     levels *below*, each a round key and how many children each parent has
     of it, or *beside* the rounds a second kind of round under the task, its
     key and how many children the task has of it (the module's doc)."""
+
+    protocol: Protocol
+    inner: str | None
+    limit: int
+    keys: frozenset[str]
+    types: dict[str, ParamType]
+    chain: tuple[str, ...]
+    """The round keys of a chain, the first under the task, each under the
+    one before; none with kinds."""
+    kinds: tuple[str, ...]
+    """The two kinds of round under the task, in the protocol's order of
+    keys; none for a chain."""
+    capacities: tuple[int, ...]
+    """How many children each parent has at each level of the chain, or
+    the task of each kind."""
+    initial: dict[str, Any]
+    positions: tuple[Position, ...]
+    """Every position, the task first, each followed by the tree under it."""
+    slots: tuple[Slot, ...]
+    _width: int | None
+    task: int
+    """The task-level slots (a mask of slots)."""
+    starting: int
+    """The slots that start a position, at every depth (a mask of slots)."""
+    place: dict[tuple[str, str], int]
+    need: list[tuple[int, ...]]
+    """For each slot, the teachers of each input the initial knowledge
+    does not carry, inputs by name."""
+    forbid: list[int]
+    exclusive: list[int]
+    """For each slot, the other slots of its round, or of the task, that
+    mint a key it mints (a mask of slots, not of events)."""
+    key_observed: list[int]
+    impossible: int
+    """The slots that can never be sent (a mask of slots)."""
 
     def __init__(
         self,
@@ -235,70 +277,81 @@ class Machine:
         self.limit = limit
         self.keys = frozenset(p.name for p in protocol.key_parameters())
         self.types = {p.name: p.datatype for p in protocol.parameters}
-        levels: tuple[tuple[str, int], ...] = ()
-        if inner is not None:
-            levels = ((inner, limit), *below) if beside is None else ((inner, limit), beside)
-            order = [p.name for p in protocol.key_parameters()]
-            if beside is not None and order.index(beside[0]) <= order.index(inner):
-                raise ValueError(f"'{inner}' and '{beside[0]}' are not two kinds in the protocol's order of keys")
-        self.chain: tuple[str, ...] = tuple(k for k, _ in levels) if beside is None else ()
-        """The round keys of a chain, the first under the task, each under the
-        one before; none with kinds."""
-        self.kinds: tuple[str, ...] = tuple(k for k, _ in levels) if beside is not None else ()
-        """The two kinds of round under the task, in the protocol's order of
-        keys; none for a chain."""
-        self.capacities: tuple[int, ...] = tuple(n for _, n in levels)
-        """How many children each parent has at each level of the chain, or
-        the task of each kind."""
+        levels = self._levels(below, beside)
+        self.chain = tuple(k for k, _ in levels) if beside is None else ()
+        self.kinds = tuple(k for k, _ in levels) if beside is not None else ()
+        self.capacities = tuple(n for _, n in levels)
+        self._check_capacities(levels)
+        self.initial = {
+            p.name: synthetic_value(p.datatype, p.name, 0) for p in protocol.parameters if p.is_ is Designation.IN
+        }
+        at = self._messages_by_round_keys()
+        self.positions = tuple(self._tree(()))
+        self.slots = tuple(
+            _slot(m, v) for v in self.positions for m in at.get(tuple(k for k, _ in v), ())
+        )
+        task = len(at.get((), ()))
+        self._width = None if self.kinds else (len(self.slots) - task) // limit
+        self.task = (1 << task) - 1
+        self.starting = sum(
+            1 << i for i, s in enumerate(self.slots) if s.position and s.position[-1][0] in s.outs
+        )
+        self.place = self._places()
+        self.need = []
+        self.forbid = []
+        self.exclusive = []
+        self.key_observed = []
+        self.impossible = 0
+        for i, target in enumerate(self.slots):
+            self._compile(i, target)
+
+    def _levels(self, below: Sequence[tuple[str, int]], beside: tuple[str, int] | None) -> tuple[tuple[str, int], ...]:
+        """Each round key with how many children a parent has of it: the
+        chain under the rounds, or the two kinds of round."""
+        inner, limit = self.inner, self.limit
+        if inner is None:
+            return ()
+        if beside is None:
+            return ((inner, limit), *below)
+        order = [p.name for p in self.protocol.key_parameters()]
+        if order.index(beside[0]) <= order.index(inner):
+            raise ValueError(f"'{inner}' and '{beside[0]}' are not two kinds in the protocol's order of keys")
+        return ((inner, limit), beside)
+
+    def _check_capacities(self, levels: tuple[tuple[str, int], ...]) -> None:
+        """Each level has at least one child, and no more than its key has
+        values."""
         for k, n in levels:
             if n < 1:
                 raise ValueError(f"the limit of rounds must be at least 1, not {n}")
             size = domain_size(self.types[k])
             if size is not None and n > size:
                 raise ValueError(f"'{k}' has {size} values, fewer than {n} rounds")
-        self.initial: dict[str, Any] = {
-            p.name: synthetic_value(p.datatype, p.name, 0) for p in protocol.parameters if p.is_ is Designation.IN
-        }
+
+    def _messages_by_round_keys(self) -> dict[tuple[str, ...], list[MessageDefinition]]:
+        """The messages by the round keys they carry: a prefix of the chain,
+        or one of the two kinds, or none for a message of the task."""
         at: dict[tuple[str, ...], list[MessageDefinition]] = {}
-        for m in protocol.messages:
+        for m in self.protocol.messages:
             carried = tuple(k for k in self.chain + self.kinds if any(mp.name == k for mp in m.parameters))
             if len(carried) > 1 and self.kinds:
                 raise ValueError(f"{m.name} carries {', '.join(carried)}, both kinds of round")
             if carried != self.chain[: len(carried)] and not self.kinds:
                 raise ValueError(f"{m.name} carries {', '.join(carried)}, not a prefix of the round keys")
             at.setdefault(carried, []).append(m)
-        self.positions: tuple[Position, ...] = tuple(self._tree(()))
-        """Every position, the task first, each followed by the tree under it."""
-        self.slots: tuple[Slot, ...] = tuple(
-            _slot(m, v) for v in self.positions for m in at.get(tuple(k for k, _ in v), ())
-        )
-        task = len(at.get((), ()))
-        self._width = None if self.kinds else (len(self.slots) - task) // limit
-        self.task = (1 << task) - 1
-        """The task-level slots (a mask of slots)."""
-        self.starting = sum(
-            1 << i for i, s in enumerate(self.slots) if s.position and s.position[-1][0] in s.outs
-        )
-        """The slots that start a position, at every depth (a mask of slots)."""
-        self.place: dict[tuple[str, str], int] = {}
-        for p in protocol.parameters:
-            producers = [m.name for m in protocol.messages if any(
+        return at
+
+    def _places(self) -> dict[tuple[str, str], int]:
+        """For each parameter and each message that produces it, the place
+        of the message among its producers."""
+        place: dict[tuple[str, str], int] = {}
+        for p in self.protocol.parameters:
+            producers = [m.name for m in self.protocol.messages if any(
                 mp.name == p.name and mp.is_ is Designation.OUT for mp in m.parameters
             )]
             for n, name in enumerate(producers):
-                self.place[(p.name, name)] = n
-        self.need: list[tuple[int, ...]] = []
-        """For each slot, the teachers of each input the initial knowledge
-        does not carry, inputs by name."""
-        self.forbid: list[int] = []
-        self.exclusive: list[int] = []
-        """For each slot, the other slots of its round, or of the task, that
-        mint a key it mints (a mask of slots, not of events)."""
-        self.key_observed: list[int] = []
-        self.impossible = 0
-        """The slots that can never be sent (a mask of slots)."""
-        for i, target in enumerate(self.slots):
-            self._compile(i, target)
+                place[(p.name, name)] = n
+        return place
 
     def _tree(self, v: Position) -> Iterator[Position]:
         """*v* and every position under it, each followed by its own: under
@@ -425,87 +478,155 @@ class Machine:
 
     def _play(self, order: Sequence[int]) -> _Reached | _Failed | _Ended:
         """Replay *order* up to its first conflict, or say where it fails."""
-        name = self.protocol.name
-        histories = {r.name: History((), self.initial) for r in self.protocol.roles}
-        sent: list[tuple[int, Slot, Instance]] = []
-        flight: dict[int, Instance] = {}
-        run: list[Step] = []
-        names: dict[Position, int] = {}
-        children: dict[tuple[Position, str], int] = {}  # for each parent and kind, its children named so far
+        return _Replay(self).play(order)
+
+
+class _Replay:
+    """One replay of an order of events of a machine through the reference
+    rules (:mod:`flint.verifier.history`): the history of each role, what
+    was sent and what is in flight, the run so far, and the name that each
+    position has been given."""
+
+    machine: Machine
+    histories: dict[str, History]
+    sent: list[tuple[int, Slot, Instance]]
+    """Each send so far: its event, its slot and its instance."""
+    flight: dict[int, Instance]
+    """The instances that were sent and not received, by slot."""
+    run: list[Step]
+    names: dict[Position, int]
+    children: dict[tuple[Position, str], int]
+    """For each parent and kind, its children named so far."""
+
+    def __init__(self, machine: Machine) -> None:
+        self.machine = machine
+        self.histories = {r.name: History((), machine.initial) for r in machine.protocol.roles}
+        self.sent = []
+        self.flight = {}
+        self.run = []
+        self.names = {}
+        self.children = {}
+
+    def play(self, order: Sequence[int]) -> _Reached | _Failed | _Ended:
         for n, event in enumerate(order, 1):
-            i = event // 2
-            slot = self.slots[i]
-            m = slot.message
-            for d in range(1, len(slot.position) + 1):
-                v = slot.position[:d]
-                if v not in names:
-                    names[v] = children.get((v[:-1], v[-1][0]), 0)
-                    children[(v[:-1], v[-1][0])] = names[v] + 1
-            keys = self.key_values(slot, names)
+            slot = self.machine.slots[event // 2]
+            self._name_the_positions_of(slot)
+            keys = self.machine.key_values(slot, self.names)
             if event % 2:
-                t = flight.pop(i, None)
-                if t is None:
-                    return _Failed(n, f"the receipt of {m.name}, which is not in flight")
-                try:
-                    histories[m.receiver] = insert(self.protocol, histories[m.receiver], t)
-                except Refused as refused:
-                    return _Failed(n, f"{m.receiver} refuses {m.name}: {refused}")
-                run.append(Step(Move.RECEIVE, m.name, keys))
+                stopped: _Reached | _Failed | None = self._receive(n, event, slot, keys)
+            else:
+                stopped = self._send(n, event, slot, keys)
+            if stopped is not None:
+                return stopped
+        return _Ended(tuple(self.run), self.histories, bool(self.flight))
+
+    def _name_the_positions_of(self, slot: Slot) -> None:
+        """A position gets its name when its first event comes: the next
+        number among the children of its parent and kind."""
+        for d in range(1, len(slot.position) + 1):
+            v = slot.position[:d]
+            if v not in self.names:
+                self.names[v] = self.children.get((v[:-1], v[-1][0]), 0)
+                self.children[(v[:-1], v[-1][0])] = self.names[v] + 1
+
+    def _receive(self, n: int, event: int, slot: Slot, keys: dict[str, Any]) -> _Failed | None:
+        m = slot.message
+        t = self.flight.pop(event // 2, None)
+        if t is None:
+            return _Failed(n, f"the receipt of {m.name}, which is not in flight")
+        try:
+            self.histories[m.receiver] = insert(self.machine.protocol, self.histories[m.receiver], t)
+        except Refused as refused:
+            return _Failed(n, f"{m.receiver} refuses {m.name}: {refused}")
+        self.run.append(Step(Move.RECEIVE, m.name, keys))
+        return None
+
+    def _send(self, n: int, event: int, slot: Slot, keys: dict[str, Any]) -> _Reached | _Failed | None:
+        machine = self.machine
+        m = slot.message
+        mine = self.histories[m.sender]
+        inputs = self._inputs(n, m, keys, mine)
+        if isinstance(inputs, _Failed):
+            return inputs
+        minted = [mp.name for mp in m.parameters if mp.is_ is Designation.OUT and mp.name in machine.keys]
+        reached = self._second_minting(n, m, mine, inputs, minted)
+        if reached is not None:
+            return reached
+        values = {**inputs, **{k: keys[k] for k in minted}}
+        for p in m.parameters:
+            if p.is_ is Designation.OUT and p.name not in machine.keys:
+                values[p.name] = synthetic_value(machine.types[p.name], p.name, machine.place[(p.name, m.name)])
+        t = Instance(m.name, values)
+        if not is_enabled(machine.protocol, mine, t):
+            return _Failed(n, f"{m.name} is not enabled for {m.sender}")
+        self.run.append(Step(Move.SEND, m.name, keys))
+        reached = self._second_production(n, m, keys, t)
+        if reached is not None:
+            return reached
+        try:
+            self.histories[m.sender] = insert(machine.protocol, mine, t)
+        except Refused as refused:
+            return _Failed(n, f"{m.sender} refuses its own {m.name}: {refused}")
+        self.sent.append((event, slot, t))
+        self.flight[event // 2] = t
+        return None
+
+    def _inputs(self, n: int, m: MessageDefinition, keys: dict[str, Any], mine: History) -> dict[str, Any] | _Failed:
+        """The value of each parameter that *m* reads: a key's from the
+        position, an external one's from the initial knowledge, any other
+        from an instance that the sender holds at the same keys."""
+        initial = self.machine.initial
+        inputs: dict[str, Any] = {}
+        for mp in m.parameters:
+            p = mp.name
+            if mp.is_ is not Designation.IN:
                 continue
-            mine = histories[m.sender]
-            inputs: dict[str, Any] = {}
-            for mp in m.parameters:
-                p = mp.name
-                if mp.is_ is not Designation.IN:
+            if p in keys:
+                inputs[p] = keys[p]
+            elif p in initial:
+                inputs[p] = initial[p]
+            else:
+                teacher = next((
+                    s for s in mine.instances
+                    if p in s.values and all(s.values[k] == v for k, v in keys.items() if k in s.values)
+                ), None)
+                if teacher is None:
+                    return _Failed(n, f"{m.sender} sends {m.name} and knows no value of '{p}'")
+                inputs[p] = teacher.values[p]  # null is a value a nullable type carries
+        return inputs
+
+    def _second_minting(
+        self, n: int, m: MessageDefinition, mine: History, inputs: dict[str, Any], minted: list[str],
+    ) -> _Reached | None:
+        """A conflict on a key: another role has minted a key that *m*
+        mints, and *m* is enabled with that same value."""
+        machine = self.machine
+        for k in minted:
+            for at, earlier, prior in self.sent:
+                if earlier.message.sender == m.sender or k not in earlier.outs:
                     continue
-                if p in keys:
-                    inputs[p] = keys[p]
-                elif p in self.initial:
-                    inputs[p] = self.initial[p]
-                else:
-                    teacher = next((
-                        s for s in mine.instances
-                        if p in s.values and all(s.values[k] == v for k, v in keys.items() if k in s.values)
-                    ), None)
-                    if teacher is None:
-                        return _Failed(n, f"{m.sender} sends {m.name} and knows no value of '{p}'")
-                    inputs[p] = teacher.values[p]  # null is a value a nullable type carries
-            minted = [mp.name for mp in m.parameters if mp.is_ is Designation.OUT and mp.name in self.keys]
-            for k in minted:
-                for at, earlier, prior in sent:
-                    if earlier.message.sender == m.sender or k not in earlier.outs:
-                        continue
-                    if any(prior.values[x] != v for x, v in inputs.items() if x in self.keys and x in prior.values):
-                        continue
-                    picked = {o: prior.values[o] for o in minted if o in prior.values}
-                    second = Instance(m.name, {**inputs, **picked})
-                    if is_enabled(self.protocol, mine, second):
-                        run.append(Step(Move.SEND, m.name, {x: v for x, v in second.values.items() if x in self.keys}))
-                        home = {x: v for x, v in inputs.items() if x in self.keys}
-                        return _Reached(Conflict(k, home, prior, second, tuple(run), m.sender), n, at)
-            values = {**inputs, **{k: keys[k] for k in minted}}
-            for p in m.parameters:
-                if p.is_ is Designation.OUT and p.name not in self.keys:
-                    values[p.name] = synthetic_value(self.types[p.name], p.name, self.place[(p.name, m.name)])
-            t = Instance(m.name, values)
-            if not is_enabled(self.protocol, mine, t):
-                return _Failed(n, f"{m.name} is not enabled for {m.sender}")
-            run.append(Step(Move.SEND, m.name, keys))
-            for p in m.parameters:
-                if p.is_ is not Designation.OUT or p.name in self.keys:
+                if any(prior.values[x] != v for x, v in inputs.items() if x in machine.keys and x in prior.values):
                     continue
-                for at, _, prior in sent:
-                    if p.name in prior.values and all(
-                        prior.values[k] == v for k, v in keys.items() if k in prior.values
-                    ):
-                        return _Reached(Conflict(p.name, keys, prior, t, tuple(run), None), n, at)
-            try:
-                histories[m.sender] = insert(self.protocol, mine, t)
-            except Refused as refused:
-                return _Failed(n, f"{m.sender} refuses its own {m.name}: {refused}")
-            sent.append((event, slot, t))
-            flight[i] = t
-        return _Ended(tuple(run), histories, bool(flight))
+                picked = {o: prior.values[o] for o in minted if o in prior.values}
+                second = Instance(m.name, {**inputs, **picked})
+                if is_enabled(machine.protocol, mine, second):
+                    self.run.append(Step(Move.SEND, m.name, {x: v for x, v in second.values.items() if x in machine.keys}))
+                    home = {x: v for x, v in inputs.items() if x in machine.keys}
+                    return _Reached(Conflict(k, home, prior, second, tuple(self.run), m.sender), n, at)
+        return None
+
+    def _second_production(self, n: int, m: MessageDefinition, keys: dict[str, Any], t: Instance) -> _Reached | None:
+        """A conflict on a non-key: an earlier send has produced, at the
+        same keys, a parameter that *t* produces."""
+        for p in m.parameters:
+            if p.is_ is not Designation.OUT or p.name in self.machine.keys:
+                continue
+            for at, _, prior in self.sent:
+                if p.name in prior.values and all(
+                    prior.values[k] == v for k, v in keys.items() if k in prior.values
+                ):
+                    return _Reached(Conflict(p.name, keys, prior, t, tuple(self.run), None), n, at)
+        return None
 
 
 @dataclass(frozen=True)

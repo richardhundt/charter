@@ -193,6 +193,20 @@ _Key = tuple[int, int, tuple[int, ...]]
 class Walk:
     """The walk at one limit (the module's doc)."""
 
+    machine: Machine
+    count: int
+    lasting: bool
+    budget: Budget
+    sets: Sets
+    answers: Answers
+    size: int | None
+    lasting_start: bool
+    """Every start can always be followed by a fresh one (the module's
+    doc, the radius)."""
+    task_events: int
+    receipt_blocks: list[int]
+    """For each slot, the slots its receipt is a forbidden observation of."""
+
     def __init__(self, machine: Machine, count: int, lasting: bool, budget: Budget) -> None:
         m = self.machine = machine
         self.count = count
@@ -209,11 +223,8 @@ class Walk:
             not (m.slots[i].outs | m.slots[i].nils) & task
             for i in indices(m.starting & m.copy(0) & ~m.impossible)
         )
-        """Every start can always be followed by a fresh one (the module's
-        doc, the radius)."""
         self.task_events = sum(3 << (2 * i) for i in indices(m.task))
         self.receipt_blocks = [0] * len(m.slots)
-        """For each slot, the slots its receipt is a forbidden observation of."""
         for i, forbidden in enumerate(m.forbid):
             if m.impossible >> i & 1:
                 continue

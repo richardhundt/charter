@@ -223,9 +223,9 @@ from flint.verifier.history import (
 )
 from flint.model.identity import canonical_json
 from flint.model.integrity import Severity, Violation, check_key_integrity
-from flint.model.models import Designation
+from flint.model.models import Designation, ParamType
 from flint.model.protocol import Protocol
-from flint.verifier.rounds import Basis, Broken, KeyCount, round_keys
+from flint.verifier.rounds import Basis, Broken, KeyCount, Rounds, round_keys
 from flint.verifier.rounds import rounds as number_of_rounds
 from flint.verifier.runs import (
     Conflict as Conflict,
@@ -327,6 +327,44 @@ def _freeze(v: Any) -> Any:
 
 
 class _Search:
+    protocol: Protocol
+    rounds: int
+    max_states: int
+    reduced: bool
+    roles: list[str]
+    keys: frozenset[str]
+    types: dict[str, ParamType]
+    receiver: dict[str, int]
+    taken: dict[str, list[str]]
+    sender: dict[str, str]
+    place: dict[tuple[str, str], int]
+    producers: dict[str, int]
+    minters: dict[str, frozenset[str]]
+    initial: dict[str, Any]
+    inner: str | None
+    count: int | None
+    messages: dict[str, int]
+    instances: list[Instance]
+    ids: dict[Any, int]
+    round: list[int | None]
+    code: list[tuple[int, ...]]
+    moved: dict[tuple[int, int], int]
+    states: dict[_State, int]
+    order: list[_State]
+    came_from: list[tuple[int, Step, tuple[int, ...] | None] | None]
+    conflict: Conflict | None
+    held_back: set[str]
+    sent: set[str]
+    refusals: list[RefusedStep]
+    graph: bool
+    targets: array[int]
+    offsets: array[int]
+    done: bytearray
+    limited: bytearray
+    idle: bytearray
+    rounds_of: list[int]
+    kept_back: bool
+
     def __init__(self, protocol: Protocol, rounds: int, max_states: int, reduced: bool, graph: bool) -> None:
         self.protocol = protocol
         self.rounds = rounds
@@ -341,9 +379,9 @@ class _Search:
             for m in protocol.messages
         }
         self.sender = {m.name: m.sender for m in protocol.messages}
-        self.place: dict[tuple[str, str], int] = {}
-        self.producers: dict[str, int] = {}
-        self.minters: dict[str, frozenset[str]] = {}
+        self.place = {}
+        self.producers = {}
+        self.minters = {}
         for p in protocol.parameters:
             producers = [
                 m.name for m in protocol.messages
@@ -363,18 +401,18 @@ class _Search:
         self.inner = number.keys[0].key if one else None
         self.count = number.keys[0].count if one else None
         self.messages = {m.name: i for i, m in enumerate(protocol.messages)}
-        self.instances: list[Instance] = []
-        self.ids: dict[Any, int] = {}
-        self.round: list[int | None] = []
-        self.code: list[tuple[int, ...]] = []
-        self.moved: dict[tuple[int, int], int] = {}
-        self.states: dict[_State, int] = {}
-        self.order: list[_State] = []
-        self.came_from: list[tuple[int, Step, tuple[int, ...] | None] | None] = []
-        self.conflict: Conflict | None = None
-        self.held_back: set[str] = set()
-        self.sent: set[str] = set()
-        self.refusals: list[RefusedStep] = []
+        self.instances = []
+        self.ids = {}
+        self.round = []
+        self.code = []
+        self.moved = {}
+        self.states = {}
+        self.order = []
+        self.came_from = []
+        self.conflict = None
+        self.held_back = set()
+        self.sent = set()
+        self.refusals = []
         # The graph: successors of state i are targets[offsets[i]:offsets[i + 1]].
         self.graph = graph
         self.targets = array("q")
@@ -382,7 +420,7 @@ class _Search:
         self.done = bytearray()
         self.limited = bytearray()
         self.idle = bytearray()
-        self.rounds_of: list[int] = []
+        self.rounds_of = []
         self.kept_back = False
 
     def run(self) -> Outcome:
@@ -431,6 +469,15 @@ class _Search:
 
     # -- the graph, for liveness ----------------------------------------------
 
+    @staticmethod
+    def _classes(flags: bytearray | list[bool], canon: list[_State] | None) -> int:
+        """How many states are flagged: counted as states when the search
+        is reduced, and as classes of states under renaming, by their
+        canonical forms *canon*, when it is plain."""
+        if canon is None:
+            return sum(1 for flag in flags if flag)
+        return len({canon[i] for i in range(len(flags)) if flags[i]})
+
     def _judge(self, canon: list[_State] | None) -> Graph:
         """Judge every state of the finished search (the module's doc);
         *canon* is each state's canonical form when the search is plain and
@@ -441,9 +488,6 @@ class _Search:
         before = self._predecessors()
         good = self._back(self.done, before)
         opened = self._back(self.limited, before)
-
-        def classes(flags: bytearray | list[bool]) -> int:
-            return sum(1 for f in flags if f) if canon is None else len({canon[i] for i in range(n) if flags[i]})
 
         not_good: list[set[int]] = []
         for i in range(1, n):  # the initial state is never a failure
@@ -473,10 +517,10 @@ class _Search:
             if first is not None:
                 bound = self._witness(first, stuck=False)
         return Graph(
-            done=classes(self.done),
-            good=classes(good),
-            limited=classes(self.limited),
-            open=classes(opened),
+            done=self._classes(self.done, canon),
+            good=self._classes(good, canon),
+            limited=self._classes(self.limited, canon),
+            open=self._classes(opened, canon),
             not_good=counts,
             edges=len(self.targets),
             exact=exact,
@@ -584,12 +628,8 @@ class _Search:
         if used != set(range(count)):
             raise ValueError(f"the rounds held are not the first {count} values of {self.inner}")
 
-        def shape(x: int) -> tuple[tuple[tuple[int, ...], ...], ...]:
-            per_role = tuple(tuple(sorted(self.code[n] for n in h if self.round[n] == x)) for h in held)
-            return (*per_role, tuple(sorted(self.code[n] for n in flight if self.round[n] == x)))
-
-        shapes = [shape(x) for x in range(count)]
-        order = sorted(range(count), key=lambda x: shapes[x])
+        shapes = [self._shape(x, state) for x in range(count)]
+        order = sorted(range(count), key=shapes.__getitem__)
         renaming = [0] * count
         for new, old in enumerate(order):
             renaming[old] = new
@@ -598,6 +638,13 @@ class _Search:
         rename = {n: self._move(n, renaming) for h in held for n in sorted(h)}
         after = tuple(frozenset(rename[n] for n in h) for h in held)
         return (after, frozenset(rename[n] for n in flight)), tuple(renaming)
+
+    def _shape(self, x: int, state: _State) -> tuple[tuple[tuple[int, ...], ...], ...]:
+        """The shape of the round *x* in *state*: for each role, the codes
+        of the instances of that round it holds, and those in flight."""
+        held, flight = state
+        per_role = tuple(tuple(sorted(self.code[n] for n in h if self.round[n] == x)) for h in held)
+        return (*per_role, tuple(sorted(self.code[n] for n in flight if self.round[n] == x)))
 
     def _move(self, n: int, renaming: list[int]) -> int:
         """Instance *n* with its round renamed."""
@@ -1066,6 +1113,9 @@ class NoVerdict(ValueError):
     with its text.  Rust: ``flint_wire::search::NoVerdict``,
     with the same text."""
 
+    protocol: str
+    refused: RefusedStep
+
     def __init__(self, protocol: str, refused: RefusedStep) -> None:
         after = f"after {run_text(refused.run)}" if refused.run else "in the initial state"
         super().__init__(
@@ -1217,224 +1267,333 @@ def verdicts(protocol: Protocol, *, max_states: int) -> tuple[Safety, Liveness]:
     A refusal with no conflict before it, in a search either verdict makes,
     is one the draft says a safe protocol never has: :class:`NoVerdict`.
     """
-    if max_states < 1:
-        raise ValueError(f"max_states must be at least 1, not {max_states}")
-    number = number_of_rounds(protocol)
-    integrity = tuple(v for v in check_key_integrity(protocol) if v.severity is Severity.ERROR)
-    counts = number.keys
-    keys = round_keys(protocol)
-    if counts and tuple(c.key for c in counts) != keys:
-        raise AssertionError(f"the counts of {protocol.name} are not of its round keys {keys}")
-    count = max((c.count for c in counts), default=None)
-    safety_searches: list[Searched] = []
-    liveness_searches: list[Searched] = []
-    judged: list[tuple[int, ...]] = []
+    return _Verdicts(protocol, max_states).decide()
 
-    def per_key(numbers: list[int]) -> tuple[int, ...] | None:
+
+class _Verdicts:
+    """The two verdicts of one protocol being decided (:func:`verdicts`).
+
+    It holds what every step of the decision reads and adds to: the number
+    of rounds, the searches made so far for each verdict, and the two
+    verdicts once they are reached.  :meth:`decide` takes the route that the
+    shape of the protocol's keys asks for.
+    """
+
+    protocol: Protocol
+    max_states: int
+    number: Rounds
+    integrity: tuple[Violation, ...]
+    """The errors of key integrity (record 0013)."""
+    counts: tuple[KeyCount, ...]
+    keys: tuple[str, ...]
+    """The round keys, in the protocol's order of keys."""
+    count: int | None
+    """The largest count of a round key; none when there is no round key."""
+    safety_searches: list[Searched]
+    liveness_searches: list[Searched]
+    judged: list[tuple[int, ...]]
+    to_search: tuple[int, ...] | None
+    to_report: tuple[int, ...] | None
+    safety: Safety | None
+    liveness: Liveness | None
+    needed: tuple[int, ...] | None
+    safety_top: int
+    liveness_top: int
+    safety_by: SafetyBy
+    liveness_by: LivenessBy
+
+    def __init__(self, protocol: Protocol, max_states: int) -> None:
+        if max_states < 1:
+            raise ValueError(f"max_states must be at least 1, not {max_states}")
+        self.protocol = protocol
+        self.max_states = max_states
+        self.number = number_of_rounds(protocol)
+        self.integrity = tuple(v for v in check_key_integrity(protocol) if v.severity is Severity.ERROR)
+        self.counts = self.number.keys
+        self.keys = round_keys(protocol)
+        if self.counts and tuple(c.key for c in self.counts) != self.keys:
+            raise AssertionError(f"the counts of {protocol.name} are not of its round keys {self.keys}")
+        self.count = max((c.count for c in self.counts), default=None)
+        self.safety_searches = []
+        self.liveness_searches = []
+        self.judged = []
+        self.to_search = self._per_key([c.liveness_search for c in self.counts])
+        self.to_report = self._per_key([c.liveness_report for c in self.counts])
+        self.safety = None
+        self.liveness = None
+        self.needed = None
+        self.safety_top = 0
+        self.liveness_top = 0
+        self.safety_by = SafetyBy.SEARCH
+        self.liveness_by = LivenessBy.SEARCH
+
+    # -- small helpers ---------------------------------------------------------
+
+    @staticmethod
+    def _per_key(numbers: list[int]) -> tuple[int, ...] | None:
         return tuple(numbers) if numbers else None
 
-    to_search = per_key([c.liveness_search for c in counts])
-    to_report = per_key([c.liveness_report for c in counts])
-
-    def each(n: int) -> tuple[int, ...]:
+    def _each(self, n: int) -> tuple[int, ...]:
         """*n* for every round key: a number the search takes for all."""
-        return tuple(n for _ in keys)
+        return tuple(n for _ in self.keys)
 
-    def most(lists: list[tuple[int, ...]]) -> tuple[int, ...] | None:
+    @staticmethod
+    def _most(lists: list[tuple[int, ...]]) -> tuple[int, ...] | None:
         """For each round key, the most of *lists*; none for no list."""
         return tuple(max(column) for column in zip(*lists, strict=True)) if lists else None
 
-    def searched(searches: list[Searched]) -> tuple[int, ...]:
+    def _searched(self, searches: list[Searched]) -> tuple[int, ...]:
         """The rounds of the last finished search; 0 for each for none."""
-        return next((s.rounds for s in reversed(searches) if s.finished), each(0))
+        for made in reversed(searches):
+            if made.finished:
+                return made.rounds
+        return self._each(0)
 
-    def safe(verdict: Verdict, reason: Reason | None = None, conflict: Conflict | None = None) -> Safety:
+    def _safe(self, verdict: Verdict, reason: Reason | None = None, conflict: Conflict | None = None) -> Safety:
+        """A safety verdict, with what was searched for it so far."""
         return Safety(
-            verdict, reason, number.basis, needed, number.breaches, integrity, tuple(safety_searches),
-            searched(safety_searches), conflict, safety_by,
+            verdict, reason, self.number.basis, self.needed, self.number.breaches, self.integrity, tuple(self.safety_searches),
+            self._searched(self.safety_searches), conflict, self.safety_by,
         )
 
-    def live(
-        verdict: Life, rests: Rests | None = None, reason: Reason | None = None, witness: Witness | None = None
+    def _live(
+        self, verdict: Life, rests: Rests | None = None, reason: Reason | None = None, witness: Witness | None = None
     ) -> Liveness:
+        """A liveness verdict, with what was searched for it so far."""
         return Liveness(
-            verdict, rests, reason, number.basis, per_key([c.count for c in counts]), to_search, to_report,
-            tuple(liveness_searches), searched(liveness_searches), most(judged), witness, liveness_by,
+            verdict, rests, reason, self.number.basis, self._per_key([c.count for c in self.counts]), self.to_search,
+            self.to_report, tuple(self.liveness_searches), self._searched(self.liveness_searches), self._most(self.judged),
+            witness, self.liveness_by,
         )
 
-    safety: Safety | None = None
-    liveness: Liveness | None = None
-    needed: tuple[int, ...] | None = None
-    safety_top = liveness_top = 0
-    safety_by, liveness_by = SafetyBy.SEARCH, LivenessBy.SEARCH
-    if integrity:
-        safety = safe(Verdict.BOUNDED, Reason.KEY_INTEGRITY)
-        liveness = live(Life.BOUNDED, reason=Reason.KEY_INTEGRITY)
-    elif number.basis is Basis.NOT_NEEDED:
-        needed, safety_top, liveness_top = each(1), 1, 1
-    elif number.basis is Basis.NONE:
-        safety_top = 2
-        apart = never_together(protocol)
-        if apart:
-            nothing = Witness(run=(), stuck=False, rounds=None, unbound=(Unbound({}, apart),), unextended=())
-            liveness = live(Life.NOT_LIVE, rests=Rests.EXACT, witness=nothing)
+    # -- the decision ------------------------------------------------------------
+
+    def decide(self) -> tuple[Safety, Liveness]:
+        self._start_from_the_basis()
+        covered = coverage(self.protocol) if self.safety is None else None
+        if isinstance(covered, Covered) and (self.number.kinds or len(self.number.chain) > 1):
+            self._by_constraints_of_a_chain_or_two_kinds(covered)
+        elif isinstance(covered, Covered):
+            self._by_constraints_of_one_round_key(covered)
+        self._by_search()
+        assert self.safety is not None and self.liveness is not None
+        if self.safety.conflict is not None and self.number.basis is not Basis.NONE:
+            self.liveness = self._live(Life.BOUNDED, reason=Reason.NOT_SAFE)
+        return self.safety, self.liveness
+
+    def _start_from_the_basis(self) -> None:
+        """What the basis of the number settles before any search: the
+        verdicts themselves when key integrity is broken, and otherwise how
+        many rounds each series goes up to."""
+        protocol, number, counts = self.protocol, self.number, self.counts
+        if self.integrity:
+            self.safety = self._safe(Verdict.BOUNDED, Reason.KEY_INTEGRITY)
+            self.liveness = self._live(Life.BOUNDED, reason=Reason.KEY_INTEGRITY)
+        elif number.basis is Basis.NOT_NEEDED:
+            self.needed, self.safety_top, self.liveness_top = self._each(1), 1, 1
+        elif number.basis is Basis.NONE:
+            self.safety_top = 2
+            apart = never_together(protocol)
+            if apart:
+                nothing = Witness(run=(), stuck=False, rounds=None, unbound=(Unbound({}, apart),), unextended=())
+                self.liveness = self._live(Life.NOT_LIVE, rests=Rests.EXACT, witness=nothing)
+            else:
+                self.liveness = self._live(Life.BOUNDED, reason=Reason.NO_NUMBER)
         else:
-            liveness = live(Life.BOUNDED, reason=Reason.NO_NUMBER)
-    else:
-        needed = tuple(c.safety for c in counts)
-        safety_top = max(_rounds_there_are(protocol, c) for c in counts)
-        if number.basis is Basis.PROVED and len(counts) == 1:
-            [c] = counts
-            size = domain_size(next(p.datatype for p in protocol.parameters if p.name == c.key))
-            liveness_top = c.liveness_search if size is None else min(size, c.liveness_search)
-        else:
-            liveness_top = max(c.liveness_search for c in counts)
-    covered = coverage(protocol) if safety is None else None
-    if isinstance(covered, Covered) and (number.kinds or len(number.chain) > 1):
+            self.needed = tuple(c.safety for c in counts)
+            self.safety_top = max(_rounds_there_are(protocol, c) for c in counts)
+            if number.basis is Basis.PROVED and len(counts) == 1:
+                [c] = counts
+                size = domain_size(next(p.datatype for p in protocol.parameters if p.name == c.key))
+                self.liveness_top = c.liveness_search if size is None else min(size, c.liveness_search)
+            else:
+                self.liveness_top = max(c.liveness_search for c in counts)
+
+    def _by_constraints_of_a_chain_or_two_kinds(self, covered: Covered) -> None:
+        """Both verdicts of a covered protocol whose round keys are a chain
+        of two or more, or two kinds: safety by the series of the
+        constraints, liveness by the sets."""
+        protocol, max_states, keys = self.protocol, self.max_states, self.keys
         chain = covered.round_keys
-        safety_by = SafetyBy.CONSTRAINTS
+        self.safety_by = SafetyBy.CONSTRAINTS
         shown = series(protocol, max_states=max_states)
-        needed = _in_order(chain, shown.bounds, keys)
+        self.needed = _in_order(chain, shown.bounds, keys)
         for x in shown.limits:
-            safety_searches.append(Searched(_in_order(chain, x.capacities, keys), x.tried, x.finished))
+            self.safety_searches.append(Searched(_in_order(chain, x.capacities, keys), x.tried, x.finished))
         if shown.conflict is not None:
-            safety = safe(Verdict.UNSAFE, conflict=shown.conflict)
+            self.safety = self._safe(Verdict.UNSAFE, conflict=shown.conflict)
         elif not shown.finished:
-            safety = safe(Verdict.BOUNDED, Reason.BUDGET)
+            self.safety = self._safe(Verdict.BOUNDED, Reason.BUDGET)
         else:
-            safety = safe(Verdict.SAFE)
+            self.safety = self._safe(Verdict.SAFE)
         _, report, search_degrees = degrees(protocol)
-        to_search, to_report = _in_order(chain, search_degrees, keys), _in_order(chain, report, keys)
-        if safety.verdict is not Verdict.SAFE:
-            found = None if number.kinds else certificate(protocol, chain)
-            liveness_by = (
-                LivenessBy.SERIES if found is None
-                else LivenessBy.ONE_PATH if found.disturbance is None
-                else LivenessBy.ONE_CHILD_OF_THE_TASK if found.certified else LivenessBy.SERIES
-            )
-            reason = Reason.NOT_SAFE if safety.verdict is Verdict.UNSAFE else Reason.BUDGET
-            liveness = live(Life.BOUNDED, reason=reason)
+        self.to_search, self.to_report = _in_order(chain, search_degrees, keys), _in_order(chain, report, keys)
+        if self.safety.verdict is not Verdict.SAFE:
+            self._liveness_not_asked_of_a_chain(chain)
         else:
-            if number.kinds:
-                liveness_by, decided = LivenessBy.SERIES, chain_liveness(protocol, max_states=max_states)
-            else:
-                certified = one_child(protocol, max_states=max_states)
-                liveness_by, decided = LivenessBy(certified.by.value), certified.liveness
-            for point in decided.points:
-                rounds = _in_order(chain, point.capacities, keys)
-                liveness_searches.append(Searched(rounds, point.tried, point.finished))
-                if point.finished:
-                    judged.append(_in_order(chain, point.within, keys))
-            w = decided.witness
-            if not decided.finished:
-                liveness = live(Life.BOUNDED, reason=Reason.BUDGET)
-            elif w is None:
-                liveness = live(Life.LIVE)
-            else:
-                rests = Rests.EXACT if decided.exact else Rests.BY_THE_BOUND
-                liveness = live(Life.NOT_LIVE, rests=rests, witness=replace(w, rounds=_children(w, chain, keys)))
-    elif isinstance(covered, Covered):
+            self._liveness_of_a_chain(chain)
+
+    def _liveness_not_asked_of_a_chain(self, chain: tuple[str, ...]) -> None:
+        """Safety was not shown, so liveness is bounded; the way that would
+        have decided it is still named."""
+        found = None if self.number.kinds else certificate(self.protocol, chain)
+        self.liveness_by = (
+            LivenessBy.SERIES if found is None
+            else LivenessBy.ONE_PATH if found.disturbance is None
+            else LivenessBy.ONE_CHILD_OF_THE_TASK if found.certified else LivenessBy.SERIES
+        )
+        assert self.safety is not None
+        reason = Reason.NOT_SAFE if self.safety.verdict is Verdict.UNSAFE else Reason.BUDGET
+        self.liveness = self._live(Life.BOUNDED, reason=reason)
+
+    def _liveness_of_a_chain(self, chain: tuple[str, ...]) -> None:
+        protocol, max_states, keys = self.protocol, self.max_states, self.keys
+        if self.number.kinds:
+            self.liveness_by, decided = LivenessBy.SERIES, chain_liveness(protocol, max_states=max_states)
+        else:
+            certified = one_child(protocol, max_states=max_states)
+            self.liveness_by, decided = LivenessBy(certified.by.value), certified.liveness
+        for point in decided.points:
+            rounds = _in_order(chain, point.capacities, keys)
+            self.liveness_searches.append(Searched(rounds, point.tried, point.finished))
+            if point.finished:
+                self.judged.append(_in_order(chain, point.within, keys))
+        w = decided.witness
+        if not decided.finished:
+            self.liveness = self._live(Life.BOUNDED, reason=Reason.BUDGET)
+        elif w is None:
+            self.liveness = self._live(Life.LIVE)
+        else:
+            rests = Rests.EXACT if decided.exact else Rests.BY_THE_BOUND
+            self.liveness = self._live(Life.NOT_LIVE, rests=rests, witness=replace(w, rounds=_children(w, chain, keys)))
+
+    def _by_constraints_of_one_round_key(self, covered: Covered) -> None:
+        """Both verdicts of a covered protocol with one round key, or none:
+        safety by the constraints at each number of rounds, liveness by the
+        way that fits the protocol."""
+        protocol, max_states = self.protocol, self.max_states
         inner = covered.round_keys[0] if covered.round_keys else None
-        safety_by = SafetyBy.CONSTRAINTS
-        for n in range(1, safety_top + 1):
+        self.safety_by = SafetyBy.CONSTRAINTS
+        for n in range(1, self.safety_top + 1):
             limit = by_constraints(protocol, inner, rounds=n, max_states=max_states)
-            safety_searches.append(Searched(each(n), limit.tried, limit.finished))
+            self.safety_searches.append(Searched(self._each(n), limit.tried, limit.finished))
             if limit.conflict is not None:
-                safety = safe(Verdict.UNSAFE, conflict=limit.conflict)
+                self.safety = self._safe(Verdict.UNSAFE, conflict=limit.conflict)
             elif not limit.finished:
-                safety = safe(Verdict.BOUNDED, Reason.BUDGET)
-            elif n == safety_top:
-                safety = safe(Verdict.SAFE)
-            if safety is not None:
+                self.safety = self._safe(Verdict.BOUNDED, Reason.BUDGET)
+            elif n == self.safety_top:
+                self.safety = self._safe(Verdict.SAFE)
+            if self.safety is not None:
                 break
         if inner is None:
-            liveness_by = LivenessBy.ONE_ENACTMENT
+            self.liveness_by = LivenessBy.ONE_ENACTMENT
         elif disturbance(protocol, inner) is None:
-            liveness_by = LivenessBy.ONE_ROUND
+            self.liveness_by = LivenessBy.ONE_ROUND
         else:
-            liveness_by = LivenessBy.HISTORIES
-        assert safety is not None
-        if safety.verdict is Verdict.UNSAFE:
-            liveness = live(Life.BOUNDED, reason=Reason.NOT_SAFE)
-        elif safety.verdict is Verdict.BOUNDED:
-            liveness = live(Life.BOUNDED, reason=Reason.BUDGET)
-        elif liveness_by is LivenessBy.HISTORIES:
-            assert inner is not None and count is not None
-            walked = by_histories(protocol, inner, count, liveness_top, max_states=max_states)
-            size = domain_size(next(p.datatype for p in protocol.parameters if p.name == inner))
-            for x in walked.limits:
-                liveness_searches.append(Searched(each(x.rounds), x.tried, x.finished))
-                if x.finished:
-                    judged.append(each(x.rounds if size is not None and x.rounds >= size else max(x.rounds - count, 0)))
-            if not walked.finished:
-                liveness = live(Life.BOUNDED, reason=Reason.BUDGET)
-            elif walked.witness is None:
-                liveness = live(Life.LIVE)
-            else:
-                rests = Rests.EXACT if walked.exact else Rests.BY_THE_BOUND
-                liveness = live(Life.NOT_LIVE, rests=rests, witness=walked.witness)
+            self.liveness_by = LivenessBy.HISTORIES
+        assert self.safety is not None
+        if self.safety.verdict is Verdict.UNSAFE:
+            self.liveness = self._live(Life.BOUNDED, reason=Reason.NOT_SAFE)
+        elif self.safety.verdict is Verdict.BOUNDED:
+            self.liveness = self._live(Life.BOUNDED, reason=Reason.BUDGET)
+        elif self.liveness_by is LivenessBy.HISTORIES:
+            assert inner is not None
+            self._liveness_by_histories(inner)
         else:
-            if inner is None:
-                found = one_enactment(protocol, max_states=max_states)
-            else:
-                assert count is not None
-                found = one_round(protocol, inner, count, max_states=max_states)
-            liveness_searches.append(Searched(each(1), found.tried, found.finished))
-            if inner is not None and found.finished:
-                judged.append(each(1))
+            self._liveness_by_one_enactment_or_one_round(inner)
+
+    def _liveness_by_histories(self, inner: str) -> None:
+        protocol, count = self.protocol, self.count
+        assert count is not None
+        walked = by_histories(protocol, inner, count, self.liveness_top, max_states=self.max_states)
+        size = domain_size(next(p.datatype for p in protocol.parameters if p.name == inner))
+        for x in walked.limits:
+            self.liveness_searches.append(Searched(self._each(x.rounds), x.tried, x.finished))
+            if x.finished:
+                self.judged.append(self._each(x.rounds if size is not None and x.rounds >= size else max(x.rounds - count, 0)))
+        if not walked.finished:
+            self.liveness = self._live(Life.BOUNDED, reason=Reason.BUDGET)
+        elif walked.witness is None:
+            self.liveness = self._live(Life.LIVE)
+        else:
+            rests = Rests.EXACT if walked.exact else Rests.BY_THE_BOUND
+            self.liveness = self._live(Life.NOT_LIVE, rests=rests, witness=walked.witness)
+
+    def _liveness_by_one_enactment_or_one_round(self, inner: str | None) -> None:
+        protocol, max_states = self.protocol, self.max_states
+        if inner is None:
+            found = one_enactment(protocol, max_states=max_states)
+        else:
+            assert self.count is not None
+            found = one_round(protocol, inner, self.count, max_states=max_states)
+        self.liveness_searches.append(Searched(self._each(1), found.tried, found.finished))
+        if inner is not None and found.finished:
+            self.judged.append(self._each(1))
+        if not found.finished:
+            self.liveness = self._live(Life.BOUNDED, reason=Reason.BUDGET)
+        elif found.witness is None:
+            self.liveness = self._live(Life.LIVE)
+        else:
+            rests = Rests.EXACT if found.exact else Rests.BY_THE_BOUND
+            self.liveness = self._live(Life.NOT_LIVE, rests=rests, witness=found.witness)
+
+    def _by_search(self) -> None:
+        """Each verdict that is still open, by the search under LoST: one
+        search for each number of rounds, with its graph while liveness
+        still needs one."""
+        n = 0
+        while self.safety is None or self.liveness is None:
+            n += 1
+            found = search(self.protocol, rounds=n, max_states=self.max_states, reduced=True, graph=self.liveness is None)
+            if found.conflict is None and found.refusals:
+                raise NoVerdict(self.protocol.name, found.refusals[0])
+            made = Searched(self._each(n), found.states, found.finished)
+            if self.safety is None:
+                self.safety_searches.append(made)
+                self.safety = self._safety_after(found, n)
+            if self.liveness is None:
+                self.liveness_searches.append(made)
+                self.liveness = self._liveness_after(found, n)
+
+    def _safety_after(self, found: Outcome, n: int) -> Safety | None:
+        """The safety verdict after the search of *n* rounds, or none when
+        the series goes on."""
+        basis = self.number.basis
+        if found.conflict is not None:
+            return self._safe(Verdict.UNSAFE, conflict=found.conflict)
+        if not found.finished or n == self.safety_top:
+            if basis is Basis.NONE:
+                return self._safe(Verdict.BOUNDED, Reason.NO_NUMBER)
             if not found.finished:
-                liveness = live(Life.BOUNDED, reason=Reason.BUDGET)
-            elif found.witness is None:
-                liveness = live(Life.LIVE)
-            else:
-                rests = Rests.EXACT if found.exact else Rests.BY_THE_BOUND
-                liveness = live(Life.NOT_LIVE, rests=rests, witness=found.witness)
-    n = 0
-    while safety is None or liveness is None:
-        n += 1
-        found = search(protocol, rounds=n, max_states=max_states, reduced=True, graph=liveness is None)
-        if found.conflict is None and found.refusals:
-            raise NoVerdict(protocol.name, found.refusals[0])
-        x = Searched(each(n), found.states, found.finished)
-        if safety is None:
-            safety_searches.append(x)
-            if found.conflict is not None:
-                safety = safe(Verdict.UNSAFE, conflict=found.conflict)
-            elif not found.finished or n == safety_top:
-                if number.basis is Basis.NONE:
-                    safety = safe(Verdict.BOUNDED, Reason.NO_NUMBER)
-                elif not found.finished:
-                    safety = safe(Verdict.BOUNDED, Reason.BUDGET)
-                elif number.basis is Basis.ARGUED:
-                    safety = safe(Verdict.BOUNDED, Reason.ARGUED_NUMBER)
-                else:
-                    safety = safe(Verdict.SAFE)
-        if liveness is None:
-            liveness_searches.append(x)
-            if found.conflict is not None:
-                liveness = live(Life.BOUNDED, reason=Reason.NOT_SAFE)
-                continue
-            graph = found.graph
-            if graph is None:
-                liveness = live(Life.BOUNDED, reason=Reason.BUDGET)
-                continue
-            if number.basis is Basis.PROVED:
-                assert count is not None
-                judged.append(each(n if graph.limited == 0 else max(n - count, 0)))
-            if graph.exact is not None:
-                liveness = live(Life.NOT_LIVE, rests=Rests.EXACT, witness=graph.exact)
-            elif number.basis is Basis.PROVED and graph.bound is not None:
-                liveness = live(Life.NOT_LIVE, rests=Rests.BY_THE_BOUND, witness=graph.bound)
-            elif n == liveness_top:
-                if number.basis is Basis.ARGUED:
-                    liveness = live(Life.BOUNDED, reason=Reason.ARGUED_NUMBER)
-                elif number.basis is Basis.NOT_NEEDED and graph.limited:
-                    liveness = live(Life.BOUNDED, reason=Reason.NO_NUMBER)
-                else:
-                    liveness = live(Life.LIVE)
-    if safety.conflict is not None and number.basis is not Basis.NONE:
-        liveness = live(Life.BOUNDED, reason=Reason.NOT_SAFE)
-    return safety, liveness
+                return self._safe(Verdict.BOUNDED, Reason.BUDGET)
+            if basis is Basis.ARGUED:
+                return self._safe(Verdict.BOUNDED, Reason.ARGUED_NUMBER)
+            return self._safe(Verdict.SAFE)
+        return None
+
+    def _liveness_after(self, found: Outcome, n: int) -> Liveness | None:
+        """The liveness verdict after the search of *n* rounds, or none
+        when the series goes on."""
+        basis = self.number.basis
+        if found.conflict is not None:
+            return self._live(Life.BOUNDED, reason=Reason.NOT_SAFE)
+        graph = found.graph
+        if graph is None:
+            return self._live(Life.BOUNDED, reason=Reason.BUDGET)
+        if basis is Basis.PROVED:
+            assert self.count is not None
+            self.judged.append(self._each(n if graph.limited == 0 else max(n - self.count, 0)))
+        if graph.exact is not None:
+            return self._live(Life.NOT_LIVE, rests=Rests.EXACT, witness=graph.exact)
+        if basis is Basis.PROVED and graph.bound is not None:
+            return self._live(Life.NOT_LIVE, rests=Rests.BY_THE_BOUND, witness=graph.bound)
+        if n == self.liveness_top:
+            if basis is Basis.ARGUED:
+                return self._live(Life.BOUNDED, reason=Reason.ARGUED_NUMBER)
+            if basis is Basis.NOT_NEEDED and graph.limited:
+                return self._live(Life.BOUNDED, reason=Reason.NO_NUMBER)
+            return self._live(Life.LIVE)
+        return None
 
 
 # -- the texts of runs ------------------------------------------------------------

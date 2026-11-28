@@ -123,6 +123,9 @@ class Refused(Exception):
     ``Inconsistent`` the message whose instances the new one is inconsistent
     with (``initial knowledge`` for the role's initial knowledge)."""
 
+    code: Refusal
+    detail: str
+
     def __init__(self, code: Refusal, detail: str) -> None:
         super().__init__(f"{code}: {detail}")
         self.code = code
@@ -179,20 +182,21 @@ def _home(protocol: Protocol, parameter: str) -> frozenset[str]:
     carries it.  Two homes are refused when a protocol is applied (record
     0013); here they fail."""
     keys = _keys(protocol)
-
-    def key_of(m: MessageDefinition) -> frozenset[str]:
-        return frozenset(mp.name for mp in m.parameters if mp.name in keys)  # R-11.1-1
-
     producers = {
-        key_of(m) for m in protocol.messages
+        _keys_carried(m, keys) for m in protocol.messages
         if any(mp.name == parameter and mp.is_ is Designation.OUT for mp in m.parameters)
     }
     if len(producers) > 1:
         raise ValueError(f"'{parameter}' has two homes {sorted(sorted(h) for h in producers)} (R-11.5-1)")
     if producers:
         return next(iter(producers))
-    carriers = [key_of(m) for m in protocol.messages if any(mp.name == parameter for mp in m.parameters)]
+    carriers = [_keys_carried(m, keys) for m in protocol.messages if any(mp.name == parameter for mp in m.parameters)]
     return frozenset.intersection(*carriers) if carriers else frozenset()
+
+
+def _keys_carried(message: MessageDefinition, keys: frozenset[str]) -> frozenset[str]:
+    """The keys, of *keys*, that *message* carries (R-11.1-1)."""
+    return frozenset(carried.name for carried in message.parameters if carried.name in keys)
 
 
 # -- agree, known, enabled ----------------------------------------------------

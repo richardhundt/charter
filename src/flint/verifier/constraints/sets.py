@@ -333,12 +333,21 @@ class _Bounds:
     B; section 4.1, liveness B), and their answers, each counted once (the
     module's doc)."""
 
+    protocol: Protocol
+    chain: tuple[str, ...]
+    kinds: tuple[str, ...]
+    counts: tuple[int, ...]
+    sizes: tuple[int | None, ...]
+    budget: Budget
+    machines: dict[tuple[int, ...], tuple[Sets, dict[tuple[str, Position], int]]]
+    answers: dict[tuple[tuple[int, ...], int], bool]
+
     def __init__(self, protocol: Protocol, budget: Budget) -> None:
         self.protocol = protocol
         self.chain, self.kinds, self.counts, self.sizes = _levels(protocol)
         self.budget = budget
-        self.machines: dict[tuple[int, ...], tuple[Sets, dict[tuple[str, Position], int]]] = {}
-        self.answers: dict[tuple[tuple[int, ...], int], bool] = {}
+        self.machines = {}
+        self.answers = {}
 
     def machine(self, capacities: Sequence[int]) -> Machine:
         """The machine at *capacities*."""
@@ -473,66 +482,105 @@ def chain_liveness(protocol: Protocol, *, max_states: int) -> ChainLiveness:
 
 def _series(protocol: Protocol, budget: Budget) -> ChainLiveness:
     """The series of :func:`chain_liveness`, spending *budget*."""
-    _, report, search = degrees(protocol)
-    bounds = _Bounds(protocol, budget)
-    points: list[Point] = []
+    return _Series(protocol, budget).run()
 
-    def ended(found: Witness | None, exact: bool, capacities: tuple[int, ...] | None) -> ChainLiveness:
-        return ChainLiveness(bounds.chain, bounds.kinds, report, search, tuple(points), found, exact, capacities)
 
-    def walk(capacities: tuple[int, ...], within: tuple[int, ...]) -> tuple[Sets, list[int]] | None:
-        before = budget.tried
-        sets = Sets(bounds.machine(capacities), cut=False, budget=budget, report=within)
+class _Stopped(Exception):
+    """The series stopped at its budget, at a point it has recorded."""
+
+
+class _Series:
+    """The series of :func:`chain_liveness` for one protocol: the capacities
+    walked so far, each a point, and the bounds of the bases."""
+
+    budget: Budget
+    report: tuple[int, ...]
+    search: tuple[int, ...]
+    bounds: _Bounds
+    points: list[Point]
+
+    def __init__(self, protocol: Protocol, budget: Budget) -> None:
+        _, self.report, self.search = degrees(protocol)
+        self.bounds = _Bounds(protocol, budget)
+        self.budget = budget
+        self.points = []
+
+    def run(self) -> ChainLiveness:
+        try:
+            hit = self._first_failure()
+            if hit is None:
+                return self._ended(None, False, None)
+            return self._confirmed(hit)
+        except _Stopped:
+            return self._ended(None, False, None)
+
+    def _ended(self, found: Witness | None, exact: bool, capacities: tuple[int, ...] | None) -> ChainLiveness:
+        bounds = self.bounds
+        return ChainLiveness(bounds.chain, bounds.kinds, self.report, self.search, tuple(self.points), found, exact, capacities)
+
+    def _walk(self, capacities: tuple[int, ...], within: tuple[int, ...]) -> tuple[Sets, list[int]]:
+        """The sets of the machine at *capacities*, and those that the walk
+        holds within *within*.  The walk is one more point of the series."""
+        before = self.budget.tried
+        sets = Sets(self.bounds.machine(capacities), cut=False, budget=self.budget, report=within)
         try:
             held = sets.held()
         except Spent:
-            points.append(Point(capacities, within, budget.tried - before, False))
-            return None
-        points.append(Point(capacities, within, budget.tried - before, True))
+            self.points.append(Point(capacities, within, self.budget.tried - before, False))
+            raise _Stopped from None
+        self.points.append(Point(capacities, within, self.budget.tried - before, True))
         return sets, held
 
-    hit: tuple[int, Sets, int, bool] | None = None
-    for t in range(1, max(search) + 1):
-        capacities = tuple(min(t, x) for x in search)
-        within = tuple(min(c, r) for c, r in zip(capacities, report, strict=True))
-        walked = walk(capacities, within)
-        if walked is None:
-            return ended(None, False, None)
-        sets, held = walked
-        found = sets.terminal(held)
-        if found is not None:
-            hit = t, sets, found, True
-            break
-        before = budget.tried - points[-1].tried
-        try:
-            for base in held:
-                if not base or sets.done(base):
-                    continue
-                own = bounds.bound(sets, base)
-                if all(b <= c for b, c in zip(own, capacities, strict=True)) and not bounds.completes(sets, base, own):
-                    hit = t, sets, base, False
-                    break
-        except Spent:
-            points[-1] = Point(capacities, within, budget.tried - before, False)
-            return ended(None, False, None)
-        points[-1] = Point(capacities, within, budget.tried - before, True)
-        if hit is not None:
-            break
-    if hit is None:
-        return ended(None, False, None)
-    decided, sets, found, exact = hit
-    for t in range(1, decided + 1):
-        capacities = tuple(min(t, x) for x in search)
-        if all(c <= r for c, r in zip(capacities, report, strict=True)):
-            continue
-        walked = walk(capacities, capacities)
-        if walked is None:
-            return ended(None, False, None)
-        whole, held = walked
-        terminal = whole.terminal(held)
-        if terminal is not None:
-            return ended(witness(whole.machine, whole.order(terminal), exact=True), True, capacities)
-    return ended(witness(sets.machine, sets.order(found), exact=exact), exact, sets.machine.capacities)
+    def _first_failure(self) -> tuple[int, Sets, int, bool] | None:
+        """The first capacities at which liveness fails: the step of the
+        series, the sets, the set that fails, and whether it is a terminal
+        set (exact) or a base that does not complete at its own bound."""
+        bounds, budget, points = self.bounds, self.budget, self.points
+        for t in range(1, max(self.search) + 1):
+            capacities = tuple(min(t, x) for x in self.search)
+            within = tuple(min(c, r) for c, r in zip(capacities, self.report, strict=True))
+            sets, held = self._walk(capacities, within)
+            found = sets.terminal(held)
+            if found is not None:
+                return t, sets, found, True
+            before = budget.tried - points[-1].tried
+            hit: tuple[int, Sets, int, bool] | None = None
+            try:
+                for base in held:
+                    if not base or sets.done(base):
+                        continue
+                    own = bounds.bound(sets, base)
+                    if all(b <= c for b, c in zip(own, capacities, strict=True)) and not bounds.completes(sets, base, own):
+                        hit = t, sets, base, False
+                        break
+            except Spent:
+                points[-1] = Point(capacities, within, budget.tried - before, False)
+                raise _Stopped from None
+            points[-1] = Point(capacities, within, budget.tried - before, True)
+            if hit is not None:
+                return hit
+        return None
+
+    def _confirmed(self, hit: tuple[int, Sets, int, bool]) -> ChainLiveness:
+        """The failure *hit*, after the capacities up to it that go past the
+        report capacities were walked whole: a terminal set found there is
+        the witness, and is exact."""
+        decided, sets, found, exact = hit
+        for t in range(1, decided + 1):
+            capacities = tuple(min(t, x) for x in self.search)
+            if all(c <= r for c, r in zip(capacities, self.report, strict=True)):
+                continue
+            whole, held = self._walk(capacities, capacities)
+            terminal = whole.terminal(held)
+            if terminal is not None:
+                return self._ended(witness(whole.machine, whole.order(terminal), exact=True), True, capacities)
+        return self._ended(witness(sets.machine, sets.order(found), exact=exact), exact, sets.machine.capacities)
+
+
+def _by_size_then_number(a_set: int) -> tuple[int, int]:
+    """The judgement's order of sets: the smaller first, and of two of one
+    size the one with the smaller number."""
+    return (a_set.bit_count(), a_set)
 
 
 class ChainBy(StrEnum):
@@ -594,22 +642,12 @@ def one_child(protocol: Protocol, *, max_states: int) -> OneChild:
 def _one_path(bounds: _Bounds, report: tuple[int, ...], search: tuple[int, ...]) -> ChainLiveness:
     """The judgement of one child of each parent, and what a failure rests on
     (the module's doc)."""
-    chain = bounds.chain
-    ones = (1,) * len(chain)
-
-    def ended(finished: bool, found: Witness | None = None, exact: bool = False, point: int = 0) -> ChainLiveness:
-        decided = tuple(min(point, x) for x in search) if found is not None else None
-        return ChainLiveness(chain, (), report, search, (Point(ones, ones, bounds.budget.tried, finished),), found, exact, decided)
-
+    ones = (1,) * len(bounds.chain)
     try:
         sets, held, failed = _judge(bounds, ones, ones)
     except Spent:
-        return ended(False)
+        return _one_path_ended(bounds, report, search, False)
     sizes = bounds.sizes
-
-    def point(levels: tuple[int, ...]) -> float:
-        return max((inf if (n := sizes[d]) is None else n for d in levels), default=1)
-
     quiet = [
         (s, tuple(sets.minting(s))) for s in held
         if s and not sets.done(s) and not any(immediate for _, immediate in sets.choices(s))
@@ -617,19 +655,52 @@ def _one_path(bounds: _Bounds, report: tuple[int, ...], search: tuple[int, ...])
     if (failed is None) != (not quiet):
         raise AssertionError(f"the judgement of one path of '{sets.machine.protocol.name}' and its quiet sets disagree")
     if failed is None:
-        return ended(True)
+        return _one_path_ended(bounds, report, search, True)
     bound = max(1 + d if n is None else min(n, 1 + d) for d, n in zip(bounds.counts, sizes, strict=True))
-    least = min(point(levels) for _, levels in quiet)
+    least = min(_first_point(levels, sizes) for _, levels in quiet)
     if least > bound:
-        return ended(True, witness(sets.machine, sets.order(failed), exact=False), False, bound)
-    state, levels = next((s, levels) for s, levels in quiet if point(levels) == least)
+        found = witness(sets.machine, sets.order(failed), exact=False)
+        return _one_path_ended(bounds, report, search, True, found, False, bound)
+    state, levels = next((s, levels) for s, levels in quiet if _first_point(levels, sizes) == least)
     machine = bounds.machine(tuple(n if d in levels and n is not None else 1 for d, n in enumerate(sizes)))
     index = {(s.message.name, s.position): i for i, s in enumerate(machine.slots)}
     order: list[int] = []
     for e in sets.order(state):
         slot = sets.machine.slots[e // 2]
         order += [2 * index[(slot.message.name, v)] + e % 2 for v in machine.positions if len(v) == len(slot.position)]
-    return ended(True, witness(machine, order, exact=True), True, int(least))
+    return _one_path_ended(bounds, report, search, True, witness(machine, order, exact=True), True, int(least))
+
+
+def _one_path_ended(
+    bounds: _Bounds,
+    report: tuple[int, ...],
+    search: tuple[int, ...],
+    finished: bool,
+    found: Witness | None = None,
+    exact: bool = False,
+    point: int = 0,
+) -> ChainLiveness:
+    """What the judgement of one path gives: one point, at one child of each
+    parent, and the witness *found* with the capacities it is decided at."""
+    chain = bounds.chain
+    ones = (1,) * len(chain)
+    decided = tuple(min(point, x) for x in search) if found is not None else None
+    return ChainLiveness(chain, (), report, search, (Point(ones, ones, bounds.budget.tried, finished),), found, exact, decided)
+
+
+def _first_point(levels: tuple[int, ...], sizes: tuple[int | None, ...]) -> float:
+    """The capacity at which the keys of *levels* have no value left: the
+    most of their numbers of values, without limit when one has no limit;
+    1 for no level."""
+    most: float = 1
+    first = True
+    for level in levels:
+        size = sizes[level]
+        here = inf if size is None else size
+        if first or here > most:
+            most = here
+            first = False
+    return most
 
 
 class Spent(Exception):
@@ -639,6 +710,9 @@ class Spent(Exception):
 class Budget:
     """What a judgement has examined, and at most how much (the module's
     doc)."""
+
+    max_states: int
+    tried: int
 
     def __init__(self, max_states: int) -> None:
         if max_states < 1:
@@ -662,6 +736,24 @@ copies with one profile in the base, in the order of the copies."""
 class Sets:
     """The sets of one machine (the module's doc)."""
 
+    machine: Machine
+    cut: bool
+    budget: Budget
+    before: list[int]
+    """For each event, the sends it must follow: a receipt its own, a
+    forbidden observation the send it is forbidden to (M1, M3)."""
+    box: int
+    """The slots at positions within the report capacities: the walk from
+    the empty set holds no set with a slot outside."""
+    parents: list[tuple[int, tuple[int, ...], int, int]]
+    """For each parent and each key of its children, deepest first, the
+    first slot of those children, the slots under each child, and the
+    slots that start its first child when the key's type has a value past
+    the capacity (0 when it has none), and the key's level: its depth in a
+    chain, or its place among the two kinds, whose one parent is the task."""
+    dones: dict[int, bool]
+    """Whether each set asked is done."""
+
     def __init__(
         self, machine: Machine, *, cut: bool, budget: Budget, report: Sequence[int] | None = None
     ) -> None:
@@ -670,8 +762,6 @@ class Sets:
         self.budget = budget
         n = len(machine.slots)
         self.before = [0] * (2 * n)
-        """For each event, the sends it must follow: a receipt its own, a
-        forbidden observation the send it is forbidden to (M1, M3)."""
         for i, forbidden in enumerate(machine.forbid):
             self.before[2 * i + 1] |= 1 << (2 * i)
             for e in indices(forbidden):
@@ -690,14 +780,7 @@ class Sets:
         self.box = sum(
             1 << i for i, s in enumerate(machine.slots) if all(c < report[level[k]] for k, c in s.position)
         )
-        """The slots at positions within the report capacities: the walk from
-        the empty set holds no set with a slot outside."""
-        self.parents: list[tuple[int, tuple[int, ...], int, int]] = []
-        """For each parent and each key of its children, deepest first, the
-        first slot of those children, the slots under each child, and the
-        slots that start its first child when the key's type has a value past
-        the capacity (0 when it has none), and the key's level: its depth in a
-        chain, or its place among the two kinds, whose one parent is the task."""
+        self.parents = []
         for v in reversed(machine.positions):
             if machine.kinds:
                 below = machine.kinds if not v else ()
@@ -709,8 +792,7 @@ class Sets:
                 size = domain_size(machine.types[k])
                 fresh = at[(*v, (k, 0))] & machine.starting if size is None or caps[d] < size else 0
                 self.parents.append(((kids[0] & -kids[0]).bit_length() - 1, kids, fresh, d))
-        self.dones: dict[int, bool] = {}
-        """Whether each set asked is done."""
+        self.dones = {}
 
     def events(self, sent: int) -> int:
         return sum(3 << (2 * i) for i in indices(sent))
@@ -881,7 +963,7 @@ class Sets:
         """The sets the walk from the empty one holds within the report
         capacities, the empty one first, in the judgement's order."""
         self.budget.spend()
-        return sorted([0, *self.walk(0, cut=self.cut, within=self.box)], key=lambda s: (s.bit_count(), s))
+        return sorted([0, *self.walk(0, cut=self.cut, within=self.box)], key=_by_size_then_number)
 
     def terminal(self, held: list[int]) -> int | None:
         """The first of *held* that has begun, is not done and is stuck."""

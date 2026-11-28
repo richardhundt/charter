@@ -132,7 +132,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 
-from flint.model.models import Designation
+from flint.model.models import Designation, MessageDefinition
 from flint.model.protocol import Protocol
 from flint.model.synthetic import domain_size
 
@@ -250,100 +250,182 @@ class Rounds:
 def rounds(protocol: Protocol) -> Rounds:
     """The key tree, the conditions, the count and the numbers of
     *protocol*, as the module's doc states them."""
-    keys = [p.name for p in protocol.parameters if p.key]
-    key_set = set(keys)
-    external = {p.name for p in protocol.parameters if p.is_ is Designation.IN}
-    adorn = {m.name: {mp.name: mp.is_ for mp in m.parameters} for m in protocol.messages}
-    carried = {m.name: frozenset(x for x in adorn[m.name] if x in key_set) for m in protocol.messages}
-    breaches: list[Broken] = []
+    return _KeyTree(protocol).rounds()
 
-    # Homes (R-11.5-1, R-11.5-3); only "more than one" is reported here.
-    home: dict[str, frozenset[str]] = {}
-    for name, homes in _homes(protocol, adorn, carried).items():
-        if len(homes) > 1:
-            breaches.append(Broken(Breach.TWO_HOMES, name, tuple(sorted(tuple(sorted(h)) for h in homes))))
-        else:
-            home[name] = next(iter(homes))
 
-    # The parents: the keys taken `in` by the messages that mint each key.
-    parents: dict[str, set[frozenset[str]]] = {k: set() for k in keys}
-    for m in protocol.messages:
-        taken = frozenset(x for x, a in adorn[m.name].items() if x in key_set and a is Designation.IN)
-        for x, a in adorn[m.name].items():
-            if x in key_set and a is Designation.OUT:
-                parents[x].add(taken)
-    parent = {k: tuple(sorted(next(iter(s)))) for k, s in parents.items() if len(s) == 1 and next(iter(s))}
-    entry = tuple(sorted(k for k in keys if all(not s for s in parents[k])))
-    inner = [k for k in keys if any(s for s in parents[k])]
+class _KeyTree:
+    """The keys of one protocol as a tree, and what breaks the conditions.
 
-    def result(
-        basis: Basis, counts: tuple[KeyCount, ...] = (), chain: tuple[str, ...] = (), kinds: tuple[str, ...] = ()
+    The constructor reads the protocol: which keys each message carries,
+    the home of each parameter, and the parents of each key.
+    :meth:`rounds` then checks the conditions in their order and gives the
+    answer.  A breach is noted when it is found, so the breaches of the
+    answer are in the order of the checks.
+    """
+
+    protocol: Protocol
+    keys: list[str]
+    key_set: set[str]
+    external: set[str]
+    adorn: dict[str, dict[str, Designation]]
+    """For each message, the adornment of each parameter it carries."""
+    carried: dict[str, frozenset[str]]
+    """For each message, the keys it carries."""
+    breaches: list[Broken]
+    home: dict[str, frozenset[str]]
+    """The home of each parameter that has exactly one."""
+    parents: dict[str, set[frozenset[str]]]
+    """For each key, the keys taken ``in`` by each message that mints it."""
+    parent: dict[str, tuple[str, ...]]
+    """For each key with exactly one set of parents that is not empty, that
+    set."""
+    entry: tuple[str, ...]
+    """The keys that no message mints under another key."""
+    inner: list[str]
+    """The keys that a message mints under another key: the round keys."""
+    above: dict[str, frozenset[str]]
+    """For each key, every key above it in the tree; empty until the tree
+    is known to be one."""
+
+    def __init__(self, protocol: Protocol) -> None:
+        self.protocol = protocol
+        self.keys = [p.name for p in protocol.parameters if p.key]
+        self.key_set = set(self.keys)
+        self.external = {p.name for p in protocol.parameters if p.is_ is Designation.IN}
+        self.adorn = {m.name: {mp.name: mp.is_ for mp in m.parameters} for m in protocol.messages}
+        self.carried = {m.name: frozenset(x for x in self.adorn[m.name] if x in self.key_set) for m in protocol.messages}
+        self.breaches = []
+        self.home = self._one_home_each()
+        self.parents = self._parents()
+        self.parent = {k: tuple(sorted(next(iter(s)))) for k, s in self.parents.items() if len(s) == 1 and next(iter(s))}
+        self.entry = tuple(sorted(k for k in self.keys if all(not s for s in self.parents[k])))
+        self.inner = [k for k in self.keys if any(s for s in self.parents[k])]
+        self.above = {}
+
+    def _one_home_each(self) -> dict[str, frozenset[str]]:
+        """Homes (R-11.5-1, R-11.5-3); only "more than one" is reported here."""
+        home: dict[str, frozenset[str]] = {}
+        for name, homes in _homes(self.protocol, self.adorn, self.carried).items():
+            if len(homes) > 1:
+                self.breaches.append(Broken(Breach.TWO_HOMES, name, tuple(sorted(tuple(sorted(h)) for h in homes))))
+            else:
+                home[name] = next(iter(homes))
+        return home
+
+    def _parents(self) -> dict[str, set[frozenset[str]]]:
+        """The parents: the keys taken ``in`` by the messages that mint each key."""
+        parents: dict[str, set[frozenset[str]]] = {k: set() for k in self.keys}
+        for m in self.protocol.messages:
+            adorned = self.adorn[m.name]
+            taken = frozenset(x for x, a in adorned.items() if x in self.key_set and a is Designation.IN)
+            for x, a in adorned.items():
+                if x in self.key_set and a is Designation.OUT:
+                    parents[x].add(taken)
+        return parents
+
+    def _has(self, breach: Breach) -> bool:
+        return any(b.breach is breach for b in self.breaches)
+
+    def _result(
+        self, basis: Basis, counts: tuple[KeyCount, ...] = (), chain: tuple[str, ...] = (), kinds: tuple[str, ...] = ()
     ) -> Rounds:
-        return Rounds(entry, parent, tuple(breaches), basis, counts, chain, kinds)
+        return Rounds(self.entry, self.parent, tuple(self.breaches), basis, counts, chain, kinds)
 
-    if any(b.breach is Breach.TWO_HOMES for b in breaches):
-        return result(Basis.NONE)
-    outside = len(keys) == 2 and len(entry) == 1 and entry[0] in external and [
-        parents[k] for k in inner
-    ] == [{frozenset(entry)}]
-    if all(carried[m.name] == key_set for m in protocol.messages) and not outside:
-        return result(Basis.NOT_NEEDED)
-    for k in keys:
-        if len(parents[k]) > 1:
-            breaches.append(Broken(Breach.TWO_PARENTS, k, tuple(sorted(tuple(sorted(s)) for s in parents[k]))))
-
-    above: dict[str, frozenset[str]] = {}
-    if not any(b.breach is Breach.TWO_PARENTS for b in breaches):
+    def rounds(self) -> Rounds:
+        """The answer: the checks in their order, each ending the work when
+        it decides."""
+        protocol, keys, entry, inner = self.protocol, self.keys, self.entry, self.inner
+        if self._has(Breach.TWO_HOMES):
+            return self._result(Basis.NONE)
+        if all(self.carried[m.name] == self.key_set for m in protocol.messages) and not self._round_key_under_an_external_key():
+            return self._result(Basis.NOT_NEEDED)
         for k in keys:
+            if len(self.parents[k]) > 1:
+                self.breaches.append(Broken(Breach.TWO_PARENTS, k, tuple(sorted(tuple(sorted(s)) for s in self.parents[k]))))
+        if not self._has(Breach.TWO_PARENTS):
+            self.above = self._keys_above()
+        if self.above:
+            self._note_keys_carried_without_those_above()
+            self._note_siblings()
+        if not inner:
+            partial = next(m for m in protocol.messages if self.carried[m.name] != self.key_set)
+            missing = tuple(sorted(self.key_set - self.carried[partial.name]))
+            self.breaches.append(Broken(Breach.SHAPE, partial.name, (missing,)))
+            return self._result(Basis.NONE)
+        if self.breaches:
+            return self._result(Basis.NONE)
+        if len(entry) > 1:
+            self.breaches.append(Broken(Breach.SHAPE, "", (entry,)))
+            return self._result(Basis.NONE)
+        chain, kinds = self._chain_and_kinds()
+        counts = tuple(self._count_of(k, kinds) for k in inner)
+        proved = len(keys) == 2 or bool(chain) or bool(kinds)
+        return self._result(Basis.PROVED if proved else Basis.ARGUED, counts, chain, kinds)
+
+    def _round_key_under_an_external_key(self) -> bool:
+        """Two keys, the entry key external, and the other minted under it."""
+        return (
+            len(self.keys) == 2 and len(self.entry) == 1 and self.entry[0] in self.external
+            and [self.parents[k] for k in self.inner] == [{frozenset(self.entry)}]
+        )
+
+    def _keys_above(self) -> dict[str, frozenset[str]]:
+        """For each key, every key above it.  A key under itself is a
+        breach, and then nothing is above anything."""
+        above: dict[str, frozenset[str]] = {}
+        for k in self.keys:
             seen: set[str] = set()
-            todo = list(parent.get(k, ()))
+            todo = list(self.parent.get(k, ()))
             while todo:
                 j = todo.pop()
                 if j not in seen:
                     seen.add(j)
-                    todo.extend(parent.get(j, ()))
+                    todo.extend(self.parent.get(j, ()))
             above[k] = frozenset(seen)
-        for k in keys:
+        for k in self.keys:
             if k in above[k]:
-                breaches.append(Broken(Breach.UNDER_ITSELF, k, (tuple(sorted(above[k])),)))
-        if any(b.breach is Breach.UNDER_ITSELF for b in breaches):
-            above = {}
-    if above:
-        for m in protocol.messages:
-            for k in sorted(carried[m.name]):
-                missing = above[k] - carried[m.name]
+                self.breaches.append(Broken(Breach.UNDER_ITSELF, k, (tuple(sorted(above[k])),)))
+        if self._has(Breach.UNDER_ITSELF):
+            return {}
+        return above
+
+    def _note_keys_carried_without_those_above(self) -> None:
+        for m in self.protocol.messages:
+            for k in sorted(self.carried[m.name]):
+                missing = self.above[k] - self.carried[m.name]
                 if missing:
-                    breaches.append(Broken(Breach.MISSING_ABOVE, m.name, ((k,), tuple(sorted(missing)))))
-        for m in protocol.messages:
-            ks = sorted(carried[m.name])
+                    self.breaches.append(Broken(Breach.MISSING_ABOVE, m.name, ((k,), tuple(sorted(missing)))))
+
+    def _note_siblings(self) -> None:
+        """A message that carries two keys, neither above the other."""
+        for m in self.protocol.messages:
+            ks = sorted(self.carried[m.name])
             for i, a in enumerate(ks):
                 for b in ks[i + 1:]:
-                    if a not in above[b] and b not in above[a]:
-                        breaches.append(Broken(Breach.SIBLINGS, m.name, ((a, b),)))
+                    if a not in self.above[b] and b not in self.above[a]:
+                        self.breaches.append(Broken(Breach.SIBLINGS, m.name, ((a, b),)))
 
-    if not inner:
-        partial = next(m for m in protocol.messages if carried[m.name] != key_set)
-        missing = tuple(sorted(key_set - carried[partial.name]))
-        breaches.append(Broken(Breach.SHAPE, partial.name, (missing,)))
-        return result(Basis.NONE)
-    if breaches:
-        return result(Basis.NONE)
-    if len(entry) > 1:
-        breaches.append(Broken(Breach.SHAPE, "", (entry,)))
-        return result(Basis.NONE)
+    def _depth(self, key: str) -> int:
+        return len(self.above[key])
 
-    chain = tuple(sorted(inner, key=lambda k: len(above[k])))
-    minted = all(e in external or any(adorn[m.name].get(e) is Designation.OUT for m in protocol.messages) for e in entry)
-    if not minted or any(above[k] != {*entry, *chain[:i]} for i, k in enumerate(chain)):
-        chain = ()
-    kinds = tuple(inner) if minted and len(inner) == 2 and all(above[k] == {*entry} for k in inner) else ()
-    counts = tuple(
-        _kind_count(protocol, k, adorn, carried, frozenset(entry), home, external) if kinds
-        else _count(protocol, k, adorn, carried, above[k], home, external)
-        for k in inner
-    )
-    proved = len(keys) == 2 or bool(chain) or bool(kinds)
-    return result(Basis.PROVED if proved else Basis.ARGUED, counts, chain, kinds)
+    def _chain_and_kinds(self) -> tuple[tuple[str, ...], tuple[str, ...]]:
+        """The round keys as a chain, each under the one before, or as two
+        kinds of round under the task; each empty when the keys are not of
+        that shape."""
+        protocol, entry, inner, above = self.protocol, self.entry, self.inner, self.above
+        chain = tuple(sorted(inner, key=self._depth))
+        minted = all(
+            e in self.external or any(self.adorn[m.name].get(e) is Designation.OUT for m in protocol.messages) for e in entry
+        )
+        if not minted or any(above[k] != {*entry, *chain[:i]} for i, k in enumerate(chain)):
+            chain = ()
+        kinds = tuple(inner) if minted and len(inner) == 2 and all(above[k] == {*entry} for k in inner) else ()
+        return chain, kinds
+
+    def _count_of(self, key: str, kinds: tuple[str, ...]) -> KeyCount:
+        if kinds:
+            return _kind_count(self.protocol, key, self.adorn, self.carried, frozenset(self.entry), self.home, self.external)
+        return _count(self.protocol, key, self.adorn, self.carried, self.above[key], self.home, self.external)
 
 
 def round_keys(protocol: Protocol) -> tuple[str, ...]:
@@ -387,26 +469,38 @@ def _count(
     count and the numbers (the study, "The number")."""
     family = [m for m in protocol.messages if k in carried[m.name]]
     minters = [m for m in family if adorn[m.name][k] is Designation.OUT]
-
-    def is_above(x: str) -> bool:
-        return x in above if x not in home else home[x] <= above
-
-    def way(x: str, role: str) -> Way | None:
-        if x in external:
-            return Way.EXTERNAL
-        on_every_start = all(adorn[m.name].get(x) is Designation.IN for m in minters)
-        if on_every_start and all(m.sender == role for m in minters):
-            return Way.SENDS_EVERY_START
-        producers = [m for m in protocol.messages if adorn[m.name].get(x) is Designation.OUT]
-        if on_every_start and producers and all(m.sender == role for m in producers):
-            return Way.SENDS_EVERY_BINDING
-        return None
-
     candidates = sorted({
-        (x, m.receiver) for m in family for x, a in adorn[m.name].items() if a is Designation.IN and is_above(x)
+        (x, m.receiver) for m in family for x, a in adorn[m.name].items() if a is Designation.IN and _is_above(x, above, home)
     })
-    pairs = tuple(Pair(x, role, way(x, role)) for x, role in candidates)
+    pairs = tuple(Pair(x, role, _way(protocol, x, role, minters, adorn, external)) for x, role in candidates)
     return _numbers(protocol, k, pairs)
+
+
+def _is_above(x: str, above: frozenset[str], home: Mapping[str, frozenset[str]]) -> bool:
+    """Whether the parameter *x* is above the round key: a key that is
+    above it, or a non-key whose home is."""
+    return x in above if x not in home else home[x] <= above
+
+
+def _way(
+    protocol: Protocol,
+    x: str,
+    role: str,
+    minters: list[MessageDefinition],
+    adorn: Mapping[str, Mapping[str, Designation]],
+    external: set[str],
+) -> Way | None:
+    """The way that leaves the pair of *x* and *role* out of the count, or
+    none (the study, "The number")."""
+    if x in external:
+        return Way.EXTERNAL
+    on_every_start = all(adorn[m.name].get(x) is Designation.IN for m in minters)
+    if on_every_start and all(m.sender == role for m in minters):
+        return Way.SENDS_EVERY_START
+    producers = [m for m in protocol.messages if adorn[m.name].get(x) is Designation.OUT]
+    if on_every_start and producers and all(m.sender == role for m in producers):
+        return Way.SENDS_EVERY_BINDING
+    return None
 
 
 def _kind_count(
