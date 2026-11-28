@@ -24,20 +24,31 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
-from typing import Any, get_args
+from typing import Any
 
-from flint.model import models as mt
 from flint.model.models import (
+    AGENT,
+    BUILTIN_ANNOTATIONS,
     DIGITS_ARGUMENTS,
+    FORM_RULE,
+    SCALAR_NAMES,
     Adornment,
+    EnumType,
+    ListType,
     MessageDefinition,
     MessageParameter,
+    OptionalType,
     ParameterDefinition,
-    AGENT,
+    ParamType,
+    RefType,
     RoleDefinition,
     RoleTypeDefinition,
-    BUILTIN_ANNOTATIONS,
+    RuleBroken,
+    ScalarType,
+    StructField,
+    StructType,
     digits_refusal,
+    is_part,
     nilable_refusal,
     personal_refusal,
     ref_types,
@@ -47,16 +58,16 @@ from flint.ail.ast import (
     AliasDecl,
     AlignDecl,
     BindingDecl,
-    DecimalType,
-    EnumType,
-    ListType,
+    DecimalExpr,
+    EnumExpr,
+    ListExpr,
     Module,
-    NamedType,
-    OptionalType,
+    NameExpr,
+    OptionalExpr,
     ProtocolDecl,
-    RefType,
+    RefExpr,
     RoleTypeDecl,
-    StructType,
+    StructExpr,
     TypeDecl,
     TypeExpr,
 )
@@ -66,7 +77,7 @@ from flint.model.values import parse_json_text
 from flint.ail.grammar import ANNOTATION_KEYWORD, KIND_KEYWORD
 
 # The built-in scalars.  ``Text``, which the platform had beside ``String``, is not one.
-BUILTIN_TYPES: frozenset[str] = frozenset(get_args(mt.ScalarName))
+BUILTIN_TYPES: frozenset[str] = SCALAR_NAMES
 
 
 # Binding annotations the core compiler understands.  ``@key`` marks a key.
@@ -278,13 +289,13 @@ class _Compilation:
             document = ProtocolDocument(protocol, head).to_json()
         except CharterError:
             raise
-        except mt.RuleBroken as broken:
+        except RuleBroken as broken:
             # A rule that only the model or the document checks: the refusal
             # is their sentence and their rule, with the place every other
             # refusal has.  Where they name the rule of the form of a
             # document, the charter is what is at fault.
             rule = broken.rules[0]
-            if rule == mt.FORM_RULE:
+            if rule == FORM_RULE:
                 rule = CHARTER_RULE
             raise self._error(rule, str(broken), decl.span) from None
         return protocol, document
@@ -419,32 +430,32 @@ class _Compilation:
         expanded.  *source* is the text *span* indexes into, when it is not
         the one being compiled."""
         match t:
-            case NamedType():
+            case NameExpr():
                 return self._expand_named_type(t, span, seen, source)
-            case OptionalType(inner=inner):
-                return OptionalType(self._expand_type(inner, span, seen, source))
-            case ListType(inner=inner):
-                return ListType(self._expand_type(inner, span, seen, source))
-            case StructType(fields=fields):
+            case OptionalExpr(inner=inner):
+                return OptionalExpr(self._expand_type(inner, span, seen, source))
+            case ListExpr(item=item):
+                return ListExpr(self._expand_type(item, span, seen, source))
+            case StructExpr(fields=fields):
                 expanded: list[tuple[str, TypeExpr]] = []
                 for name, field_type in fields:
                     expanded.append((name, self._expand_type(field_type, span, seen, source)))
-                return StructType(tuple(expanded))
-            case EnumType(values=values):
+                return StructExpr(tuple(expanded))
+            case EnumExpr(values=values):
                 self._check_enumeration(values, span, source)
                 return t
-            case DecimalType(args=args):
+            case DecimalExpr(args=args):
                 if self._digits_refusal(t) is not None:
                     return t    # refused later, where the owner of the type is known (_check_digits)
                 # Two spellings of one number are one type (``Decimal(012, 2)``).
-                return DecimalType((str(int(args[0])), str(int(args[1]))))
-            case RefType():
+                return DecimalExpr((str(int(args[0])), str(int(args[1]))))
+            case RefExpr():
                 self._check_ref_kind(t, span, source)
                 return t
             case _:
                 raise TypeError(f"{t!r} is not a type of the syntax tree")
 
-    def _expand_named_type(self, t: NamedType, span: Span | None, seen: tuple[str, ...], source: str | None) -> TypeExpr:
+    def _expand_named_type(self, t: NameExpr, span: Span | None, seen: tuple[str, ...], source: str | None) -> TypeExpr:
         """A name is a built-in scalar, or a declared type, which is
         replaced by its definition.  Any other name is refused."""
         if t.name in BUILTIN_TYPES:
@@ -468,7 +479,7 @@ class _Compilation:
             seen.append(value)
 
     @staticmethod
-    def _digits_refusal(t: DecimalType) -> str | None:
+    def _digits_refusal(t: DecimalExpr) -> str | None:
         """Why the digits of ``Decimal(p, s)`` are not digits, or ``None``
         (record 0030): two whole numbers, the precision at least 1, the scale
         from 0 to it (:func:`~flint.model.models.digits_refusal`, the model's
@@ -484,21 +495,21 @@ class _Compilation:
         """Refuse a ``Decimal(p, s)`` anywhere in the expanded *t* whose
         digits are not, naming *owner* (``binding 'amount'``, ``type 'Money'``)."""
         match t:
-            case DecimalType():
+            case DecimalExpr():
                 reason = self._digits_refusal(t)
                 if reason is not None:
                     raise self._error(CHARTER_RULE, f"{owner}: {reason}", span, source)
-            case OptionalType(inner=inner) | ListType(inner=inner):
+            case OptionalExpr(inner=inner) | ListExpr(item=inner):
                 self._check_digits(inner, owner, span, source)
-            case StructType(fields=fields):
+            case StructExpr(fields=fields):
                 for _, field_type in fields:
                     self._check_digits(field_type, owner, span, source)
-            case NamedType() | RefType() | EnumType():
+            case NameExpr() | RefExpr() | EnumExpr():
                 pass    # no digits
             case _:
                 raise TypeError(f"{t!r} is not a type of the syntax tree")
 
-    def _check_ref_kind(self, t: RefType, span: Span | None, source: str | None) -> None:
+    def _check_ref_kind(self, t: RefExpr, span: Span | None, source: str | None) -> None:
         """``K`` is a kind the charter declares.  None is built in, so a
         mistyped kind is noticed."""
         if t.of in self._kinds:
@@ -508,27 +519,27 @@ class _Compilation:
         )
 
     @staticmethod
-    def _lower_type(t: TypeExpr) -> mt.ParamType:
+    def _lower_type(t: TypeExpr) -> ParamType:
         """The type of the model for *t*, a type of the syntax tree with its
         aliases expanded and its digits checked."""
         match t:
-            case NamedType(name=name):
-                return mt.ScalarType(name=name)    # one of BUILTIN_TYPES: every other name was expanded or refused
-            case OptionalType(inner=inner):
-                return mt.OptionalType(inner=_Compilation._lower_type(inner))
-            case ListType(inner=inner):
-                return mt.ListType(item=_Compilation._lower_type(inner))
-            case RefType(of=of):
-                return mt.RefType(of=of)
-            case EnumType(values=values):
-                return mt.EnumType(values=list(values))
-            case DecimalType(args=args):
-                return mt.ScalarType(name="Decimal", precision=int(args[0]), scale=int(args[1]))
-            case StructType(fields=fields):
-                lowered: list[mt.StructField] = []
+            case NameExpr(name=name):
+                return ScalarType(name=name)    # one of BUILTIN_TYPES: every other name was expanded or refused
+            case OptionalExpr(inner=inner):
+                return OptionalType(inner=_Compilation._lower_type(inner))
+            case ListExpr(item=item):
+                return ListType(item=_Compilation._lower_type(item))
+            case RefExpr(of=of):
+                return RefType(of=of)
+            case EnumExpr(values=values):
+                return EnumType(values=list(values))
+            case DecimalExpr(args=args):
+                return ScalarType(name="Decimal", precision=int(args[0]), scale=int(args[1]))
+            case StructExpr(fields=fields):
+                lowered: list[StructField] = []
                 for name, field_type in fields:
-                    lowered.append(mt.StructField(name=name, type=_Compilation._lower_type(field_type)))
-                return mt.StructType(fields=lowered)
+                    lowered.append(StructField(name=name, type=_Compilation._lower_type(field_type)))
+                return StructType(fields=lowered)
             case _:
                 raise TypeError(f"{t!r} is not a type of the syntax tree")
 
@@ -537,9 +548,9 @@ class _Compilation:
         """Section 16.5: equal, or ``T`` into ``T?``.  Returns the joined type."""
         if a == b:
             return a
-        if isinstance(a, OptionalType) and a.inner == b:
+        if isinstance(a, OptionalExpr) and a.inner == b:
             return a
-        if isinstance(b, OptionalType) and b.inner == a:
+        if isinstance(b, OptionalExpr) and b.inner == a:
             return b
         return None
 
@@ -745,7 +756,7 @@ class _Compilation:
         checked.  A key has no optional type (PAR-4)."""
         expanded = self._expand_type(binding.type, binding.span, ())
         self._check_digits(expanded, f"binding '{binding.name}'", binding.span)
-        if key and isinstance(expanded, OptionalType):
+        if key and isinstance(expanded, OptionalExpr):
             raise self._error("PAR-4", f"key '{binding.name}' cannot have an optional type", binding.span)
         return expanded
 
@@ -754,7 +765,7 @@ class _Compilation:
         role: str | None = None
         for annotation in binding.annotations:
             if annotation.name == "role":
-                if not annotation.args or not mt.is_part(annotation.args.strip()):
+                if not annotation.args or not is_part(annotation.args.strip()):
                     raise self._error(
                         CHARTER_RULE, f"binding '{binding.name}': @role needs a role name, as in @role(Worker)", binding.span,
                     )

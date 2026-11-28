@@ -6,7 +6,8 @@ from pathlib import Path
 import pytest
 
 from flint.ail import CharterError, parse_charter
-from flint.ail.ast import Adornment, ListType, NamedType, OptionalType, StructType, RefType
+from flint.ail.ast import ListExpr, NameExpr, OptionalExpr, RefExpr, StructExpr
+from flint.model.models import Adornment
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"
 
@@ -55,10 +56,10 @@ class TestDeclarations:
             type Attachment = Ref<Document>;
         """)
         money, tags, maybe, attachment = module.types
-        assert money.type == StructType((("amount", NamedType("Decimal")), ("currency", NamedType("String"))))
-        assert tags.type == ListType(NamedType("String"))
-        assert maybe.type == OptionalType(RefType(of="Reviewer"))
-        assert attachment.type == RefType(of="Document")
+        assert money.type == StructExpr((("amount", NameExpr("Decimal")), ("currency", NameExpr("String"))))
+        assert tags.type == ListExpr(NameExpr("String"))
+        assert maybe.type == OptionalExpr(RefExpr(of="Reviewer"))
+        assert attachment.type == RefExpr(of="Document")
 
     def test_role_type_metadata(self):
         [rt] = parse_charter('roleType RulesEngine extends Logic { deterministic: true; label: "x (y)"; }').role_types

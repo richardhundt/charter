@@ -33,22 +33,22 @@ from flint.ail.ast import (
     Annotation,
     AnnotationDecl,
     BindingDecl,
-    DecimalType,
-    EnumType,
+    DecimalExpr,
+    EnumExpr,
     IncludeDecl,
     KindDecl,
-    ListType,
+    ListExpr,
     Literal,
     MessageDecl,
     MessageParam,
     Module,
-    NamedType,
-    OptionalType,
+    NameExpr,
+    OptionalExpr,
     ProtocolDecl,
-    RefType,
+    RefExpr,
     RoleDecl,
     RoleTypeDecl,
-    StructType,
+    StructExpr,
     TypeDecl,
     TypeExpr,
 )
@@ -521,9 +521,9 @@ class _Parser:
         declared = self.type_atom()
         while True:
             if self.symbol("?"):
-                declared = OptionalType(declared)
+                declared = OptionalExpr(declared)
             elif self.symbol("[]"):
-                declared = ListType(declared)
+                declared = ListExpr(declared)
             else:
                 return declared
 
@@ -536,7 +536,7 @@ class _Parser:
             if self.symbol("<"):
                 of = self.dotted_name()
                 self.need(">")
-                return RefType(of)
+                return RefExpr(of)
             self.at = at
         if self.keyword("Decimal"):
             if self.symbol("("):
@@ -552,7 +552,7 @@ class _Parser:
                 field_type = self.type()
                 self.need(";")
                 fields.append((field, field_type))
-            return StructType(tuple(fields))
+            return StructExpr(tuple(fields))
         text = self.string()
         if text is not None:
             return self.enumeration(text)
@@ -563,14 +563,14 @@ class _Parser:
         name = self.name()
         if name is None:
             raise self.refuse(["'Ref'", "'Decimal'", "'{'", "a string", "'('", _A_NAME])
-        return NamedType(name)
+        return NameExpr(name)
 
-    def decimal(self) -> DecimalType:
+    def decimal(self) -> DecimalExpr:
         """The digits of a ``Decimal``, each as its text: a number, a name
         or a string.  The compiler says which texts are digits."""
         arguments: list[str] = []
         if self.symbol(")"):
-            return DecimalType(())
+            return DecimalExpr(())
         while True:
             argument = self.number()
             if argument is None:
@@ -581,18 +581,18 @@ class _Parser:
                 raise self.refuse(["a number", _A_NAME, "a string"])
             arguments.append(argument)
             if self.symbol(")"):
-                return DecimalType(tuple(arguments))
+                return DecimalExpr(tuple(arguments))
             if not self.symbol(","):
                 raise self.refuse(["','", "')'"])
 
-    def enumeration(self, first: str) -> EnumType:
+    def enumeration(self, first: str) -> EnumExpr:
         values: list[str] = [json.loads(first)]
         while self.symbol("|"):
             text = self.string()
             if text is None:
                 raise self.refuse(["a string"])
             values.append(json.loads(text))
-        return EnumType(tuple(values))
+        return EnumExpr(tuple(values))
 
 
 def parse_charter(source: str) -> Module:

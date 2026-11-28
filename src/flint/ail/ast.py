@@ -14,32 +14,36 @@ from dataclasses import dataclass, field
 from flint.ail.errors import Span
 from flint.model.models import Adornment
 
-# --- Types ------------------------------------------------------------------
+# --- Type expressions ---------------------------------------------------------
+#
+# A type as an author wrote it.  The names in it are not resolved: the
+# compiler replaces a declared type by its definition and makes the model's
+# type (``flint.model.models``) of what is left.
 
 
 @dataclass(frozen=True)
-class NamedType:
+class NameExpr:
     """A reference to a built-in or declared type: ``String``, ``ReviewId``."""
 
     name: str
 
 
 @dataclass(frozen=True)
-class OptionalType:
+class OptionalExpr:
     """``T?``"""
 
     inner: TypeExpr
 
 
 @dataclass(frozen=True)
-class ListType:
+class ListExpr:
     """``T[]``"""
 
-    inner: TypeExpr
+    item: TypeExpr
 
 
 @dataclass(frozen=True)
-class RefType:
+class RefExpr:
     """``Ref<K>``: ``K`` is a kind the charter declares (``kind Reviewer;``).
     Unresolved here; the compiler checks ``K`` against the declarations."""
 
@@ -47,14 +51,14 @@ class RefType:
 
 
 @dataclass(frozen=True)
-class StructType:
+class StructExpr:
     """``{ amount: Decimal; currency: String; }``"""
 
     fields: tuple[tuple[str, TypeExpr], ...]
 
 
 @dataclass(frozen=True)
-class DecimalType:
+class DecimalExpr:
     """``Decimal(p, s)``: a ``Decimal`` declaring its digits (record 0030).
     *args* are the arguments as written, unchecked; the compiler refuses
     any but two whole numbers and keeps them as ``int`` spells them."""
@@ -63,13 +67,13 @@ class DecimalType:
 
 
 @dataclass(frozen=True)
-class EnumType:
+class EnumExpr:
     """``"approve" | "reject"``: a closed set of string values (spec 6.9)."""
 
     values: tuple[str, ...]
 
 
-TypeExpr = NamedType | OptionalType | ListType | RefType | StructType | EnumType | DecimalType
+TypeExpr = NameExpr | OptionalExpr | ListExpr | RefExpr | StructExpr | EnumExpr | DecimalExpr
 
 
 # --- Leaf values ------------------------------------------------------------
