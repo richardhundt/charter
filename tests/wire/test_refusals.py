@@ -432,3 +432,72 @@ if __name__ == "__main__":
         sys.exit("usage: python tests/wire/test_refusals.py --write")
     VECTORS_PATH.write_text(json.dumps(build_vectors(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"wrote {VECTORS_PATH}")
+
+
+# -- one check for each rule ------------------------------------------------------------------------
+
+
+def _rules_raised_by_each_function() -> list[tuple[str, str, str]]:
+    """Each place where the model refuses with a rule written by its
+    identifier: the module, the function it is in, and the rule."""
+    import ast
+
+    found: list[tuple[str, str, str]] = []
+    for module in ("models.py", "protocol.py", "integrity.py"):
+        tree = ast.parse((ROOT / "src" / "flint" / "model" / module).read_text(encoding="utf-8"))
+        for function in ast.walk(tree):
+            if not isinstance(function, ast.FunctionDef):
+                continue
+            for node in ast.walk(function):
+                if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "RuleBroken" and node.args):
+                    continue
+                rule = node.args[0]
+                if isinstance(rule, ast.Constant) and isinstance(rule.value, str):
+                    found.append((module, function.name, rule.value))
+    return found
+
+
+def test_each_rule_of_section_5_has_one_check_named_by_its_identifier() -> None:
+    """A rule, its check and its vector are found by one name: ``MSG-5`` is
+    checked by ``_check_msg_5`` and by no other function (Richard,
+    2026-11-28; the review's M22).  PRO-1 says that a loader refuses what
+    breaks a rule of the section, and has no check of its own.  PRO-4, the
+    form of a name, is ``check_name``.  MSG-1 has two halves: one about a
+    message alone, checked when the message is made, and one about the
+    roles of the protocol."""
+    text = SPECIFICATION.read_text(encoding="utf-8")
+    section_5 = text[text.index("## 5. The model"):text.index("## Sections of Part I that are not written")]
+    rules = set(re.findall(r"^\*\*([A-Z]+-[0-9]+)\.\*\*", section_5, flags=re.MULTILINE))
+    assert rules == set(LOADER_RULES) - {"CONF-1", "CONF-4"} | {"PRO-1"}
+
+    raised = _rules_raised_by_each_function()
+    for module, function, rule in raised:
+        expected = "check_name" if rule == "PRO-4" else "_check_" + rule.lower().replace("-", "_")
+        assert function == expected, f"{module}: {function} refuses with {rule}"
+    assert {rule for _, _, rule in raised} == rules - {"PRO-1"}
+    # One function for a rule, but for the two halves of MSG-1.
+    places = {(module, function) for module, function, rule in raised}
+    by_rule = {rule: sorted(place for place in places if place[1].endswith(rule.lower().replace("-", "_"))) for rule in rules - {"PRO-1", "PRO-4"}}
+    for rule, where in by_rule.items():
+        assert len(where) == (2 if rule == "MSG-1" else 1), (rule, where)
+
+
+def test_the_checks_of_a_whole_protocol_run_in_the_order_of_the_specification() -> None:
+    """The order is what decides which rule a refusal names when a
+    protocol breaks two.  The specification asks no order of a loader; the
+    reference has this one."""
+    import ast
+    import inspect
+
+    from flint.model.protocol import Protocol
+
+    tree = ast.parse(inspect.getsource(Protocol))
+    [check_rules] = [node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == "_check_rules"]
+    called = [node.func.attr for node in ast.walk(check_rules) if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)]
+    assert called == [
+        "_check_pro_2", "_check_pro_3",
+        "_check_rol_1", "_check_rol_2", "_check_rol_3",
+        "_check_kinds",
+        "_check_par_1", "_check_par_7", "_check_par_8",
+        "_check_msg_1", "_check_msg_2", "_check_msg_3", "_check_msg_4", "_check_msg_5", "_check_msg_6", "_check_msg_7",
+    ]

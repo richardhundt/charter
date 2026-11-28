@@ -186,45 +186,96 @@ class Protocol:
     # -- the rules of section 5 about a whole protocol --------------------------
 
     def _check_rules(self) -> None:
-        """The rules about a whole protocol, in this order.  The first one
-        that is broken is the one that the refusal names."""
-        self._check_role_types()
-        self._check_kinds()
-        self._check_names_are_declared_once()
-        self._check_it_has_roles_and_messages()
-        self._check_keys()
-        for message in self.messages:
-            self._check_message(message)
-        self._check_parameters_are_produced()
-        self._check_roles_of_parameters()
+        """The rules of the specification's section 5 about a whole
+        protocol: one check for each rule, named by the rule's identifier,
+        in the order of the specification.  The first rule that is broken
+        is the one that the refusal names.
 
-    def _check_role_types(self) -> None:
-        """ROL-2: Agent is built in, and a role type is declared once.
-        ROL-3: a declared type extends Agent or a declared type, and none
-        extends itself.  ROL-1: the type of a role is Agent or declared."""
-        extends: dict[str, str] = {}
+        Three kinds of rule are not here.  PRO-1 says that a loader refuses
+        what breaks a rule of the section.  PRO-4, the form of a name, is
+        checked wherever a name is taken
+        (:func:`~flint.model.models.check_name`).  A rule about one
+        parameter or one message alone (PAR-2 to PAR-6, and the half of
+        MSG-1 that says the sender is not the receiver) is checked when
+        that part is made."""
+        self._check_pro_2()
+        self._check_pro_3()
+        self._check_rol_1()
+        self._check_rol_2()
+        self._check_rol_3()
+        self._check_kinds()
+        self._check_par_1()
+        self._check_par_7()
+        self._check_par_8()
+        self._check_msg_1()
+        self._check_msg_2()
+        self._check_msg_3()
+        self._check_msg_4()
+        self._check_msg_5()
+        self._check_msg_6()
+        self._check_msg_7()
+
+    def _check_pro_2(self) -> None:
+        """PRO-2: two or more roles and one or more messages [BSPL L1]."""
+        if len(self.roles) < 2:
+            raise RuleBroken("PRO-2", f"Protocol '{self.name}' must have two or more roles")
+        if len(self.messages) == 0:
+            raise RuleBroken("PRO-2", f"Protocol '{self.name}' must have one or more messages")
+
+    def _check_pro_3(self) -> None:
+        """PRO-3: no two roles, no two parameters and no two messages have
+        one name."""
+        declared = (
+            ("Role", SubjectKind.ROLE, [role.name for role in self.roles]),
+            ("Parameter", SubjectKind.PARAMETER, [parameter.name for parameter in self.parameters]),
+            ("Message", SubjectKind.MESSAGE, [message.name for message in self.messages]),
+        )
+        for what, kind, names in declared:
+            seen: set[str] = set()
+            for name in names:
+                if name in seen:
+                    raise RuleBroken("PRO-3", f"{what} '{name}' is declared twice", Subject(kind, name))
+                seen.add(name)
+
+    def _declared_role_types(self) -> dict[str, str]:
+        """The type that each declared role type extends, by its name."""
+        return {role_type.name: role_type.extends for role_type in self.role_types}
+
+    def _check_rol_1(self) -> None:
+        """ROL-1: the type of a role is Agent or a declared type."""
+        declared = self._declared_role_types()
+        for role in self.roles:
+            if role.type != AGENT and role.type not in declared:
+                raise RuleBroken(
+                    "ROL-1", f"Role '{role.name}': the role type '{role.type}' is neither '{AGENT}' nor declared", _about_role(role.name),
+                )
+
+    def _check_rol_2(self) -> None:
+        """ROL-2: Agent is built in and is not declared, and a role type is
+        declared once."""
+        seen: set[str] = set()
         for role_type in self.role_types:
             if role_type.name == AGENT:
                 raise RuleBroken("ROL-2", f"Role type '{AGENT}' is built in and cannot be declared", _about_role_type(AGENT))
-            if role_type.name in extends:
+            if role_type.name in seen:
                 raise RuleBroken("ROL-2", f"Role type '{role_type.name}' is declared twice", _about_role_type(role_type.name))
-            extends[role_type.name] = role_type.extends
-        for name, base in extends.items():
+            seen.add(role_type.name)
+
+    def _check_rol_3(self) -> None:
+        """ROL-3: a declared type extends Agent or a declared type, and
+        none extends itself, directly or through other types."""
+        declared = self._declared_role_types()
+        for name, base in declared.items():
             seen = {name}
             while base != AGENT:
-                if base not in extends:
+                if base not in declared:
                     raise RuleBroken(
                         "ROL-3", f"Role type '{name}' extends '{base}', which is neither '{AGENT}' nor declared", _about_role_type(name),
                     )
                 if base in seen:
                     raise RuleBroken("ROL-3", f"Role type '{name}' extends itself", _about_role_type(name))
                 seen.add(base)
-                base = extends[base]
-        for role in self.roles:
-            if role.type != AGENT and role.type not in extends:
-                raise RuleBroken(
-                    "ROL-1", f"Role '{role.name}': the role type '{role.type}' is neither '{AGENT}' nor declared", _about_role(role.name),
-                )
+                base = declared[base]
 
     def _check_kinds(self) -> None:
         """A kind is listed once, and a reference names a declared kind.
@@ -246,103 +297,119 @@ class Protocol:
                         _about_parameter(parameter.name),
                     )
 
-    def _check_names_are_declared_once(self) -> None:
-        """PRO-3: no two roles, parameters or messages have one name."""
-        self._check_declared_once("Role", SubjectKind.ROLE, [role.name for role in self.roles])
-        self._check_declared_once("Parameter", SubjectKind.PARAMETER, [parameter.name for parameter in self.parameters])
-        self._check_declared_once("Message", SubjectKind.MESSAGE, [message.name for message in self.messages])
-
-    @staticmethod
-    def _check_declared_once(what: str, kind: SubjectKind, names: list[str]) -> None:
-        seen: set[str] = set()
-        for name in names:
-            if name in seen:
-                raise RuleBroken("PRO-3", f"{what} '{name}' is declared twice", Subject(kind, name))
-            seen.add(name)
-
-    def _check_it_has_roles_and_messages(self) -> None:
-        """PRO-2: two or more roles and one or more messages [BSPL L1]."""
-        if len(self.roles) < 2:
-            raise RuleBroken("PRO-2", f"Protocol '{self.name}' must have two or more roles")
-        if len(self.messages) == 0:
-            raise RuleBroken("PRO-2", f"Protocol '{self.name}' must have one or more messages")
-
     def _key_names(self) -> set[str]:
         return {parameter.name for parameter in self.parameters if parameter.key}
 
     def _external_names(self) -> set[str]:
         return {parameter.name for parameter in self.parameters if parameter.external}
 
-    def _check_keys(self) -> None:
-        """PAR-1: at least one key [BSPL section 2, "Uniqueness"; BSPL L3].
-        PAR-7: an external parameter brings an external key [LoST III-C, a
-        nonkey parameter shared with another protocol brings its key; BSPL
-        3.3, an external value is supplied by an outer protocol]."""
-        keys = self._key_names()
-        external = self._external_names()
-        if len(keys) == 0:
+    def _check_par_1(self) -> None:
+        """PAR-1: at least one key [BSPL section 2, "Uniqueness"; BSPL L3]."""
+        if len(self._key_names()) == 0:
             raise RuleBroken("PAR-1", "Protocol must have at least one key parameter")
-        has_external_key = False
-        for name in keys:
-            if name in external:
-                has_external_key = True
-        if not has_external_key:
-            for parameter in self.parameters:
-                if parameter.external:
-                    raise RuleBroken(
-                        "PAR-7",
-                        f"Parameter '{parameter.name}' is external and no key is: an external value needs an external key",
-                        _about_parameter(parameter.name),
-                    )
 
-    def _check_message(self, message: MessageDefinition) -> None:
-        """The rules about one message and the parameters it carries."""
-        roles = {role.name for role in self.roles}
-        parameters = {parameter.name for parameter in self.parameters}
-        keys = self._key_names()
+    def _check_par_7(self) -> None:
+        """PAR-7: an external parameter brings an external key [LoST III-C,
+        a nonkey parameter shared with another protocol brings its key;
+        BSPL 3.3, an external value is supplied by an outer protocol]."""
         external = self._external_names()
-        about = Subject(SubjectKind.MESSAGE, message.name)
-        # MSG-1: the sender and the receiver are roles of the protocol.
-        if message.sender not in roles:
-            raise RuleBroken("MSG-1", f"Message '{message.name}': sender '{message.sender}' not in roles", about)
-        if message.receiver not in roles:
-            raise RuleBroken("MSG-1", f"Message '{message.name}': receiver '{message.receiver}' not in roles", about)
-        adorned: dict[str, Adornment] = {}
-        for carried in message.parameters:
-            # MSG-2: a parameter of a message is one of the protocol's, and
-            # is in the message once.  MSG-3: it has one adornment.
-            if carried.name not in parameters:
-                raise RuleBroken("MSG-2", f"Message '{message.name}': parameter '{carried.name}' not defined in protocol", about)
-            if carried.name in adorned:
-                if adorned[carried.name] is not carried.adornment:
+        for name in self._key_names():
+            if name in external:
+                return
+        for parameter in self.parameters:
+            if parameter.external:
+                raise RuleBroken(
+                    "PAR-7",
+                    f"Parameter '{parameter.name}' is external and no key is: an external value needs an external key",
+                    _about_parameter(parameter.name),
+                )
+
+    def _check_par_8(self) -> None:
+        """PAR-8: the role that a parameter is marked with is a role of the
+        protocol."""
+        roles = {role.name for role in self.roles}
+        for parameter in self.parameters:
+            if parameter.role is not None and parameter.role not in roles:
+                raise RuleBroken("PAR-8", f"Parameter '{parameter.name}': role '{parameter.role}' not in roles", _about_parameter(parameter.name))
+
+    def _check_msg_1(self) -> None:
+        """MSG-1: the sender and the receiver of a message are roles of the
+        protocol.  That they are not the same role is checked when the
+        message is made."""
+        roles = {role.name for role in self.roles}
+        for message in self.messages:
+            if message.sender not in roles:
+                raise RuleBroken("MSG-1", f"Message '{message.name}': sender '{message.sender}' not in roles", _about_message(message.name))
+            if message.receiver not in roles:
+                raise RuleBroken(
+                    "MSG-1", f"Message '{message.name}': receiver '{message.receiver}' not in roles", _about_message(message.name),
+                )
+
+    def _check_msg_2(self) -> None:
+        """MSG-2: a parameter of a message is a parameter of the protocol,
+        and the message has it once.  A parameter that is there twice under
+        two adornments breaks MSG-3."""
+        parameters = {parameter.name for parameter in self.parameters}
+        for message in self.messages:
+            seen: set[tuple[str, Adornment]] = set()
+            for carried in message.parameters:
+                if carried.name not in parameters:
+                    raise RuleBroken(
+                        "MSG-2", f"Message '{message.name}': parameter '{carried.name}' not defined in protocol", _about_message(message.name),
+                    )
+                if (carried.name, carried.adornment) in seen:
+                    raise RuleBroken("MSG-2", f"Message '{message.name}': parameter '{carried.name}' appears twice", _about_message(message.name))
+                seen.add((carried.name, carried.adornment))
+
+    def _check_msg_3(self) -> None:
+        """MSG-3: a parameter of a message has one adornment."""
+        for message in self.messages:
+            adorned: dict[str, Adornment] = {}
+            for carried in message.parameters:
+                if carried.name in adorned and adorned[carried.name] is not carried.adornment:
                     raise RuleBroken(
                         "MSG-3",
                         f"Message '{message.name}': parameter '{carried.name}' is adorned {adorned[carried.name]} and {carried.adornment}",
-                        about,
+                        _about_message(message.name),
                     )
-                raise RuleBroken("MSG-2", f"Message '{message.name}': parameter '{carried.name}' appears twice", about)
-            adorned[carried.name] = carried.adornment
-            # MSG-5: no key is adorned nil [LoST III-C].
-            if carried.adornment is Adornment.NIL and carried.name in keys:
-                raise RuleBroken("MSG-5", f"Message '{message.name}': key '{carried.name}' must not be adorned nil", about)
-            # MSG-6: an external parameter is in wherever a message carries
-            # it [BSPL section 3.3: such parameters "can take no adornment
-            # other than in"].
-            if carried.adornment is not Adornment.IN and carried.name in external:
-                raise RuleBroken(
-                    "MSG-6",
-                    f"Message '{message.name}': external parameter '{carried.name}' must not be adorned {carried.adornment}",
-                    about,
-                )
-        # MSG-4: every message carries a key [BSPL L3].
-        carries_a_key = False
-        for carried in message.parameters:
-            if carried.name in keys:
-                carries_a_key = True
-        if not carries_a_key:
-            raise RuleBroken("MSG-4", f"Message '{message.name}' carries no key parameter", about)
+                adorned[carried.name] = carried.adornment
 
-    def _check_parameters_are_produced(self) -> None:
+    def _check_msg_4(self) -> None:
+        """MSG-4: every message carries a key [BSPL L3]."""
+        keys = self._key_names()
+        for message in self.messages:
+            carries_a_key = False
+            for carried in message.parameters:
+                if carried.name in keys:
+                    carries_a_key = True
+            if not carries_a_key:
+                raise RuleBroken("MSG-4", f"Message '{message.name}' carries no key parameter", _about_message(message.name))
+
+    def _check_msg_5(self) -> None:
+        """MSG-5: no message adorns a key nil [LoST III-C]."""
+        keys = self._key_names()
+        for message in self.messages:
+            for carried in message.parameters:
+                if carried.adornment is Adornment.NIL and carried.name in keys:
+                    raise RuleBroken(
+                        "MSG-5", f"Message '{message.name}': key '{carried.name}' must not be adorned nil", _about_message(message.name),
+                    )
+
+    def _check_msg_6(self) -> None:
+        """MSG-6: an external parameter is in wherever a message carries it
+        [BSPL section 3.3: such parameters "can take no adornment other
+        than in"]."""
+        external = self._external_names()
+        for message in self.messages:
+            for carried in message.parameters:
+                if carried.adornment is not Adornment.IN and carried.name in external:
+                    raise RuleBroken(
+                        "MSG-6",
+                        f"Message '{message.name}': external parameter '{carried.name}' must not be adorned {carried.adornment}",
+                        _about_message(message.name),
+                    )
+
+    def _check_msg_7(self) -> None:
         """MSG-7: a parameter that is not external is adorned out by at
         least one message [BSPL section 3.3: "a parameter that is adorned
         out in the declaration must be out in at least one reference"].
@@ -359,14 +426,6 @@ class Protocol:
                     f"Parameter '{parameter.name}' is not external and no message adorns it out, so it can never have a value",
                     _about_parameter(parameter.name),
                 )
-
-    def _check_roles_of_parameters(self) -> None:
-        """PAR-8: the role that a parameter is marked with is a role of the
-        protocol."""
-        roles = {role.name for role in self.roles}
-        for parameter in self.parameters:
-            if parameter.role is not None and parameter.role not in roles:
-                raise RuleBroken("PAR-8", f"Parameter '{parameter.name}': role '{parameter.role}' not in roles", _about_parameter(parameter.name))
 
     # -- what a caller asks of a protocol ----------------------------------------
 
@@ -400,6 +459,11 @@ def _about_role(name: str) -> Subject:
 def _about_role_type(name: str) -> Subject:
     """The subject of a refusal that is about the role type *name*."""
     return Subject(SubjectKind.ROLE_TYPE, name)
+
+
+def _about_message(name: str) -> Subject:
+    """The subject of a refusal that is about the message *name*."""
+    return Subject(SubjectKind.MESSAGE, name)
 
 
 def _about_parameter(name: str) -> Subject:

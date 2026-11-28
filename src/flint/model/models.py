@@ -640,16 +640,6 @@ charter passes through takes none of these names; such an annotation is in
 the head of the protocol document and not in the model."""
 
 
-def personal_refusal(personal: bool, key: bool) -> str | None:
-    """Why the mark "personal" is refused on a parameter, if it is (PAR-5):
-    a key is in the clear in every record, every message template and every
-    transaction, and can never be withheld or erased, so personal data is
-    never a key.  The one wording for every caller."""
-    if personal and key:
-        return "a key is read by every step and can never be withheld, so it cannot be personal"
-    return None
-
-
 def is_json_value(value: Any) -> bool:
     """Whether *value* is a JSON value: ``null``, ``true`` or ``false``, a
     string, a number that is a finite double
@@ -665,21 +655,6 @@ def is_json_value(value: Any) -> bool:
     if isinstance(value, dict):
         return all(isinstance(k, str) and is_json_value(v) for k, v in value.items())
     return False
-
-
-def nilable_refusal(nilable: bool, key: bool, private: bool, external: bool) -> str | None:
-    """Why the mark "nilable" is refused on a parameter, if it is (PAR-3,
-    PAR-6): a key, a private and an external parameter are never nilable.
-    The one wording for every caller."""
-    if not nilable:
-        return None
-    if key:
-        return "a key is required and cannot be nilable"
-    if private:
-        return "a private parameter is never required and cannot be nilable"
-    if external:
-        return "an external parameter is bound from the start and cannot be nilable"
-    return None
 
 
 @dataclass(init=False)
@@ -728,25 +703,16 @@ class ParameterDefinition:
         _is(private, bool, f"{where}, private", "true or false")
         _is(nilable, bool, f"{where}, nilable", "true or false")
         _is(personal, bool, f"{where}, personal", "true or false")
-        reason = personal_refusal(personal, key)
-        if reason is not None:
-            raise RuleBroken("PAR-5", f"parameter '{name}': {reason}", Subject(SubjectKind.PARAMETER, name))
         _is_type(type, where)
         if role is not None:
             _is(role, str, f"{where}, role", "the name of a role")
-        # PAR-2: a key is not private.
-        if key and private:
-            raise RuleBroken("PAR-2", f"parameter '{name}': a key is public and cannot be private", Subject(SubjectKind.PARAMETER, name))
-        reason = nilable_refusal(nilable, key, private, external)
-        if reason is not None:
-            # PAR-3: a key is not nilable.  PAR-6: a nilable parameter is
-            # neither private nor external.
-            if key:
-                raise RuleBroken("PAR-3", f"parameter '{name}': {reason}", Subject(SubjectKind.PARAMETER, name))
-            raise RuleBroken("PAR-6", f"parameter '{name}': {reason}", Subject(SubjectKind.PARAMETER, name))
-        # PAR-4: a key value identifies an enactment, and null identifies nothing.
-        if key and isinstance(type, OptionalType):
-            raise RuleBroken("PAR-4", f"parameter '{name}': a key cannot have an optional type", Subject(SubjectKind.PARAMETER, name))
+        # The rules of section 5 about one parameter alone, one check for
+        # each, in the order of the specification.
+        self._check_par_2(name, key, private)
+        self._check_par_3(name, key, nilable)
+        self._check_par_4(name, key, type)
+        self._check_par_5(name, key, personal)
+        self._check_par_6(name, nilable, private, external)
         self.name = name
         self.type = type
         self.key = key
@@ -755,6 +721,51 @@ class ParameterDefinition:
         self.private = private
         self.nilable = nilable
         self.personal = personal
+
+    @staticmethod
+    def _check_par_2(name: str, key: bool, private: bool) -> None:
+        """PAR-2: a key is not private [BSPL section 3.4.3]."""
+        if key and private:
+            raise RuleBroken("PAR-2", f"parameter '{name}': a key is public and cannot be private", Subject(SubjectKind.PARAMETER, name))
+
+    @staticmethod
+    def _check_par_3(name: str, key: bool, nilable: bool) -> None:
+        """PAR-3: a key is not nilable [BSPL L1]."""
+        if key and nilable:
+            raise RuleBroken("PAR-3", f"parameter '{name}': a key is required and cannot be nilable", Subject(SubjectKind.PARAMETER, name))
+
+    @staticmethod
+    def _check_par_4(name: str, key: bool, type: ParamType) -> None:
+        """PAR-4: a key has no optional type.  A key value names an
+        enactment, and null names nothing."""
+        if key and isinstance(type, OptionalType):
+            raise RuleBroken("PAR-4", f"parameter '{name}': a key cannot have an optional type", Subject(SubjectKind.PARAMETER, name))
+
+    @staticmethod
+    def _check_par_5(name: str, key: bool, personal: bool) -> None:
+        """PAR-5: a key is not personal.  A key is in the clear in every
+        record, every message template and every transaction, and can never
+        be withheld or erased, so personal data is never a key."""
+        if key and personal:
+            raise RuleBroken(
+                "PAR-5",
+                f"parameter '{name}': a key is read by every step and can never be withheld, so it cannot be personal",
+                Subject(SubjectKind.PARAMETER, name),
+            )
+
+    @staticmethod
+    def _check_par_6(name: str, nilable: bool, private: bool, external: bool) -> None:
+        """PAR-6: a nilable parameter is not private and not external."""
+        if nilable and private:
+            raise RuleBroken(
+                "PAR-6", f"parameter '{name}': a private parameter is never required and cannot be nilable", Subject(SubjectKind.PARAMETER, name),
+            )
+        if nilable and external:
+            raise RuleBroken(
+                "PAR-6",
+                f"parameter '{name}': an external parameter is bound from the start and cannot be nilable",
+                Subject(SubjectKind.PARAMETER, name),
+            )
 
     @classmethod
     def from_body(cls, entry: object) -> ParameterDefinition:
@@ -854,13 +865,18 @@ class MessageDefinition:
                 if mp.adornment is adornment:
                     carried.append(mp)
             ordered.extend(sorted_by_name(carried))
-        # MSG-1, its second half: the sender is not the receiver.
-        if sender == receiver:
-            raise RuleBroken("MSG-1", f"Message '{name}': sender and receiver must differ", Subject(SubjectKind.MESSAGE, name))
+        self._check_msg_1(name, sender, receiver)
         self.name = name
         self.sender = sender
         self.receiver = receiver
         self.parameters = ordered
+
+    @staticmethod
+    def _check_msg_1(name: str, sender: str, receiver: str) -> None:
+        """MSG-1, the half about one message alone: the sender is not the
+        receiver.  That both are roles is the protocol's to check."""
+        if sender == receiver:
+            raise RuleBroken("MSG-1", f"Message '{name}': sender and receiver must differ", Subject(SubjectKind.MESSAGE, name))
 
     @classmethod
     def from_body(cls, entry: object) -> MessageDefinition:
