@@ -97,6 +97,7 @@ Richard's choices, one at a time, from 2026-11-26:
 | M9 | The model's schema module is split by job: the patterns, the check of a value, the normal form. The JSON Schema writer is with the adapter that publishes it. The identity module holds the canonical JSON and the hash only. No answer changed | "Yes, split it" |
 | A9 | The model is the one place that checks the rules of a protocol. Its refusal says which role, parameter or message it is about, and the compiler finds the line. An included protocol is held to every rule, where it was held to the copied ones only | "A, keep the exact line" |
 | D3 | The specification says what a loader refuses in the text of a document: a member written twice, `NaN` and `Infinity`, half of a surrogate pair. Two defects fixed: such a string in the head was accepted, and a text nested very deep ended in an error of the host | "Yes, refuse all five" |
+| E3 | A collision in a `conflict` answer of the engine is `{parameter, message, keys}`; the member `slot`, which held less than a slot, is gone. An answer that is compared changed | "A, message and keys" |
 | M8 | The twelve scalars are the enumeration `Scalar`. With it, a defect fixed: a scalar checks its own digits and an enumeration that it has a value, when it is made, so no type exists that is not one. One class for every scalar, as a body writes it. No document and no hash changed | "Yes, an enumeration" |
 | M10 | Follows from E2, no choice left: the charter spelling of a type left the model for the language's printer; the engine and the model hold nothing of Part II | |
 
@@ -106,7 +107,7 @@ Richard read the code and set the choices below aside for a readability pass ("I
 
 | Finding | Still applies? | Why |
 |---|---|---|
-| E3 | in part | The members of each outcome are now stated in one place, as typed dictionaries (`flint.engine.types`). What is left is a choice about a form: a collision names a `slot` that holds a message and keys only, so it is not a slot |
+| E3 | no, since decided | The members of each outcome are stated in one place, as typed dictionaries (`flint.engine.types`). Decided and built on 2026-11-28 ("A, message and keys"): a collision is a parameter, a message and keys, and no longer a `slot` that was not a slot |
 | E5 | in part | The rules of a protocol are worked out once for an engine, and the refusal of a protocol that breaks key integrity is a named error. What is left is taste: six tables that go by the name of a message, or one record for each message |
 | E6 | no, since decided | Decided and built on 2026-11-28 ("Yes, one implementation"): `KeyIntegrity` in the model works out the violations, the home and the place; the engine and the verifier read it |
 | E21 | no | `decide` calls one method for each of its stages |

@@ -41,7 +41,7 @@ def main():
         assert Engine(p).decide(state, tx("Probe"))["outcome"] == "accepted"
         assert Engine(p).decide(state, tx("Y", p="new")) == {
             "outcome": "conflict",
-            "collisions": [{"parameter": "p", "slot": {"message": "X", "keys": root}}],
+            "collisions": [{"parameter": "p", "message": "X", "keys": root}],
         }
         later = append(state, tx("Tell"))
         assert Engine(p).decide(later, tx("Probe")) == {"outcome": "refused", "reasons": [

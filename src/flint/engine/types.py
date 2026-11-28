@@ -96,19 +96,14 @@ class Reason(TypedDict):
     reason: str
 
 
-class SlotReference(TypedDict):
-    """Which slot a collision is with: its message and its keys."""
-
-    message: str
-    keys: Values
-
-
 class Collision(TypedDict):
     """A parameter that the message would produce and a slot has produced
-    already."""
+    already, with the message and the keys of that slot.  The values of the
+    slot are not here: the sender has not seen them."""
 
     parameter: str
-    slot: SlotReference
+    message: str
+    keys: Values
 
 
 Accepted = TypedDict("Accepted", {
@@ -164,5 +159,5 @@ __all__ = [
     "ACCEPTED", "ALREADY_KNOWN", "ANOTHER_ENACTMENT", "ANOTHER_PROTOCOL", "CONFLICT", "DUPLICATE", "MALFORMED", "MISSING",
     "MUST_BE_UNKNOWN", "NOT_EXPECTED", "OUTCOMES", "PROBLEMS", "REASONS", "REFUSED", "UNKNOWN", "UNKNOWN_MESSAGE", "WRONG_TYPE",
     "Accepted", "Collision", "Conflict", "Duplicate", "Malformed", "Outcome", "Problem", "Reason", "Record", "Refused",
-    "Slot", "SlotReference", "Step", "Template", "Transaction", "Values",
+    "Slot", "Step", "Template", "Transaction", "Values",
 ]

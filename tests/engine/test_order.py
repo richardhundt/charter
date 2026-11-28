@@ -133,8 +133,8 @@ EXPECTED = {
     ]},
     "a struct with no field": {"outcome": "malformed", "problems": [{"problem": "missing", "at": ["out", "box", "d"]}]},
     "conflict": {"outcome": "conflict", "collisions": [
-        {"parameter": "m", "slot": {"message": "One", "keys": {"id": "r-1"}}},
-        {"parameter": "z", "slot": {"message": "One", "keys": {"id": "r-1"}}},
+        {"parameter": "m", "message": "One", "keys": {"id": "r-1"}},
+        {"parameter": "z", "message": "One", "keys": {"id": "r-1"}},
     ]},
 }
 

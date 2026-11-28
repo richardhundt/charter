@@ -354,7 +354,7 @@ class Engine:
             collided = [produced for produced in rules.produced[message] if produced in slot["out"]]
             collided += [key for key in rules.minted[message] if key in rules.minted[other]]
             for parameter in sorted_names(collided):
-                collisions.append({"parameter": parameter, "slot": {"message": other, "keys": dict(slot["keys"])}})
+                collisions.append({"parameter": parameter, "message": other, "keys": dict(slot["keys"])})
         return collisions
 
     # -- whether an enactment is done ---------------------------------------------------

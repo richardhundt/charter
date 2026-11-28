@@ -365,7 +365,7 @@ def test_a_conflict_is_an_enabled_message_that_would_produce_what_is_produced() 
     }""")
     record = Engine(third).step(Engine(third).initial_record({"id": "I"}), _t(third, "X", {"id": "I"}, {"p": "one"}))["record"]
     outcome = Engine(third).decide(record, _t(third, "Y", {"id": "I"}, {"p": "two"}))
-    assert outcome == {"outcome": "conflict", "collisions": [{"parameter": "p", "slot": {"message": "X", "keys": {"id": "I"}}}]}
+    assert outcome == {"outcome": "conflict", "collisions": [{"parameter": "p", "message": "X", "keys": {"id": "I"}}]}
     assert Engine.apply(record, outcome) is record
 
 

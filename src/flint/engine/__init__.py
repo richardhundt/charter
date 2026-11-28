@@ -68,7 +68,10 @@ else in it can be read against this protocol.
   A problem holds no text: a sentence for a person is written from it
   outside the engine (``flint.adapters.texts``).
 * ``conflict``: the sender may send it, and it would produce something
-  already produced.  This cannot arise for a protocol shown safe; it is here
+  already produced.  Each collision is ``{"parameter": ..., "message": ...,
+  "keys": {...}}``: the parameter, and the message and the keys of the slot
+  that produced it.  The values of that slot are not in it: the sender has
+  not seen them.  This cannot arise for a protocol shown safe; it is here
   so that the record is protected whatever protocol the engine is handed.
 
 **The order of a list.**  Every list in an answer has one order, which
