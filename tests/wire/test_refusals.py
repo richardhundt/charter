@@ -15,6 +15,11 @@ order of checks is asked of it.
 The lists under ``breaks`` are worked out by hand, from the text of the
 rules.  No program checks that a list is complete.
 
+A vector holds its document as a JSON value, under ``document``.  Where the
+fault is in the text itself (a member written twice, a word that is not
+JSON, half of a surrogate pair), no JSON value can hold it, and the vector
+holds the text as a string, under ``text``.
+
 ``vectors/refusals.json`` holds the vectors for an implementation in another
 language.  Write it with ``python tests/wire/test_refusals.py --write``.
 """
@@ -32,7 +37,7 @@ from typing import Any, Callable
 import pytest
 
 from flint.ail import Charters
-from flint.document import check, check_text, load, ProtocolDocument
+from flint.document import check, check_text, load, load_text, ProtocolDocument
 from flint.model.identity import canonical_json
 from flint.model.models import RuleBroken
 from flint.verifier.verdict import verdict
@@ -190,6 +195,31 @@ def _head_case(change: Callable[[dict[str, Any]], Any]) -> dict[str, Any]:
     return document
 
 
+def _verdict_is_one_of_red(body: dict[str, Any]) -> None:
+    _parameter(body, "verdict")["type"] = {"type": "enum", "values": ["red"]}
+
+
+def _text_cases() -> list[tuple[str, str]]:
+    """Texts that are not the text of a protocol document, each the text of
+    the good document with one change (the specification, the statements
+    decided for section 7).  Each breaks ``CONF-1`` and nothing else."""
+    good = json.dumps(_good())
+    assert good.startswith('{"head": {') and good.count('"flint-reference/0.1"') == 1
+    # A body with a string that is free text: the one value of an enumeration.
+    with_value = json.dumps(_with_body(_verdict_is_one_of_red))
+    assert with_value.count('"red"') == 1
+    return [
+        ("a text with a member written twice", '{"head": {}, ' + good[1:]),
+        ("a text with a member written twice inside the body", good.replace('"form": ', '"form": "flint.protocol/1", "form": ', 1)),
+        ("a text with the word NaN", good[:-1] + ', "more": NaN}'),
+        ("a text with the word Infinity", good[:-1] + ', "more": Infinity}'),
+        ("a text with the word -Infinity", good[:-1] + ', "more": -Infinity}'),
+        # The six characters \ud800 in the text: an escape for half of a pair.
+        ("a text with half of a surrogate pair in the head", good.replace('"flint-reference/0.1"', '"flint\\ud800-reference/0.1"')),
+        ("a text with half of a surrogate pair in the body", with_value.replace('"red"', '"r\\ud800ed"')),
+    ]
+
+
 def build_vectors() -> dict[str, Any]:
     vectors: list[dict[str, Any]] = [{"name": "the document as it is", "document": _good(), "answer": "accepted"}]
     for name, change, breaks in BODY_CASES:
@@ -204,18 +234,22 @@ def build_vectors() -> dict[str, Any]:
         "document": _head_case(lambda h: h.pop("verdicts")),
         "answer": "refused", "breaks": ["CONF-4"],
     })
+    for name, text in _text_cases():
+        vectors.append({"name": name, "text": text, "answer": "refused", "breaks": ["CONF-1"]})
     return {
         "description": (
             "Protocol documents and the answer of a loader to each (CONF-7). 'breaks' lists every rule that the document "
             "breaks, worked out by hand. A loader passes a vector with the answer 'refused' when it refuses the document "
-            "and names one or more of the rules under 'breaks' and no other rule."
+            "and names one or more of the rules under 'breaks' and no other rule. A vector holds its document as a JSON "
+            "value under 'document', or, where the fault is in the text itself, the text as a string under 'text'."
         ),
         "vectors": vectors,
     }
 
 
 VECTORS = build_vectors()["vectors"]
-REFUSED = [v for v in VECTORS if v["answer"] == "refused"]
+REFUSED = [v for v in VECTORS if v["answer"] == "refused" and "document" in v]
+REFUSED_TEXTS = [v for v in VECTORS if v["answer"] == "refused" and "text" in v]
 
 LOADER_RULES = [
     "CONF-1", "CONF-4",
@@ -258,6 +292,45 @@ def test_the_loader_raises_the_same_rules_with_a_sentence(vector: dict[str, Any]
         load(vector["document"])
     assert refused.value.rules == check(vector["document"])["rules"]
     assert len(str(refused.value)) > 0
+
+
+@pytest.mark.parametrize("vector", REFUSED_TEXTS, ids=[v["name"] for v in REFUSED_TEXTS])
+def test_a_text_that_is_not_the_text_of_a_document_is_refused(vector: dict[str, Any]) -> None:
+    """The statements decided for section 7: no member twice, no ``NaN`` or
+    ``Infinity``, no half of a surrogate pair, in the head or in the body."""
+    assert check_text(vector["text"]) == {"document": "refused", "rules": ["CONF-1"]}
+    with pytest.raises(RuleBroken) as refused:
+        load_text(vector["text"])
+    assert refused.value.rules == ["CONF-1"]
+
+
+def test_each_text_vector_differs_from_the_good_text_and_only_there() -> None:
+    good = json.dumps(_good())
+    assert check_text(good) == {"document": "accepted"}
+    assert len(REFUSED_TEXTS) == 7
+    for vector in REFUSED_TEXTS:
+        assert vector["text"] != good
+
+
+def test_half_of_a_surrogate_pair_in_the_head_is_refused_as_data_too() -> None:
+    """The head is not hashed, so the canonical JSON does not look at it.
+    Before 2026-11-28 a document with such a string in its head was
+    accepted.  A whole pair is a character and is accepted."""
+    document = _good()
+    document["head"]["verdicts"][0]["verifier"] = "half \ud800 of a pair"
+    assert check(document) == {"document": "refused", "rules": ["CONF-1"]}
+    document["head"]["verdicts"][0]["verifier"] = "a whole pair \U0001F600"
+    assert check(document) == {"document": "accepted"}
+    assert check_text(json.dumps(document)) == {"document": "accepted"}
+
+
+def test_a_text_that_is_nested_too_deep_is_refused_and_is_no_error_of_the_host() -> None:
+    """The depth that every loader accepts is not decided.  Whatever the
+    limit of the host's parser is, the answer is a refusal."""
+    deep = "[" * 100_000 + "]" * 100_000
+    assert check_text(deep) == {"document": "refused", "rules": ["CONF-1"]}
+    good = json.dumps(_good())
+    assert check_text(good[:-1] + ', "more": ' + deep + "}") == {"document": "refused", "rules": ["CONF-1"]}
 
 
 def test_every_rule_a_loader_can_name_has_a_vector_where_it_is_named() -> None:

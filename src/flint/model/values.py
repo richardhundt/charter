@@ -177,6 +177,47 @@ def _number_of_text(text: str) -> int | float:
     return number_form(double)
 
 
+HALF_OF_A_PAIR = "a string holds half of a surrogate pair, which is no character"
+"""The words of a refusal of a string with half of a surrogate pair."""
+
+TOO_DEEP = "the text is nested deeper than this reader reads"
+"""The words of a refusal of a text that is nested too deep."""
+
+
+def has_half_of_a_pair(text: str) -> bool:
+    """Whether the string *text* holds half of a surrogate pair that stands
+    alone: a code point from U+D800 to U+DFFF.  It is no character, and
+    UTF-8 cannot write it.  In a string that a JSON text wrote, the two
+    halves of a pair are one character already, so a half that is left
+    stood alone."""
+    for character in text:
+        if 0xD800 <= ord(character) <= 0xDFFF:
+            return True
+    return False
+
+
+def holds_half_of_a_pair(value: Any) -> bool:
+    """Whether a string in the JSON value *value*, at any depth, holds half
+    of a surrogate pair.  The name of a member is a string too."""
+    match value:
+        case str():
+            return has_half_of_a_pair(value)
+        case list() | tuple():
+            for item in value:
+                if holds_half_of_a_pair(item):
+                    return True
+            return False
+        case Mapping():
+            for name, member in value.items():
+                if isinstance(name, str) and has_half_of_a_pair(name):
+                    return True
+                if holds_half_of_a_pair(member):
+                    return True
+            return False
+        case _:
+            return False
+
+
 def parse_json_text(text: str) -> Any:
     """The JSON value that *text* writes, or a ``ValueError``.
 
@@ -184,16 +225,29 @@ def parse_json_text(text: str) -> Any:
     number ``1`` and a long integer is the double nearest to it.  A number
     that no finite double is nearest to is refused.
 
-    Two things that many JSON parsers let through are refused here, and a
-    port has to ask the same of its parser: a member written twice in one
-    object, and the words ``NaN``, ``Infinity`` and ``-Infinity``, which are
-    not JSON."""
-    return json.loads(
-        text, object_pairs_hook=_no_member_twice, parse_constant=_no_constant,
-        parse_int=_number_of_text, parse_float=_number_of_text,
-    )
+    Three things that many JSON parsers let through are refused here, and a
+    port has to ask the same of its parser or check them itself: a member
+    written twice in one object; the words ``NaN``, ``Infinity`` and
+    ``-Infinity``, which are not JSON; and a string, or the name of a
+    member, with half of a surrogate pair.
+
+    A text that is nested deeper than the host's parser reads is refused
+    too, and is not an error of the host.  The specification does not say
+    yet how deep a text every reader has to read."""
+    try:
+        value = json.loads(
+            text, object_pairs_hook=_no_member_twice, parse_constant=_no_constant,
+            parse_int=_number_of_text, parse_float=_number_of_text,
+        )
+        broken = holds_half_of_a_pair(value)
+    except RecursionError:
+        raise ValueError(TOO_DEEP) from None
+    if broken:
+        raise ValueError(HALF_OF_A_PAIR)
+    return value
 
 
 __all__ = [
-    "MAX_SAFE_INTEGER", "among", "double_of", "is_number", "kind_of", "number_form", "parse_json_text", "same_value",
+    "HALF_OF_A_PAIR", "MAX_SAFE_INTEGER", "TOO_DEEP", "among", "double_of", "has_half_of_a_pair", "holds_half_of_a_pair",
+    "is_number", "kind_of", "number_form", "parse_json_text", "same_value",
 ]

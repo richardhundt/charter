@@ -304,6 +304,26 @@ A value of the type `Decimal` is a string. A JSON number is not a value of the t
 
 Note: a double cannot contain the exact digits of every decimal. Thus `89.9` is refused for a `Decimal`, and `"89.9"` is accepted.
 
+### Decided for section 7
+
+The statements that follow are decided. Each gets an identifier when section 7 is written. They are about the text of a protocol document: the head and the body.
+
+The text of a protocol document is a JSON text (RFC 8259).
+
+An object in the text does not have two members with the same name. [RFC 8785, section 3.1; RFC 7493, section 2.3]
+
+The words `NaN`, `Infinity` and `-Infinity` are not values. [RFC 8259, section 6; RFC 8785, section 3.2.2.3]
+
+A string in the text does not contain half of a surrogate pair that stands alone. The name of a member is a string. [RFC 8785, sections 3.1 and 3.2.2.2; RFC 7493, section 2.1]
+
+A text that breaks one of these statements is not a protocol document. A loader refuses it (CONF-1).
+
+Note: RFC 8259 (section 4) says only that the names in an object "SHOULD be unique". The standard parsers of some languages keep the last of two members with one name and give no error. Some accept `NaN`. Some put another character in the place of half of a surrogate pair. An implementation makes its parser refuse these texts, or it does the checks itself.
+
+Note: the hash of the body is the hash of the canonical JSON of RFC 8785. That RFC requires the first and the third of these statements of the data that is hashed. Here they apply to the head also, which is not hashed.
+
+Note: a parser can have a limit on the depth of nesting (RFC 8259, section 9). The depth that each loader accepts is not decided. The reference loader refuses a text that is nested deeper than its parser reads.
+
 # Part II. Agent Interaction Language
 
 ## 11. Scope

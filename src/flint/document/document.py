@@ -27,7 +27,7 @@ from flint.model.models import (
 )
 from flint.model.names import first_name
 from flint.model.protocol import Protocol
-from flint.model.values import double_of, is_number, kind_of, parse_json_text
+from flint.model.values import HALF_OF_A_PAIR, double_of, holds_half_of_a_pair, is_number, kind_of, parse_json_text
 
 HEAD_CONTENT = ("roleTypes", "instructions", "annotations", "verdicts")
 """The members of a head beside its hash."""
@@ -49,8 +49,9 @@ def annotation_refusal(name: object, argument: object) -> str | None:
 
 def parse_document_text(text: str) -> object:
     """The JSON value that *text* holds, or a refusal: text that is not
-    JSON, a member written twice in one object, or a number that JSON does
-    not have."""
+    JSON, a member written twice in one object, a number that JSON does not
+    have, a string with half of a surrogate pair, or a text that is nested
+    too deep."""
     try:
         return parse_json_text(text)
     except ValueError as err:
@@ -82,6 +83,10 @@ class ProtocolDocument:
 
     def __init__(self, protocol: Protocol, head: HeadContent | None = None) -> None:
         given = read_members({} if head is None else head, "the head", required=(), optional=HEAD_CONTENT)
+        if holds_half_of_a_pair(given):
+            # The body has no hash with such a string; the head is not
+            # hashed, so it is looked at here.
+            raise RuleBroken(FORM_RULE, f"the head: {HALF_OF_A_PAIR}")
         self.protocol = protocol
         self.role_types = self._read_role_types(given.get("roleTypes", {}))
         self.instructions = self._read_instructions(given.get("instructions", {}))
