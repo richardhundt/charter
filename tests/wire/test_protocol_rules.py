@@ -201,10 +201,10 @@ _EMPTY: dict[str, Any] = {"type": "enum", "values": []}
     {"type": "struct", "fields": [{"name": "f", "type": _EMPTY}]},
 ])
 def test_an_enumeration_with_no_values_is_refused_wherever_it_is(declared: dict[str, Any]) -> None:
-    sentence = "parameter 'v': an enumeration has at least one value"
-    with pytest.raises(RuleBroken, match=sentence):
+    # The enumeration refuses itself when it is made, so no type holds one.
+    with pytest.raises(RuleBroken, match="an enumeration has at least one value"):
         _model(parameters=_parameters(v={"type": declared}))
-    with pytest.raises(RuleBroken, match=sentence):
+    with pytest.raises(RuleBroken, match="parameter 'v': an enumeration has at least one value"):
         Protocol.from_body(_document(parameters=_document_parameters(v={"type": declared})))
 
 

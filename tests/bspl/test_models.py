@@ -5,6 +5,7 @@ import pytest
 from tests.support import as_dict, from_dict
 from flint.model.models import (
     RuleBroken,
+    Scalar,
     ScalarType,
     Adornment,
     MessageDefinition,
@@ -27,8 +28,8 @@ def _make_purchase_protocol(**overrides):
         parameters=[
             ParameterDefinition(name="ID", key=True),
             ParameterDefinition(name="item"),
-            ParameterDefinition(name="price", type=ScalarType(name="Decimal")),
-            ParameterDefinition(name="accepted", type=ScalarType(name="Boolean")),
+            ParameterDefinition(name="price", type=ScalarType(name=Scalar.DECIMAL)),
+            ParameterDefinition(name="accepted", type=ScalarType(name=Scalar.BOOLEAN)),
         ],
         messages=[
             MessageDefinition(
@@ -254,12 +255,12 @@ class TestWhatTheModelRefusedTooLittleOf:
     @pytest.mark.parametrize("value", [float("inf"), float("-inf"), float("nan")])
     @pytest.mark.parametrize("name", ["Float", "Decimal", "JSON"])
     def test_a_number_that_json_cannot_write_is_not_a_value(self, name, value):
-        from flint.model.models import ScalarType
+        from flint.model.models import Scalar, ScalarType
         from flint.model.schema import type_problem
 
-        assert type_problem(value, ScalarType(name=name), []) is not None
+        assert type_problem(value, ScalarType(Scalar(name)), []) is not None
         if name == "JSON":
-            assert type_problem({"deep": [1, value]}, ScalarType(name=name), []) is not None
+            assert type_problem({"deep": [1, value]}, ScalarType(Scalar(name)), []) is not None
 
     def test_a_decimal_string_ends_where_it_ends(self):
         """Python's ``$`` also matches before a final newline, so ``"1.50\\n"``

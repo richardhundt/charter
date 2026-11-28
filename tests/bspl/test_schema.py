@@ -5,6 +5,7 @@ import pytest
 from flint.ail import Charters
 
 from flint.model.models import (
+    Scalar,
     ScalarType,
     Adornment,
     MessageDefinition,
@@ -25,11 +26,11 @@ def _purchase_protocol() -> Protocol:
             RoleDefinition(name="S", type="Agent"),
         ],
         parameters=[
-            ParameterDefinition(name="ID", key=True, type=ScalarType(name="UUID")),
-            ParameterDefinition(name="item", type=ScalarType(name="String")),
-            ParameterDefinition(name="price", type=ScalarType(name="Decimal")),
-            ParameterDefinition(name="accepted", type=ScalarType(name="Boolean")),
-            ParameterDefinition(name="reason", type=ScalarType(name="String")),
+            ParameterDefinition(name="ID", key=True, type=ScalarType(name=Scalar.UUID)),
+            ParameterDefinition(name="item", type=ScalarType(name=Scalar.STRING)),
+            ParameterDefinition(name="price", type=ScalarType(name=Scalar.DECIMAL)),
+            ParameterDefinition(name="accepted", type=ScalarType(name=Scalar.BOOLEAN)),
+            ParameterDefinition(name="reason", type=ScalarType(name=Scalar.STRING)),
         ],
         messages=[
             MessageDefinition(
@@ -158,7 +159,7 @@ class TestValidateOutValues:
             ],
             parameters=[
                 ParameterDefinition(name="ID", key=True),
-                ParameterDefinition(name="count", type=ScalarType(name="Integer")),
+                ParameterDefinition(name="count", type=ScalarType(name=Scalar.INTEGER)),
             ],
             messages=[
                 MessageDefinition(

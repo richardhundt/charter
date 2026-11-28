@@ -45,9 +45,9 @@ def describe_type(t: ParamType) -> str:
     ``T[]``, ``Ref<K>``, ``"a" | "b"``, ``{ name: T; }``."""
     match t:
         case ScalarType(name=name, precision=None):
-            return name
+            return name.value
         case ScalarType(name=name, precision=precision, scale=scale):
-            return f"{name}({precision}, {scale})"
+            return f"{name.value}({precision}, {scale})"
         case OptionalType(inner=inner):
             return f"{_grouped(inner)}?"
         case ListType(item=item):

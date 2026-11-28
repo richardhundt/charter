@@ -46,7 +46,7 @@ import re
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any, Literal, get_args
+from typing import Any
 
 from flint.model.body import (
     EnumBody,
@@ -222,13 +222,47 @@ def read_members(value: object, what: str, required: Collection[str], optional: 
 # The types of parameters (the specification's section 6)
 # ---------------------------------------------------------------------------
 
-ScalarName = Literal[
-    "String", "Boolean", "Integer", "Decimal", "Float",
-    "Date", "DateTime", "Duration", "URI", "UUID", "Bytes", "JSON",
-]
+class Scalar(StrEnum):
+    """The twelve built-in scalars.  The value of a member is the name that
+    a charter and a body write."""
+
+    STRING = "String"
+    BOOLEAN = "Boolean"
+    INTEGER = "Integer"
+    DECIMAL = "Decimal"
+    FLOAT = "Float"
+    DATE = "Date"
+    DATETIME = "DateTime"
+    DURATION = "Duration"
+    URI = "URI"
+    UUID = "UUID"
+    BYTES = "Bytes"
+    JSON = "JSON"
 
 
-SCALAR_NAMES: frozenset[str] = frozenset(get_args(ScalarName))
+SCALAR_NAMES: frozenset[str] = frozenset(scalar.value for scalar in Scalar)
+"""The names of the scalars, as a charter and a body write them."""
+
+
+DIGITS_ARGUMENTS = "Decimal(p, s) takes two whole numbers, its precision p and its scale s"
+"""Why digits are refused when one of the two is missing or not a whole number."""
+
+
+def digits_refusal(precision: int | None, scale: int | None) -> str | None:
+    """Why ``Decimal(precision, scale)`` is not a type, or ``None``: the
+    precision is from 1 to 38 and the scale from 0 to the precision.  The
+    one wording for every caller."""
+    if precision is None and scale is None:
+        return None
+    if precision is None or scale is None:
+        return DIGITS_ARGUMENTS
+    if precision < 1:
+        return f"Decimal({precision}, {scale}): the precision is at least 1"
+    if precision > 38:
+        return f"Decimal({precision}, {scale}): the precision is at most 38"
+    if not 0 <= scale <= precision:
+        return f"Decimal({precision}, {scale}): the scale is from 0 to the precision"
+    return None
 
 
 @dataclass(init=False)
@@ -237,19 +271,25 @@ class ScalarType:
 
     A ``Decimal`` may declare its digits, ``Decimal(p, s)``: at most
     *precision* digits in all, at most *scale* of them after the point.
-    Both are absent otherwise, and then absent from the canonical form."""
+    Both are absent otherwise, and then absent from the canonical form.
+    No other scalar has digits.  The constructor checks all of that, so no
+    scalar with wrong digits exists."""
 
-    name: str
+    name: Scalar
     precision: int | None
     scale: int | None
 
-    def __init__(self, name: str, precision: int | None = None, scale: int | None = None) -> None:
-        if not isinstance(name, str) or name not in SCALAR_NAMES:
-            raise RuleBroken(FORM_RULE, f"a scalar type: {name!r} is not the name of a scalar")
+    def __init__(self, name: Scalar, precision: int | None = None, scale: int | None = None) -> None:
+        _is(name, Scalar, "a scalar type", "one of the scalars")
         if precision is not None:
-            _is(precision, int, f"{name}, precision", "a whole number")
+            _is(precision, int, f"{name.value}, precision", "a whole number")
         if scale is not None:
-            _is(scale, int, f"{name}, scale", "a whole number")
+            _is(scale, int, f"{name.value}, scale", "a whole number")
+        if name is not Scalar.DECIMAL and (precision is not None or scale is not None):
+            raise RuleBroken(FORM_RULE, f"{name.value} declares no digits; a Decimal does")
+        reason = digits_refusal(precision, scale)
+        if reason is not None:
+            raise RuleBroken(FORM_RULE, reason)
         self.name = name
         self.precision = precision
         self.scale = scale
@@ -258,16 +298,18 @@ class ScalarType:
     def from_body(cls, described: Mapping[str, Any]) -> ScalarType:
         members = read_members(described, "a type 'scalar'", required=("type", "name"), optional=("precision", "scale"))
         name = read_string(members["name"], "a scalar type, name")
+        if name not in SCALAR_NAMES:
+            raise RuleBroken(FORM_RULE, f"a scalar type: {name!r} is not the name of a scalar")
         precision = None
         if "precision" in members:
             precision = read_whole_number(members["precision"], f"{name}, precision")
         scale = None
         if "scale" in members:
             scale = read_whole_number(members["scale"], f"{name}, scale")
-        return cls(name=name, precision=precision, scale=scale)
+        return cls(name=Scalar(name), precision=precision, scale=scale)
 
     def to_body(self) -> ScalarBody:
-        body: ScalarBody = {"type": "scalar", "name": self.name}
+        body: ScalarBody = {"type": "scalar", "name": self.name.value}
         # The digits are members only when the type declares them.
         if self.precision is not None:
             body["precision"] = self.precision
@@ -398,15 +440,23 @@ class RefType:
         return {"type": "ref", "of": self.of}
 
 
+EMPTY_ENUMERATION = "an enumeration has at least one value"
+"""Why an enumeration with no values is not a type.  The one wording for
+every caller."""
+
+
 @dataclass(init=False)
 class EnumType:
     """``"approve" | "reject"``: a closed set of string values, in declared
-    order.  The set is part of the protocol and of its identity."""
+    order, at least one.  The set is part of the protocol and of its
+    identity."""
 
     values: list[str]
 
     def __init__(self, values: Sequence[str]) -> None:
         given = list_of(values, str, "an enumeration", "a string")
+        if len(given) == 0:
+            raise RuleBroken(FORM_RULE, EMPTY_ENUMERATION)
         seen: list[str] = []
         for value in given:
             if value in seen:
@@ -429,7 +479,7 @@ class EnumType:
 ParamType = ScalarType | OptionalType | ListType | StructType | RefType | EnumType
 _PARAM_TYPES = (ScalarType, OptionalType, ListType, StructType, RefType, EnumType)
 
-STRING_TYPE = ScalarType(name="String")
+STRING_TYPE = ScalarType(Scalar.STRING)
 
 
 def type_from_body(value: object) -> ParamType:
@@ -553,77 +603,6 @@ class RoleDefinition:
         return {"name": self.name, "type": self.type}
 
 
-DIGITS_ARGUMENTS = "Decimal(p, s) takes two whole numbers, its precision p and its scale s"
-"""Why digits are refused when one of the two is missing or not a whole number."""
-
-
-def digits_refusal(precision: int | None, scale: int | None) -> str | None:
-    """Why ``Decimal(precision, scale)`` is not a type, or ``None``: the
-    precision is from 1 to 38 and the scale from 0 to the precision.  The
-    one wording for every caller."""
-    if precision is None and scale is None:
-        return None
-    if precision is None or scale is None:
-        return DIGITS_ARGUMENTS
-    if precision < 1:
-        return f"Decimal({precision}, {scale}): the precision is at least 1"
-    if precision > 38:
-        return f"Decimal({precision}, {scale}): the precision is at most 38"
-    if not 0 <= scale <= precision:
-        return f"Decimal({precision}, {scale}): the scale is from 0 to the precision"
-    return None
-
-
-EMPTY_ENUMERATION = "an enumeration has at least one value"
-"""Why an enumeration with no values is not a type.  The one wording for
-every caller."""
-
-
-def has_empty_enumeration(t: ParamType) -> bool:
-    """Whether *t* holds an enumeration with no values, through ``?``,
-    ``[]`` and the fields of a struct."""
-    match t:
-        case EnumType(values=values):
-            return len(values) == 0
-        case OptionalType(inner=inner):
-            return has_empty_enumeration(inner)
-        case ListType(item=item):
-            return has_empty_enumeration(item)
-        case StructType(fields=fields):
-            for struct_field in fields:
-                if has_empty_enumeration(struct_field.type):
-                    return True
-            return False
-        case ScalarType() | RefType():
-            return False
-        case _:
-            raise TypeError(f"{t!r} is not a parameter type")
-
-
-def type_digits_refusal(t: ParamType) -> str | None:
-    """:func:`digits_refusal` for every scalar inside *t*, and digits on a
-    scalar that is not a ``Decimal``."""
-    match t:
-        case ScalarType(name=name, precision=precision, scale=scale):
-            if name != "Decimal" and (precision is not None or scale is not None):
-                return f"{name} declares no digits; a Decimal does"
-            return digits_refusal(precision, scale)
-        case OptionalType(inner=inner):
-            return type_digits_refusal(inner)
-        case ListType(item=item):
-            return type_digits_refusal(item)
-        case StructType(fields=fields):
-            for struct_field in fields:
-                reason = type_digits_refusal(struct_field.type)
-                if reason is not None:
-                    return reason
-            return None
-        case RefType() | EnumType():
-            return None
-        case _:
-            raise TypeError(f"{t!r} is not a parameter type")
-
-
 BUILTIN_ANNOTATIONS: frozenset[str] = frozenset({"key", "external", "role", "private", "nilable", "personal"})
 """The names of the built-in marks of a parameter.  An annotation that a
 charter passes through takes none of these names; such an annotation is in
@@ -734,11 +713,6 @@ class ParameterDefinition:
             if key:
                 raise RuleBroken("PAR-3", f"parameter '{name}': {reason}")
             raise RuleBroken("PAR-6", f"parameter '{name}': {reason}")
-        reason = type_digits_refusal(type)
-        if reason is not None:
-            raise RuleBroken(FORM_RULE, f"parameter '{name}': {reason}")
-        if has_empty_enumeration(type):
-            raise RuleBroken(FORM_RULE, f"parameter '{name}': {EMPTY_ENUMERATION}")
         # PAR-4: a key value identifies an enactment, and null identifies nothing.
         if key and isinstance(type, OptionalType):
             raise RuleBroken("PAR-4", f"parameter '{name}': a key cannot have an optional type")
@@ -760,7 +734,7 @@ class ParameterDefinition:
         try:
             declared = type_from_body(members["type"])
         except RuleBroken as broken:
-            raise RuleBroken(broken.rules[0], f"parameter '{name}': invalid datatype: {broken}") from broken
+            raise RuleBroken(broken.rules[0], f"parameter '{name}': {broken}") from broken
         role = None
         if "role" in members:
             role = read_string(members["role"], f"parameter '{name}', role")

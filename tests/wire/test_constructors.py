@@ -41,6 +41,7 @@ from flint.model.models import (
     RoleDefinition,
     RoleTypeDefinition,
     RuleBroken,
+    Scalar,
     ScalarType,
     StructField,
     StructType,
@@ -192,19 +193,19 @@ def test_using_a_protocol_changes_nothing_of_it(path: str) -> None:
 
 
 def test_two_values_with_equal_members_are_equal() -> None:
-    assert ScalarType("Decimal", 12, 2) == ScalarType(name="Decimal", precision=12, scale=2)
-    assert ScalarType("Decimal", 12, 2) != ScalarType("Decimal", 12, 3)
-    assert StructType([StructField("b", ScalarType("String")), StructField("a", ScalarType("String"))]) == StructType(
-        [StructField("a", ScalarType("String")), StructField("b", ScalarType("String"))]
+    assert ScalarType(Scalar.DECIMAL, 12, 2) == ScalarType(name=Scalar.DECIMAL, precision=12, scale=2)
+    assert ScalarType(Scalar.DECIMAL, 12, 2) != ScalarType(Scalar.DECIMAL, 12, 3)
+    assert StructType([StructField("b", ScalarType(Scalar.STRING)), StructField("a", ScalarType(Scalar.STRING))]) == StructType(
+        [StructField("a", ScalarType(Scalar.STRING)), StructField("b", ScalarType(Scalar.STRING))]
     )
     assert RoleDefinition("a") == RoleDefinition("a", "Agent") != RoleDefinition("a", "Human")
     assert MessageParameter("id", Adornment.IN) != MessageParameter("id", Adornment.OUT)
-    assert ScalarType("String") != RefType("String")
+    assert ScalarType(Scalar.STRING) != RefType("String")
 
 
 @pytest.mark.parametrize("value", [
-    ScalarType("String"), OptionalType(ScalarType("String")), ListType(ScalarType("String")), RefType("Draft"),
-    EnumType(["a"]), StructField("a", ScalarType("String")), StructType([]), RoleDefinition("a"), RoleTypeDefinition("Human"),
+    ScalarType(Scalar.STRING), OptionalType(ScalarType(Scalar.STRING)), ListType(ScalarType(Scalar.STRING)), RefType("Draft"),
+    EnumType(["a"]), StructField("a", ScalarType(Scalar.STRING)), StructType([]), RoleDefinition("a"), RoleTypeDefinition("Human"),
     MessageParameter("id", Adornment.OUT), ParameterDefinition("id", key=True),
     MessageDefinition("Say", "a", "b", [MessageParameter("id", Adornment.OUT)]),
 ], ids=lambda v: type(v).__name__)
@@ -214,16 +215,26 @@ def test_a_value_is_not_a_member_of_a_set_or_a_key_of_a_table(value: object) -> 
 
 
 def test_a_value_has_a_printed_form_that_names_its_members() -> None:
-    assert repr(ScalarType("Decimal", 12, 2)) == "ScalarType(name='Decimal', precision=12, scale=2)"
+    assert repr(ScalarType(Scalar.DECIMAL, 12, 2)) == "ScalarType(name=<Scalar.DECIMAL: 'Decimal'>, precision=12, scale=2)"
     assert repr(RoleDefinition("a")) == "RoleDefinition(name='a', type='Agent')"
 
 
 def test_a_constructor_that_refuses_makes_no_value() -> None:
     """The checks come before any member is set, so a refusal leaves
     nothing behind; and the checks are in the order they were in."""
-    with pytest.raises(RuleBroken, match="is not the name of a scalar") as refused:
-        ScalarType("Text")
+    with pytest.raises(RuleBroken, match="one of the scalars is expected, not 'Text'") as refused:
+        ScalarType("Text")  # type: ignore[arg-type]
     assert refused.value.rules == ["CONF-1"]
+    # A scalar and an enumeration check themselves: none with wrong digits,
+    # and none with no value, exists.
+    wrong = [
+        (ScalarType, (Scalar.STRING, 3, 1)), (ScalarType, (Scalar.DECIMAL, 12)), (ScalarType, (Scalar.DECIMAL, 0, 0)),
+        (ScalarType, (Scalar.DECIMAL, 2, 5)), (EnumType, ([],)),
+    ]
+    for cls, arguments in wrong:
+        with pytest.raises(RuleBroken) as refused:
+            cls(*arguments)
+        assert refused.value.rules == ["CONF-1"]
     with pytest.raises(RuleBroken, match="a key is public and cannot be private") as refused:
         ParameterDefinition("id", key=True, private=True)
     assert refused.value.rules == ["PAR-2"]
@@ -237,9 +248,9 @@ def test_a_constructor_that_refuses_makes_no_value() -> None:
 
 
 def test_a_constructor_copies_a_list_that_it_is_handed() -> None:
-    given = [StructField("b", ScalarType("String")), StructField("a", ScalarType("String"))]
+    given = [StructField("b", ScalarType(Scalar.STRING)), StructField("a", ScalarType(Scalar.STRING))]
     struct = StructType(given)
-    given.append(StructField("c", ScalarType("String")))
+    given.append(StructField("c", ScalarType(Scalar.STRING)))
     assert [f.name for f in struct.fields] == ["a", "b"]
     values = ["low", "high"]
     enumeration = EnumType(values)
@@ -257,6 +268,6 @@ def test_a_changed_value_is_made_again_by_the_constructor() -> None:
     with pytest.raises(RuleBroken) as refused:
         replace(parameter, private=True)
     assert refused.value.rules == ["PAR-2"]
-    struct = StructType([StructField("a", ScalarType("String"))])
-    wider = replace(struct, fields=[StructField("z", ScalarType("String")), *struct.fields, StructField("b", ScalarType("String"))])
+    struct = StructType([StructField("a", ScalarType(Scalar.STRING))])
+    wider = replace(struct, fields=[StructField("z", ScalarType(Scalar.STRING)), *struct.fields, StructField("b", ScalarType(Scalar.STRING))])
     assert [f.name for f in wider.fields] == ["a", "b", "z"]

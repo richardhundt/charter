@@ -29,7 +29,7 @@ import pytest
 from flint.ail import Charters
 from flint.engine import Engine
 from flint.model.identity import canonical_json
-from flint.model.models import ScalarType
+from flint.model.models import Scalar, ScalarType
 from flint.model.schema import normalize_value, type_problem
 from flint.model.values import MAX_SAFE_INTEGER, double_of, number_form, parse_json_text, same_value
 
@@ -116,7 +116,7 @@ def test_a_number_is_the_double_nearest_to_its_text(text: str, number: str | Non
 @pytest.mark.parametrize(("text", "name", "held"), TYPED, ids=[f"{t[:24]} as {n}" for t, n, _ in TYPED])
 def test_a_typed_number_is_checked_and_held_as_a_double(text: str, name: str, held: str | None) -> None:
     value = parse_json_text(text)
-    declared = ScalarType(name=name)
+    declared = ScalarType(Scalar(name))
     if held is None:
         assert type_problem(value, declared, []) is not None
         return
@@ -135,12 +135,12 @@ def test_the_host_s_long_integers_are_read_as_doubles_too() -> None:
     length without the parser.  It is the same double."""
     assert same_value(2**53, 2**53 + 1)
     assert not same_value(MAX_SAFE_INTEGER, MAX_SAFE_INTEGER + 1)
-    assert type_problem(int(LONG), ScalarType(name="Float"), []) is None
-    assert normalize_value(int(LONG), ScalarType(name="Float")) == 1.2345678901234568e22
-    assert normalize_value(int(LONG), ScalarType(name="JSON")) == 1.2345678901234568e22
+    assert type_problem(int(LONG), ScalarType(name=Scalar.FLOAT), []) is None
+    assert normalize_value(int(LONG), ScalarType(name=Scalar.FLOAT)) == 1.2345678901234568e22
+    assert normalize_value(int(LONG), ScalarType(name=Scalar.JSON)) == 1.2345678901234568e22
     # An integer too long for any double is no value of any type.
     for name in ("Integer", "Float", "Decimal", "JSON"):
-        assert type_problem(10**400, ScalarType(name=name), []) is not None
+        assert type_problem(10**400, ScalarType(Scalar(name)), []) is not None
     with pytest.raises(TypeError, match="not both JSON values"):
         same_value(10**400, 10**400)
     with pytest.raises(ValueError, match="no finite double"):

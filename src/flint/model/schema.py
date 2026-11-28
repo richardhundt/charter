@@ -45,6 +45,7 @@ from flint.model.models import (
     ParamType,
     StructType,
     RefType,
+    Scalar,
     ScalarType,
 )
 from flint.model.protocol import Protocol
@@ -65,9 +66,10 @@ class Problem(TypedDict):
     problem: str
     at: list[Any]
 
-X_TYPE_SCALARS = frozenset(
-    {"Decimal", "Date", "DateTime", "Duration", "URI", "UUID", "Bytes", "Integer", "Float", "JSON"}
-)
+X_TYPE_SCALARS = frozenset({
+    Scalar.DECIMAL, Scalar.DATE, Scalar.DATETIME, Scalar.DURATION, Scalar.URI, Scalar.UUID, Scalar.BYTES, Scalar.INTEGER,
+    Scalar.FLOAT, Scalar.JSON,
+})
 """The scalars whose schema carries ``x-type``: those the JSON type alone
 does not name, and ``Integer`` and ``Float``.  ``String`` and ``Boolean`` are
 their JSON type."""
@@ -160,13 +162,13 @@ BYTES_PATTERN = "^([A-Za-z0-9_-]{4})*([A-Za-z0-9_-]{2}[AEIMQUYcgkosw048]|[A-Za-z
 """``Bytes``: base64url without padding (RFC 4648 section 5), in its one
 spelling: the bits a last group leaves over are zero (section 3.5)."""
 
-_STRING_PATTERNS: dict[str, str] = {
-    "Date": DATE_PATTERN,
-    "DateTime": DATETIME_PATTERN,
-    "Duration": DURATION_PATTERN,
-    "URI": URI_PATTERN,
-    "UUID": UUID_PATTERN,
-    "Bytes": BYTES_PATTERN,
+_STRING_PATTERNS: dict[Scalar, str] = {
+    Scalar.DATE: DATE_PATTERN,
+    Scalar.DATETIME: DATETIME_PATTERN,
+    Scalar.DURATION: DURATION_PATTERN,
+    Scalar.URI: URI_PATTERN,
+    Scalar.UUID: UUID_PATTERN,
+    Scalar.BYTES: BYTES_PATTERN,
 }
 """The patterns of the six string scalars, each its type's whole validity.
 The schema is ``"type": "string"``, the pattern and ``x-type``, and no
@@ -212,27 +214,27 @@ def _scalar_schema(t: ScalarType) -> JsonSchema:
     not name it (:data:`X_TYPE_SCALARS`)."""
     schema: JsonSchema
     match t.name:
-        case "JSON":
+        case Scalar.JSON:
             # Any JSON value but ``null``: a null inside one is data.
             schema = {"anyOf": [{"type": kind} for kind in ("string", "number", "boolean", "object", "array")]}
-        case "Decimal" if t.precision is not None and t.scale is not None:
+        case Scalar.DECIMAL if t.precision is not None and t.scale is not None:
             schema = _digits_schema(t.precision, t.scale)
-        case "Decimal":
+        case Scalar.DECIMAL:
             # A string only: a JSON number is a double and cannot carry
             # exact digits.  It is held as the normalised string.
             schema = {"type": "string", "pattern": PLAIN_DECIMAL_PATTERN}
-        case "Float":
+        case Scalar.FLOAT:
             schema = {"type": "number"}
-        case "Integer":
+        case Scalar.INTEGER:
             schema = {"type": "integer", "minimum": -MAX_SAFE_INTEGER, "maximum": MAX_SAFE_INTEGER}
-        case "Boolean":
+        case Scalar.BOOLEAN:
             schema = {"type": "boolean"}
         case name if name in _STRING_PATTERNS:
             schema = {"type": "string", "pattern": _STRING_PATTERNS[name]}
         case _:
             schema = {"type": "string"}     # a String
     if t.name in X_TYPE_SCALARS:
-        schema["x-type"] = t.name
+        schema["x-type"] = t.name.value
     return schema
 
 
@@ -252,7 +254,7 @@ def _schema_shape(t: ParamType) -> str:
     match t:
         case OptionalType(inner=inner):
             return _WIDENED if _schema_shape(inner) == _ONE_TYPE else _ALTERNATIVES
-        case ScalarType(name="JSON"):
+        case ScalarType(name=Scalar.JSON):
             return _ALTERNATIVES
         case _:
             return _ONE_TYPE
@@ -318,7 +320,7 @@ def _ecma_regex(pattern: str) -> re.Pattern[str]:
 
 # The fixed patterns, compiled once when the module is read.  They are
 # constants: nothing is added to them later, and nothing else is kept.
-_STRING_REGEXES: dict[str, re.Pattern[str]] = {name: _ecma_regex(pattern) for name, pattern in _STRING_PATTERNS.items()}
+_STRING_REGEXES: dict[Scalar, re.Pattern[str]] = {name: _ecma_regex(pattern) for name, pattern in _STRING_PATTERNS.items()}
 _URI_REGEX = _ecma_regex(URI_PATTERN)
 _PLAIN_DECIMAL_REGEX = _ecma_regex(PLAIN_DECIMAL_PATTERN)
 
@@ -373,23 +375,23 @@ def problem(name: str, at: list[Any]) -> Problem:
 
 def _is_scalar_value(value: Any, t: ScalarType) -> bool:
     match t.name:
-        case "String":
+        case Scalar.STRING:
             return isinstance(value, str)
-        case "Boolean":
+        case Scalar.BOOLEAN:
             return isinstance(value, bool)
-        case "Integer":
+        case Scalar.INTEGER:
             # A double with no fraction, within the range in which a double
             # holds every integer exactly.
             double = double_of(value)
             return double is not None and double.is_integer() and -MAX_SAFE_INTEGER <= double <= MAX_SAFE_INTEGER
-        case "Float":
+        case Scalar.FLOAT:
             return _number(value)
-        case "Decimal" if t.precision is not None and t.scale is not None:
+        case Scalar.DECIMAL if t.precision is not None and t.scale is not None:
             return has_digits(value, t.precision, t.scale)
-        case "Decimal":
+        case Scalar.DECIMAL:
             # A string only, with or without declared digits.
             return _matches(value, _PLAIN_DECIMAL_REGEX)
-        case "JSON":
+        case Scalar.JSON:
             # Any JSON value but ``null``: a null inside one is data.  A
             # number inside one is held to the same rule as a number alone.
             return value is not None and is_json_value(value)
@@ -520,17 +522,17 @@ def normalize_value(value: Any, t: ParamType) -> Any:
 
 def _normalize_scalar(value: Any, t: ScalarType) -> Any:
     match t.name:
-        case "Decimal":
+        case Scalar.DECIMAL:
             plain = normalize_decimal(value)
             return plain if t.scale is None else with_places(plain, t.scale)
-        case "DateTime":
+        case Scalar.DATETIME:
             return normalize_datetime(value)
-        case "UUID":
+        case Scalar.UUID:
             return value.lower()
-        case "Float" | "Integer":
+        case Scalar.FLOAT | Scalar.INTEGER:
             double = double_of(value)
             return value if double is None else number_form(double)
-        case "JSON":
+        case Scalar.JSON:
             return _json_form(value)
         case _:
             return value

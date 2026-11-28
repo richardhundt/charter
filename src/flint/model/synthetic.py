@@ -9,7 +9,7 @@ from __future__ import annotations
 import base64
 from typing import Any
 
-from flint.model.models import EnumType, ListType, OptionalType, ParamType, RefType, ScalarType, StructType
+from flint.model.models import EnumType, ListType, OptionalType, ParamType, RefType, Scalar, ScalarType, StructType
 
 
 def _padded(text: str, width: int) -> str:
@@ -23,26 +23,26 @@ def _date(n: int) -> str:
     return _padded(str(year), 4) + "-" + _padded(str(month), 2) + "-" + _padded(str(day), 2)
 
 
-_STRING_SCALARS = ("Date", "DateTime", "Duration", "URI", "UUID", "Bytes")
+_STRING_SCALARS = (Scalar.DATE, Scalar.DATETIME, Scalar.DURATION, Scalar.URI, Scalar.UUID, Scalar.BYTES)
 """The string scalars that have a pattern."""
 
 
-def _string_value(scalar: str, name: str, n: int) -> str:
+def _string_value(scalar: Scalar, name: str, n: int) -> str:
     """The *n*-th value of the string scalar *scalar*, one of
     :data:`_STRING_SCALARS`, for a parameter *name*: distinct for distinct
     *n*, and in normal form."""
     match scalar:
-        case "Date":
+        case Scalar.DATE:
             return _date(n)
-        case "DateTime":
+        case Scalar.DATETIME:
             return _date(n) + "T00:00:00.000000Z"
-        case "Duration":
+        case Scalar.DURATION:
             return f"P{n}D"
-        case "URI":
+        case Scalar.URI:
             return f"https://verify.invalid/{name}_{n}"
-        case "UUID":
+        case Scalar.UUID:
             return "00000000-0000-0000-0000-" + _padded(format(n, "x"), 12)
-        case "Bytes":
+        case Scalar.BYTES:
             # base64url without padding
             return base64.urlsafe_b64encode(f"{name}_{n}".encode()).decode().rstrip("=")
         case _:
@@ -111,18 +111,18 @@ def synthetic_value(t: ParamType, name: str, n: int) -> Any:
 def _scalar_value(t: ScalarType, name: str, n: int) -> Any:
     """The *n*-th value of the scalar *t* for a parameter *name*."""
     match t.name:
-        case "Integer":
+        case Scalar.INTEGER:
             return n + 1
-        case "Decimal" if t.precision is not None and t.scale is not None:
+        case Scalar.DECIMAL if t.precision is not None and t.scale is not None:
             return _digits(t.precision, t.scale, n)
-        case "Decimal":
+        case Scalar.DECIMAL:
             # A string, as the type is sent: the whole number n + 1.
             return str(n + 1)
-        case "Float":
+        case Scalar.FLOAT:
             return float(n + 1)
-        case "Boolean":
+        case Scalar.BOOLEAN:
             return n % 2 == 0
-        case "JSON":
+        case Scalar.JSON:
             return {name: n}
         case scalar if scalar in _STRING_SCALARS:
             return _string_value(scalar, name, n)
@@ -135,7 +135,7 @@ def domain_size(t: ParamType) -> int | None:
     ``None`` for unboundedly many."""
     match t:
         case ScalarType(name=name):
-            return 2 if name == "Boolean" else None
+            return 2 if name is Scalar.BOOLEAN else None
         case OptionalType(inner=inner):
             size = domain_size(inner)
             return size if size is None or isinstance(inner, OptionalType) else size + 1

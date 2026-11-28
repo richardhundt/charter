@@ -11,6 +11,7 @@ from tests.support import as_dict, from_dict
 from flint.ail import Charters
 from flint.ail import Charters
 from flint.model.models import (
+    Scalar,
     ScalarType,
     Adornment,
     MessageDefinition,
@@ -47,7 +48,7 @@ def _purchase_protocol() -> Protocol:
         parameters=[
             ParameterDefinition(name="ID", key=True),
             ParameterDefinition(name="item"),
-            ParameterDefinition(name="price", type=ScalarType(name="Decimal")),
+            ParameterDefinition(name="price", type=ScalarType(name=Scalar.DECIMAL)),
             from_dict(ParameterDefinition, {"name": "outcome", "is": "out", "type": {"type": "scalar", "name": "String"}}),
             from_dict(ParameterDefinition, {"name": "accepted", "is": "out", "type": {"type": "scalar", "name": "Boolean"}, "private": True}),
             from_dict(ParameterDefinition, {"name": "reason", "is": "out", "type": {"type": "scalar", "name": "String"}, "private": True}),
@@ -102,11 +103,11 @@ def _negotiation_protocol() -> Protocol:
         parameters=[
             ParameterDefinition(name="ID", key=True),
             ParameterDefinition(name="item"),
-            ParameterDefinition(name="round", key=True, type=ScalarType(name="Integer")),
-            ParameterDefinition(name="price", type=ScalarType(name="Decimal")),
-            ParameterDefinition(name="accepted", type=ScalarType(name="Boolean")),
-            ParameterDefinition(name="counter", type=ScalarType(name="Decimal")),
-            ParameterDefinition(name="deal", type=ScalarType(name="Boolean")),
+            ParameterDefinition(name="round", key=True, type=ScalarType(name=Scalar.INTEGER)),
+            ParameterDefinition(name="price", type=ScalarType(name=Scalar.DECIMAL)),
+            ParameterDefinition(name="accepted", type=ScalarType(name=Scalar.BOOLEAN)),
+            ParameterDefinition(name="counter", type=ScalarType(name=Scalar.DECIMAL)),
+            ParameterDefinition(name="deal", type=ScalarType(name=Scalar.BOOLEAN)),
         ],
         messages=[
             MessageDefinition(

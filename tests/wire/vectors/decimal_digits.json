@@ -240,7 +240,7 @@
         "precision": 1.5,
         "scale": 0
       },
-      "error": "parameter 'amount': invalid datatype"
+      "error": "parameter 'amount': Decimal, precision: a whole number is expected"
     },
     {
       "datatype": {
@@ -249,7 +249,7 @@
         "precision": "12",
         "scale": 2
       },
-      "error": "parameter 'amount': invalid datatype"
+      "error": "parameter 'amount': Decimal, precision: a whole number is expected"
     },
     {
       "datatype": {

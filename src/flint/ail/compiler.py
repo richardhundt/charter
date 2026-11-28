@@ -44,6 +44,7 @@ from flint.model.models import (
     RoleDefinition,
     RoleTypeDefinition,
     RuleBroken,
+    Scalar,
     ScalarType,
     StructField,
     StructType,
@@ -524,7 +525,7 @@ class _Compilation:
         aliases expanded and its digits checked."""
         match t:
             case NameExpr(name=name):
-                return ScalarType(name=name)    # one of BUILTIN_TYPES: every other name was expanded or refused
+                return ScalarType(Scalar(name))    # one of BUILTIN_TYPES: every other name was expanded or refused
             case OptionalExpr(inner=inner):
                 return OptionalType(inner=_Compilation._lower_type(inner))
             case ListExpr(item=item):
@@ -534,7 +535,7 @@ class _Compilation:
             case EnumExpr(values=values):
                 return EnumType(values=list(values))
             case DecimalExpr(args=args):
-                return ScalarType(name="Decimal", precision=int(args[0]), scale=int(args[1]))
+                return ScalarType(name=Scalar.DECIMAL, precision=int(args[0]), scale=int(args[1]))
             case StructExpr(fields=fields):
                 lowered: list[StructField] = []
                 for name, field_type in fields:

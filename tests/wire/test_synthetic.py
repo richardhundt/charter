@@ -17,17 +17,18 @@ from flint.model.models import (
     StructField,
     StructType,
     RefType,
-    ScalarName,
+    Scalar,
+    Scalar,
     ScalarType,
 )
 from tests.support import both_accept
 from flint.model.synthetic import domain_size, synthetic_value
 
-_BOOLEAN = ScalarType(name="Boolean")
+_BOOLEAN = ScalarType(name=Scalar.BOOLEAN)
 _ENUM = EnumType(values=["low", "high"])
 _STRUCT = StructType(fields=[
-    StructField(name="amount", type=ScalarType(name="Decimal")),
-    StructField(name="currency", type=ScalarType(name="String")),
+    StructField(name="amount", type=ScalarType(name=Scalar.DECIMAL)),
+    StructField(name="currency", type=ScalarType(name=Scalar.STRING)),
 ])
 _FINITE_STRUCT = StructType(fields=[
     StructField(name="urgent", type=_BOOLEAN),
@@ -35,12 +36,12 @@ _FINITE_STRUCT = StructType(fields=[
 ])
 
 FORMS: list[ParamType] = [
-    *(ScalarType(name=name) for name in get_args(ScalarName)),
-    *(ScalarType(name="Decimal", precision=p, scale=s) for p, s in ((12, 2), (2, 2), (1, 0))),
-    OptionalType(inner=ScalarType(name="UUID")),
+    *(ScalarType(scalar) for scalar in Scalar),
+    *(ScalarType(name=Scalar.DECIMAL, precision=p, scale=s) for p, s in ((12, 2), (2, 2), (1, 0))),
+    OptionalType(inner=ScalarType(name=Scalar.UUID)),
     OptionalType(inner=_ENUM),
     OptionalType(inner=RefType(of="Blob")),
-    ListType(item=ScalarType(name="String")),
+    ListType(item=ScalarType(name=Scalar.STRING)),
     ListType(item=_STRUCT),
     ListType(item=RefType(of="Document")),
     _STRUCT,
@@ -62,7 +63,7 @@ def test_every_form_of_type_has_examples() -> None:
     """A form added to ``ParamType`` without examples here fails: the
     generator must be taught it and shown to satisfy it."""
     assert {type(t) for t in FORMS} == _forms_of(ParamType)
-    assert {t.name for t in FORMS if isinstance(t, ScalarType)} == set(get_args(ScalarName))
+    assert {t.name for t in FORMS if isinstance(t, ScalarType)} == set(Scalar)
 
 
 @pytest.mark.parametrize("t", FORMS, ids=repr)
@@ -88,7 +89,7 @@ def test_finite_domains() -> None:
     assert domain_size(_FINITE_STRUCT) == 6
     assert domain_size(StructType(fields=[])) == 1
     assert domain_size(_STRUCT) is None
-    assert domain_size(ScalarType(name="String")) is None
+    assert domain_size(ScalarType(name=Scalar.STRING)) is None
 
 
 _FLAG = OptionalType(inner=EnumType(values=["v"]))
@@ -97,7 +98,7 @@ OPTIONALS: list[tuple[ParamType, int | None, list[Any]]] = [
     (OptionalType(inner=_BOOLEAN), 3, [True, False, None]),
     (OptionalType(inner=OptionalType(inner=_BOOLEAN)), 3, [True, False, None]),
     (StructType(fields=[StructField(name="flag", type=_FLAG)]), 2, [{"flag": "v"}, {"flag": None}]),
-    (OptionalType(inner=ScalarType(name="String")), None, ["x_0", "x_1", "x_2"]),
+    (OptionalType(inner=ScalarType(name=Scalar.STRING)), None, ["x_0", "x_1", "x_2"]),
 ]
 """An optional type, its size and its first values: a finite ``T?`` has one
 value more than ``T``, null, made last (R-6.3-1).  Rust: ``synthetic.rs``,

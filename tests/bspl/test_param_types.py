@@ -21,6 +21,7 @@ from flint.model.models import (
     StructField,
     StructType,
     RefType,
+    Scalar,
     ScalarType,
 )
 from flint.model.identity import PLAIN_DECIMAL_PATTERN, canonical_json
@@ -33,9 +34,9 @@ from flint.model.schema import (
 )
 from tests.support import validate_out_values
 
-UUID = ScalarType(name="UUID")
-MONEY = StructType(fields=[StructField(name="amount", type=ScalarType(name="Decimal")),
-                           StructField(name="currency", type=ScalarType(name="String"))])
+UUID = ScalarType(name=Scalar.UUID)
+MONEY = StructType(fields=[StructField(name="amount", type=ScalarType(name=Scalar.DECIMAL)),
+                           StructField(name="currency", type=ScalarType(name=Scalar.STRING))])
 DECIMAL_SCHEMA = {"type": "string", "pattern": PLAIN_DECIMAL_PATTERN, "x-type": "Decimal"}
 UUID_SCHEMA = {"type": "string", "pattern": UUID_PATTERN, "x-type": "UUID"}
 INTEGER_SCHEMA = {"type": "integer", "minimum": -(2**53 - 1), "maximum": 2**53 - 1, "x-type": "Integer"}
@@ -70,7 +71,7 @@ def test_text_is_not_a_scalar():
     hash); the model has one name (decided 2026-11-24)."""
     with pytest.raises(RuleBroken):
         ScalarType(name="Text")  # type: ignore[arg-type]
-    assert json_schema(ScalarType(name="String")) == {"type": "string"}
+    assert json_schema(ScalarType(name=Scalar.STRING)) == {"type": "string"}
 
 
 class TestJsonSchema:
@@ -78,21 +79,21 @@ class TestJsonSchema:
         # The pattern is the validity (record 0029); ``x-type`` is an
         # annotation nothing relies on, and there is no ``format`` (record 0034).
         assert json_schema(UUID) == UUID_SCHEMA
-        assert json_schema(ScalarType(name="Decimal")) == DECIMAL_SCHEMA
-        assert json_schema(ScalarType(name="Integer")) == INTEGER_SCHEMA
-        assert json_schema(ScalarType(name="Float")) == {"type": "number", "x-type": "Float"}
-        assert json_schema(ScalarType(name="String")) == {"type": "string"}
-        assert json_schema(ScalarType(name="JSON")) == {"anyOf": JSON_ALTERNATIVES, "x-type": "JSON"}
+        assert json_schema(ScalarType(name=Scalar.DECIMAL)) == DECIMAL_SCHEMA
+        assert json_schema(ScalarType(name=Scalar.INTEGER)) == INTEGER_SCHEMA
+        assert json_schema(ScalarType(name=Scalar.FLOAT)) == {"type": "number", "x-type": "Float"}
+        assert json_schema(ScalarType(name=Scalar.STRING)) == {"type": "string"}
+        assert json_schema(ScalarType(name=Scalar.JSON)) == {"anyOf": JSON_ALTERNATIVES, "x-type": "JSON"}
 
     def test_optional_admits_null(self):
         assert json_schema(OptionalType(inner=UUID)) == {**UUID_SCHEMA, "type": ["string", "null"]}
-        assert json_schema(OptionalType(inner=ScalarType(name="JSON"))) == {
+        assert json_schema(OptionalType(inner=ScalarType(name=Scalar.JSON))) == {
             "anyOf": [*JSON_ALTERNATIVES, {"type": "null"}], "x-type": "JSON",
         }
-        assert json_schema(OptionalType(inner=ScalarType(name="Decimal"))) == {**DECIMAL_SCHEMA, "type": ["string", "null"]}
+        assert json_schema(OptionalType(inner=ScalarType(name=Scalar.DECIMAL))) == {**DECIMAL_SCHEMA, "type": ["string", "null"]}
 
     def test_list_struct_ref(self):
-        assert json_schema(ListType(item=ScalarType(name="Integer"))) == {"type": "array", "items": INTEGER_SCHEMA}
+        assert json_schema(ListType(item=ScalarType(name=Scalar.INTEGER))) == {"type": "array", "items": INTEGER_SCHEMA}
         assert json_schema(MONEY) == {
             "type": "object",
             "properties": {"amount": DECIMAL_SCHEMA, "currency": {"type": "string"}},
@@ -121,18 +122,18 @@ class TestValueChecking:
     def test_null_only_under_optional(self):
         assert not accepts(None, UUID)
         assert accepts(None, OptionalType(inner=UUID))
-        assert not accepts(None, ScalarType(name="JSON"))
-        assert accepts(None, OptionalType(inner=ScalarType(name="JSON")))
+        assert not accepts(None, ScalarType(name=Scalar.JSON))
+        assert accepts(None, OptionalType(inner=ScalarType(name=Scalar.JSON)))
         assert accepts("0193b8a2-7c1e-7d3a-9f00-1c2d3e4f5a6b", OptionalType(inner=UUID))
         assert not accepts("x", OptionalType(inner=UUID))
 
     def test_scalars(self):
-        assert accepts(3, ScalarType(name="Integer")) and not accepts(True, ScalarType(name="Integer"))
+        assert accepts(3, ScalarType(name=Scalar.INTEGER)) and not accepts(True, ScalarType(name=Scalar.INTEGER))
         for value in ({"a": 1}, "s", 1.5, False, [1, None]):
-            assert accepts(value, ScalarType(name="JSON")), value
+            assert accepts(value, ScalarType(name=Scalar.JSON)), value
 
     def test_integers_are_within_two_to_the_53(self):
-        integer = ScalarType(name="Integer")
+        integer = ScalarType(name=Scalar.INTEGER)
         assert accepts(2**53 - 1, integer) and accepts(-(2**53 - 1), integer)
         assert not accepts(2**53, integer) and not accepts(-(2**53), integer)
         assert not accepts(3.5, integer)
@@ -140,12 +141,12 @@ class TestValueChecking:
     def test_an_integral_float_is_an_integer(self):
         """JSON Schema's ``integer`` is a number with a zero fraction, so
         ``3.0`` is accepted; it is stored as the integer it is."""
-        integer = ScalarType(name="Integer")
+        integer = ScalarType(name=Scalar.INTEGER)
         assert accepts(3.0, integer)
         assert normalize_value(3.0, integer) == 3 and type(normalize_value(3.0, integer)) is int
 
     def test_a_decimal_is_a_string_and_never_a_number(self):
-        decimal = ScalarType(name="Decimal")
+        decimal = ScalarType(name=Scalar.DECIMAL)
         for accepted in ("3.5", "-0.25", "0", "3.50", "12345678901234567890123"):
             assert accepts(accepted, decimal), accepted
         # A JSON number is a double and cannot carry exact digits.
@@ -162,7 +163,7 @@ class TestValueChecking:
         assert normalize_value("12345678901234567890123", decimal) == "12345678901234567890123"
 
     def test_a_float_is_a_double_that_canonical_json_writes(self):
-        number = ScalarType(name="Float")
+        number = ScalarType(name=Scalar.FLOAT)
         for accepted in (0.5, 3, -1e21, 0.0):
             assert accepts(accepted, number), accepted
         for refused in ("0.5", True, None):
@@ -183,7 +184,7 @@ class TestValueChecking:
 
         # asked of the package's check alone: the published schema, which the
         # helper ``accepts`` holds the check to, cannot say this
-        for t in (ScalarType(name="Decimal"), ScalarType(name="Float"), ScalarType(name="JSON")):
+        for t in (ScalarType(name=Scalar.DECIMAL), ScalarType(name=Scalar.FLOAT), ScalarType(name=Scalar.JSON)):
             for value in (float("nan"), float("inf"), float("-inf")):
                 assert type_problem(value, t, []) is not None
 
@@ -191,7 +192,7 @@ class TestValueChecking:
         """``JSON`` is any value but ``null``, and a ``null`` inside one is
         data.  A number inside one is a double, as a number alone is, and
         canonical JSON writes it."""
-        untyped = ScalarType(name="JSON")
+        untyped = ScalarType(name=Scalar.JSON)
         assert accepts({"a": [1, "b", None, True]}, untyped)
         assert accepts({"a": 0.5}, untyped)
         assert canonical_json({"v": normalize_value({"a": 0.5}, untyped)}) == b'{"v":{"a":0.5}}'
@@ -199,12 +200,12 @@ class TestValueChecking:
 
     def test_structs_and_lists_normalise_their_decimals(self):
         assert normalize_value({"amount": "9.50", "currency": "EUR"}, MONEY) == {"amount": "9.5", "currency": "EUR"}
-        assert normalize_value(["1", "2.50"], ListType(item=ScalarType(name="Decimal"))) == ["1", "2.5"]
-        assert normalize_value(None, OptionalType(inner=ScalarType(name="Decimal"))) is None
+        assert normalize_value(["1", "2.50"], ListType(item=ScalarType(name=Scalar.DECIMAL))) == ["1", "2.5"]
+        assert normalize_value(None, OptionalType(inner=ScalarType(name=Scalar.DECIMAL))) is None
 
     def test_list_and_struct(self):
-        assert accepts([1, 2], ListType(item=ScalarType(name="Integer")))
-        assert not accepts([1, "2"], ListType(item=ScalarType(name="Integer")))
+        assert accepts([1, 2], ListType(item=ScalarType(name=Scalar.INTEGER)))
+        assert not accepts([1, "2"], ListType(item=ScalarType(name=Scalar.INTEGER)))
         assert accepts({"amount": "9.5", "currency": "EUR"}, MONEY)
         assert not accepts({"amount": 9.5, "currency": "EUR"}, MONEY)
         assert not accepts({"amount": "9.5"}, MONEY)
@@ -263,11 +264,11 @@ protocol Typed {
 
     def test_declared_types_survive_compile_and_print(self):
         typed = Charters().compile(self.SOURCE)["Typed"]
-        assert typed.parameter("note").type == OptionalType(inner=ScalarType(name="String"))
-        assert typed.parameter("tags").type == ListType(item=ScalarType(name="String"))
+        assert typed.parameter("note").type == OptionalType(inner=ScalarType(name=Scalar.STRING))
+        assert typed.parameter("tags").type == ListType(item=ScalarType(name=Scalar.STRING))
         assert typed.parameter("total").type == MONEY
         assert typed.parameter("reviewer").type == RefType(of="Person")
-        assert typed.parameter("body").type == ScalarType(name="String")
+        assert typed.parameter("body").type == ScalarType(name=Scalar.STRING)
         printed = Printer(typed).text()
         assert "    total: { amount: Decimal; currency: String; };\n" in printed
         assert Charters().compile(printed)["Typed"] == typed

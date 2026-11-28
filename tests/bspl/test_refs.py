@@ -28,7 +28,7 @@ from tests.support import as_dict, both_accept, from_dict
 from flint.ail import CharterError, Charters, Printer, parse_charter
 from flint.ail.ast import KindDecl
 from flint.model.protocol import Protocol
-from flint.model.models import ListType, MessageDefinition, OptionalType, ParamType, RefType, ScalarType
+from flint.model.models import ListType, MessageDefinition, OptionalType, ParamType, RefType, Scalar, ScalarType
 from flint.ail.printer import describe_type
 from flint.model.schema import URI_PATTERN, json_schema, message_schema
 from tests.support import validate_out_values
@@ -38,7 +38,7 @@ REFS = (PROTOCOLS_DIR / "refs.charter").read_text()
 
 DOCUMENT = RefType(of="Document")
 REVIEWER = RefType(of="Reviewer")
-URI = ScalarType(name="URI")
+URI = ScalarType(name=Scalar.URI)
 HASH = "sha256:" + "6f1c" * 16
 FORMER_BUILTINS = ["Document", "Blob", "Transaction", "Protocol", "Entity"]
 

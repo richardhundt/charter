@@ -44,6 +44,7 @@ from flint.model.models import (
     RoleTypeDefinition,
     StructField,
     StructType,
+    Scalar,
     ScalarType,
 )
 
@@ -114,7 +115,7 @@ def test_the_fields_of_a_struct_are_in_the_order_of_names_and_the_values_of_an_e
     level = p.parameter("level").type
     assert level == EnumType(values=["low", "high", "between"])
     assert level != EnumType(values=["between", "high", "low"])
-    inner = StructType(fields=[StructField("z", ScalarType(name="String")), StructField("a", ScalarType(name="String"))])
+    inner = StructType(fields=[StructField("z", ScalarType(name=Scalar.STRING)), StructField("a", ScalarType(name=Scalar.STRING))])
     outer = StructType(fields=[StructField("y", inner), StructField("b", inner)])
     assert _names(outer.fields) == ["b", "y"] and _names(outer.fields[0].type.fields) == ["a", "z"]
 
@@ -125,7 +126,7 @@ def _by_hand(reverse: bool) -> Protocol:
     def given(items: list) -> list:
         return list(reversed(items)) if reverse else items
 
-    string = ScalarType(name="String")
+    string = ScalarType(name=Scalar.STRING)
     return Protocol(
         name="Hand",
         roles=given([RoleDefinition("a", "Maker"), RoleDefinition("b")]),
@@ -172,7 +173,7 @@ def test_a_list_that_breaks_a_rule_is_still_refused() -> None:
         replace(one, roles=[*one.roles, RoleDefinition("a")])
     assert refused.value.rules == ["PRO-3"]
     with pytest.raises(RuleBroken, match="the field 'left' is listed twice"):
-        StructType(fields=[StructField("left", ScalarType(name="String")), StructField("left", ScalarType(name="Integer"))])
+        StructType(fields=[StructField("left", ScalarType(name=Scalar.STRING)), StructField("left", ScalarType(name=Scalar.INTEGER))])
 
 
 CHARTERS = sorted(

@@ -29,48 +29,49 @@ from flint.model.models import (
     StructField,
     StructType,
     RefType,
+    Scalar,
     ScalarType,
 )
 from flint.model.schema import type_problem
 from tests.support import accepts, both_accept, validate_out_values
 
 MONEY = StructType(fields=[
-    StructField(name="amount", type=ScalarType(name="Decimal")),
-    StructField(name="currency", type=ScalarType(name="String")),
+    StructField(name="amount", type=ScalarType(name=Scalar.DECIMAL)),
+    StructField(name="currency", type=ScalarType(name=Scalar.STRING)),
 ])
 LINES = ListType(item=StructType(fields=[
-    StructField(name="sku", type=ScalarType(name="String")),
-    StructField(name="qty", type=ScalarType(name="Integer")),
+    StructField(name="sku", type=ScalarType(name=Scalar.STRING)),
+    StructField(name="qty", type=ScalarType(name=Scalar.INTEGER)),
 ]))
 
 
 @pytest.mark.parametrize(("value", "t", "kind", "at"), [
-    (7, ScalarType(name="String"), "wrong type", []),
-    ("yes", ScalarType(name="Boolean"), "wrong type", []),
-    (1, ScalarType(name="Boolean"), "wrong type", []),
-    (True, ScalarType(name="Integer"), "wrong type", []),
-    (1.5, ScalarType(name="Integer"), "wrong type", []),
-    (2**53, ScalarType(name="Integer"), "wrong type", []),
-    (-(2**53), ScalarType(name="Integer"), "wrong type", []),
-    (True, ScalarType(name="Float"), "wrong type", []),
-    ("0.5", ScalarType(name="Float"), "wrong type", []),
-    (False, ScalarType(name="Decimal"), "wrong type", []),
-    (9.99, ScalarType(name="Decimal"), "wrong type", []),            # a Decimal is a string, never a number
-    (12, ScalarType(name="Decimal"), "wrong type", []),
-    ("1e3", ScalarType(name="Decimal"), "wrong type", []),
-    (12.5, ScalarType(name="Decimal", precision=12, scale=2), "wrong type", []),
-    ("12.555", ScalarType(name="Decimal", precision=12, scale=2), "wrong type", []),
-    ("2026-02-30", ScalarType(name="Date"), "wrong type", []),
-    ("2026-11-04\n", ScalarType(name="Date"), "wrong type", []),
-    (20261104, ScalarType(name="Date"), "wrong type", []),
-    ("no scheme", ScalarType(name="URI"), "wrong type", []),
+    (7, ScalarType(name=Scalar.STRING), "wrong type", []),
+    ("yes", ScalarType(name=Scalar.BOOLEAN), "wrong type", []),
+    (1, ScalarType(name=Scalar.BOOLEAN), "wrong type", []),
+    (True, ScalarType(name=Scalar.INTEGER), "wrong type", []),
+    (1.5, ScalarType(name=Scalar.INTEGER), "wrong type", []),
+    (2**53, ScalarType(name=Scalar.INTEGER), "wrong type", []),
+    (-(2**53), ScalarType(name=Scalar.INTEGER), "wrong type", []),
+    (True, ScalarType(name=Scalar.FLOAT), "wrong type", []),
+    ("0.5", ScalarType(name=Scalar.FLOAT), "wrong type", []),
+    (False, ScalarType(name=Scalar.DECIMAL), "wrong type", []),
+    (9.99, ScalarType(name=Scalar.DECIMAL), "wrong type", []),            # a Decimal is a string, never a number
+    (12, ScalarType(name=Scalar.DECIMAL), "wrong type", []),
+    ("1e3", ScalarType(name=Scalar.DECIMAL), "wrong type", []),
+    (12.5, ScalarType(name=Scalar.DECIMAL, precision=12, scale=2), "wrong type", []),
+    ("12.555", ScalarType(name=Scalar.DECIMAL, precision=12, scale=2), "wrong type", []),
+    ("2026-02-30", ScalarType(name=Scalar.DATE), "wrong type", []),
+    ("2026-11-04\n", ScalarType(name=Scalar.DATE), "wrong type", []),
+    (20261104, ScalarType(name=Scalar.DATE), "wrong type", []),
+    ("no scheme", ScalarType(name=Scalar.URI), "wrong type", []),
     ("no scheme", RefType(of="Document"), "wrong type", []),
-    (None, ScalarType(name="JSON"), "wrong type", []),
-    (None, ScalarType(name="String"), "wrong type", []),
+    (None, ScalarType(name=Scalar.JSON), "wrong type", []),
+    (None, ScalarType(name=Scalar.STRING), "wrong type", []),
     ("maybe", EnumType(values=["approve", "reject"]), "wrong type", []),
-    (0, OptionalType(inner=ScalarType(name="String")), "wrong type", []),
-    ("a", ListType(item=ScalarType(name="String")), "wrong type", []),
-    (["a", 5], ListType(item=ScalarType(name="String")), "wrong type", [1]),
+    (0, OptionalType(inner=ScalarType(name=Scalar.STRING)), "wrong type", []),
+    ("a", ListType(item=ScalarType(name=Scalar.STRING)), "wrong type", []),
+    (["a", 5], ListType(item=ScalarType(name=Scalar.STRING)), "wrong type", [1]),
     ([1], MONEY, "wrong type", []),
     ({"amount": 1}, MONEY, "missing", ["currency"]),
     ({"amount": 1, "currency": "EUR", "note": "x"}, MONEY, "not expected", ["note"]),
@@ -84,18 +85,18 @@ def test_what_keeps_a_value_from_its_type(value: Any, t: ParamType, kind: str, a
 
 
 @pytest.mark.parametrize(("value", "t"), [
-    ("", ScalarType(name="String")),
-    (True, ScalarType(name="Boolean")),
-    (7, ScalarType(name="Integer")),
-    (7.0, ScalarType(name="Integer")),
-    (2**53 - 1, ScalarType(name="Integer")),
-    (3, ScalarType(name="Float")),
-    (0.5, ScalarType(name="Float")),
-    ("9.99", ScalarType(name="Decimal")),
-    ("12.55", ScalarType(name="Decimal", precision=12, scale=2)),
-    ("2028-02-29", ScalarType(name="Date")),
+    ("", ScalarType(name=Scalar.STRING)),
+    (True, ScalarType(name=Scalar.BOOLEAN)),
+    (7, ScalarType(name=Scalar.INTEGER)),
+    (7.0, ScalarType(name=Scalar.INTEGER)),
+    (2**53 - 1, ScalarType(name=Scalar.INTEGER)),
+    (3, ScalarType(name=Scalar.FLOAT)),
+    (0.5, ScalarType(name=Scalar.FLOAT)),
+    ("9.99", ScalarType(name=Scalar.DECIMAL)),
+    ("12.55", ScalarType(name=Scalar.DECIMAL, precision=12, scale=2)),
+    ("2028-02-29", ScalarType(name=Scalar.DATE)),
     ("https://example.org/a#b", RefType(of="Document")),
-    ({"a": [None, 1]}, ScalarType(name="JSON")),
+    ({"a": [None, 1]}, ScalarType(name=Scalar.JSON)),
     (None, OptionalType(inner=MONEY)),
     ([], LINES),
     ({"amount": "1", "currency": "EUR"}, MONEY),
@@ -107,7 +108,7 @@ def test_what_is_accepted(value: Any, t: ParamType) -> None:
 
 
 def test_the_place_starts_where_the_caller_says() -> None:
-    assert type_problem(["a", 5], ListType(item=ScalarType(name="String")), ["out", "tags"]) == {
+    assert type_problem(["a", 5], ListType(item=ScalarType(name=Scalar.STRING)), ["out", "tags"]) == {
         "problem": "wrong type", "at": ["out", "tags", 1],
     }
 

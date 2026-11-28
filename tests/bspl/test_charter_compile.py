@@ -7,7 +7,7 @@ import pytest
 from flint.ail import CharterError, Charters, Printer
 from flint.verifier.history import History, Instance, insert
 from flint.ail import Charters
-from flint.model.models import Adornment, ScalarType
+from flint.model.models import Adornment, Scalar, ScalarType
 from flint.model.protocol import Protocol
 from flint.verifier.verify import verify
 
@@ -60,9 +60,9 @@ class TestRefund:
         assert verify(refund) == []
 
     def test_types_are_the_declared_types(self, refund: Protocol):
-        assert refund.parameter("shippedAt").type == ScalarType(name="DateTime")
-        assert refund.parameter("amount").type == ScalarType(name="Decimal")
-        assert refund.parameter("orderId").type == ScalarType(name="String")
+        assert refund.parameter("shippedAt").type == ScalarType(name=Scalar.DATETIME)
+        assert refund.parameter("amount").type == ScalarType(name=Scalar.DECIMAL)
+        assert refund.parameter("orderId").type == ScalarType(name=Scalar.STRING)
 
     def test_doc_comment_becomes_instruction(self, refund: Protocol):
         """An instruction is in the head of the document, by the message's
@@ -93,9 +93,9 @@ class TestCanonicalExamples:
 
     def test_type_aliases_resolve_to_builtins(self, protocols: dict[str, Protocol]):
         ping = protocols["PingPong"]
-        assert ping.parameter("sessionId").type == ScalarType(name="UUID")
+        assert ping.parameter("sessionId").type == ScalarType(name=Scalar.UUID)
         amount = protocols["Purchase"].parameter("amount")
-        assert amount.type == ScalarType(name="Decimal")
+        assert amount.type == ScalarType(name=Scalar.DECIMAL)
         assert [p.name for p in ping.key_parameters()] == ["n", "sessionId"]
 
     def test_external_lowers_to_protocol_level_in(self, protocols: dict[str, Protocol]):
@@ -311,7 +311,7 @@ class TestErrors:
         assert refused.rules == ["CONF-8"]
         assert "unknown type 'Text'" in str(refused)
         p = _compile_one("id: UUID @key; body: String;", "a -> b.M { out id; out body; }")
-        assert p.parameter("body").type == ScalarType(name="String")
+        assert p.parameter("body").type == ScalarType(name=Scalar.STRING)
 
     def test_cyclic_type_alias(self):
         err = _error("type A = B; type B = A; " + MINIMAL.format(bindings="id: A @key;", messages="a -> b.M { out id; }"))
