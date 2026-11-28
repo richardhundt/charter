@@ -9,7 +9,7 @@
         "rules": [
           "MSG-7"
         ],
-        "message": "binding 'note' is not @external and no message binds it out",
+        "message": "Parameter 'note' is not external and no message adorns it out, so it can never have a value",
         "line": 12,
         "column": 5
       }
@@ -22,7 +22,7 @@
         "rules": [
           "MSG-7"
         ],
-        "message": "binding 'note' is not @external and no message binds it out",
+        "message": "Parameter 'note' is not external and no message adorns it out, so it can never have a value",
         "line": 12,
         "column": 5
       }

@@ -281,7 +281,7 @@ protocol Typed {
                   messages { a -> b.M { out id; } }
                 }
             """)
-        assert info.value.rules == ["MSG-6"] and "@external" in info.value.message
+        assert info.value.rules == ["MSG-6"] and "external parameter 'id'" in info.value.message
 
 
 class TestNullIsAValue:

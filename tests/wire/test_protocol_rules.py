@@ -86,7 +86,7 @@ def test_an_external_parameter_adorned_other_than_in_is_refused(adornment: str) 
     with pytest.raises(CharterError) as refused:
         Charters().compile(GOOD.replace("in e;", f"{adornment} e;"))
     assert refused.value.rules == ["MSG-6"]
-    assert "message 'Open': 'e' is @external and cannot be" in str(refused.value)
+    assert "Message 'Open': external parameter 'e' must not be adorned" in str(refused.value)
 
 
 # -- an @external parameter needs an @external key (record 0042; LoST III-C; BSPL 3.3) --
@@ -148,7 +148,7 @@ def test_a_message_declared_twice_is_refused() -> None:
     [m] = _dump()["messages"]
     with pytest.raises(RuleBroken, match="Message 'Open' is declared twice"):
         _model(messages=[m, m])
-    with pytest.raises(CharterError, match="message 'Open' is declared twice"):
+    with pytest.raises(CharterError, match="Message 'Open' is declared twice"):
         Charters().compile(GOOD.replace("  }\n}", "    a -> b.Open { in id; in e; out v; }\n  }\n}"))
     with pytest.raises(RuleBroken, match="Message 'Open' is declared twice"):
         Protocol.from_body(_document(messages=_document_message() * 2))
@@ -161,7 +161,7 @@ def test_a_parameter_twice_in_one_message_is_refused() -> None:
     with pytest.raises(RuleBroken, match="Message 'Open': parameter 'v' is adorned in and out") as refused:
         _model(messages=[twice])
     assert refused.value.rules == ["MSG-3"]
-    with pytest.raises(CharterError, match="'v' appears twice in message 'Open'"):
+    with pytest.raises(CharterError, match="Message 'Open': parameter 'v' is adorned in and out"):
         Charters().compile(GOOD.replace("out v; }", "out v; in v; }"))
     with pytest.raises(RuleBroken, match="Message 'Open': parameter 'v' is adorned in and out") as refused:
         Protocol.from_body(_document(messages=_document_message(**{"in": ["e", "id", "v"]})))
@@ -186,7 +186,7 @@ def test_a_key_of_optional_type_is_refused() -> None:
         Protocol.from_body(_document(parameters=_document_parameters(
             id={"type": {"type": "optional", "inner": {"type": "scalar", "name": "String"}}}
         )))
-    with pytest.raises(CharterError, match="key 'id' cannot have an optional type"):
+    with pytest.raises(CharterError, match="parameter 'id': a key cannot have an optional type"):
         Charters().compile(GOOD.replace("id: String @key @external;", "id: String? @key @external;"))
 
 
@@ -286,7 +286,7 @@ def test_a_parameter_no_message_binds_out_is_refused_in_every_form() -> None:
     ``out`` (``MSG-7`` of the specification, BSPL section 3.3), private or
     not."""
     for binding in ("v: String @private;", "v: String;"):
-        with pytest.raises(CharterError, match="binding 'v' is not @external and no message binds it out") as refused:
+        with pytest.raises(CharterError, match="Parameter 'v' is not external and no message adorns it out") as refused:
             Charters().compile(GOOD.replace("v: String;", binding).replace(" out v;", ""))
         assert refused.value.rules == ["MSG-7"]
     [m] = _dump()["messages"]

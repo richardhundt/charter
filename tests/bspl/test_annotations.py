@@ -221,7 +221,7 @@ def test_personal_is_on_the_parameter_and_part_of_the_hash() -> None:
 
 def test_a_personal_parameter_is_never_a_key() -> None:
     sentence = "a key is read by every step and can never be withheld, so it cannot be personal"
-    assert _refused(CHARTER.replace("id: String @key;", "id: String @key @personal;")) == f"PAR-5: binding 'id': {sentence}"
+    assert _refused(CHARTER.replace("id: String @key;", "id: String @key @personal;")) == f"PAR-5: parameter 'id': {sentence}"
     with pytest.raises(ValueError, match=f"parameter 'id': {sentence}"):
         ParameterDefinition(name="id", key=True, personal=True)
     body = _signup().to_body()

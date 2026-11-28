@@ -141,7 +141,7 @@ def test_the_vectors_cover_each_situation() -> None:
     by_id = {c["id"]: c for c in _vectors()}
     refused = by_id["charter-unproduced"]["refused"]
     assert refused["rules"] == ["MSG-7"]
-    assert refused["message"] == "binding 'note' is not @external and no message binds it out"
+    assert refused["message"] == "Parameter 'note' is not external and no message adorns it out, so it can never have a value"
     assert "note: String @private;" in by_id["charter-unproduced"]["charter"].splitlines()[refused["line"] - 1]
     assert by_id["charter-nil-only"]["refused"]["rules"] == ["MSG-7"]
     assert by_id["charter-produced"]["refused"] is None
@@ -157,7 +157,7 @@ def test_case(case_id: str) -> None:
 
 def test_a_binding_that_is_not_private_is_held_to_the_same() -> None:
     source = QUOTE.format(note="").replace("note: String @private;", "note: String;")
-    with pytest.raises(CharterError, match="binding 'note' is not @external and no message binds it out"):
+    with pytest.raises(CharterError, match="Parameter 'note' is not external and no message adorns it out"):
         Charters().compile(source)
 
 

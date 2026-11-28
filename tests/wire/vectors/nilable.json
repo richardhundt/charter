@@ -9,7 +9,7 @@
         "rules": [
           "PAR-3"
         ],
-        "message": "binding 'lineId': a key is required and cannot be nilable",
+        "message": "parameter 'lineId': a key is required and cannot be nilable",
         "line": 9,
         "column": 5
       }
@@ -22,7 +22,7 @@
         "rules": [
           "PAR-6"
         ],
-        "message": "binding 'qty': a private parameter is never required and cannot be nilable",
+        "message": "parameter 'qty': a private parameter is never required and cannot be nilable",
         "line": 10,
         "column": 5
       }
@@ -35,7 +35,7 @@
         "rules": [
           "PAR-6"
         ],
-        "message": "binding 'qty': an external parameter is bound from the start and cannot be nilable",
+        "message": "parameter 'qty': an external parameter is bound from the start and cannot be nilable",
         "line": 10,
         "column": 5
       }

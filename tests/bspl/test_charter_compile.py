@@ -274,7 +274,7 @@ class TestErrors:
     def test_a_message_without_a_key(self):
         """Every message carries a key (R-11.1-2, record 0020); the error names the message."""
         err = _error(NO_KEY)
-        assert err.rules == ["MSG-4"] and err.message == "message 'Loose' carries no @key binding"
+        assert err.rules == ["MSG-4"] and err.message == "Message 'Loose' carries no key parameter"
         assert err.span is not None
         assert NO_KEY.splitlines()[err.span.line_col(NO_KEY)[0] - 1].strip().startswith("a -> b.Loose")
 

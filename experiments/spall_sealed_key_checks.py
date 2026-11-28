@@ -138,7 +138,7 @@ def missing_producer():
     try:
         charter(NEVER)
     except Exception as refusal:
-        assert "binding 'p' is not @external and no message binds it out" in str(refusal)
+        assert "Parameter 'p' is not external and no message adorns it out" in str(refusal)
     else:
         raise AssertionError("Never compiled")
     print("Never: a public input that no message produces is refused when the protocol is made.")

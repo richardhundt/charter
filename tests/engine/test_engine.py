@@ -450,7 +450,7 @@ def test_a_protocol_with_a_value_no_message_produces_never_reaches_the_engine() 
     (``MSG-7`` of the specification, from BSPL section 3.3): the compiler
     refuses the charter and the model refuses the protocol in any other
     form, so the engine is never handed one."""
-    with pytest.raises(CharterError, match="binding 'p' is not @external and no message binds it out"):
+    with pytest.raises(CharterError, match="Parameter 'p' is not external and no message adorns it out"):
         _one("""protocol Never {
           roles { a: Agent; b: Agent; }
           bindings { id: String @key @external; p: String; }

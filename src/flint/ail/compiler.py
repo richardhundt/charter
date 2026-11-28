@@ -15,8 +15,18 @@ Lowering, per protocol:
    (section 16.5);
 4. emit the flat ``Protocol``, listing the declared kinds its references name.
 
+The rules of a protocol (the specification's section 5) are the model's to
+check, and it checks them when the protocol is made, for each protocol that
+is flattened, an included one too.  The compiler does not check them a
+second time.  It names such a rule itself only where it cannot read the
+charter otherwise: a role, a binding or a role type that is declared twice
+(its tables are by name), and a role type that is unknown or extends itself
+(it follows the chain).
+
 A charter that is refused raises :class:`CharterError`, which names the
 rule of the specification that is broken and the place of the declaration.
+For a refusal of the model, the place is that of the role, the binding or
+the message that the model names (``RuleBroken.subject``).
 """
 
 from __future__ import annotations
@@ -48,10 +58,10 @@ from flint.model.models import (
     ScalarType,
     StructField,
     StructType,
+    Subject,
+    SubjectKind,
     digits_refusal,
     is_part,
-    nilable_refusal,
-    personal_refusal,
     ref_types,
 )
 from flint.model.protocol import Protocol
@@ -243,8 +253,10 @@ class _Compilation:
     _annotations: set[str]
     _role_type_bases: dict[str, str]
     _role_type_metadata: dict[str, dict[str, Any]]
-    # Each protocol that is flattened already, by its name.
+    # Each protocol that is flattened already, by its name, and what the
+    # model made of it: the protocol, and the content of its head.
     _flat_cache: dict[str, _Flat]
+    _emitted: dict[str, tuple[Protocol, dict[str, Any]]]
     # The text that a declaration's places are in, by the declaration's identity.
     _origin: dict[int, str | None]
 
@@ -259,6 +271,7 @@ class _Compilation:
         self._role_type_bases = {}
         self._role_type_metadata = {}
         self._flat_cache = {}
+        self._emitted = {}
         self._origin = {}
         self._collect_declarations()
 
@@ -285,21 +298,53 @@ class _Compilation:
     def _compiled(self, name: str) -> tuple[Protocol, Document]:
         decl = self._find_protocol(name, None)
         flat = self._flatten(decl, ())
+        protocol, head = self._emitted[decl.name]
         try:
-            protocol, head = self._emit(decl, flat)
             document = ProtocolDocument(protocol, head).to_json()
-        except CharterError:
-            raise
         except RuleBroken as broken:
-            # A rule that only the model or the document checks: the refusal
-            # is their sentence and their rule, with the place every other
-            # refusal has.  Where they name the rule of the form of a
-            # document, the charter is what is at fault.
-            rule = broken.rules[0]
-            if rule == FORM_RULE:
-                rule = CHARTER_RULE
-            raise self._error(rule, str(broken), decl.span) from None
+            raise self._refusal_of_the_model(broken, decl, flat) from None
         return protocol, document
+
+    def _checked_by_the_model(self, decl: ProtocolDecl, flat: _Flat) -> tuple[Protocol, dict[str, Any]]:
+        """The protocol that the model makes of *flat*, with the content of
+        its head.  The model checks the rules of the specification's section
+        5 when it makes a protocol, and the compiler does not check them a
+        second time: a refusal of the model is the refusal of the compiler,
+        with the model's rule and sentence and the place of the declaration
+        that the model names."""
+        try:
+            return self._emit(decl, flat)
+        except RuleBroken as broken:
+            raise self._refusal_of_the_model(broken, decl, flat) from None
+
+    def _refusal_of_the_model(self, broken: RuleBroken, decl: ProtocolDecl, flat: _Flat) -> CharterError:
+        """The model's refusal as a refusal of the charter.  Where the model
+        names the rule of the form of a document, the charter is what is at
+        fault."""
+        rule = broken.rules[0]
+        if rule == FORM_RULE:
+            rule = CHARTER_RULE
+        return self._error(rule, str(broken), self._place_of(broken.subject, decl, flat))
+
+    @staticmethod
+    def _place_of(subject: Subject | None, decl: ProtocolDecl, flat: _Flat) -> Span | None:
+        """The place of the declaration that a refusal of the model is
+        about: the role, the binding or the message that it names, and the
+        protocol when it names none.  For a message that is declared twice
+        it is the later declaration."""
+        match subject:
+            case Subject(kind=SubjectKind.ROLE, name=name) if name in flat.roles:
+                return flat.roles[name].span
+            case Subject(kind=SubjectKind.PARAMETER, name=name) if name in flat.params:
+                return flat.params[name].span
+            case Subject(kind=SubjectKind.MESSAGE, name=name):
+                place = decl.span
+                for message in flat.messages:
+                    if message.name == name:
+                        place = message.span
+                return place
+            case _:
+                return decl.span
 
     def _error(self, rule: str, message: str, span: Span | None, source: str | None = None) -> CharterError:
         return CharterError(rule, message, span, self.source if source is None else source)
@@ -620,7 +665,7 @@ class _Compilation:
         if decl.includes or decl.aliases or decl.aligns:
             self._compose(decl, flat, stack)
 
-        self._check_messages(decl, flat)
+        self._emitted[decl.name] = self._checked_by_the_model(decl, flat)
         self._flat_cache[decl.name] = flat
         return flat
 
@@ -641,17 +686,6 @@ class _Compilation:
 
     def _add_message_declarations(self, decl: ProtocolDecl, flat: _Flat) -> None:
         for message in decl.messages:
-            for earlier in flat.messages:
-                if earlier.name == message.name:
-                    raise self._error("PRO-3", f"message '{message.name}' is declared twice", message.span)
-            adorned: dict[str, Adornment] = {}
-            for parameter in message.params:
-                if parameter.name in adorned:
-                    # MSG-3 when the two adornments differ; MSG-2 when the
-                    # parameter is written twice with one adornment.
-                    rule = "MSG-2" if adorned[parameter.name] is parameter.adornment else "MSG-3"
-                    raise self._error(rule, f"'{parameter.name}' appears twice in message '{message.name}'", parameter.span)
-                adorned[parameter.name] = parameter.adornment
             flat.messages.append(_Message(
                 name=message.name,
                 sender=message.sender,
@@ -673,10 +707,9 @@ class _Compilation:
         private = "private" in marks
         nilable = "nilable" in marks
         personal = "personal" in marks
-        self._check_marks_agree(binding, key, external, private, nilable, personal)
         return _Param(
             name=binding.name,
-            type=self._binding_type(binding, key),
+            type=self._binding_type(binding),
             key=key,
             external=external,
             role=self._role_of(binding),
@@ -735,30 +768,11 @@ class _Compilation:
                 marks.add(annotation.name)
         return marks
 
-    def _check_marks_agree(
-        self, binding: BindingDecl, key: bool, external: bool, private: bool, nilable: bool, personal: bool,
-    ) -> None:
-        """The rules about the marks of one parameter (PAR-2, PAR-3, PAR-5,
-        PAR-6), in the model's wording."""
-        reason = personal_refusal(personal, key)
-        if reason is not None:
-            raise self._error("PAR-5", f"binding '{binding.name}': {reason}", binding.span)
-        if private and key:
-            raise self._error("PAR-2", f"binding '{binding.name}': a key is public and cannot be @private", binding.span)
-        reason = nilable_refusal(nilable, key, private, external)
-        if reason is not None:
-            # PAR-3: a key is not nilable.  PAR-6: a nilable parameter is
-            # neither private nor external.
-            rule = "PAR-3" if key else "PAR-6"
-            raise self._error(rule, f"binding '{binding.name}': {reason}", binding.span)
-
-    def _binding_type(self, binding: BindingDecl, key: bool) -> TypeExpr:
+    def _binding_type(self, binding: BindingDecl) -> TypeExpr:
         """The type of *binding* with its aliases expanded and its digits
-        checked.  A key has no optional type (PAR-4)."""
+        checked."""
         expanded = self._expand_type(binding.type, binding.span, ())
         self._check_digits(expanded, f"binding '{binding.name}'", binding.span)
-        if key and isinstance(expanded, OptionalExpr):
-            raise self._error("PAR-4", f"key '{binding.name}' cannot have an optional type", binding.span)
         return expanded
 
     def _role_of(self, binding: BindingDecl) -> str | None:
@@ -790,53 +804,6 @@ class _Compilation:
         for align in decl.aligns:
             composition.add_align(align)
         composition.merge()
-
-    def _check_messages(self, decl: ProtocolDecl, flat: _Flat) -> None:
-        for message in flat.messages:
-            if message.sender not in flat.roles:
-                raise self._error("MSG-1", f"message '{message.name}': unknown sender '{message.sender}'", message.span)
-            if message.receiver not in flat.roles:
-                raise self._error("MSG-1", f"message '{message.name}': unknown recipient '{message.receiver}'", message.span)
-            if message.sender == message.receiver:
-                raise self._error(
-                    "MSG-1", f"message '{message.name}': sender and recipient are both '{message.sender}'", message.span,
-                )
-            for adornment, name in message.params:
-                if name not in flat.params:
-                    raise self._error("MSG-2", f"message '{message.name}': unknown binding '{name}'", message.span)
-                param = flat.params[name]
-                if adornment is Adornment.NIL and param.key:
-                    raise self._error("MSG-5", f"message '{message.name}': key '{name}' must not be adorned nil", message.span)
-                if adornment is Adornment.OUT and param.external:
-                    raise self._error(
-                        "MSG-6", f"message '{message.name}': '{name}' is @external and cannot be produced", message.span,
-                    )
-                if adornment is Adornment.NIL and param.external:
-                    raise self._error(
-                        "MSG-6", f"message '{message.name}': '{name}' is @external and cannot be adorned nil", message.span,
-                    )
-        produced: set[str] = set()
-        for message in flat.messages:
-            for adornment, name in message.params:
-                if adornment is Adornment.OUT:
-                    produced.add(name)
-        for param in flat.params.values():
-            if param.role is not None and param.role not in flat.roles:
-                raise self._error("PAR-8", f"binding '{param.name}': @role names unknown role '{param.role}'", param.span)
-            # BSPL section 3.3: "a parameter that is adorned out in the
-            # declaration must be out in at least one reference".  A binding
-            # that is not @external and that no message binds out never has
-            # a value.  The model refuses the same in any form.
-            if not param.external and param.name not in produced:
-                raise self._error(
-                    "MSG-7", f"binding '{param.name}' is not @external and no message binds it out", param.span,
-                )
-        if not any(param.key for param in flat.params.values()):
-            raise self._error("PAR-1", f"protocol '{decl.name}' declares no @key binding", decl.span)
-        # Every message carries a key (R-11.1-2, BSPL L3; record 0020).
-        for message in flat.messages:
-            if not any(flat.params[name].key for _, name in message.params):
-                raise self._error("MSG-4", f"message '{message.name}' carries no @key binding", message.span)
 
     # -- emission ----------------------------------------------------------
 

@@ -73,6 +73,28 @@ not written: the types (section 6) and the form of a protocol document
 7.  Such a check gets a rule of its own when its section is written."""
 
 
+class SubjectKind(StrEnum):
+    """The kinds of thing in a protocol that a refusal can be about."""
+
+    ROLE = "role"
+    ROLE_TYPE = "role type"
+    PARAMETER = "parameter"
+    MESSAGE = "message"
+
+
+class Subject:
+    """What a refusal is about: one role, role type, parameter or message
+    of the protocol, by its name.  It is a part of a refusal and not a value
+    of the model."""
+
+    kind: SubjectKind
+    name: str
+
+    def __init__(self, kind: SubjectKind, name: str) -> None:
+        self.kind = kind
+        self.name = name
+
+
 class RuleBroken(ValueError):
     """What refuses a protocol, or a protocol document, that breaks a rule of
     the specification.
@@ -84,13 +106,22 @@ class RuleBroken(ValueError):
     first one it finds.
 
     The text is a sentence for a person.  It is not part of any answer that
-    is compared, so another implementation can word it in its own way."""
+    is compared, so another implementation can word it in its own way.
+
+    ``subject`` says which role, role type, parameter or message of the
+    protocol breaks the rule, when it is one of them.  It is ``None`` when
+    the rule is about the protocol as a whole or about the form of a
+    document.  A caller that holds the source of the protocol finds the
+    line by it: the model knows no source.  Like the sentence, it is not
+    part of any answer that is compared."""
 
     rules: list[str]
+    subject: Subject | None
 
-    def __init__(self, rule: str, sentence: str) -> None:
+    def __init__(self, rule: str, sentence: str, subject: Subject | None = None) -> None:
         super().__init__(sentence)
         self.rules = [rule]
+        self.subject = subject
 
 
 def _is(value: Any, kind: type | tuple[type, ...], what: str, expected: str) -> None:
@@ -699,23 +730,23 @@ class ParameterDefinition:
         _is(personal, bool, f"{where}, personal", "true or false")
         reason = personal_refusal(personal, key)
         if reason is not None:
-            raise RuleBroken("PAR-5", f"parameter '{name}': {reason}")
+            raise RuleBroken("PAR-5", f"parameter '{name}': {reason}", Subject(SubjectKind.PARAMETER, name))
         _is_type(type, where)
         if role is not None:
             _is(role, str, f"{where}, role", "the name of a role")
         # PAR-2: a key is not private.
         if key and private:
-            raise RuleBroken("PAR-2", f"parameter '{name}': a key is public and cannot be private")
+            raise RuleBroken("PAR-2", f"parameter '{name}': a key is public and cannot be private", Subject(SubjectKind.PARAMETER, name))
         reason = nilable_refusal(nilable, key, private, external)
         if reason is not None:
             # PAR-3: a key is not nilable.  PAR-6: a nilable parameter is
             # neither private nor external.
             if key:
-                raise RuleBroken("PAR-3", f"parameter '{name}': {reason}")
-            raise RuleBroken("PAR-6", f"parameter '{name}': {reason}")
+                raise RuleBroken("PAR-3", f"parameter '{name}': {reason}", Subject(SubjectKind.PARAMETER, name))
+            raise RuleBroken("PAR-6", f"parameter '{name}': {reason}", Subject(SubjectKind.PARAMETER, name))
         # PAR-4: a key value identifies an enactment, and null identifies nothing.
         if key and isinstance(type, OptionalType):
-            raise RuleBroken("PAR-4", f"parameter '{name}': a key cannot have an optional type")
+            raise RuleBroken("PAR-4", f"parameter '{name}': a key cannot have an optional type", Subject(SubjectKind.PARAMETER, name))
         self.name = name
         self.type = type
         self.key = key
@@ -734,7 +765,7 @@ class ParameterDefinition:
         try:
             declared = type_from_body(members["type"])
         except RuleBroken as broken:
-            raise RuleBroken(broken.rules[0], f"parameter '{name}': {broken}") from broken
+            raise RuleBroken(broken.rules[0], f"parameter '{name}': {broken}", Subject(SubjectKind.PARAMETER, name)) from broken
         role = None
         if "role" in members:
             role = read_string(members["role"], f"parameter '{name}', role")
@@ -747,7 +778,9 @@ class ParameterDefinition:
         if written is Adornment.NIL:
             # nil is an adornment of a parameter in a message; a parameter of a
             # protocol is given from outside (in) or produced by a message (out)
-            raise RuleBroken(FORM_RULE, f"parameter '{name}': a parameter of a protocol is in or out, not nil")
+            raise RuleBroken(
+                FORM_RULE, f"parameter '{name}': a parameter of a protocol is in or out, not nil", Subject(SubjectKind.PARAMETER, name),
+            )
         return cls(
             name=name,
             type=declared,
@@ -823,7 +856,7 @@ class MessageDefinition:
             ordered.extend(sorted_by_name(carried))
         # MSG-1, its second half: the sender is not the receiver.
         if sender == receiver:
-            raise RuleBroken("MSG-1", f"Message '{name}': sender and receiver must differ")
+            raise RuleBroken("MSG-1", f"Message '{name}': sender and receiver must differ", Subject(SubjectKind.MESSAGE, name))
         self.name = name
         self.sender = sender
         self.receiver = receiver

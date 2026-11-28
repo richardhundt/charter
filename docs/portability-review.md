@@ -95,6 +95,7 @@ Richard's choices, one at a time, from 2026-11-26:
 | E6 | Key integrity has one implementation, `KeyIntegrity` in the model; the engine and the verifier read it. The three that were there agreed on 33,763 small protocols before, and the one gives the same answers after. The engine's refusal sentence changed | "Yes, one implementation" |
 | M13 | The model package holds nothing of the verifier: the values that a search makes moved to the verifier package, and so did the entry of its report and the severity. The model's key integrity gives a violation of its own, with a sentence and details. No answer changed | "Yes, move both" |
 | M9 | The model's schema module is split by job: the patterns, the check of a value, the normal form. The JSON Schema writer is with the adapter that publishes it. The identity module holds the canonical JSON and the hash only. No answer changed | "Yes, split it" |
+| A9 | The model is the one place that checks the rules of a protocol. Its refusal says which role, parameter or message it is about, and the compiler finds the line. An included protocol is held to every rule, where it was held to the copied ones only | "A, keep the exact line" |
 | M8 | The twelve scalars are the enumeration `Scalar`. With it, a defect fixed: a scalar checks its own digits and an enumeration that it has a value, when it is made, so no type exists that is not one. One class for every scalar, as a body writes it. No document and no hash changed | "Yes, an enumeration" |
 | M10 | Follows from E2, no choice left: the charter spelling of a type left the model for the language's printer; the engine and the model hold nothing of Part II | |
 
@@ -116,7 +117,7 @@ Richard read the code and set the choices below aside for a readability pass ("I
 | M24 | no, since decided | Decided and built on 2026-11-28 ("Yes, those names"): one `Adornment`, `external` on a parameter of a protocol, `adornment` on a parameter in a message, `type` for the declared type |
 | M28 | no | `tests/wire/vectors/scalars.json` holds the final pattern of each of the six string scalars, so the composition at import is held by a vector |
 | D3 | yes | The specification does not say that a loader refuses a member written twice, or the words `NaN` and `Infinity`; the reference does, by a feature of Python's parser |
-| A9 | yes | Each rule that the compiler checks is still written a second time in the model, with other words |
+| A9 | no, since built | Built on 2026-11-28: the compiler's 15 copies of rules of section 5 are gone; the model refuses and names the declaration, and the compiler gives its line ("A, keep the exact line"). The compiler names four rules itself, which it needs to read a charter |
 | A10 | no, since decided | Decided and built on 2026-11-28 ("Yes, rename them"): the syntax tree's classes are `NameExpr`, `OptionalExpr`, `ListExpr`, `StructExpr`, `RefExpr`, `EnumExpr`, `DecimalExpr` |
 | V1 | no | Closed by D1 and V5: nothing outside the verifier imports it but the language's examples and tests |
 | V3 | in part | The nested functions and the lambdas are gone. Exceptions that end a search at its budget, generators and states used as keys of tables are left, as the review proposed |
