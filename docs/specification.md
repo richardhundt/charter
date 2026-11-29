@@ -1,6 +1,6 @@
 # Agent Interaction Language: specification
 
-**Status:** draft of 2026-11-28, in two parts. Written: section 1; sections 2 to 5 of Part I, statements that are decided for sections 6 and 7, and section 9 as a draft; sections 11 to 13 and Appendix B of Part II. The form of a vector (section 10) is not written. Richard has not reviewed the text.
+**Status:** draft of 2026-11-29, in two parts. Written: section 1; sections 2 to 5 of Part I, statements that are decided for sections 6 and 7, and sections 9 and 10 as drafts; sections 11 to 13 and Appendix B of Part II. Richard has not reviewed the text.
 
 ## 1. About this document
 
@@ -60,7 +60,7 @@ A property is a statement that is true of every protocol or of every record. A p
 
 ### 1.6 Vectors
 
-A vector is a JSON file. It contains an input, the expected answer, and the identifiers of the rules that are tested with it. Each rule has at least one vector. The form of a vector is defined in section 10.
+A vector is a JSON object in a vector file. It contains an input, the expected answer, and the identifiers of the rules that are tested with it. Each rule has at least one vector. The form of a vector is defined in section 10.
 
 ### 1.7 What is normative
 
@@ -275,7 +275,7 @@ Note: key integrity is not a rule of this section. A protocol that has no key in
 
 ## 9. The engine
 
-**Status of this section:** draft of 2026-11-28, in two passes. The first: the record (9.1), the transaction (9.2), the outcome (9.4), the next record (9.5) and the order of each list (9.8). The second: what a role knows (9.3), the rules of `refused` and `conflict` (OUT-7, OUT-8 and OUT-10), the message templates of a role (9.6) and whether a record is done (9.7). There is no vector for the engine yet. Richard decided what an engine does with a record of the wrong form (REC-10); he has not reviewed the rest of the text.
+**Status of this section:** draft of 2026-11-28, in two passes. The first: the record (9.1), the transaction (9.2), the outcome (9.4), the next record (9.5) and the order of each list (9.8). The second: what a role knows (9.3), the rules of `refused` and `conflict` (OUT-7, OUT-8 and OUT-10), the message templates of a role (9.6) and whether a record is done (9.7). The vectors for the engine are in `tests/engine/vectors/engine.json`, one or more for each rule of this section. Richard decided what an engine does with a record of the wrong form (REC-10); he has not reviewed the rest of the text.
 
 An engine is a set of functions. Each function takes JSON values and returns a JSON value. An engine is made for one protocol, which this section calls "the protocol".
 
@@ -569,6 +569,88 @@ Each list in an answer of an engine has one order. The order follows from names 
 
 **ORD-5.** The message templates of a role MUST be in the order of the names of their messages. The templates of one message MUST be in the order of their choices: the keys are taken by name, and the last key changes first. The values of one key MUST be in the order in which the rows that the role has seen have them, each value once. `supply` MUST be by name. [ours]
 
+## 10. The form of a vector
+
+**Status of this section:** draft of 2026-11-29. Richard decided that a vector for an engine is one call of one function (2026-11-28); he has not reviewed the text.
+
+A vector is a JSON object. It has an input and the answer that a conforming implementation gives for that input. Vectors are in vector files.
+
+This section has no rules. CONF-2, CONF-7 and CONF-9 say when an implementation passes a vector.
+
+### 10.1 The vector file
+
+A vector file is a JSON object with the members that follow.
+
+| Member | Content |
+|---|---|
+| `description` | A text for a person. |
+| `vectors` | A list of vectors. |
+| `protocols` | Only in a vector file for an engine: an object that has the body of a protocol document (section 7) under the name of each protocol. |
+
+Each vector has the member `name`, a string. Two vectors of one file do not have the same name.
+
+The depth of nesting of a vector file is 64 or less, as for a protocol document (section 7). Thus a parser that reads protocol documents reads the vector files.
+
+### 10.2 A vector for a loader
+
+| Member | Content |
+|---|---|
+| `name` | The name of the vector. |
+| `document` | The protocol document, as a JSON value. |
+| `text` | In place of `document`: the text of the document, as a string. A vector has `text` when the fault is in the text itself, or when the document is nested too deep for a vector file. |
+| `answer` | `accepted` or `refused`. |
+| `breaks` | Only when the answer is `refused`: every rule that the input breaks. |
+
+A loader passes a vector with the answer `accepted` when it accepts the input. A loader passes a vector with the answer `refused` when it refuses the input and its answer contains one or more of the rules under `breaks` and no other rule (CONF-7).
+
+### 10.3 A vector for a compiler
+
+| Member | Content |
+|---|---|
+| `name` | The name of the vector. |
+| `charter` | The text of the charter, as a string. |
+| `answer` | `accepted` or `refused`. |
+| `breaks` | Only when the answer is `refused`: every rule that the text breaks, or that a protocol in the text breaks. |
+
+A compiler passes a vector with the answer `accepted` when it makes a protocol document. A compiler passes a vector with the answer `refused` when it refuses the text and its answer contains one or more of the rules under `breaks` and no other rule (CONF-9).
+
+Note: CONF-5 needs a vector that has the expected body of the protocol document. This section does not give its form yet.
+
+### 10.4 A vector for an engine
+
+A vector for an engine is one call of one function of section 9, with each input of that call.
+
+| Member | Content |
+|---|---|
+| `name` | The name of the vector. |
+| `rules` | The rules of section 9 that the vector tests. |
+| `protocol` | The name of a protocol under `protocols` of the file. The engine is made for that protocol. |
+| `function` | Which function is called: `outcome` (section 9.4), `next record` (section 9.5), `templates` (section 9.6) or `done` (section 9.7). |
+| the inputs | `record`, and with it: `transaction` for `outcome`; `outcome` for `next record`; `role` for `templates`; nothing more for `done`. |
+| `answer` | The value that the function returns, or the word `refused`. |
+| `breaks` | Only when the answer is `refused`: every rule that the record or the name of the role breaks. |
+
+An engine passes a vector when its answer is equal to `answer` (CONF-2). Equality of two JSON values is defined in section 6.
+
+When `answer` is the word `refused`, an engine passes the vector when it refuses the input (REC-10, TPL-1) and its answer contains one or more of the rules under `breaks` and no other rule.
+
+Example:
+
+```json
+{"name": "conflict: a second value from a sender that has not seen the first",
+ "rules": ["OUT-9", "OUT-10", "OUT-2"],
+ "protocol": "Race",
+ "function": "outcome",
+ "record": {"protocol": "sha256:957e…", "seed": {"id": "R-1"},
+            "slots": [{"message": "Left", "keys": {"id": "R-1"}, "out": {"p": "from a"}}]},
+ "transaction": {"protocol": "sha256:957e…", "message": "Right", "keys": {"id": "R-1"}, "out": {"p": "from b"}},
+ "answer": {"outcome": "conflict", "collisions": [{"parameter": "p", "message": "Left", "keys": {"id": "R-1"}}]}}
+```
+
+Note: a vector does not depend on another vector. A person who writes an engine can pass the vectors of one function before the other functions are written.
+
+Note: a protocol in a vector file for an engine has no verdict, and it does not have to be safe. An engine does not read a verdict; a loader does (CONF-4).
+
 ## Sections of Part I that are not written
 
 | Section | Subject |
@@ -576,7 +658,6 @@ Each list in an answer of an engine has one order. The order follows from names 
 | 6 | Types, normal forms and equality of values |
 | 7 | The protocol document: body, hash, head |
 | 8 | Safety, completion, the verdict and the loader |
-| 10 | The form of a vector |
 | Appendix A | Where the rules depart from BSPL and LoST |
 
 ### Decided for section 6

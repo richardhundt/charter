@@ -1,0 +1,394 @@
+"""Vectors for an engine: one function call each, with all its inputs and the
+answer (the specification's section 10; Richard, 2026-11-28: "Yes, one call").
+
+``vectors/engine.json`` holds them for an implementation in another language.
+Write it with ``python tests/engine/test_vectors.py --write``.
+
+A vector names the protocol, one of the four functions of an engine, the
+inputs of that function, the answer, and the rules of section 9 that it
+tests.  The answer is what the reference engine gives; the file holds it, so
+a change of the engine that changes an answer fails here until the file is
+written again on purpose.  Every rule of section 9 has one or more vectors.
+
+The two protocols are made for the vectors.  ``Race`` has no safe verdict:
+two roles can each produce the same value, which is what a ``conflict`` needs.
+An engine reads a protocol and asks for no verdict; a loader does that.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from flint.ail import Compiler, parse_charter
+from flint.engine import Engine, InvalidRecord, UnknownRole
+from flint.model.protocol import Protocol
+from flint.model.values import nests_deeper_than, same_value
+
+ROOT = Path(__file__).parents[2]
+VECTORS_PATH = Path(__file__).parent / "vectors" / "engine.json"
+SPECIFICATION = ROOT / "docs" / "specification.md"
+
+CHARTERS = """protocol Race {
+  roles { a: Agent; b: Agent; c: Agent; }
+  bindings {
+    id: String @key @external;
+    r: String @key;
+    p: String;
+    n: Integer;
+    box: { w: Integer; };
+    note: String @nilable;
+    verdict: String;
+  }
+  messages {
+    a -> c.Left { in id; out p; }
+    b -> c.Right { in id; out p; }
+    a -> c.Count { in id; out n; out box; }
+    b -> c.Tally { in id; out n; out box; }
+    c -> a.Round { in id; in p; out r; }
+    b -> a.Lap { in id; out r; }
+    a -> c.Close { in id; in r; nil note; out verdict; }
+    c -> a.Remark { in id; in r; out note; }
+  }
+}
+
+protocol Chain {
+  roles { a: Agent; b: Agent; }
+  bindings {
+    id: String @key;
+    r: String @key;
+    s: String @key;
+    item: String;
+    price: Decimal(8, 2);
+    step: String;
+  }
+  messages {
+    a -> b.Ask { out id; out item; }
+    b -> a.Quote { in id; in item; out r; out price; }
+    a -> b.Take { in id; in r; in price; out s; out step; }
+  }
+}
+"""
+
+OUTCOME, NEXT_RECORD, TEMPLATES, DONE = "outcome", "next record", "templates", "done"
+FUNCTIONS = (OUTCOME, NEXT_RECORD, TEMPLATES, DONE)
+REFUSED = "refused"
+
+
+def _protocol(name: str) -> Protocol:
+    return Compiler([]).compile_one(parse_charter(CHARTERS), name, CHARTERS)
+
+
+PROTOCOLS = {"Race": _protocol("Race"), "Chain": _protocol("Chain")}
+ENGINES = {name: Engine(protocol) for name, protocol in PROTOCOLS.items()}
+RACE, CHAIN = PROTOCOLS["Race"].content_hash, PROTOCOLS["Chain"].content_hash
+
+
+def _race(message: str, keys: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
+    return {"protocol": RACE, "message": message, "keys": keys, "out": out}
+
+
+def _chain(message: str, keys: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
+    return {"protocol": CHAIN, "message": message, "keys": keys, "out": out}
+
+
+def _after(protocol: str, seed: dict[str, Any], *transactions: dict[str, Any]) -> dict[str, Any]:
+    """The record after each of *transactions* is accepted, from the seed."""
+    engine = ENGINES[protocol]
+    record = engine.initial_record(seed)
+    for transaction in transactions:
+        outcome = engine.decide(record, transaction)
+        assert outcome["outcome"] == "accepted", (transaction, outcome)
+        record = engine.apply(record, outcome)
+    return copy.deepcopy(record)
+
+
+ID = {"id": "R-1"}
+LEFT = _race("Left", ID, {"p": "from a"})
+RIGHT = _race("Right", ID, {"p": "from b"})
+COUNT = _race("Count", ID, {"n": 1, "box": {"w": 2}})
+TALLY = _race("Tally", ID, {"n": 5, "box": {"w": 6}})
+ROUND_1 = _race("Round", ID, {"r": "1"})
+ROUND_2 = _race("Round", ID, {"r": "2"})
+LAP_1 = _race("Lap", ID, {"r": "1"})
+REMARK_1 = _race("Remark", {"id": "R-1", "r": "1"}, {"note": "late"})
+CLOSE_1 = _race("Close", {"id": "R-1", "r": "1"}, {"verdict": "ok"})
+
+ASK = _chain("Ask", {}, {"id": "C-1", "item": "apples"})
+QUOTE_1 = _chain("Quote", {"id": "C-1"}, {"r": "1", "price": "2.5"})
+QUOTE_2 = _chain("Quote", {"id": "C-1"}, {"r": "2", "price": "3"})
+TAKE_1 = _chain("Take", {"id": "C-1", "r": "1"}, {"s": "1", "step": "packed"})
+
+
+def _changed(record: dict[str, Any], change: Any) -> dict[str, Any]:
+    changed = copy.deepcopy(record)
+    change(changed)
+    return changed
+
+
+def _cases() -> list[dict[str, Any]]:
+    """Each vector without its answer: a name, the rules it tests, the
+    protocol, the function and the inputs of that function.  A vector for a
+    record or a role that is refused has ``breaks``: every rule that the
+    input breaks."""
+    start = _after("Race", ID)
+    left = _after("Race", ID, LEFT)
+    counted = _after("Race", ID, LEFT, COUNT)
+    one_round = _after("Race", ID, LEFT, COUNT, ROUND_1)
+    remarked = _after("Race", ID, LEFT, COUNT, ROUND_1, REMARK_1)
+    closed = _after("Race", ID, LEFT, COUNT, ROUND_1, CLOSE_1)
+    two_rounds = _after("Race", ID, LEFT, COUNT, ROUND_1, CLOSE_1, ROUND_2)
+    two_open_rounds = _after("Race", ID, LEFT, COUNT, ROUND_1, ROUND_2)
+    nothing = _after("Chain", {})
+    asked = _after("Chain", {}, ASK)
+    quoted = _after("Chain", {}, ASK, QUOTE_1)
+    taken = _after("Chain", {}, ASK, QUOTE_1, TAKE_1)
+    second_quote = _after("Chain", {}, ASK, QUOTE_1, TAKE_1, QUOTE_2)
+    accepted_round = ENGINES["Race"].decide(counted, ROUND_1)
+    conflict = ENGINES["Race"].decide(left, RIGHT)
+
+    def refused_record(name: str, rule: str, change: Any, function: str = OUTCOME, role: str | None = None) -> dict[str, Any]:
+        """A vector for a record of the wrong form, given to *function*."""
+        more: dict[str, Any] = {}
+        if function == OUTCOME:
+            more = {"transaction": RIGHT}
+        if function == TEMPLATES:
+            more = {"role": role}
+        return {"name": name, "rules": [rule, "REC-10"], "protocol": "Race", "function": function,
+                "record": _changed(left, change), **more, "breaks": [rule]}
+
+    def without_seed(record: dict[str, Any]) -> None:
+        del record["seed"]
+
+    return [
+        # -- 9.1: a record of the wrong form is refused -----------------------------------------
+        refused_record("a record with a member more", "REC-1", lambda r: r.update(extra=1)),
+        refused_record("a record with no seed", "REC-1", without_seed),
+        refused_record("a record of another protocol", "REC-2", lambda r: r.update(protocol="sha256:" + "0" * 64)),
+        refused_record("a seed without an external parameter", "REC-3", lambda r: r.update(seed={})),
+        refused_record("a seed with another name", "REC-3", lambda r: r["seed"].update(other=1)),
+        refused_record("slots that are no list", "REC-4", lambda r: r.update(slots={})),
+        refused_record("a slot with a member more", "REC-5", lambda r: r["slots"][0].update(extra=1)),
+        refused_record("a slot of a message that the protocol has not", "REC-6", lambda r: r["slots"][0].update(message="Nope")),
+        refused_record("a slot without a key of its message", "REC-7", lambda r: r["slots"][0].update(keys={})),
+        refused_record("a slot with an output that its message has not", "REC-8", lambda r: r["slots"][0]["out"].update(n=1)),
+        refused_record("a record of the wrong form, asked for templates", "REC-4", lambda r: r.update(slots={}), TEMPLATES, role="c"),
+        refused_record("a record of the wrong form, asked whether it is done", "REC-3", lambda r: r.update(seed={}), DONE),
+
+        # -- 9.2 and OUT-4: a transaction of the wrong form is malformed ---------------------------
+        {"name": "a transaction that is no object", "rules": ["TRN-1", "OUT-4"], "protocol": "Race", "function": OUTCOME,
+         "record": left, "transaction": [1, 2]},
+        {"name": "a transaction without keys and with a member more", "rules": ["TRN-1", "OUT-4", "ORD-2"], "protocol": "Race",
+         "function": OUTCOME, "record": left, "transaction": {"protocol": RACE, "message": "Right", "out": {"p": "x"}, "extra": 1}},
+        {"name": "a transaction for another protocol", "rules": ["TRN-2", "OUT-4"], "protocol": "Race", "function": OUTCOME,
+         "record": left, "transaction": {"protocol": "sha256:" + "0" * 64, "message": "Nope", "keys": {}, "out": {}}},
+        {"name": "a transaction for a message that the protocol has not", "rules": ["TRN-3", "OUT-4"], "protocol": "Race",
+         "function": OUTCOME, "record": left, "transaction": _race("Nope", {}, {})},
+        {"name": "a transaction whose keys are no object", "rules": ["TRN-4", "OUT-4"], "protocol": "Race", "function": OUTCOME,
+         "record": left, "transaction": {"protocol": RACE, "message": "Right", "keys": [], "out": {"p": "x"}}},
+        {"name": "wrong names and wrong types under keys and under out", "rules": ["TRN-4", "TRN-5", "TRN-6", "OUT-4", "ORD-2"],
+         "protocol": "Race", "function": OUTCOME, "record": left,
+         "transaction": _race("Count", {"id": 7, "zz": 1}, {"n": "one", "aa": 1})},
+        {"name": "a value of the wrong type inside a struct", "rules": ["TRN-6", "OUT-4"], "protocol": "Race", "function": OUTCOME,
+         "record": left, "transaction": _race("Count", ID, {"n": 1, "box": {"w": "wide"}})},
+
+        # -- 9.4: the outcome ----------------------------------------------------------------------
+        {"name": "accepted, with what the message read and each value in its normal form", "rules": ["OUT-1", "OUT-3"],
+         "protocol": "Chain", "function": OUTCOME, "record": asked, "transaction": QUOTE_1},
+        {"name": "accepted, a whole number written with a fraction", "rules": ["OUT-3", "TRN-6"], "protocol": "Race",
+         "function": OUTCOME, "record": left, "transaction": _race("Count", ID, {"n": 1.0, "box": {"w": 2.0}})},
+        {"name": "duplicate", "rules": ["OUT-5", "OUT-1"], "protocol": "Race", "function": OUTCOME, "record": counted,
+         "transaction": COUNT},
+        {"name": "duplicate, the values written in another form", "rules": ["OUT-5"], "protocol": "Race", "function": OUTCOME,
+         "record": counted, "transaction": _race("Count", ID, {"n": 1.0, "box": {"w": 2.0}})},
+        {"name": "refused: another value for an external entry key", "rules": ["OUT-6", "OUT-7"], "protocol": "Race",
+         "function": OUTCOME, "record": left, "transaction": _race("Right", {"id": "R-2"}, {"p": "from b"})},
+        {"name": "refused: another value for a minted entry key", "rules": ["OUT-7"], "protocol": "Chain", "function": OUTCOME,
+         "record": asked, "transaction": _chain("Ask", {}, {"id": "C-2", "item": "pears"})},
+        {"name": "another enactment comes before duplicate", "rules": ["OUT-2", "OUT-7"], "protocol": "Race", "function": OUTCOME,
+         "record": counted, "transaction": _race("Count", {"id": "R-2"}, {"n": 1, "box": {"w": 2}})},
+        {"name": "refused: the sender does not know an input", "rules": ["OUT-6", "OUT-8"], "protocol": "Race", "function": OUTCOME,
+         "record": start, "transaction": ROUND_1},
+        {"name": "refused: the sender already knows two outputs", "rules": ["OUT-8", "ORD-1"], "protocol": "Race",
+         "function": OUTCOME, "record": counted, "transaction": _race("Count", ID, {"n": 9, "box": {"w": 9}})},
+        {"name": "refused: the sender knows a parameter that the message adorns nil", "rules": ["OUT-8"], "protocol": "Race",
+         "function": OUTCOME, "record": remarked, "transaction": CLOSE_1},
+        {"name": "accepted: the sender does not know the parameter that the message adorns nil", "rules": ["OUT-8", "OUT-2"],
+         "protocol": "Race", "function": OUTCOME, "record": one_round, "transaction": CLOSE_1},
+        {"name": "conflict: a second value from a sender that has not seen the first", "rules": ["OUT-9", "OUT-10", "OUT-2"],
+         "protocol": "Race", "function": OUTCOME, "record": left, "transaction": RIGHT},
+        {"name": "conflict: two outputs that one slot already produced", "rules": ["OUT-10", "ORD-3"], "protocol": "Race",
+         "function": OUTCOME, "record": counted, "transaction": TALLY},
+        {"name": "conflict: a key that another message minted with the same value", "rules": ["OUT-10"], "protocol": "Race",
+         "function": OUTCOME, "record": one_round, "transaction": LAP_1},
+        {"name": "accepted: the same message mints another value of the key", "rules": ["OUT-10", "OUT-3"], "protocol": "Race",
+         "function": OUTCOME, "record": one_round, "transaction": ROUND_2},
+
+        # -- 9.5: the next record ------------------------------------------------------------------
+        {"name": "an accepted outcome adds a slot at the end", "rules": ["ENG-2", "ORD-4", "REC-9"], "protocol": "Race",
+         "function": NEXT_RECORD, "record": counted, "outcome": accepted_round},
+        {"name": "the slot has each value in its normal form", "rules": ["ENG-2", "REC-9"], "protocol": "Chain",
+         "function": NEXT_RECORD, "record": asked, "outcome": ENGINES["Chain"].decide(asked, QUOTE_1)},
+        {"name": "an outcome that is not accepted changes nothing", "rules": ["ENG-1"], "protocol": "Race",
+         "function": NEXT_RECORD, "record": left, "outcome": conflict},
+
+        # -- 9.6: the message templates of a role ----------------------------------------------------
+        {"name": "a role that the protocol has not", "rules": ["TPL-1"], "protocol": "Race", "function": TEMPLATES,
+         "record": left, "role": "nobody", "breaks": ["TPL-1"]},
+        {"name": "two messages, by name", "rules": ["TPL-2", "TPL-3", "ORD-5"], "protocol": "Race", "function": TEMPLATES,
+         "record": start, "role": "a"},
+        {"name": "a message that reads what the role has seen and mints a key", "rules": ["TPL-2", "TPL-3"], "protocol": "Race",
+         "function": TEMPLATES, "record": left, "role": "c"},
+        {"name": "one message for two values of a key, in the order in which the role saw them", "rules": ["TPL-3", "ORD-5"],
+         "protocol": "Race", "function": TEMPLATES, "record": two_open_rounds, "role": "a"},
+        {"name": "a role that has seen nothing it can answer", "rules": ["TPL-3"], "protocol": "Race", "function": TEMPLATES,
+         "record": start, "role": "c"},
+        {"name": "a message that mints an entry key, before the first message", "rules": ["TPL-3", "TPL-2"], "protocol": "Chain",
+         "function": TEMPLATES, "record": nothing, "role": "a"},
+        {"name": "a message that mints an entry key is not offered once the record has one", "rules": ["TPL-3"],
+         "protocol": "Chain", "function": TEMPLATES, "record": asked, "role": "a"},
+
+        # -- 9.7: whether a record is done -------------------------------------------------------------
+        {"name": "no whole binding yet", "rules": ["DON-1"], "protocol": "Race", "function": DONE, "record": counted},
+        {"name": "each required parameter has a value", "rules": ["DON-1"], "protocol": "Race", "function": DONE, "record": closed},
+        {"name": "a second round leaves a required parameter without a value", "rules": ["DON-1"], "protocol": "Race",
+         "function": DONE, "record": two_rounds},
+        {"name": "no task before the first message", "rules": ["DON-1"], "protocol": "Chain", "function": DONE, "record": nothing},
+        {"name": "a chain of keys carried through", "rules": ["DON-1"], "protocol": "Chain", "function": DONE, "record": taken},
+        {"name": "a binding that is part of no whole binding", "rules": ["DON-1"], "protocol": "Chain", "function": DONE,
+         "record": second_quote},
+        {"name": "a record that is not done, one message before it is", "rules": ["DON-1"], "protocol": "Chain", "function": DONE,
+         "record": quoted},
+    ]
+
+
+def _answer(vector: dict[str, Any]) -> Any:
+    """What the reference engine gives for *vector*: the value that the
+    function returns, or the word ``refused`` with the rules it names."""
+    engine = ENGINES[vector["protocol"]]
+    try:
+        match vector["function"]:
+            case "outcome":
+                return engine.decide(vector["record"], vector["transaction"])
+            case "next record":
+                return Engine.apply(vector["record"], vector["outcome"])
+            case "templates":
+                return engine.enabled(vector["record"], vector["role"])
+            case "done":
+                return engine.done(vector["record"])
+            case other:
+                raise AssertionError(f"{other!r} is not a function of an engine")
+    except (InvalidRecord, UnknownRole) as refused:
+        return [REFUSED, refused.answer()["rules"]]
+
+
+def build_vectors() -> dict[str, Any]:
+    vectors = []
+    for case in _cases():
+        vector = copy.deepcopy(case)
+        given = _answer(case)
+        if "breaks" in case:
+            assert isinstance(given, list) and given[0] == REFUSED, (case["name"], given)
+            vector["answer"] = REFUSED
+        else:
+            assert not (isinstance(given, list) and given[:1] == [REFUSED]), (case["name"], given)
+            vector["answer"] = given
+        vectors.append(vector)
+    return {
+        "description": (
+            "Calls of the functions of an engine and the answer to each (CONF-2; the specification, sections 9 and 10). "
+            "A vector names a protocol of this file, a function (outcome, next record, templates, done), the inputs of the "
+            "function and the answer. An engine passes a vector when its answer is equal to 'answer' as JSON values. Where "
+            "'answer' is the word 'refused', 'breaks' lists every rule that the input breaks, and an engine passes when it "
+            "refuses the input and names one or more of those rules and no other. 'rules' lists the rules that the vector tests."
+        ),
+        "protocols": {name: protocol.to_body() for name, protocol in PROTOCOLS.items()},
+        "vectors": vectors,
+    }
+
+
+VECTORS = build_vectors()["vectors"]
+
+
+def test_the_vectors_file_is_what_the_cases_build() -> None:
+    assert json.loads(VECTORS_PATH.read_text(encoding="utf-8")) == json.loads(json.dumps(build_vectors()))
+
+
+def test_each_vector_has_a_name_of_its_own_and_the_members_of_its_function() -> None:
+    names = [vector["name"] for vector in VECTORS]
+    assert len(names) == len(set(names))
+    inputs = {"outcome": {"record", "transaction"}, "next record": {"record", "outcome"}, "templates": {"record", "role"}, "done": {"record"}}
+    for vector in VECTORS:
+        assert vector["function"] in FUNCTIONS
+        expected = {"name", "rules", "protocol", "function", "answer"} | inputs[vector["function"]]
+        if vector["answer"] == REFUSED:
+            expected |= {"breaks"}
+        assert set(vector) == expected, vector["name"]
+        assert vector["protocol"] in PROTOCOLS
+
+
+@pytest.mark.parametrize("vector", VECTORS, ids=[vector["name"] for vector in VECTORS])
+def test_the_reference_engine_passes_each_vector(vector: dict[str, Any]) -> None:
+    """Read from the file, as another implementation reads it: the protocol
+    from its body, the inputs as they are written."""
+    held = json.loads(VECTORS_PATH.read_text(encoding="utf-8"))
+    [written] = [v for v in held["vectors"] if v["name"] == vector["name"]]
+    engine = Engine(Protocol.from_body(held["protocols"][written["protocol"]]))
+    try:
+        match written["function"]:
+            case "outcome":
+                given: Any = engine.decide(written["record"], written["transaction"])
+            case "next record":
+                given = Engine.apply(written["record"], written["outcome"])
+            case "templates":
+                given = engine.enabled(written["record"], written["role"])
+            case _:
+                given = engine.done(written["record"])
+    except (InvalidRecord, UnknownRole) as refused:
+        assert written["answer"] == REFUSED, written["name"]
+        named = refused.answer()["rules"]
+        assert len(named) > 0 and all(rule in written["breaks"] for rule in named)
+        return
+    assert written["answer"] != REFUSED, written["name"]
+    assert same_value(given, written["answer"]) and given == written["answer"]
+
+
+def _rules_of_section_9() -> list[str]:
+    text = SPECIFICATION.read_text(encoding="utf-8")
+    section = text[text.index("## 9. The engine"):text.index("## 10. ")]
+    return re.findall(r"^\*\*([A-Z]+-[0-9]+)\.\*\*", section, flags=re.MULTILINE)
+
+
+def test_every_rule_of_section_9_has_a_vector() -> None:
+    tested = {rule for vector in VECTORS for rule in vector["rules"]}
+    rules = _rules_of_section_9()
+    assert len(rules) == 37
+    assert sorted(tested) == sorted(rules)
+
+
+def test_each_of_the_five_outcomes_and_each_reason_and_problem_is_an_answer_of_a_vector() -> None:
+    outcomes = {v["answer"]["outcome"] for v in VECTORS if v["function"] == OUTCOME and v["answer"] != REFUSED}
+    assert outcomes == {"accepted", "duplicate", "refused", "malformed", "conflict"}
+    reasons = {r["reason"] for v in VECTORS if v["function"] == OUTCOME and v["answer"] != REFUSED for r in v["answer"].get("reasons", [])}
+    assert reasons == {"unknown", "already known", "must be unknown", "another enactment"}
+    problems = {p["problem"] for v in VECTORS if v["function"] == OUTCOME and v["answer"] != REFUSED for p in v["answer"].get("problems", [])}
+    assert problems == {"missing", "not expected", "wrong type", "another protocol", "unknown message"}
+    assert {v["answer"] for v in VECTORS if v["function"] == DONE and v["answer"] != REFUSED} == {True, False}
+
+
+def test_the_file_of_vectors_is_not_nested_deeper_than_a_document_may_be() -> None:
+    assert not nests_deeper_than(json.loads(VECTORS_PATH.read_text(encoding="utf-8")), 64)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] != ["--write"]:
+        sys.exit("usage: python tests/engine/test_vectors.py --write")
+    VECTORS_PATH.parent.mkdir(exist_ok=True)
+    VECTORS_PATH.write_text(json.dumps(build_vectors(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"wrote {VECTORS_PATH}")

@@ -2,7 +2,7 @@
 
 Flint is a protocol document for multi-party workflows, a pure engine that runs it with no data store, and a reference verifier. Agent Interaction Language is what an author writes: a charter, which a compiler makes into a protocol document.
 
-**Status, 2026-11-28:** a reference implementation in Python, written to be ported, and a specification that is written in part. Nothing is published. Start with [docs/founding.md](docs/founding.md).
+**Status, 2026-11-29:** a reference implementation in Python, written to be ported, and a specification that is written in part. Nothing is published. Start with [docs/founding.md](docs/founding.md).
 
 **Names.** The project was called Spall until 2026-11-26, and this directory still has that name. "The platform" is the prototype that the first code was copied from; it is being retired. The founding note has a table of the old and the new names.
 
@@ -36,11 +36,11 @@ engine.done(record)
 
 | Artifact | Where | State |
 |---|---|---|
-| Specification | [docs/specification.md](docs/specification.md) | Part I (Flint): sections 1 to 5 are written, with decided statements for 6 and 7. Part II (Agent Interaction Language): sections 11 to 13 and the grammar are written. The rest is listed there as not written. |
+| Specification | [docs/specification.md](docs/specification.md) | Part I (Flint): sections 1 to 5 are written, with decided statements for 6 and 7; sections 9 (the engine) and 10 (the form of a vector) are drafts. Part II (Agent Interaction Language): sections 11 to 13 and the grammar are written. The rest is listed there as not written. |
 | Model, loader and engine | `src/flint/model/`, `src/flint/document/`, `src/flint/engine/` | built |
 | Compiler and printer of a charter | `src/flint/ail/` | built |
 | Reference verifier | `src/flint/verifier/` | built; there is one, and it is not meant to be ported |
-| Test vectors | `tests/wire/vectors/`, `tests/bspl/vectors/` | JSON files that a second implementation can check itself against |
+| Test vectors | `tests/engine/vectors/`, `tests/wire/vectors/`, `tests/bspl/vectors/` | JSON files that a second implementation can check itself against: for an engine, one call of one function each |
 | Proofs | [docs/theory/](docs/theory/) | hand proofs by a proof reader; not mechanically checked |
 | Adapters | `src/flint/adapters/` | built: the JSON Schema of what a role may send, and sentences for a malformed transaction. Not built: transaction signing, hash chain, capsules. |
 | Paper | | not started |
