@@ -27,8 +27,9 @@ A key minted under an ``@external`` key is below it (R-4.7-3: Planning's
 * *One home* (record 0013; R-11.5-1, R-11.5-2) is the model's rule
   ``MSG-8`` (:class:`~flint.model.integrity.KeyIntegrity`) and is not
   checked here: every protocol has it, and the number assumes it.  The
-  home of a parameter no message binds ``out`` is the keys common to the
-  messages that carry it (R-11.5-3).
+  home of each parameter is read from the model.  The home of a parameter
+  no message binds ``out`` is the keys common to the messages that carry
+  it (R-11.5-3), which the model calls its place.
 * *A minted key is compared* (R-11.2-2) is a rule of the semantics, not of
   the protocol's text; the number assumes it.
 
@@ -270,7 +271,11 @@ class _KeyTree:
     """For each message, the keys it carries."""
     breaches: list[Broken]
     home: dict[str, frozenset[str]]
-    """The home of each parameter that has exactly one."""
+    """The home of each non-key (R-11.5-1), or for one that no message
+    binds ``out`` the keys common to the messages that carry it
+    (R-11.5-3): the place that the model gives
+    (:class:`~flint.model.integrity.KeyIntegrity`), read and not worked
+    out here."""
     parents: dict[str, set[frozenset[str]]]
     """For each key, the keys taken ``in`` by each message that mints it."""
     parent: dict[str, tuple[str, ...]]
@@ -292,20 +297,12 @@ class _KeyTree:
         self.adorn = {m.name: {mp.name: mp.adornment for mp in m.parameters} for m in protocol.messages}
         self.carried = {m.name: frozenset(x for x in self.adorn[m.name] if x in self.key_set) for m in protocol.messages}
         self.breaches = []
-        self.home = self._one_home_each()
+        self.home = {name: frozenset(keys) for name, keys in protocol.key_integrity().places.items()}
         self.parents = self._parents()
         self.parent = {k: tuple(sorted(next(iter(s)))) for k, s in self.parents.items() if len(s) == 1 and next(iter(s))}
         self.entry = tuple(sorted(k for k in self.keys if all(not s for s in self.parents[k])))
         self.inner = [k for k in self.keys if any(s for s in self.parents[k])]
         self.above = {}
-
-    def _one_home_each(self) -> dict[str, frozenset[str]]:
-        """Homes (R-11.5-1, R-11.5-3).  Each parameter has one: the model
-        refuses a protocol in which one has two (``MSG-8``)."""
-        home: dict[str, frozenset[str]] = {}
-        for name, homes in _homes(self.protocol, self.adorn, self.carried).items():
-            [home[name]] = homes
-        return home
 
     def _parents(self) -> dict[str, set[frozenset[str]]]:
         """The parents: the keys taken ``in`` by the messages that mint each key."""
@@ -429,24 +426,6 @@ def round_keys(protocol: Protocol) -> tuple[str, ...]:
     carries is a count for each of them, in this order (issue 114, step 5)."""
     entry = rounds(protocol).entry
     return tuple(p.name for p in protocol.parameters if p.key and p.name not in entry)
-
-
-def _homes(
-    protocol: Protocol, adorn: Mapping[str, Mapping[str, Adornment]], carried: Mapping[str, frozenset[str]]
-) -> dict[str, frozenset[frozenset[str]]]:
-    """The homes of each parameter that is not a key (R-11.5-1, R-11.5-3):
-    the keys of each message that binds it ``out``, or, when none does, the
-    keys common to the messages that carry it."""
-    homes: dict[str, frozenset[frozenset[str]]] = {}
-    for p in protocol.parameters:
-        if p.key:
-            continue
-        bound = frozenset(carried[m.name] for m in protocol.messages if adorn[m.name].get(p.name) is Adornment.OUT)
-        if not bound:
-            carriers = [carried[m.name] for m in protocol.messages if p.name in adorn[m.name]]
-            bound = frozenset({frozenset.intersection(*carriers) if carriers else frozenset()})
-        homes[p.name] = bound
-    return homes
 
 
 def _count(
