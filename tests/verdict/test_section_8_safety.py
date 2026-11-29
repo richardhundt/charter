@@ -1,0 +1,543 @@
+"""The specification's sections 8.3 and 8.4, read literally, on the records that the engine reaches.
+
+Section 8.3 defines "safe" and "completes" with the functions of an engine
+(section 9).  Section 8.4 has the property SAF-1: key integrity and mutual
+visibility give safety.  ``Reading83`` is the condition of SAF-1 written out
+as the text reads, from the body of a protocol document, with nothing of the
+reference verifier.  ``Walk`` follows the definition of a reached record
+with the four functions of the reference engine, inside bounds.
+
+What this file holds is the basis "run" that section 8.4 gives for SAF-1:
+no walked record of a protocol with the condition gets the outcome
+``conflict``.  It is no proof.  The walk is bounded: at most ``RECORDS``
+records for a protocol, one seed, two values for each key and one value for
+each other parameter.
+
+The last part of the file runs three claims of the proof question
+``docs/theory/safe-and-completes-proof-question.md`` on the same walks: a
+reached record has no second production, the row of a slot does not change,
+and each transaction that a sender can send has a message template.
+
+Two records that have the same slots in another order are walked once.  No
+rule that accepts or refuses a message reads the order of the slots
+(the note of section 9.1).
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from itertools import combinations, product
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from flint.ail import Charters
+from flint.document import ProtocolDocument
+from flint.engine import Engine, UnusableProtocol
+from flint.model.integrity import KeyIntegrity
+from flint.model.normal_form import normalize_value
+from flint.model.protocol import Protocol
+from flint.verifier.synthetic import synthetic_value
+from flint.verifier.verdict import verdict
+
+ROOT = Path(__file__).parents[2]
+SPECIFICATION = ROOT / "docs" / "specification.md"
+BUDGET = 3_000
+"""The budget of each verdict that this file asks of the reference verifier."""
+RECORDS = 400
+"""The most records that one walk holds."""
+SECONDS = 10.0
+"""The time limit of one walk."""
+
+
+# -- the text, read literally -------------------------------------------------------------------
+
+
+class Reading83:
+    """Key integrity (section 5.5) and the condition of SAF-1 (section 8.4),
+    read from the body of a protocol document."""
+
+    body: dict[str, Any]
+    keys: set[str]
+    external: set[str]
+
+    def __init__(self, body: dict[str, Any]) -> None:
+        self.body = body
+        self.keys = {p["name"] for p in body["parameters"] if p["key"]}
+        self.external = {p["name"] for p in body["parameters"] if p["is"] == "in"}
+
+    def keys_of(self, message: dict[str, Any]) -> set[str]:
+        """Section 5.5: the keys among the inputs and the outputs of the message."""
+        return {name for name in message["in"] + message["out"] if name in self.keys}
+
+    def has_key_integrity(self) -> bool:
+        """Section 5.5: the two conditions, for each non-key that is not external."""
+        for parameter in self.body["parameters"]:
+            name = parameter["name"]
+            if name in self.keys or name in self.external:
+                continue
+            if not self._has_one_home(name) or not self._each_message_has_the_home(name):
+                return False
+        return True
+
+    def _homes(self, name: str) -> list[set[str]]:
+        return [self.keys_of(m) for m in self.body["messages"] if name in m["out"]]
+
+    def _has_one_home(self, name: str) -> bool:
+        """Condition 1: all the messages that have the parameter as an output have the same keys."""
+        homes = self._homes(name)
+        return all(home == homes[0] for home in homes)
+
+    def _each_message_has_the_home(self, name: str) -> bool:
+        """Condition 2: each message that has the parameter in its list has the home among its keys."""
+        homes = self._homes(name)
+        if not homes:
+            return True     # no message has the parameter as an output: it has no home
+        mentions = [m for m in self.body["messages"] if name in m["in"] + m["out"] + m["nil"]]
+        return all(homes[0] <= self.keys_of(m) for m in mentions)
+
+    @staticmethod
+    def mutually_visible(first: dict[str, Any], second: dict[str, Any]) -> bool:
+        """Section 8.4: the same sender, or the sender of each is the receiver of the other."""
+        if first["sender"] == second["sender"]:
+            return True
+        return first["sender"] == second["receiver"] and second["sender"] == first["receiver"]
+
+    def each_two_producers_are_mutually_visible(self) -> bool:
+        """Section 8.4: for each parameter, each two messages that have it as an output."""
+        for parameter in self.body["parameters"]:
+            producers = [m for m in self.body["messages"] if parameter["name"] in m["out"]]
+            if not all(self.mutually_visible(a, b) for a, b in combinations(producers, 2)):
+                return False
+        return True
+
+    def saf_1_says_safe(self) -> bool:
+        """The condition of SAF-1."""
+        return self.has_key_integrity() and self.each_two_producers_are_mutually_visible()
+
+
+class Walk:
+    """The records of one protocol that the engine reaches from one first
+    record (section 8.3), inside the bounds of this file."""
+
+    protocol: Protocol
+    records: dict[str, dict[str, Any]]
+    """Each walked record, under its slots as a set."""
+    after: dict[str, list[str]]
+    """For each record whose transactions were tried: the records that an accepted one gives."""
+    conflicts: list[tuple[dict[str, Any], dict[str, Any]]]
+    """Each (record, transaction) whose outcome was ``conflict``."""
+    tried: list[tuple[dict[str, Any], dict[str, Any], dict[str, Any]]]
+    """Each (record, transaction, outcome) that the walk tried."""
+    closed: bool
+    """Whether the walk tried the transactions of every record it met, and left none out."""
+
+    def __init__(self, protocol: Protocol) -> None:
+        self.protocol = protocol
+        self.records = {}
+        self.after = {}
+        self.conflicts = []
+        self.tried = []
+        self.closed = True
+        self._engine = Engine(protocol)
+        self._body = ProtocolDocument(protocol).to_json()["body"]
+        self._types = {p.name: p.type for p in protocol.parameters}
+        self._keys = {p["name"] for p in self._body["parameters"] if p["key"]}
+        self._walk()
+
+    # -- section 8.3: a first record, and the records reached from it ------------
+    def _first_record(self) -> dict[str, Any]:
+        external = [p["name"] for p in self._body["parameters"] if p["is"] == "in"]
+        seed = {name: normalize_value(self._value(name, 0), self._types[name]) for name in external}
+        return self._engine.initial_record(seed)
+
+    def _walk(self) -> None:
+        first = self._first_record()
+        self.records[self._slots_as_a_set(first)] = first
+        queue = [first]
+        deadline = time.monotonic() + SECONDS
+        while queue and time.monotonic() < deadline:
+            self._try_each_transaction(queue.pop(0), queue)
+        if queue:
+            self.closed = False
+
+    def _try_each_transaction(self, record: dict[str, Any], queue: list[dict[str, Any]]) -> None:
+        here = self._slots_as_a_set(record)
+        self.after[here] = []
+        for transaction in self._transactions(record):
+            outcome = self._engine.decide(record, transaction)
+            self.tried.append((record, transaction, outcome))
+            match outcome["outcome"]:
+                case "conflict":
+                    self.conflicts.append((record, transaction))
+                case "accepted":
+                    self._add(here, Engine.apply(record, outcome), queue)
+                case "duplicate" | "refused":
+                    pass
+                case other:
+                    raise AssertionError(f"the walk made a transaction with the outcome {other!r}: {transaction}")
+
+    def _add(self, here: str, next_record: dict[str, Any], queue: list[dict[str, Any]]) -> None:
+        there = self._slots_as_a_set(next_record)
+        self.after[here].append(there)
+        if there in self.records:
+            return
+        if len(self.records) >= RECORDS:
+            self.closed = False
+            return
+        self.records[there] = next_record
+        queue.append(next_record)
+
+    @staticmethod
+    def _slots_as_a_set(record: dict[str, Any]) -> str:
+        slots = sorted(json.dumps(slot, sort_keys=True, default=float) for slot in record["slots"])
+        return json.dumps([record["seed"], slots], sort_keys=True, default=float)
+
+    # -- the transactions that the walk tries for one record ---------------------
+    def _transactions(self, record: dict[str, Any]) -> list[dict[str, Any]]:
+        """Each message template of each role, filled in; and each message
+        with each choice of the values that the record has for its input
+        keys, whether a template offers it or not."""
+        found = self._from_templates(record) + self._from_every_message(record)
+        once = {json.dumps(transaction, sort_keys=True, default=float): transaction for transaction in found}
+        return list(once.values())
+
+    def _from_templates(self, record: dict[str, Any]) -> list[dict[str, Any]]:
+        found = []
+        for role in self._body["roles"]:
+            for template in self._engine.enabled(record, role["name"]):
+                found += [Engine.fill(template, values) for values in self._supplied(template["supply"])]
+        return found
+
+    def _from_every_message(self, record: dict[str, Any]) -> list[dict[str, Any]]:
+        seen = self._values_of_keys(record)
+        found = []
+        for message in self._body["messages"]:
+            reads = [name for name in message["in"] if name in self._keys]
+            for chosen in product(*(seen.get(name, []) for name in reads)):
+                keys = dict(zip(reads, chosen, strict=True))
+                for values in self._supplied(message["out"]):
+                    found.append({"protocol": record["protocol"], "message": message["name"], "keys": keys, "out": values})
+        return found
+
+    def _values_of_keys(self, record: dict[str, Any]) -> dict[str, list[Any]]:
+        seen: dict[str, list[Any]] = {}
+        for carried in [record["seed"], *(slot["keys"] for slot in record["slots"])]:
+            for name, value in carried.items():
+                if name in self._keys and value not in seen.setdefault(name, []):
+                    seen[name].append(value)
+        return seen
+
+    def _supplied(self, names: list[str]) -> list[dict[str, Any]]:
+        """Each choice of a value for each name: two values for a key, one for another parameter."""
+        choices = [[self._value(name, n) for n in range(2 if name in self._keys else 1)] for name in names]
+        return [dict(zip(names, chosen, strict=True)) for chosen in product(*choices)]
+
+    def _value(self, name: str, n: int) -> Any:
+        return synthetic_value(self._types[name], name, n)
+
+    # -- section 8.3: completes ---------------------------------------------------
+    def reach_a_done_record(self) -> set[str]:
+        """The walked records from which the walk reaches a done record."""
+        good = {key for key, record in self.records.items() if self._engine.done(record)}
+        grew = True
+        while grew:
+            more = {key for key, after in self.after.items() if key not in good and good.intersection(after)}
+            good |= more
+            grew = bool(more)
+        return good
+
+
+# -- the protocols ------------------------------------------------------------------------------
+
+
+def _one(source: str) -> Protocol:
+    [protocol] = Charters().compile(source).values()
+    return protocol
+
+
+EXAMPLES = {
+    # Two roles can each open, and each can close: every two producers are mutually visible.
+    "EitherOpens": """protocol EitherOpens {
+      roles { buyer: Agent; seller: Agent; }
+      bindings { id: String @key; price: String; deal: String; }
+      messages {
+        buyer  -> seller.Bid  { out id; out price; }
+        seller -> buyer.Ask   { out id; out price; }
+        buyer  -> seller.Take { in id; in price; out deal; }
+        seller -> buyer.Sell  { in id; in price; out deal; }
+      }
+    }""",
+    # X and Y produce p, and the sender of Y never sees X.
+    "ThirdProducer": """protocol ThirdProducer {
+      roles { a: Agent; b: Agent; c: Agent; }
+      bindings { id: String @key @external; p: String; }
+      messages { a -> b.X { in id; out p; } c -> b.Y { in id; out p; } }
+    }""",
+    # Two roles that never see each other's message mint the same key.
+    "ThirdMinter": """protocol ThirdMinter {
+      roles { a: Agent; b: Agent; c: Agent; }
+      bindings { id: String @key @external; r: String @key; p: String @nilable; q: String @nilable; }
+      messages { a -> b.X { in id; out r; out p; } c -> b.Y { in id; out r; out q; } }
+    }""",
+    # X and Y are not mutually visible, and the protocol is safe: the token decides.
+    "TokenChoice": """protocol TokenChoice {
+      roles { a: Agent; b: Agent; c: Agent; }
+      bindings { id: String @key; tok: String @nilable; p: String; }
+      messages {
+        a -> b.Open { out id; }
+        a -> c.Give { in id; out tok; nil p; }
+        a -> b.X { in id; out p; nil tok; }
+        c -> b.Y { in id; in tok; out p; }
+      }
+    }""",
+    # Safe; E and F of one round block each other on one record, so Win is never sent.
+    "RetryCross": """protocol RetryCross {
+      roles { a: Agent; b: Agent; c: Agent; }
+      bindings { t: String @key; r: String @key; p: String @nilable; q: String @nilable; g: String; }
+      messages {
+        a -> b.Open   { out t; }
+        a -> b.Start  { in t; out r; }
+        a -> b.E      { in t; in r; out p; nil q; }
+        b -> a.F      { in t; in r; out q; nil p; }
+        a -> c.Win    { in t; in r; in p; in q; }
+        c -> a.Finish { in t; out g; }
+      }
+    }""",
+}
+
+LOST_HOME = """protocol LostHome {
+  roles { a: Agent; b: Agent; }
+  bindings { id: String @key @external; r: String @key; q: String; p: String; }
+  messages {
+    a -> b.Mint { in id; out r; out q; }
+    b -> a.Use  { in id; in q; out p; }
+  }
+}"""
+"""No two messages produce the same parameter.  ``Use`` reads ``q`` and has not its home."""
+
+
+def _protocols() -> list[tuple[str, Protocol]]:
+    """Every charter fixture, and the examples of this file."""
+    found: list[tuple[str, Protocol]] = []
+    for path in sorted([*(ROOT / "tests").rglob("*.charter"), *(ROOT / "specs").rglob("*.charter")]):
+        for name, protocol in Charters().compile(path.read_text()).items():
+            found.append((f"{path.relative_to(ROOT)}:{name}", protocol))
+    found += [(name, _one(source)) for name, source in sorted(EXAMPLES.items())]
+    return found
+
+
+PROTOCOLS = _protocols()
+IDS = [where for where, _ in PROTOCOLS]
+
+
+def _body(protocol: Protocol) -> dict[str, Any]:
+    return ProtocolDocument(protocol).to_json()["body"]
+
+
+# -- the text and the reference say the same of each protocol ------------------------------------
+
+
+@pytest.mark.parametrize(("where", "protocol"), [*PROTOCOLS, ("LostHome", _one(LOST_HOME))], ids=[*IDS, "LostHome"])
+def test_key_integrity_as_section_5_5_reads_is_what_the_reference_finds(where: str, protocol: Protocol) -> None:
+    assert Reading83(_body(protocol)).has_key_integrity() is (not KeyIntegrity(protocol).violations), where
+
+
+def test_lost_home_has_no_key_integrity_and_no_engine_is_made_for_it() -> None:
+    """A protocol without key integrity is not safe (section 8.3), whatever
+    its messages are.  The reference engine is not made for one."""
+    protocol = _one(LOST_HOME)
+    reading = Reading83(_body(protocol))
+    assert reading.each_two_producers_are_mutually_visible()
+    assert not reading.has_key_integrity() and not reading.saf_1_says_safe()
+    with pytest.raises(UnusableProtocol, match="key integrity"):
+        Engine(protocol)
+    assert verdict(protocol, max_states=BUDGET)["safe"]["shown"] is False
+
+
+@pytest.mark.parametrize(("where", "protocol"), PROTOCOLS, ids=IDS)
+def test_the_condition_of_saf_1_as_it_reads_is_the_check_that_the_reference_verifier_names(where: str, protocol: Protocol) -> None:
+    """The reference verifier writes ``mutual visibility`` in ``by`` exactly
+    for the protocols that have the condition of SAF-1."""
+    safe = verdict(protocol, max_states=BUDGET)["safe"]
+    named = safe["shown"] and "mutual visibility" in safe["by"]
+    assert Reading83(_body(protocol)).saf_1_says_safe() is named, where
+
+
+# -- SAF-1, run ---------------------------------------------------------------------------------
+
+
+def _walks_of(protocols: list[tuple[str, Protocol]]) -> list[tuple[str, Walk]]:
+    return [(where, Walk(protocol)) for where, protocol in protocols]
+
+
+def test_no_walked_record_of_a_protocol_with_the_condition_of_saf_1_gets_a_conflict() -> None:
+    """The basis "run" of SAF-1, with its figures.  Section 8.4 quotes them."""
+    with_the_condition = [(where, p) for where, p in PROTOCOLS if Reading83(_body(p)).saf_1_says_safe()]
+    walks = _walks_of(with_the_condition)
+    for where, walk in walks:
+        assert not walk.conflicts, (where, walk.conflicts[0])
+    records = sum(len(walk.records) for _, walk in walks)
+    not_closed = [where for where, walk in walks if not walk.closed]
+    figures = f"{len(walks)} protocols, {records:,} records"
+    assert figures in SPECIFICATION.read_text(encoding="utf-8"), (figures, not_closed)
+
+
+def test_no_walked_record_of_a_protocol_that_the_reference_verifier_shows_safe_gets_a_conflict() -> None:
+    """What ``"shown": true`` says (section 8.3), for the three checks of the
+    reference verifier, on the walked records."""
+    shown = [(where, p) for where, p in PROTOCOLS if verdict(p, max_states=BUDGET)["safe"]["shown"]]
+    assert len(shown) > 40
+    for where, walk in _walks_of(shown):
+        assert not walk.conflicts, (where, walk.conflicts[0])
+
+
+@pytest.mark.parametrize("name", ["ThirdProducer", "ThirdMinter"])
+def test_the_walk_finds_the_conflict_of_a_protocol_that_is_not_safe(name: str) -> None:
+    protocol = _one(EXAMPLES[name])
+    assert not Reading83(_body(protocol)).saf_1_says_safe()
+    assert verdict(protocol, max_states=BUDGET)["safe"]["shown"] is False
+    walk = Walk(protocol)
+    assert walk.closed and walk.conflicts
+    record, transaction = walk.conflicts[0]
+    assert len(record["slots"]) == 1 and record["slots"][0]["message"] != transaction["message"]
+
+
+def test_the_condition_of_saf_1_is_not_necessary() -> None:
+    """``TokenChoice``: X and Y produce ``p`` and are not mutually visible.
+    No walked record gets a conflict, and the reference verifier shows the
+    protocol safe by another check."""
+    protocol = _one(EXAMPLES["TokenChoice"])
+    assert not Reading83(_body(protocol)).saf_1_says_safe()
+    safe = verdict(protocol, max_states=BUDGET)["safe"]
+    assert safe["shown"] is True and "mutual visibility" not in safe["by"]
+    walk = Walk(protocol)
+    assert walk.closed and not walk.conflicts
+
+
+# -- completes ----------------------------------------------------------------------------------
+
+
+def test_a_protocol_whose_completion_the_reference_verifier_proved_reaches_a_done_record_from_each_walked_record() -> None:
+    """What ``"verdict": "proved"`` says (section 8.3), on the walks that are
+    closed.  A walk that is not closed is not judged: a done record can be
+    outside it."""
+    proved = [(where, p) for where, p in PROTOCOLS if verdict(p, max_states=BUDGET)["completes"]["verdict"] == "proved"]
+    judged = 0
+    for where, walk in _walks_of(proved):
+        if not walk.closed:
+            continue
+        judged += 1
+        assert walk.reach_a_done_record() == set(walk.records), where
+    assert judged > 20
+
+
+def test_a_safe_protocol_that_does_not_complete_is_not_called_proved() -> None:
+    """``RetryCross`` is safe by SAF-1.  No walked record reaches a done
+    record, and the walk is closed for the values that it tries."""
+    protocol = _one(EXAMPLES["RetryCross"])
+    assert Reading83(_body(protocol)).saf_1_says_safe()
+    walk = Walk(protocol)
+    assert walk.closed and not walk.conflicts
+    assert walk.reach_a_done_record() == set()
+    assert verdict(protocol, max_states=BUDGET)["completes"] == {"verdict": "not established"}
+
+
+# -- three claims of the proof question, run ------------------------------------------------------
+
+
+class Rows:
+    """Section 9.3, read literally, for one record: the home of a parameter
+    (section 5.5), the value of a parameter at keys, and the inputs of the
+    row of a slot."""
+
+    reading: Reading83
+    record: dict[str, Any]
+
+    def __init__(self, reading: Reading83, record: dict[str, Any]) -> None:
+        self.reading = reading
+        self.record = record
+
+    def home(self, name: str) -> set[str]:
+        [first, *_] = [m for m in self.reading.body["messages"] if name in m["out"]]
+        return self.reading.keys_of(first)
+
+    def values_at(self, name: str, keys: dict[str, Any]) -> list[Any]:
+        """Each value that the text can mean with "the value of a parameter at keys"."""
+        if name in self.reading.external:
+            return [self.record["seed"][name]]
+        home = self.home(name)
+        if not home <= set(keys):
+            return []
+        slots = [s for s in self.record["slots"] if name in s["out"] and all(s["keys"][k] == keys[k] for k in home)]
+        return [s["out"][name] for s in slots]
+
+    def inputs_of(self, slot: dict[str, Any]) -> dict[str, list[Any]]:
+        [message] = [m for m in self.reading.body["messages"] if m["name"] == slot["message"]]
+        return {name: self.values_at(name, slot["keys"]) for name in message["in"] if name not in self.reading.keys}
+
+    def has_a_second_production(self) -> bool:
+        """Two slots that produce one non-key under the same keys of its home,
+        or that mint one key and are equal on each key that both have."""
+        for first, second in combinations(self.record["slots"], 2):
+            shared = set(first["keys"]) & set(second["keys"])
+            if any(first["keys"][k] != second["keys"][k] for k in shared):
+                continue
+            if set(first["out"]) & set(second["out"]) or self._minted(first) & self._minted(second):
+                return True
+        return False
+
+    def _minted(self, slot: dict[str, Any]) -> set[str]:
+        [message] = [m for m in self.reading.body["messages"] if m["name"] == slot["message"]]
+        return {name for name in message["out"] if name in self.reading.keys}
+
+
+WITH_KEY_INTEGRITY = [(where, p) for where, p in PROTOCOLS if Reading83(_body(p)).has_key_integrity()]
+
+
+def test_the_protocols_of_the_three_claims_are_the_ones_an_engine_is_made_for() -> None:
+    assert len(PROTOCOLS) == 54 and len(WITH_KEY_INTEGRITY) == 50
+
+
+@pytest.mark.parametrize(("where", "protocol"), WITH_KEY_INTEGRITY, ids=[where for where, _ in WITH_KEY_INTEGRITY])
+def test_a_walked_record_has_no_second_production_and_one_value_for_each_input(where: str, protocol: Protocol) -> None:
+    """Claims 1 and 2: on a reached record no two slots are a second
+    production, so "the value of a parameter at keys" is one value; and the
+    inputs of a slot, read from a later record, are the ``in`` of the outcome
+    that made the slot."""
+    reading = Reading83(_body(protocol))
+    walk = Walk(protocol)
+    for record in walk.records.values():
+        rows = Rows(reading, record)
+        assert not rows.has_a_second_production(), (where, record["slots"])
+        for slot in record["slots"]:
+            assert all(len(values) == 1 for values in rows.inputs_of(slot).values()), (where, slot)
+    for record, _, outcome in walk.tried:
+        if outcome["outcome"] != "accepted":
+            continue
+        before, after = Rows(reading, record), Rows(reading, Engine.apply(record, outcome))
+        *earlier, new = after.record["slots"]
+        assert {name: values[0] for name, values in after.inputs_of(new).items()} == outcome["in"], (where, new)
+        assert [after.inputs_of(slot) for slot in earlier] == [before.inputs_of(slot) for slot in record["slots"]], where
+
+
+@pytest.mark.parametrize(("where", "protocol"), WITH_KEY_INTEGRITY, ids=[where for where, _ in WITH_KEY_INTEGRITY])
+def test_a_transaction_that_its_sender_can_send_has_a_message_template(where: str, protocol: Protocol) -> None:
+    """Claim 8: when the outcome is ``accepted`` or ``conflict``, the list of
+    message templates of the sender has one with the message and the keys of
+    the transaction, and with the ``in`` of an accepted outcome."""
+    senders = {m["name"]: m["sender"] for m in _body(protocol)["messages"]}
+    engine = Engine(protocol)
+    met = 0
+    for record, transaction, outcome in Walk(protocol).tried:
+        if outcome["outcome"] not in ("accepted", "conflict"):
+            continue
+        met += 1
+        templates = engine.enabled(record, senders[transaction["message"]])
+        same = [t for t in templates if t["message"] == transaction["message"] and t["keys"] == transaction["keys"]]
+        assert len(same) == 1, (where, transaction)
+        if outcome["outcome"] == "accepted":
+            assert same[0]["in"] == outcome["in"], (where, transaction)
+    assert met, where

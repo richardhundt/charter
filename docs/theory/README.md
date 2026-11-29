@@ -11,8 +11,11 @@
 | `one_line_bindings_proofs.md` | the proof reader's answer to it, the same day |
 | `slots-rebuild-proof-question.md` | the fourth question, 2026-11-24: under key integrity alone, is the line rebuilt from the seed, the values and the slots? Eight claims |
 | `slot_rebuild_proofs.md` | the proof reader's answer to it, 2026-11-25 |
+| `sealed-values-proof-question.md` | the fifth question, 2026-11-25: what does a step need in the clear? Nine claims |
+| `sealed_values_proofs.md` | the proof reader's answer to it, the same day |
+| `safe-and-completes-proof-question.md` | the sixth question, 2026-11-29: are "safe" and "completes" of the specification's section 8.3 what the proofs are about? Nine claims, against the text of section 9. Not answered |
 | `key_shapes_proofs.md` | Flint's proofs for the key shapes the verifier covers; borrowed with the code because a test reads it |
 
 The answers are hand proofs by one reader and are not mechanically checked. `../founding.md` says what was run and what was only read.
 
-The five answer files were written inside the Flint platform checkout. Their relative links (`../../packages/…`, `../decisions/…`, `lost_paper.md`, `key_shapes_proofs.md`) point into that checkout, at `/Users/richard/Projects/flint-platform`, and do not resolve here yet.
+The first five answer files (not `sealed_values_proofs.md`) were written inside the Flint platform checkout. Their relative links (`../../packages/…`, `../decisions/…`, `lost_paper.md`, `key_shapes_proofs.md`) point into that checkout, at `/Users/richard/Projects/flint-platform`, and do not resolve here yet.

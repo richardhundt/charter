@@ -254,11 +254,13 @@ def test_every_verdict_that_the_reference_verifier_makes_is_a_verdict_as_the_tex
 def test_each_rule_of_section_8_1_has_one_check_named_by_its_identifier() -> None:
     """``VER-3`` is checked by ``_check_ver_3`` and by no other function,
     as for the rules of sections 5 and 6.  ``VER-6`` says that a loader
-    refuses what breaks one of the others, and has no check of its own."""
+    refuses what breaks one of the others, and has no check of its own.
+    ``SAF-1`` (section 8.4) is a property, not a rule: no check names it."""
     text = SPECIFICATION.read_text(encoding="utf-8")
     section = text[text.index("## 8. Safety, completion, the verdict and the loader"):text.index("## 9. The engine")]
-    rules = set(re.findall(r"^\*\*([A-Z]+-[0-9]+)\.\*\*", section, flags=re.MULTILINE))
-    assert rules == {"VER-1", "VER-2", "VER-3", "VER-4", "VER-5", "VER-6"}
+    written = set(re.findall(r"^\*\*([A-Z]+-[0-9]+)\.\*\*", section, flags=re.MULTILINE))
+    assert written == {"VER-1", "VER-2", "VER-3", "VER-4", "VER-5", "VER-6", "SAF-1"}
+    assert "SAF-1 is a property (section 1.5). It is not a rule." in section
     tree = ast.parse((ROOT / "src" / "flint" / "document" / "verdict.py").read_text(encoding="utf-8"))
     raised: set[tuple[str, str]] = set()
     for function in ast.walk(tree):

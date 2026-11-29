@@ -1,6 +1,6 @@
 # Agent Interaction Language: specification
 
-**Status:** draft of 2026-11-29, in two parts. Written: section 1; sections 2 to 5 of Part I; sections 6, 7, 9 and 10 as drafts; section 8 in part, as a draft; sections 11 to 13 and Appendix B of Part II. Richard has not reviewed the text.
+**Status:** draft of 2026-11-29, in two parts. Written: section 1; sections 2 to 5 of Part I; sections 6 to 10 as drafts; sections 11 to 13 and Appendix B of Part II. Richard has not reviewed the text.
 
 ## 1. About this document
 
@@ -156,6 +156,8 @@ Each term has one meaning in this document. The full definition is in the sectio
 | protocol document | A protocol as JSON. It has a head and a body. | 7 |
 | hash | The SHA-256 hash of the body of a protocol document. It is the identity of the protocol. | 7 |
 | verdict | The result that a verifier returns for one protocol. | 8 |
+| safe | A protocol is safe when no enactment of it can produce a second value for a parameter under the same keys. | 8.3 |
+| completes | A protocol completes when each enactment of it can still come to a record that is done. | 8.3 |
 | record | The state of one enactment. It contains the hash of its protocol, a seed and slots. | 9 |
 | seed | The values of the external parameters of a record. | 9 |
 | slot | One accepted message in a record. It contains the name of the message, its keys and the non-key values that the sender supplied. | 9 |
@@ -612,7 +614,7 @@ Note: an item of `verdicts` that has not the form of a verdict breaks a rule of 
 
 ## 8. Safety, completion, the verdict and the loader
 
-**Status of this section:** draft of 2026-11-29, first pass: the form of a verdict (8.1) and what a loader does with it (8.2). What the words "safe" and "completes" say of a protocol is not written (8.3). Richard has not reviewed the text.
+**Status of this section:** draft of 2026-11-29, in two passes. The first: the form of a verdict (8.1) and what a loader does with it (8.2). The second: what the words "safe" and "completes" say of a protocol (8.3), and the property SAF-1 with its basis (8.4). Richard has not reviewed the text.
 
 A verifier examines a protocol and makes a verdict. A verdict is a JSON object. The head of a protocol document contains a list of verdicts (DOC-17). A loader reads them.
 
@@ -678,9 +680,80 @@ Note: a loader does not make a verdict, and it does not examine the protocol for
 
 Note: each verdict in the head is about the body of the document (DOC-17). An engine does not read a verdict.
 
-### 8.3 What is not written
+### 8.3 What a verdict says
 
-What it means that a protocol is safe. What it means that a protocol completes. What each statement of a verdict rests on.
+These terms are definitions. They are not rules. Each term is about one protocol and the functions of an engine for that protocol (section 9).
+
+| Term | Definition | Source |
+|---|---|---|
+| first record | A record that has no slot. | ours |
+| next record | For a record, and a transaction whose outcome for that record is `accepted`: the record that ENG-2 gives. | ours |
+| reached from | A record *B* is reached from a record *A* when *B* is *A*, or when *B* is a next record of a record that is reached from *A*. | ours |
+| reached record | A record that is reached from a first record. | ours |
+| safe | A protocol is safe when it has key integrity (section 5.5), and no transaction has the outcome `conflict` for a reached record. | ours |
+| completes | A protocol completes when, from each reached record, a record is reached for which the answer of DON-1 is `true`. | ours |
+
+The table gives the statement that a verifier makes with each value.
+
+| Member | Value | Statement |
+|---|---|---|
+| `shown` of `safe` | `true` | The protocol is safe. |
+| `shown` of `safe` | `false` | No statement. The verifier did not show that the protocol is safe. It did not show that the protocol is not safe. |
+| `verdict` of `completes` | `proved` | The protocol completes. |
+| `verdict` of `completes` | `refuted` | The protocol does not complete. |
+| `verdict` of `completes` | `not established` | No statement. |
+
+Note: a statement is the statement of the verifier that the verdict names. This document has no rule for a verifier (section 3.2). The caller decides which verifier to trust.
+
+Note: the two definitions are about every first record and every transaction. Thus they are about every value of every type. A verifier cannot try each value. Section 8.4 gives a condition on the declarations of a protocol that is sufficient for safety.
+
+Note: the terms of section 9 use the home of a parameter. Each parameter has one home only when the protocol has key integrity. For that reason, key integrity is the first condition of "safe".
+
+Note: the two definitions are about one record, which is one enactment. No function of an engine reads two records.
+
+Note: an engine does not read a verdict. It returns `conflict` for every protocol (OUT-10). For a safe protocol, no reached record gives that outcome.
+
+Note: a protocol can be safe and not complete. A loader accepts a document whose protocol is not shown to complete (section 8.2).
+
+Note: "completes" says that a done record can be reached. It does not say that the agents reach one. Each agent decides which message it sends.
+
+### 8.4 A property of safe protocols
+
+This term is a definition.
+
+| Term | Definition | Source |
+|---|---|---|
+| mutually visible | Two messages are mutually visible when they have the same sender, or when the sender of each message is the receiver of the other message. | ours |
+
+**SAF-1.** A protocol is safe if the two statements that follow are true.
+
+1. The protocol has key integrity (section 5.5).
+2. For each parameter, each two messages that have the parameter as an output are mutually visible.
+
+SAF-1 is a property (section 1.5). It is not a rule. The table gives its basis.
+
+| Part | Basis |
+|---|---|
+| The statement, for one sequence of messages in which each sender decides with the messages that it sent or received. | proved: a proof by hand, by the proof reader, 2026-11-24 (`docs/theory/one_line_safety_proofs.md`, section 1). No machine checked the proof. Claude followed the proof against the code of those rules. |
+| The statement, for the functions of section 9. | run: `tests/verdict/test_section_8_safety.py`: 41 protocols, 948 records, and no outcome `conflict`. The bounds: one first record for each protocol, two values for each key, one value for each other parameter, and at most 400 records for a protocol. argued: the slot that produced the value first is a message that the sender of the transaction sent or received, so that sender knows the output, and the outcome is `refused` (OUT-8). A question for a proof is written (`docs/theory/safe-and-completes-proof-question.md`). It is not answered. |
+
+Note: a key that a message mints is an output of the message (section 5.5). Statement 2 applies to keys also.
+
+Note: the condition is sufficient. It is not necessary. A protocol can be safe when two of its messages have the same output and are not mutually visible: for example, when one role chooses. That role sends the first message, or it sends an input that the second message needs, and it cannot do both.
+
+Note: the reference verifier has the name `flint-reference/0.1`. It writes three names in `by` of `safe`. Each name is a check. The table gives the basis of each check. Each proof is a proof by hand, and no machine checked it.
+
+| Name | The check | Basis |
+|---|---|---|
+| `mutual visibility` | The condition of SAF-1. | SAF-1. |
+| `transfer` | A search found no second value for a parameter when each role decides with its own history, and a message can arrive late (LoST III-A). | `docs/theory/forked_line_proofs.md`, section 1. The proof uses a rule of the platform whose proof is not in this repository. |
+| `exposed pairs` | For each two messages that have the same output and are not mutually visible, a search found no run in which the two give a second value. | `docs/theory/one_line_safety_proofs.md`, sections 2 and 3. Claude did not check the part about the search. |
+
+Note: the reference verifier writes `proved` in `completes`, with `"by": "transfer"`, when the protocol is safe and completes with the histories of LoST, and one of three conditions on its declarations is true (`docs/theory/forked_line_proofs.md`, section 2). The reference verifier does not write `refuted`.
+
+Note: each search of the reference verifier examines at most `budget` states. A search that stops at that limit shows nothing.
+
+Note: the same test walks the records of each protocol that the reference verifier shows safe, and of each protocol whose completion it proved. No walked record gives `conflict`, and each walked record reaches a done record. That is the basis "run", inside the same bounds.
 
 ## 9. The engine
 
@@ -889,7 +962,7 @@ Note: LoST III-A says that an enactment computes at most one value for a paramet
 
 Note: a collision does not contain the values that the slot produced. The sender of the transaction has not seen them.
 
-Note: a safe verdict says that no enactment of the protocol produces one value twice (section 8.3, which is not written; the basis of that statement belongs there). The outcome `conflict` protects the record for every protocol that the engine is given, with a safe verdict or without one.
+Note: a protocol is safe when no reached record gives the outcome `conflict` (section 8.3). The outcome `conflict` protects the record for every protocol that the engine is given, with a safe verdict or without one.
 
 ### 9.5 The next record
 
@@ -1064,7 +1137,6 @@ Note: a protocol in a vector file for an engine has no verdict, and it does not 
 
 | Section | Subject |
 |---|---|
-| 8.3 | What "safe" and "completes" say of a protocol, and what each statement of a verdict rests on |
 | Appendix A | Where the rules depart from BSPL and LoST |
 
 # Part II. Agent Interaction Language
