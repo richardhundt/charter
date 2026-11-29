@@ -81,7 +81,6 @@ def _verdict(s: Safety) -> dict[str, Any]:
         "basis": str(s.basis),
         "needed": None if s.needed is None else list(s.needed),
         "breaches": [[str(b.breach), b.subject, [list(g) for g in b.groups]] for b in s.breaches],
-        "integrity": [v.sentence for v in s.integrity],
         "searches": [[list(x.rounds), x.states, x.finished] for x in s.searches],
         "searched": list(s.searched),
         "conflict": None if c is None else {

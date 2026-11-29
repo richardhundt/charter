@@ -14,7 +14,8 @@ Three are implemented:
   (the verdict of :func:`flint.verifier.search.verdicts`).  Every run on one line is
   a run under role histories, so safety transfers
   (``docs/theory/forked_line_proofs.md``).
-* :attr:`Check.VISIBILITY`.  Key integrity holds, and every two messages
+* :attr:`Check.VISIBILITY`.  Every protocol has key integrity (the
+  model's rule ``MSG-8``), which this check needs; and every two messages
   that produce the same parameter have the same sender or run in opposite
   directions between the same two roles.  The earlier producer is then in
   the later sender's view and blocks it
@@ -59,7 +60,6 @@ from itertools import combinations
 
 from flint.verifier.constraints.machine import Covered, coverage
 from flint.verifier.constraints.safety import Only, safety, series
-from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment, MessageDefinition
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis
@@ -74,7 +74,7 @@ class Check(StrEnum):
     TRANSFER = "transfer"
     """Safe under LoST's role histories."""
     VISIBILITY = "mutual visibility"
-    """Key integrity, and no exposed pair of producers."""
+    """No exposed pair of producers."""
     EXPOSED = "exposed pairs"
     """A covered key shape, and no exposed pair with a support that can be
     ordered."""
@@ -199,8 +199,6 @@ class LineSafety:
     reads."""
     exposed: tuple[Exposed, ...]
     """The pairs of producers that are not mutually visible."""
-    key_integrity: bool
-    """Whether key integrity holds, which the visibility check needs."""
     exposed_search: ExposedSearch
     """What the pair solver said of the exposed pairs alone."""
 
@@ -219,16 +217,15 @@ def line_safety(protocol: Protocol, transfer: Safety, *, max_states: int) -> Lin
     safe.  Mutual visibility can still show the protocol safe, with no bound.
     """
     exposed = exposed_pairs(protocol)
-    key_integrity = KeyIntegrity(protocol).holds()
     searched = exposed_search(protocol, max_states=max_states)
     shown_by = []
     if transfer.verdict is Verdict.SAFE:
         shown_by.append(Check.TRANSFER)
-    if key_integrity and not exposed:
+    if not exposed:
         shown_by.append(Check.VISIBILITY)
     if searched.safe:
         shown_by.append(Check.EXPOSED)
-    return LineSafety(tuple(shown_by), transfer, exposed, key_integrity, searched)
+    return LineSafety(tuple(shown_by), transfer, exposed, searched)
 
 
 __all__ = ["Check", "Exposed", "ExposedSearch", "LineSafety", "exposed_pairs", "exposed_search", "line_safety"]

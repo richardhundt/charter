@@ -39,6 +39,7 @@ from typing import Any
 
 from flint.model.body import ProtocolBody
 from flint.model.identity import FORM, canonical_json, hash_of
+from flint.model.integrity import KeyIntegrity
 from flint.model.models import (
     AGENT,
     DOC_4,
@@ -249,6 +250,7 @@ class Protocol:
         self._check_msg_5()
         self._check_msg_6()
         self._check_msg_7()
+        self._check_msg_8()
 
     def _check_pro_2(self) -> None:
         """PRO-2: two or more roles and one or more messages [BSPL L1]."""
@@ -460,7 +462,28 @@ class Protocol:
                     _about_parameter(parameter.name),
                 )
 
+    def _check_msg_8(self) -> None:
+        """MSG-8: the protocol has key integrity [LoST III-C: "if two
+        constituent message schemas (or protocols) of a protocol share a
+        nonkey parameter, the constituent schemas also share the key of
+        the nonkey parameter"].  All the messages that produce a non-key
+        have the same keys, its home, and each message that mentions it
+        has the home among its keys.  Without it, "the home of a
+        parameter" names no one set of keys, and the rules of the engine
+        read the home.  The first violation is the one that the refusal
+        names (:class:`~flint.model.integrity.KeyIntegrity`)."""
+        violations = self.key_integrity().violations
+        if violations:
+            first = violations[0]
+            raise RuleBroken("MSG-8", first.sentence, first.subject)
+
     # -- what a caller asks of a protocol ----------------------------------------
+
+    def key_integrity(self) -> KeyIntegrity:
+        """The home and the place of each non-key of this protocol
+        (:class:`~flint.model.integrity.KeyIntegrity`).  It has no
+        violation: a protocol that has one is not made (``MSG-8``)."""
+        return KeyIntegrity(self.parameters, self.messages)
 
     def role_type_chain(self, name: str) -> list[str]:
         """``[name, the type it extends, ..., "Agent"]`` for a role type of

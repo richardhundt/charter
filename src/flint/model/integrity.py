@@ -2,21 +2,22 @@
 (the specification's section 5.5; LoST III-C).
 
 This is the one place that works it out (:class:`KeyIntegrity`).  The
-engine reads it and refuses a protocol that has violations.  The verifier
-lists the violations in its report (:mod:`flint.verifier.verify`), checks
-them before the safety verdicts under LoST (the number of rounds assumes
-key integrity), and reads the place of a parameter for its reference
-rules.  It reads the model only.
+model reads it when it makes a protocol and refuses one that has a
+violation (the rule ``MSG-8``).  So every protocol that exists has key
+integrity, and nothing checks it a second time: the engine and the verifier
+read the home and the place of a parameter from the protocol
+(:meth:`flint.model.protocol.Protocol.key_integrity`).  This module reads
+the parameters and the messages of a protocol, and not the protocol: it
+sits below it.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any
 
 from flint.model.names import sorted_names
-from flint.model.models import Adornment
-from flint.model.protocol import Protocol
+from flint.model.models import Adornment, MessageDefinition, ParameterDefinition, Subject, SubjectKind
 
 
 @dataclass(frozen=True)
@@ -25,14 +26,9 @@ class KeyIntegrityViolation:
 
     sentence: str
     """What is broken, for a person."""
-    details: dict[str, Any]
-    """The same as data: the parameter, and either its homes, or the
-    message that mentions it without its home."""
-
-
-class TwoHomes(ValueError):
-    """What refuses a question about the place of a parameter that has two
-    homes: it has no place."""
+    subject: Subject
+    """The part of the protocol that breaks it: the parameter that has two
+    homes, or the message that mentions a parameter without its home."""
 
 
 Mention = tuple[str, Adornment]
@@ -44,8 +40,8 @@ produce it under them."""
 
 
 class KeyIntegrity:
-    """The key integrity of one protocol: messages that share a non-key
-    parameter share its key.
+    """The key integrity of one protocol, from its parameters and its
+    messages: messages that share a non-key parameter share its key.
 
     LoST, section III-C: "if two constituent message schemas (or protocols)
     of a protocol share a nonkey parameter, the constituent schemas also
@@ -66,11 +62,11 @@ class KeyIntegrity:
     Every list of keys here is by name.
     """
 
-    protocol: Protocol
     violations: list[KeyIntegrityViolation]
     """Each way in which the protocol breaks key integrity, in the order of
     the protocol's parameters and then of its messages.  Empty when the
-    protocol has key integrity."""
+    protocol has key integrity, as every protocol that the model has made
+    does (``MSG-8``)."""
     homes: dict[str, list[str]]
     """The home of each non-key that a message produces and that has one
     home."""
@@ -82,35 +78,21 @@ class KeyIntegrity:
     non-key with two homes has no place.  "Place" is this code's word: the
     specification defines the home only."""
 
-    def __init__(self, protocol: Protocol) -> None:
-        self.protocol = protocol
+    def __init__(self, parameters: Sequence[ParameterDefinition], messages: Sequence[MessageDefinition]) -> None:
         self.violations = []
         self.homes = {}
         self.places = {}
-        self._carried = self._carried_keys()
-        for parameter in protocol.parameters:
+        self._messages = messages
+        self._carried = self._carried_keys(parameters)
+        for parameter in parameters:
             if not parameter.key:
                 self._add_parameter(parameter.name)
 
-    def holds(self) -> bool:
-        """Whether the protocol has key integrity."""
-        return len(self.violations) == 0
-
-    def place(self, parameter: str) -> list[str]:
-        """The place of the non-key *parameter*.  :class:`TwoHomes` when it
-        has two homes; a ``KeyError`` when the protocol has no such
-        non-key."""
-        if parameter in self.places:
-            return self.places[parameter]
-        if self.protocol.parameter(parameter).key:
-            raise KeyError(parameter)
-        raise TwoHomes(f"'{parameter}' of protocol '{self.protocol.name}' has two homes, so it has no place")
-
-    def _carried_keys(self) -> dict[str, list[str]]:
+    def _carried_keys(self, parameters: Sequence[ParameterDefinition]) -> dict[str, list[str]]:
         """The keys that each message carries, taken or minted, by name."""
-        key_names = {parameter.name for parameter in self.protocol.key_parameters()}
+        key_names = {parameter.name for parameter in parameters if parameter.key}
         carried: dict[str, list[str]] = {}
-        for message in self.protocol.messages:
+        for message in self._messages:
             carried[message.name] = sorted_names(
                 adorned.name for adorned in message.parameters if adorned.name in key_names and adorned.adornment != Adornment.NIL
             )
@@ -134,7 +116,7 @@ class KeyIntegrity:
         """Every message that mentions *parameter*, with the adornment, in
         the order of the protocol's messages."""
         mentions: list[Mention] = []
-        for message in self.protocol.messages:
+        for message in self._messages:
             for adorned in message.parameters:
                 if adorned.name == parameter:
                     mentions.append((message.name, adorned.adornment))
@@ -174,10 +156,7 @@ class KeyIntegrity:
         )
         return KeyIntegrityViolation(
             sentence=f"Parameter '{parameter}' is bound out under more than one key: {listed}",
-            details={
-                "parameter": parameter,
-                "homes": [{"keys": list(keys), "messages": messages} for keys, messages in homes],
-            },
+            subject=Subject(SubjectKind.PARAMETER, parameter),
         )
 
     def _home_not_carried(self, parameter: str, home: Home, mentions: list[Mention]) -> list[KeyIntegrityViolation]:
@@ -195,13 +174,6 @@ class KeyIntegrity:
                     f"{carried}, not its home {list(keys)}, the keys "
                     f"{', '.join(repr(m) for m in home_messages)} binds it under"
                 ),
-                details={
-                    "parameter": parameter,
-                    "home": list(keys),
-                    "home_messages": home_messages,
-                    "message": name,
-                    "adornment": adornment.value,
-                    "keys": carried,
-                },
+                subject=Subject(SubjectKind.MESSAGE, name),
             ))
         return violations

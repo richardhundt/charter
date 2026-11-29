@@ -167,7 +167,7 @@ def test_a_scaled_decimal_aliases_only_the_same_digits() -> None:
         protocol Both {
           include Left as l;
           include Right as r;
-          aliases { amount: l.amount | r.amount; }
+          aliases { id: l.id | r.id; amount: l.amount | r.amount; }
         }
     """
     Charters(composed("Decimal(12, 2)", "Decimal(12, 2)")).compile(both)

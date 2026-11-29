@@ -10,7 +10,6 @@ from collections import Counter
 
 from flint.ail import Charters
 from flint.verifier.history import Block, Blocker, History, Instance, enabled_candidates, insert, is_enabled
-from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.verifier.search import Verdict, verdicts
@@ -65,7 +64,7 @@ JOIN = """protocol JoinKeys {
 
 def protocol(charter):
     [p] = Charters().compile(charter).values()
-    assert not KeyIntegrity(p).violations
+    assert not p.key_integrity().violations
     return p
 
 

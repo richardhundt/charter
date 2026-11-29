@@ -1,8 +1,9 @@
 """The specification's sections 8.3 and 8.4, read literally, on the records that the engine reaches.
 
 Section 8.3 defines "safe" and "completes" with the functions of an engine
-(section 9).  Section 8.4 has the property SAF-1: key integrity and mutual
-visibility give safety.  ``Reading83`` is the condition of SAF-1 written out
+(section 9).  Section 8.4 has the property SAF-1: mutual visibility gives
+safety.  Each protocol has key integrity, which is the rule MSG-8 of
+section 5.5.  ``Reading83`` is the condition of SAF-1 written out
 as the text reads, from the body of a protocol document, with nothing of the
 reference verifier.  ``Walk`` follows the definition of a reached record
 with the four functions of the reference engine, inside bounds.
@@ -35,8 +36,7 @@ import pytest
 
 from flint.ail import Charters
 from flint.document import ProtocolDocument
-from flint.engine import Engine, UnusableProtocol
-from flint.model.integrity import KeyIntegrity
+from flint.engine import Engine
 from flint.model.normal_form import normalize_value
 from flint.model.protocol import Protocol
 from flint.verifier.synthetic import synthetic_value
@@ -115,7 +115,7 @@ class Reading83:
 
     def saf_1_says_safe(self) -> bool:
         """The condition of SAF-1."""
-        return self.has_key_integrity() and self.each_two_producers_are_mutually_visible()
+        return self.each_two_producers_are_mutually_visible()
 
 
 class Walk:
@@ -308,17 +308,6 @@ EXAMPLES = {
     }""",
 }
 
-LOST_HOME = """protocol LostHome {
-  roles { a: Agent; b: Agent; }
-  bindings { id: String @key @external; r: String @key; q: String; p: String; }
-  messages {
-    a -> b.Mint { in id; out r; out q; }
-    b -> a.Use  { in id; in q; out p; }
-  }
-}"""
-"""No two messages produce the same parameter.  ``Use`` reads ``q`` and has not its home."""
-
-
 def _protocols() -> list[tuple[str, Protocol]]:
     """Every charter fixture, and the examples of this file."""
     found: list[tuple[str, Protocol]] = []
@@ -340,21 +329,33 @@ def _body(protocol: Protocol) -> dict[str, Any]:
 # -- the text and the reference say the same of each protocol ------------------------------------
 
 
-@pytest.mark.parametrize(("where", "protocol"), [*PROTOCOLS, ("LostHome", _one(LOST_HOME))], ids=[*IDS, "LostHome"])
-def test_key_integrity_as_section_5_5_reads_is_what_the_reference_finds(where: str, protocol: Protocol) -> None:
-    assert Reading83(_body(protocol)).has_key_integrity() is (not KeyIntegrity(protocol).violations), where
+@pytest.mark.parametrize(("where", "protocol"), PROTOCOLS, ids=IDS)
+def test_each_protocol_has_key_integrity_as_section_5_5_reads(where: str, protocol: Protocol) -> None:
+    """MSG-8: the model makes no protocol without key integrity."""
+    assert Reading83(_body(protocol)).has_key_integrity(), where
 
 
-def test_lost_home_has_no_key_integrity_and_no_engine_is_made_for_it() -> None:
-    """A protocol without key integrity is not safe (section 8.3), whatever
-    its messages are.  The reference engine is not made for one."""
-    protocol = _one(LOST_HOME)
-    reading = Reading83(_body(protocol))
-    assert reading.each_two_producers_are_mutually_visible()
-    assert not reading.has_key_integrity() and not reading.saf_1_says_safe()
-    with pytest.raises(UnusableProtocol, match="key integrity"):
-        Engine(protocol)
-    assert verdict(protocol, max_states=BUDGET)["safe"]["shown"] is False
+def test_key_integrity_as_section_5_5_reads_is_what_the_loader_vectors_say() -> None:
+    """For each loader vector whose body has the form of one: the body has
+    no key integrity, as the text reads, exactly when the vector lists
+    ``MSG-8`` among the rules that the document breaks."""
+    vectors = json.loads((ROOT / "tests/wire/vectors/refusals.json").read_text(encoding="utf-8"))["vectors"]
+    read = 0
+    without = []
+    for vector in vectors:
+        document = vector.get("document")
+        if not isinstance(document, dict) or not isinstance(document.get("body"), dict):
+            continue
+        try:
+            holds = Reading83(document["body"]).has_key_integrity()
+        except (KeyError, TypeError):
+            continue        # a body of a wrong form: section 7 refuses it, and section 5 is not asked
+        read += 1
+        listed = "MSG-8" in vector.get("breaks", [])
+        assert holds is (not listed), vector["name"]
+        if not holds:
+            without.append(vector["name"])
+    assert read >= 55 and len(without) == 4
 
 
 @pytest.mark.parametrize(("where", "protocol"), PROTOCOLS, ids=IDS)
@@ -494,11 +495,13 @@ class Rows:
         return {name for name in message["out"] if name in self.reading.keys}
 
 
-WITH_KEY_INTEGRITY = [(where, p) for where, p in PROTOCOLS if Reading83(_body(p)).has_key_integrity()]
+WITH_KEY_INTEGRITY = PROTOCOLS
+"""Each protocol has key integrity (MSG-8).  Until 2026-11-29 four charter
+fixtures had none, and the three claims were run on the other 50."""
 
 
-def test_the_protocols_of_the_three_claims_are_the_ones_an_engine_is_made_for() -> None:
-    assert len(PROTOCOLS) == 54 and len(WITH_KEY_INTEGRITY) == 50
+def test_the_three_claims_are_run_on_fifty_protocols() -> None:
+    assert len(PROTOCOLS) == 50
 
 
 @pytest.mark.parametrize(("where", "protocol"), WITH_KEY_INTEGRITY, ids=[where for where, _ in WITH_KEY_INTEGRITY])

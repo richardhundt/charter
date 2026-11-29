@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from itertools import product
 from pathlib import Path
 
-from flint.ail import Charters
+from flint.ail import CharterError, Charters
 from flint.verifier.history import (
     History,
     Instance,
@@ -26,7 +26,6 @@ from flint.verifier.history import (
     tasks,
     unextended,
 )
-from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment as D
 from flint.verifier.synthetic import synthetic_value
 
@@ -64,13 +63,13 @@ class Sigma:
 class Trial:
     def __init__(self, source, width):
         self.p, = Charters().compile(source).values()
-        assert not KeyIntegrity(self.p).violations
+        assert not self.p.key_integrity().violations
         self.keys = {p.name for p in self.p.key_parameters()}
         self.schemas = {m.name: m for m in self.p.messages}
         self.roles = [r.name for r in self.p.roles]
         self.keys_of = {m.name: self.keys & {a.name for a in m.parameters} for m in self.p.messages}
         self.outs = {m.name: {a.name for a in m.parameters if a.adornment == D.OUT} for m in self.p.messages}
-        self.home = {p.name: frozenset(KeyIntegrity(self.p).place(p.name)) for p in self.p.parameters if not p.key and not p.external}
+        self.home = {p.name: frozenset(self.p.key_integrity().places[p.name]) for p in self.p.parameters if not p.key and not p.external}
         self.domains = {}
         for p in self.p.parameters:
             size = (1 if p.name in entry_keys(self.p) else width) if p.key else 2
@@ -227,39 +226,19 @@ def walk(trial):
 
 
 def lost_home():
-    # Changed in this copy on 2026-11-26: the second variant also drops the declaration of p.
-    # As the proof reader wrote it, p stayed declared with no message producing it, which the
-    # compiler now refuses (BSPL section 3.3).  The check itself is unchanged.
+    # Changed in this copy on 2026-11-29: key integrity became a rule of the model (MSG-8),
+    # and the compiler refuses both variants of LostHome.  As the proof reader wrote it, the
+    # check made each protocol and showed that two first Uses that differ give the same
+    # attempted state, and that the second distinct Use passes the guard and fails insertion
+    # (docs/theory/slot_rebuild_proofs.md).  The second variant drops out p and its declaration.
     for source in (LOST_HOME, LOST_HOME.replace('in q; out p;', 'in q;').replace(' p: String;', '')):
-        p, = Charters().compile(source).values()
-        assert [(x.details['message'], x.details['parameter']) for x in KeyIntegrity(p).violations] == [('Use', 'q')]
-        producer = Instance('Mint', {'id': 'I', 'r': 'R0', 'q': 'A'})
-        other = Instance('Mint', {'id': 'I', 'r': 'R1', 'q': 'B'})
-        with_outputs = any(a.adornment == D.OUT for a in p.messages[1].parameters)
-        extra = {'p': 'P'} if with_outputs else {}
-        used = Instance('Use', {'id': 'I', 'q': 'A', **extra})
-        rival = Instance('Use', {'id': 'I', 'q': 'B', **extra})
-        h = History(initial={'id': 'I'})
-        for t in (producer, other):
-            assert is_enabled(p, h, t)
-            h = insert(p, h, t)   # Same two endpoints on all four events.
-        assert is_enabled(p, h, used) and is_enabled(p, h, rival)
-        left, right = insert(p, h, used), insert(p, h, rival)
-        assert used != rival and frozenset(KeyIntegrity(p).place('q')) == {'id', 'r'} and 'r' not in used.values
-        def attempted_state(history):
-            slots, values = set(), {}
-            for row in history.instances:
-                msg = next(m for m in p.messages if m.name == row.message)
-                slots.add((msg.name, coord(row.values, {'id', 'r'} & row.values.keys())))
-                for a in msg.parameters:
-                    if a.adornment == D.OUT and a.name not in {'id', 'r'}:
-                        values[a.name, coord(row.values, frozenset(KeyIntegrity(p).place(a.name)))] = row.values[a.name]
-            return history.initial, slots, values
-        assert attempted_state(left) == attempted_state(right) and left.instances != right.instances
-        assert is_enabled(p, left, rival) and is_enabled(p, right, used)
-        assert not accepts(p, left, rival) and not accepts(p, right, used)
-    print('LostHome: alternative equal-slot first Uses pass; the second distinct Use passes the guard and fails insertion.'
-          ' Removing out p leaves the whole four-send line double-free.')
+        try:
+            Charters().compile(source)
+        except CharterError as refused:
+            assert refused.rules == ['MSG-8'] and "'Use' mentions 'q'" in refused.message
+        else:
+            raise AssertionError('LostHome compiled')
+    print('LostHome: both variants are refused with MSG-8; the model makes no protocol without key integrity.')
 
 
 def input_only():

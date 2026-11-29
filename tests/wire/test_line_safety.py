@@ -29,7 +29,7 @@ from pathlib import Path
 
 import pytest
 
-from flint.ail import Charters
+from flint.ail import CharterError, Charters
 from flint.verifier.history import History, Instance, is_enabled
 from flint.verifier.constraints.machine import Covered, coverage
 from flint.verifier.line_safety import Check, Exposed, _by_constraints, exposed_pairs, exposed_search, line_safety
@@ -299,7 +299,6 @@ def test_the_checks_and_the_line_agree(name, build, under_lost, exposed, checks,
     transfer, _ = verdicts(protocol, max_states=MAX_STATES)
     assert transfer.verdict is under_lost
     result = line_safety(protocol, transfer, max_states=MAX_STATES)
-    assert result.key_integrity
     if exposed is None:
         assert result.exposed  # Refund: several, not listed here
     else:
@@ -358,7 +357,11 @@ def test_a_query_stopped_by_its_budget_leaves_it_undecided() -> None:
 
 
 def test_a_key_shape_the_constraints_do_not_cover_is_not_asked() -> None:
-    searched = exposed_search(_one(LOST_HOME), max_states=MAX_STATES)
+    """``EntryGrid``: two entry keys, and no message carries both."""
+    spec = json.loads((ROOT / "tests/wire/vectors/rounds.json").read_text())["protocols"]["EntryGrid"]
+    protocol = _one("\n".join(spec["charter"]))
+    assert not isinstance(coverage(protocol), Covered)
+    searched = exposed_search(protocol, max_states=MAX_STATES)
     assert (searched.covered, searched.finished, searched.conflict, searched.tried) == (False, False, None, 0)
     assert not searched.safe
 
@@ -407,18 +410,17 @@ def test_a_charter_some_check_shows_safe_has_no_second_production_on_one_line(wh
         assert not found, (where, result.shown_by, found)
 
 
-def test_mutual_visibility_needs_key_integrity() -> None:
+def test_mutual_visibility_needs_key_integrity_and_every_protocol_has_it() -> None:
     """``LostHome``: no two messages produce the same parameter, so no pair is
     exposed; ``Use`` reads ``q`` without carrying its key ``r``, so key
-    integrity fails, and the line does hold a second production of ``p``."""
-    protocol = _one(LOST_HOME)
-    transfer, _ = verdicts(protocol, max_states=MAX_STATES)
-    result = line_safety(protocol, transfer, max_states=MAX_STATES)
-    assert result.exposed == ()
-    assert not result.key_integrity
-    assert V not in result.shown_by and not result.shown
-    found, _ = doubles_on_one_line(protocol, {"r": 2, "q": 2, "p": 2})
-    assert ("Use", "Use") in found
+    integrity fails.  Until 2026-11-29 the protocol could be made, and the
+    walk of one line held a second production of ``p`` (``Use`` twice):
+    that is why the check of mutual visibility needs key integrity
+    (``docs/theory/one_line_safety_proofs.md``, section 1).  Now key
+    integrity is the model's rule ``MSG-8``, and no such protocol exists."""
+    with pytest.raises(CharterError) as refused:
+        _one(LOST_HOME)
+    assert refused.value.rules == ["MSG-8"]
 
 
 def test_a_bounded_verdict_under_lost_shows_nothing_by_transfer() -> None:

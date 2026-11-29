@@ -190,5 +190,7 @@ def test_the_parts_the_canonical_form_and_the_protocol_are_three_layers() -> Non
     assert reads["names"] == set() and reads["values"] == set() and reads["body"] == set()
     assert reads["identity"] == {"names", "values"}
     assert reads["models"] == {"body", "names", "values"}
-    assert reads["protocol"] == {"body", "identity", "models", "names", "values"}
-    assert all("protocol" not in read for name, read in reads.items() if name in ("names", "values", "models", "identity"))
+    assert reads["integrity"] == {"models", "names"}
+    assert reads["protocol"] == {"body", "identity", "integrity", "models", "names", "values"}
+    below = ("names", "values", "models", "identity", "integrity")
+    assert all("protocol" not in read for name, read in reads.items() if name in below)

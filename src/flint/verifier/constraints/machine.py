@@ -5,9 +5,9 @@ Section numbers are those of ``docs/theory/verifying_by_constraints_proofs.md``
 ("the proofs"); rule numbers those of the 0.4 draft.  The Rust plane has the
 same module (``flint_wire::constraints::machine``).
 
-**Covered** (:func:`coverage`), read from the protocol alone: it passes
-record 0013 (:class:`~flint.model.integrity.KeyIntegrity` has no
-violation), and either every message carries the whole key and none takes one key while
+**Covered** (:func:`coverage`), read from the protocol alone.  Every
+protocol has key integrity (record 0013; the model's rule ``MSG-8``).  A
+protocol is covered when either every message carries the whole key and none takes one key while
 minting another (one key level), or :func:`~flint.verifier.rounds.rounds` gives
 the basis *proved*: a task and its rounds, or (record 0023) one
 ``@external`` key, the only entry key, with one key minted under it, every
@@ -109,7 +109,6 @@ from enum import StrEnum
 from typing import Any
 
 from flint.verifier.history import History, Instance, Refused, insert, is_enabled
-from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment, MessageDefinition, ParamType
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, rounds
@@ -120,8 +119,6 @@ from flint.verifier.synthetic import domain_size, synthetic_value
 class Uncovered(StrEnum):
     """Why the constraints do not cover a protocol."""
 
-    KEY_INTEGRITY = "key integrity"
-    """Record 0013 is broken."""
     KEY_SHAPE = "a shape of keys not covered"
     """Neither one key level nor a proved shape: a message takes one key
     while minting another, or some message does not carry the whole key, and
@@ -141,8 +138,6 @@ class Covered:
 def coverage(protocol: Protocol) -> Covered | Uncovered:
     """Whether the constraints cover *protocol*, and why not (the module's
     doc)."""
-    if not KeyIntegrity(protocol).holds():
-        return Uncovered.KEY_INTEGRITY
     keys = {p.name for p in protocol.key_parameters()}
     flat = True
     for m in protocol.messages:

@@ -180,14 +180,9 @@ def test_using_a_protocol_changes_nothing_of_it(path: str) -> None:
         for message in protocol.messages:
             message_schema(message, protocol)
         if not [p for p in protocol.parameters if p.external]:
-            try:
-                record = Engine(protocol).initial_record({})
-                for role in protocol.roles:
-                    Engine(protocol).enabled(record, role.name)
-            except ValueError as refused:
-                # The engine refuses a protocol that breaks key integrity.
-                # It has read the protocol all the same.
-                assert "breaks key integrity" in str(refused)
+            record = Engine(protocol).initial_record({})
+            for role in protocol.roles:
+                Engine(protocol).enabled(record, role.name)
         assert protocol == before
         assert vars(protocol) == vars(before)
 

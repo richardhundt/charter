@@ -11,7 +11,6 @@ from pathlib import Path
 
 from flint.ail import Charters
 from flint.verifier.history import History, Instance, Refused, insert, is_done, is_enabled
-from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment
 from flint.verifier.search import verdicts
 from flint.verifier.synthetic import synthetic_value
@@ -117,7 +116,7 @@ def main():
     protocols = [next(iter(Charters().compile(source).values())) for source in programs]
     protocols.insert(1, canonical["BuyerOrSellerOffer"])
     for p in protocols:
-        assert not KeyIntegrity(p).violations
+        assert not p.key_integrity().violations
         safe, life = verdicts(p, max_states=CAP)
         base = walk(p, {})
         # Exercise multiple entries on flat protocols and both minted keys on

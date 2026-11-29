@@ -15,9 +15,8 @@ that form.
       "completes": { "verdict": "proved", "by": "transfer" } }
 
 **safe.**  Whether some check shows the protocol safe on one line, and which
-(:mod:`flint.verifier.line_safety`).  When none does: whether key integrity holds,
-the pairs of producers that are not mutually visible, and what the search
-under LoST found, in a sentence.  Not shown safe is not the same as unsafe.
+(:mod:`flint.verifier.line_safety`).  When none does: the pairs of producers that are not mutually visible,
+and what the search under LoST found, in a sentence.  Not shown safe is not the same as unsafe.
 
 **completes.**  Whether every line can still reach a done state.  The
 borrowed verifier judges that under LoST's model, where each role receives
@@ -102,7 +101,6 @@ def verdict(protocol: Protocol, *, max_states: int) -> dict[str, Any]:
     else:
         safe = {
             "shown": False,
-            "key_integrity": line.key_integrity,
             "exposed": [[e.first, e.second, e.parameter] for e in line.exposed],
             "under_lost": safety_text(safety, round_keys(protocol), max_states=max_states),
         }

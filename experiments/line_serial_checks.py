@@ -10,7 +10,6 @@ from collections.abc import Iterator
 
 from flint.ail import Charters
 from flint.verifier.history import Block, Blocker, History, Instance, blockers, insert, is_done, is_enabled
-from flint.model.integrity import KeyIntegrity
 from flint.model.protocol import Protocol
 from flint.verifier.search import verdicts
 
@@ -66,7 +65,7 @@ EVENTS = (
 
 def safe(source: str) -> Protocol:
     protocol, = Charters().compile(source).values()
-    assert not KeyIntegrity(protocol).violations
+    assert not protocol.key_integrity().violations
     safety, _life = verdicts(protocol, max_states=CAP)
     assert safety.verdict == "safe"
     return protocol
@@ -126,7 +125,7 @@ def crossing() -> None:
 
 def retry_cross() -> None:
     p, = Charters().compile(RETRY_CROSS).values()
-    assert not KeyIntegrity(p).violations
+    assert not p.key_integrity().violations
     safety, life = verdicts(p, max_states=2_000)
     assert (safety.verdict, life.verdict) == ("safe", "live")
     schemas = {m.name: m for m in p.messages}

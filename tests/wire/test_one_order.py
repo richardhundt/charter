@@ -184,7 +184,7 @@ CHARTERS = sorted(
 
 
 def test_there_are_charters_to_hold() -> None:
-    assert len(CHARTERS) >= 40
+    assert len(CHARTERS) >= 36
 
 
 @pytest.mark.parametrize("path", CHARTERS)

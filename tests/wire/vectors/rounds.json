@@ -304,10 +304,6 @@
    "fixture": "tests/conformance/fixtures/pair.charter",
    "name": "Pair"
   },
-  "TwoProducers": {
-   "fixture": "tests/wire/protocols/two-producers.charter",
-   "name": "TwoProducers"
-  },
   "StopOther": {
    "charter": [
     "protocol StopOther {",
@@ -1006,38 +1002,6 @@
     "parent": {},
     "breaches": [],
     "basis": "not needed",
-    "keys": []
-   }
-  },
-  {
-   "name": "TwoProducers",
-   "protocol": "TwoProducers",
-   "why": "A parameter bound out under two keys (record 0013): no number.",
-   "expect": {
-    "entry": [
-     "id"
-    ],
-    "parent": {
-     "r": [
-      "id"
-     ]
-    },
-    "breaches": [
-     [
-      "parameter bound out under more than one key",
-      "x",
-      [
-       [
-        "id"
-       ],
-       [
-        "id",
-        "r"
-       ]
-      ]
-     ]
-    ],
-    "basis": "none",
     "keys": []
    }
   },

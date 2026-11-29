@@ -32,7 +32,6 @@ import pytest
 
 from flint.ail import Charters
 from flint.verifier.constraints.machine import Machine
-from flint.model.integrity import KeyIntegrity
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import rounds
 from flint.verifier.synthetic import domain_size
@@ -156,7 +155,7 @@ def test_a_generated_chain(case: dict[str, Any]) -> None:
     assert text.splitlines() == case["protocol"]["charter"]
     protocol = _drawn(seed)
     assert Charters().compile(text)["G"] == protocol
-    assert KeyIntegrity(protocol).holds()
+    assert protocol.key_integrity().violations == []
     number = rounds(protocol)
     # The chain is in its own order, the first key under the task and each
     # under the one before.  The counts are in the protocol's order of keys,
@@ -193,7 +192,7 @@ def test_a_drawn_pair_of_kinds(case: dict[str, Any]) -> None:
     assert text.splitlines() == case["protocol"]["charter"]
     protocol = _drawn(seed, "siblings")
     assert Charters().compile(text)["G"] == protocol
-    assert KeyIntegrity(protocol).holds()
+    assert protocol.key_integrity().violations == []
     number = rounds(protocol)
     assert two_kinds(protocol) and not number.breaches and tuple(c.key for c in number.keys) == chain(protocol)
     sizes = [domain_size(next(q.type for q in protocol.parameters if q.name == k)) for k in chain(protocol)]

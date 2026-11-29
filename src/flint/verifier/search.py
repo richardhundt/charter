@@ -222,7 +222,6 @@ from flint.verifier.history import (
     unextended,
 )
 from flint.model.identity import canonical_json
-from flint.model.integrity import KeyIntegrity, KeyIntegrityViolation
 from flint.model.models import Adornment, ParamType
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, Broken, KeyCount, Rounds, round_keys
@@ -876,8 +875,6 @@ class Verdict(StrEnum):
 class Reason(StrEnum):
     """Why a verdict, of safety or of liveness, is bounded."""
 
-    KEY_INTEGRITY = "key integrity"
-    """Record 0013 is broken, so there is no number."""
     BUDGET = "budget"
     """A search did not finish within ``max_states``."""
     ARGUED_NUMBER = "argued number"
@@ -973,8 +970,6 @@ class Safety:
     is no number."""
     breaches: tuple[Broken, ...]
     """The conditions :func:`~flint.verifier.rounds.rounds` found broken."""
-    integrity: tuple[KeyIntegrityViolation, ...]
-    """Record 0013's errors."""
     searches: tuple[Searched, ...]
     """Each search made, in order of its round limit."""
     searched: tuple[int, ...]
@@ -1134,9 +1129,6 @@ def verdicts(protocol: Protocol, *, max_states: int) -> tuple[Safety, Liveness]:
 
     **Safety** (R-17A-1), the rounds of its series given first:
 
-    * Record 0013 first (:class:`~flint.model.integrity.KeyIntegrity`):
-      an error, and there is no number: *bounded*, "key integrity", with no
-      search.
     * A conflict found by any search is real whatever the basis: *unsafe*.
     * Basis *not needed*: one enactment.  Finished with no conflict: *safe*.
     * Basis *proved*: rounds 1, 2, up to the number, each searched with
@@ -1161,25 +1153,23 @@ def verdicts(protocol: Protocol, *, max_states: int) -> tuple[Safety, Liveness]:
     **Liveness** (R-17A-3), judged in the words of the module's doc, by
     these rules in this order:
 
-    1. Record 0013 first: an error gives *bounded*, "key integrity", with no
-       search.
-    2. Basis *none*: *bounded*, "no number", with no search; except when
+    1. Basis *none*: *bounded*, "no number", with no search; except when
        no task can ever exist (:func:`~flint.verifier.history.never_together`,
        record 0022): the entry keys are not all ``@external`` and no message
        carries them all.  Then *not live*, exact, with the empty run: its
        witness has one :class:`Unbound`, the empty binding lacking the entry
        keys.
-    3. A conflict in any search made, by either verdict: *bounded*, "not
+    2. A conflict in any search made, by either verdict: *bounded*, "not
        safe", also when an earlier limit had settled liveness by the rules
        below.  The search does not explore past a conflict, so nothing is
        judged.
-    4. An exact failure in any finished search: *not live*, exact, whatever
+    3. An exact failure in any finished search: *not live*, exact, whatever
        the basis, with the first stuck state in the search's order.
-    5. Basis *not needed*: one search.  No exact failure and no limited
+    4. Basis *not needed*: one search.  No exact failure and no limited
        state: *live*.  A limited state: *bounded*, "no number".
-    6. Basis *proved*: round limits 1 up to the liveness search number
+    5. Basis *proved*: round limits 1 up to the liveness search number
        ``1 + 2D``, a key of a finite type no further than its values.  After
-       each finished search, an exact failure (rule 4), or else a failure
+       each finished search, an exact failure (rule 3), or else a failure
        through the bound gives *not live*, by the bound, with the first in
        the search's order.  At the last limit with neither: *live*.  For an
        unlimited round key the states judged there are exactly those with at
@@ -1187,10 +1177,10 @@ def verdicts(protocol: Protocol, *, max_states: int) -> tuple[Safety, Liveness]:
        bound, proved") a failure with more rounds implies one with at most
        ``1 + D``; a finite key has every value used there, so nothing is
        kept back and the search is exact.
-    7. Basis *argued*: round limits 1 up to the largest liveness search
+    6. Basis *argued*: round limits 1 up to the largest liveness search
        number.  Exact failures only; at the last limit with none, *bounded*,
        "argued number".
-    8. A search that does not finish ends the series: *bounded*, "budget",
+    7. A search that does not finish ends the series: *bounded*, "budget",
        with how far the searches got (:attr:`Liveness.searched`,
        :attr:`Liveness.judged`).
 
@@ -1282,8 +1272,6 @@ class _Verdicts:
     protocol: Protocol
     max_states: int
     number: Rounds
-    integrity: tuple[KeyIntegrityViolation, ...]
-    """The errors of key integrity (record 0013)."""
     counts: tuple[KeyCount, ...]
     keys: tuple[str, ...]
     """The round keys, in the protocol's order of keys."""
@@ -1308,7 +1296,6 @@ class _Verdicts:
         self.protocol = protocol
         self.max_states = max_states
         self.number = number_of_rounds(protocol)
-        self.integrity = tuple(KeyIntegrity(protocol).violations)
         self.counts = self.number.keys
         self.keys = round_keys(protocol)
         if self.counts and tuple(c.key for c in self.counts) != self.keys:
@@ -1352,7 +1339,7 @@ class _Verdicts:
     def _safe(self, verdict: Verdict, reason: Reason | None = None, conflict: Conflict | None = None) -> Safety:
         """A safety verdict, with what was searched for it so far."""
         return Safety(
-            verdict, reason, self.number.basis, self.needed, self.number.breaches, self.integrity, tuple(self.safety_searches),
+            verdict, reason, self.number.basis, self.needed, self.number.breaches, tuple(self.safety_searches),
             self._searched(self.safety_searches), conflict, self.safety_by,
         )
 
@@ -1382,14 +1369,10 @@ class _Verdicts:
         return self.safety, self.liveness
 
     def _start_from_the_basis(self) -> None:
-        """What the basis of the number settles before any search: the
-        verdicts themselves when key integrity is broken, and otherwise how
+        """What the basis of the number settles before any search: how
         many rounds each series goes up to."""
         protocol, number, counts = self.protocol, self.number, self.counts
-        if self.integrity:
-            self.safety = self._safe(Verdict.BOUNDED, Reason.KEY_INTEGRITY)
-            self.liveness = self._live(Life.BOUNDED, reason=Reason.KEY_INTEGRITY)
-        elif number.basis is Basis.NOT_NEEDED:
+        if number.basis is Basis.NOT_NEEDED:
             self.needed, self.safety_top, self.liveness_top = self._each(1), 1, 1
         elif number.basis is Basis.NONE:
             self.safety_top = 2

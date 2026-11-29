@@ -160,7 +160,6 @@ from flint.engine.errors import (
     InvalidTemplate,
     InvalidValues,
     UnknownRole,
-    UnusableProtocol,
 )
 from flint.engine.types import (
     ACCEPTED,
@@ -186,5 +185,4 @@ __all__ = [
     "ACCEPTED", "ALREADY_KNOWN", "ANOTHER_ENACTMENT", "ANOTHER_PROTOCOL", "CONFLICT", "DUPLICATE", "MALFORMED", "MISSING",
     "MUST_BE_UNKNOWN", "NOT_EXPECTED", "OUTCOMES", "PROBLEMS", "REASONS", "REFUSED", "UNKNOWN", "UNKNOWN_MESSAGE", "WRONG_TYPE",
     "Engine", "EngineError", "InvalidOutcome", "InvalidRecord", "InvalidSeed", "InvalidTemplate", "InvalidValues", "UnknownRole",
-    "UnusableProtocol",
 ]

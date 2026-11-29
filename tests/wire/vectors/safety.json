@@ -78,10 +78,6 @@
    "fixture": "tests/wire/protocols/ping-pong-chain.charter",
    "name": "PingPongChain"
   },
-  "ReaderWithoutHome": {
-   "fixture": "tests/wire/protocols/reader-without-home.charter",
-   "name": "ReaderWithoutHome"
-  },
   "StopOther": {
    "vector": "rounds.json"
   },
@@ -450,7 +446,6 @@
      4
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -595,7 +590,6 @@
      6
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -788,7 +782,6 @@
      7
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -995,7 +988,6 @@
      6
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -1195,7 +1187,6 @@
      3
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -1314,7 +1305,6 @@
     "basis": "not needed",
     "needed": [],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [],
@@ -1405,7 +1395,6 @@
     "basis": "not needed",
     "needed": [],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [],
@@ -1502,7 +1491,6 @@
     "basis": "not needed",
     "needed": [],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [],
@@ -1526,7 +1514,6 @@
     "basis": "not needed",
     "needed": [],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [],
@@ -1550,7 +1537,6 @@
     "basis": "not needed",
     "needed": [],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [],
@@ -1576,7 +1562,6 @@
      1
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -1606,7 +1591,6 @@
      1
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -1636,7 +1620,6 @@
      1
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -1666,7 +1649,6 @@
      1
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -1696,7 +1678,6 @@
      1
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -1726,7 +1707,6 @@
      2
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -1763,7 +1743,6 @@
      4
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -1815,7 +1794,6 @@
      4
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -2002,7 +1980,6 @@
       ]
      ]
     ],
-    "integrity": [],
     "searches": [
      [
       [
@@ -2178,7 +2155,6 @@
       ]
      ]
     ],
-    "integrity": [],
     "searches": [
      [
       [
@@ -2206,28 +2182,6 @@
    }
   },
   {
-   "name": "ReaderWithoutHome",
-   "protocol": "ReaderWithoutHome",
-   "max_states": 20000,
-   "why": "key integrity (record 0013): no number",
-   "expect": {
-    "verdict": "bounded",
-    "reason": "key integrity",
-    "basis": "proved",
-    "needed": null,
-    "breaches": [],
-    "integrity": [
-     "Message 'Report' mentions 'verdict' (in) carrying the keys ['taskId'], not its home ['round', 'taskId'], the keys 'Decide' binds it under"
-    ],
-    "searches": [],
-    "searched": [
-     0
-    ],
-    "conflict": null,
-    "by": "search"
-   }
-  },
-  {
    "name": "StopOther",
    "protocol": "StopOther",
    "max_states": 20000,
@@ -2240,7 +2194,6 @@
      5
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -2298,7 +2251,6 @@
      3
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -2340,7 +2292,6 @@
     "basis": "not needed",
     "needed": [],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [],
@@ -2378,7 +2329,6 @@
       ]
      ]
     ],
-    "integrity": [],
     "searches": [
      [
       [
@@ -2430,7 +2380,6 @@
       ]
      ]
     ],
-    "integrity": [],
     "searches": [
      [
       [
@@ -2526,7 +2475,6 @@
      2
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -2609,7 +2557,6 @@
      2
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -2704,7 +2651,6 @@
       ]
      ]
     ],
-    "integrity": [],
     "searches": [
      [
       [
@@ -2756,7 +2702,6 @@
       ]
      ]
     ],
-    "integrity": [],
     "searches": [
      [
       [
@@ -2896,7 +2841,6 @@
     "basis": "not needed",
     "needed": [],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [],
@@ -2922,7 +2866,6 @@
      1
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -2991,7 +2934,6 @@
      2
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -3071,7 +3013,6 @@
     "basis": "not needed",
     "needed": [],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [],
@@ -3130,7 +3071,6 @@
      3
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -3231,7 +3171,6 @@
      2
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -3268,7 +3207,6 @@
      5
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -3370,7 +3308,6 @@
      5
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -3514,7 +3451,6 @@
      6
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -3579,7 +3515,6 @@
      4
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -3630,7 +3565,6 @@
      5
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -3688,7 +3622,6 @@
      5
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -3744,7 +3677,6 @@
     "basis": "not needed",
     "needed": [],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [],
@@ -3768,7 +3700,6 @@
     "basis": "not needed",
     "needed": [],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [],
@@ -3844,7 +3775,6 @@
      1
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -3874,7 +3804,6 @@
      1
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -3904,7 +3833,6 @@
      1
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -3972,7 +3900,6 @@
      1
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -4040,7 +3967,6 @@
      3
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -4191,7 +4117,6 @@
     "basis": "not needed",
     "needed": [],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [],
@@ -4275,7 +4200,6 @@
      3
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -4385,7 +4309,6 @@
      1
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -4426,7 +4349,6 @@
      2
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -4483,7 +4405,6 @@
      2
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -4540,7 +4461,6 @@
      2
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -4597,7 +4517,6 @@
      2
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -4646,7 +4565,6 @@
      2
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -4703,7 +4621,6 @@
      3
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -4760,7 +4677,6 @@
      3
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -4817,7 +4733,6 @@
      1
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -4858,7 +4773,6 @@
      2
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -4907,7 +4821,6 @@
      1
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -4948,7 +4861,6 @@
      5
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -5013,7 +4925,6 @@
      1
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -5054,7 +4965,6 @@
      5
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -5119,7 +5029,6 @@
      4
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -5152,7 +5061,6 @@
      1
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -5193,7 +5101,6 @@
      1
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -5234,7 +5141,6 @@
      3
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -5283,7 +5189,6 @@
      1
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -5316,7 +5221,6 @@
      3
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -5381,7 +5285,6 @@
      5
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -5599,7 +5502,6 @@
      5
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [
@@ -5679,7 +5581,6 @@
      1
     ],
     "breaches": [],
-    "integrity": [],
     "searches": [
      [
       [

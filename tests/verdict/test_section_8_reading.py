@@ -248,7 +248,7 @@ def test_every_verdict_that_the_reference_verifier_makes_is_a_verdict_as_the_tex
                 assert READING.verdict_rules(record) == set(), path
                 assert record["protocol"] == protocol.content_hash
                 made += 1
-    assert made >= 50
+    assert made >= 45
 
 
 def test_each_rule_of_section_8_1_has_one_check_named_by_its_identifier() -> None:

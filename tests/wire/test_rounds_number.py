@@ -103,7 +103,7 @@ def test_an_outside_key_with_one_key_under_it_is_proved_with_a_count_of_zero(nam
 @pytest.mark.parametrize(
     "name",
     [
-        "Sib", "SibTwo", "Grid", "PingPongChain", "TwoProducers", "TwoParents", "UnderItself", "MissingAbove", "TwoEntries",
+        "Sib", "SibTwo", "Grid", "PingPongChain", "TwoParents", "UnderItself", "MissingAbove", "TwoEntries",
         "PairPartial", "EntryGrid",
     ],
 )

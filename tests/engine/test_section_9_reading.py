@@ -27,8 +27,6 @@ from typing import Any
 from flint.ail import Charters
 from flint.document import ProtocolDocument
 from flint.engine import Engine
-from flint.engine.errors import EngineError
-from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment
 from flint.model.names import sorted_names
 from flint.model.normal_form import normalize_value
@@ -50,7 +48,7 @@ class Reading9:
         self.external = [p.name for p in protocol.parameters if p.external]
         self.types = {p.name: p.type for p in protocol.parameters}
         self.messages = {m.name: m for m in protocol.messages}
-        self.home = KeyIntegrity(protocol).homes      # section 5.5: the home of a parameter
+        self.home = protocol.key_integrity().homes    # section 5.5: the home of a parameter
         # section 5.5: an entry key is an external key, or a key that is an output of a message with no key among its inputs
         self.entry = set(k for k in self.keys if k in self.external)
         for m in protocol.messages:
@@ -320,11 +318,7 @@ def note(kind, where, a, b):
 
 
 def walk(where, protocol):
-    try:
-        engine = Engine(protocol)
-    except EngineError:
-        count["protocols without key integrity (no engine)"] = count.get("protocols without key integrity (no engine)", 0) + 1
-        return
+    engine = Engine(protocol)
     count["protocols"] = count.get("protocols", 0) + 1
     reading = Reading9(protocol)
     if any(p in reading.external for p in reading.required):

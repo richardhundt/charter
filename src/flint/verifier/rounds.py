@@ -24,10 +24,9 @@ A key minted under an ``@external`` key is below it (R-4.7-3: Planning's
   defined; a key minted under itself likewise.
 * *No sibling keys together*: no message carries two keys of which neither
   is above the other.
-* *One home* (record 0013; R-11.5-1, R-11.5-2) is the model's
-  (:class:`~flint.model.integrity.KeyIntegrity`) and is not checked again here: the number
-  assumes it.  Only a parameter bound ``out`` under more than one key is
-  reported, because "home" is then not defined and there is no number.  The
+* *One home* (record 0013; R-11.5-1, R-11.5-2) is the model's rule
+  ``MSG-8`` (:class:`~flint.model.integrity.KeyIntegrity`) and is not
+  checked here: every protocol has it, and the number assumes it.  The
   home of a parameter no message binds ``out`` is the keys common to the
   messages that carry it (R-11.5-3).
 * *A minted key is compared* (R-11.2-2) is a rule of the semantics, not of
@@ -159,8 +158,6 @@ class Basis(StrEnum):
 class Breach(StrEnum):
     """A broken condition, and what :attr:`Broken.subject` names."""
 
-    TWO_HOMES = "parameter bound out under more than one key"
-    """One home (R-11.5-1): the subject is the parameter, the groups its homes."""
     TWO_PARENTS = "key minted under more than one set of keys"
     """Keys form a tree: the subject is the key, the groups its parents."""
     UNDER_ITSELF = "key minted under itself"
@@ -303,13 +300,11 @@ class _KeyTree:
         self.above = {}
 
     def _one_home_each(self) -> dict[str, frozenset[str]]:
-        """Homes (R-11.5-1, R-11.5-3); only "more than one" is reported here."""
+        """Homes (R-11.5-1, R-11.5-3).  Each parameter has one: the model
+        refuses a protocol in which one has two (``MSG-8``)."""
         home: dict[str, frozenset[str]] = {}
         for name, homes in _homes(self.protocol, self.adorn, self.carried).items():
-            if len(homes) > 1:
-                self.breaches.append(Broken(Breach.TWO_HOMES, name, tuple(sorted(tuple(sorted(h)) for h in homes))))
-            else:
-                home[name] = next(iter(homes))
+            [home[name]] = homes
         return home
 
     def _parents(self) -> dict[str, set[frozenset[str]]]:
@@ -335,8 +330,6 @@ class _KeyTree:
         """The answer: the checks in their order, each ending the work when
         it decides."""
         protocol, keys, entry, inner = self.protocol, self.keys, self.entry, self.inner
-        if self._has(Breach.TWO_HOMES):
-            return self._result(Basis.NONE)
         if all(self.carried[m.name] == self.key_set for m in protocol.messages) and not self._round_key_under_an_external_key():
             return self._result(Basis.NOT_NEEDED)
         for k in keys:

@@ -19,7 +19,6 @@ from pathlib import Path
 
 from flint.ail import Charters
 from flint.verifier.history import History, Instance, is_enabled
-from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment
 from flint.verifier.synthetic import synthetic_value
 from fork_order_checks import STOP, LEARNED
@@ -29,13 +28,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def check(protocol, sizes):
-    assert not KeyIntegrity(protocol).violations, protocol.name
+    assert not protocol.key_integrity().violations, protocol.name
     keys = {p.name for p in protocol.key_parameters()}
     external = {p.name for p in protocol.parameters if p.external}
     domains = {p.name: [synthetic_value(p.type, p.name, i) for i in range(sizes.get(p.name, 1))] for p in protocol.parameters}
     seed = {name: domains[name][0] for name in external}
     messages = {m.name: m for m in protocol.messages}
-    home = {p.name: frozenset(KeyIntegrity(protocol).place(p.name)) for p in protocol.parameters if p.name not in keys and p.name not in external}
+    home = {p.name: frozenset(protocol.key_integrity().places[p.name]) for p in protocol.parameters if p.name not in keys and p.name not in external}
     rows, ends, outputs = [], [], []
     for m in protocol.messages:
         carried = [a.name for a in m.parameters if a.adornment is not Adornment.NIL]
@@ -108,7 +107,6 @@ if __name__ == "__main__":
     signal.alarm(60)
     stop, = Charters().compile(STOP).values()
     learned, = Charters().compile(LEARNED).values()
-    integrity = json.loads((ROOT / "tests/wire/vectors/verify_key_integrity.json").read_text())
     refund = Charters().compile((ROOT / "tests/bspl/protocols/refund.charter").read_text())["Refund"]
     for protocol, sizes in (
         (stop, {"r": 2, "ask": 2, "bid": 2, "counter": 2, "stop": 2}),

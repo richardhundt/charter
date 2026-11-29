@@ -41,7 +41,6 @@ from enum import StrEnum
 from itertools import product
 from typing import Any
 
-from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment, MessageDefinition
 from flint.model.protocol import Protocol
 from flint.model.values import among, same_value
@@ -368,8 +367,7 @@ def unbound_parameters(
     knowledge included) carries a value of it under the enactment's values of
     the keys of its place (:class:`~flint.model.integrity.KeyIntegrity`: its
     home, R-11.5-1 and R-11.5-3, or for an external one the keys common to
-    every message that carries it).  A parameter with two homes has no place:
-    :class:`~flint.model.integrity.TwoHomes`.  Private and nilable parameters are never required
+    every message that carries it).  Private and nilable parameters are never required
     (R-9.11-1).  Initial knowledge carries no key a message mints, so it is
     compared on the home keys it carries.
     """
@@ -377,12 +375,12 @@ def unbound_parameters(
     if set(enactment) != keys:
         raise ValueError(f"an enactment binds the whole key {sorted(keys)}, not {sorted(enactment)}")
     carried = [c for h in histories.values() for c in _carried(h)]
-    integrity = KeyIntegrity(protocol)
+    integrity = protocol.key_integrity()
     missing: list[str] = []
     for p in protocol.parameters:
         if p.key or p.private or p.nilable:
             continue
-        place = integrity.place(p.name)
+        place = integrity.places[p.name]
         if not any(
             p.name in c and all(same_value(c[k], enactment[k]) for k in place if k in c) for c in carried
         ):

@@ -10,7 +10,6 @@ if __name__ == "__main__":
 
 from flint.ail import Charters
 from flint.verifier.history import Block, Blocker, History, Instance, blockers, insert
-from flint.model.integrity import KeyIntegrity
 from flint.model.protocol import Protocol
 from flint.verifier.search import verdicts
 
@@ -47,7 +46,7 @@ CAP = 300
 
 def protocol(source: str, expected: str) -> Protocol:
     p, = Charters().compile(source).values()
-    assert not KeyIntegrity(p).violations
+    assert not p.key_integrity().violations
     safety, life = verdicts(p, max_states=CAP)
     assert safety.verdict == expected, safety
     print(p.name, safety.verdict, life.verdict)

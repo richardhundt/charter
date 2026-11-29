@@ -20,11 +20,6 @@ class EngineError(ValueError):
     """The base of every error that the engine raises."""
 
 
-class UnusableProtocol(EngineError):
-    """A protocol that an engine cannot be made from: it breaks key
-    integrity.  A protocol that a verifier has shown safe does not."""
-
-
 class InvalidRecord(EngineError):
     """A record whose form is wrong, or that is of another protocol: it
     breaks one of the rules ``REC-1`` to ``REC-8`` of the specification.
@@ -96,5 +91,4 @@ class InvalidValues(EngineError):
 
 __all__ = [
     "EngineError", "InvalidOutcome", "InvalidRecord", "InvalidSeed", "InvalidTemplate", "InvalidValues", "UnknownRole",
-    "UnusableProtocol",
 ]

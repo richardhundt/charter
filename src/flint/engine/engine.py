@@ -58,8 +58,7 @@ class Engine:
     It is made from a protocol and holds the protocol and its rules, which
     it works out once.  It holds nothing of a record or of an earlier call:
     every method is a pure function of the protocol and of what the method
-    is handed.  A protocol that breaks key integrity has no engine
-    (:class:`~flint.engine.errors.UnusableProtocol`).
+    is handed.
 
     ``step`` calls ``decide`` and ``apply`` as methods, so a subclass that
     wraps one of them, to write a log for one, wraps every step.

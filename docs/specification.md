@@ -273,7 +273,13 @@ These terms are definitions. They are not rules.
 1. All the messages that have the parameter as an output have the same keys. Thus the parameter has one home.
 2. Each message that has the parameter in its list, with any adornment, has the home among its keys.
 
-Note: key integrity is not a rule of this section. A protocol that has no key integrity gets no safe verdict (section 8), so a loader refuses it (CONF-4).
+**MSG-8.** A protocol MUST have key integrity. [LoST III-C]
+
+Note: with key integrity, each non-key that a message produces has exactly one home. The terms of section 9 use the home of a parameter.
+
+Note: a message can have more keys than the home of a parameter that it mentions. A message of one round can read a value that has the key of the task as its home.
+
+Note: an engine and a verifier do not check key integrity. A loader refuses a protocol document whose protocol does not have key integrity (PRO-1), and a compiler refuses the charter.
 
 ## 6. Types, normal forms and equality of values
 
@@ -690,7 +696,7 @@ These terms are definitions. They are not rules. Each term is about one protocol
 | next record | For a record, and a transaction whose outcome for that record is `accepted`: the record that ENG-2 gives. | ours |
 | reached from | A record *B* is reached from a record *A* when *B* is *A*, or when *B* is a next record of a record that is reached from *A*. | ours |
 | reached record | A record that is reached from a first record. | ours |
-| safe | A protocol is safe when it has key integrity (section 5.5), and no transaction has the outcome `conflict` for a reached record. | ours |
+| safe | A protocol is safe when no transaction has the outcome `conflict` for a reached record. | ours |
 | completes | A protocol completes when, from each reached record, a record is reached for which the answer of DON-1 is `true`. | ours |
 
 The table gives the statement that a verifier makes with each value.
@@ -706,8 +712,6 @@ The table gives the statement that a verifier makes with each value.
 Note: a statement is the statement of the verifier that the verdict names. This document has no rule for a verifier (section 3.2). The caller decides which verifier to trust.
 
 Note: the two definitions are about every first record and every transaction. Thus they are about every value of every type. A verifier cannot try each value. Section 8.4 gives a condition on the declarations of a protocol that is sufficient for safety.
-
-Note: the terms of section 9 use the home of a parameter. Each parameter has one home only when the protocol has key integrity. For that reason, key integrity is the first condition of "safe".
 
 Note: the two definitions are about one record, which is one enactment. No function of an engine reads two records.
 
@@ -725,10 +729,7 @@ This term is a definition.
 |---|---|---|
 | mutually visible | Two messages are mutually visible when they have the same sender, or when the sender of each message is the receiver of the other message. | ours |
 
-**SAF-1.** A protocol is safe if the two statements that follow are true.
-
-1. The protocol has key integrity (section 5.5).
-2. For each parameter, each two messages that have the parameter as an output are mutually visible.
+**SAF-1.** A protocol is safe if, for each parameter, each two messages that have the parameter as an output are mutually visible.
 
 SAF-1 is a property (section 1.5). It is not a rule. The table gives its basis.
 
@@ -737,7 +738,9 @@ SAF-1 is a property (section 1.5). It is not a rule. The table gives its basis.
 | The statement, for one sequence of messages in which each sender decides with the messages that it sent or received. | proved: a proof by hand, by the proof reader, 2026-11-24 (`docs/theory/one_line_safety_proofs.md`, section 1). No machine checked the proof. Claude followed the proof against the code of those rules. |
 | The statement, for the functions of section 9. | run: `tests/verdict/test_section_8_safety.py`: 41 protocols, 948 records, and no outcome `conflict`. The bounds: one first record for each protocol, two values for each key, one value for each other parameter, and at most 400 records for a protocol. argued: the slot that produced the value first is a message that the sender of the transaction sent or received, so that sender knows the output, and the outcome is `refused` (OUT-8). A question for a proof is written (`docs/theory/safe-and-completes-proof-question.md`). It is not answered. |
 
-Note: a key that a message mints is an output of the message (section 5.5). Statement 2 applies to keys also.
+Note: a key that a message mints is an output of the message (section 5.5). SAF-1 applies to keys also.
+
+Note: the proof of SAF-1 uses key integrity. Each protocol has key integrity (MSG-8).
 
 Note: the condition is sufficient. It is not necessary. A protocol can be safe when two of its messages have the same output and are not mutually visible: for example, when one role chooses. That role sends the first message, or it sends an input that the second message needs, and it cannot do both.
 

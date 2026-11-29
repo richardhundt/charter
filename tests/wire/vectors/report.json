@@ -28,10 +28,6 @@
    "fixture": "tests/wire/fixtures/cart.charter",
    "name": "Cart"
   },
-  "ReaderWithoutHome": {
-   "fixture": "tests/wire/protocols/reader-without-home.charter",
-   "name": "ReaderWithoutHome"
-  },
   "Purchase": {
    "fixture": "tests/wire/fixtures/purchase.charter",
    "name": "Purchase"
@@ -393,33 +389,6 @@
     ],
     "refusals": [],
     "warnings": []
-   }
-  },
-  {
-   "name": "ReaderWithoutHome",
-   "protocol": "ReaderWithoutHome",
-   "max_states": 20000,
-   "why": "Record 0013 broken: the key-integrity error refuses, and both verdicts are bounded with no search.",
-   "expect": {
-    "round_keys": [
-     "round"
-    ],
-    "safety": [
-     "bounded",
-     "key integrity"
-    ],
-    "liveness": [
-     "bounded",
-     null,
-     "key integrity"
-    ],
-    "refusals": [
-     "Message 'Report' mentions 'verdict' (in) carrying the keys ['taskId'], not its home ['round', 'taskId'], the keys 'Decide' binds it under"
-    ],
-    "warnings": [
-     "Safety: bounded (key integrity): record 0013 is broken, so there is no number of rounds and nothing was searched",
-     "Liveness: bounded (key integrity): record 0013 is broken, so there is no number of rounds and nothing was searched"
-    ]
    }
   },
   {

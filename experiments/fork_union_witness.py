@@ -8,7 +8,6 @@ if __name__ == "__main__":
 
 from flint.ail import Charters
 from flint.verifier.history import Block, Blocker, History, Instance, Refusal, Refused, blockers, insert, is_enabled
-from flint.model.integrity import KeyIntegrity
 from flint.model.protocol import Protocol
 from flint.verifier.search import verdicts
 
@@ -46,7 +45,7 @@ SIBLING_CONFLICT = CONFLICT.replace("ForkConflict", "SiblingConflict").replace(
 
 def verified(text: str) -> Protocol:
     [p] = Charters().compile(text).values()
-    assert not KeyIntegrity(p).violations
+    assert not p.key_integrity().violations
     safe, life = verdicts(p, max_states=2_500)
     assert safe.verdict == "safe", (p.name, safe)
     print(p.name, safe.verdict, life.verdict)

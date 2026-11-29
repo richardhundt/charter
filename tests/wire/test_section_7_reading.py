@@ -386,7 +386,7 @@ PROTOCOLS = _protocols()
 
 
 def test_the_body_and_the_hash_of_each_protocol_are_as_the_text_says() -> None:
-    assert len(PROTOCOLS) >= 50
+    assert len(PROTOCOLS) >= 45
     for where, protocol in PROTOCOLS:
         body = READING.body(protocol)
         assert body == protocol.to_body(), where

@@ -10,7 +10,6 @@ if __name__ == "__main__":
 
 from flint.ail import Charters
 from flint.verifier.history import Block, History, Instance, Refused, agrees, blockers, insert, is_enabled
-from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.verifier.search import Verdict, verdicts
@@ -188,7 +187,7 @@ def earliest_legal_deliveries(p: Protocol, rows: Sequence[Instance]) -> bool:
 
 def experiment(source: str, rows: Sequence[Instance], hidden: str, ordered: bool, unordered: bool) -> None:
     p, = Charters().compile(source).values()
-    assert not KeyIntegrity(p).violations
+    assert not p.key_integrity().violations
     safety, _ = verdicts(p, max_states=STATE_CAP)
     assert safety.verdict == Verdict.SAFE, safety
     fork_prefix(p, rows)
@@ -213,7 +212,7 @@ def experiment(source: str, rows: Sequence[Instance], hidden: str, ordered: bool
 def dual_line_guard() -> None:
     """A nil step reads the union of its two lines and appends its instance to both."""
     p, = Charters().compile(HOME_CYCLE).values()
-    assert not KeyIntegrity(p).violations and verdicts(p, max_states=STATE_CAP)[0].verdict == Verdict.SAFE
+    assert not p.key_integrity().violations and verdicts(p, max_states=STATE_CAP)[0].verdict == Verdict.SAFE
     rows = [event("Open", p="P"), event("Round", r="R"), event("Tell", r="R", p="P"),
             event("Ack", r="R", p="P", x="X0")]
     lines = fork_prefix(p, rows)

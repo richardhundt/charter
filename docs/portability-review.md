@@ -108,7 +108,7 @@ Richard read the code and set the choices below aside for a readability pass ("I
 | Finding | Still applies? | Why |
 |---|---|---|
 | E3 | no, since decided | The members of each outcome are stated in one place, as typed dictionaries (`flint.engine.types`). Decided and built on 2026-11-28 ("A, message and keys"): a collision is a parameter, a message and keys, and no longer a `slot` that was not a slot |
-| E5 | no, since built | The rules of a protocol are worked out once for an engine, and the refusal of a protocol that breaks key integrity is a named error. Built on 2026-11-28, without a question, as readability: one record for each message (`MessageRules`) in place of the tables that went by the name of a message |
+| E5 | no, since built | The rules of a protocol are worked out once for an engine, and the refusal of a protocol that breaks key integrity is a named error. (Since 2026-11-29 the model refuses such a protocol, `MSG-8`, and the engine has no refusal of its own.) Built on 2026-11-28, without a question, as readability: one record for each message (`MessageRules`) in place of the tables that went by the name of a message |
 | E6 | no, since decided | Decided and built on 2026-11-28 ("Yes, one implementation"): `KeyIntegrity` in the model works out the violations, the home and the place; the engine and the verifier read it |
 | E21 | no | `decide` calls one method for each of its stages |
 | M7 | no | Every function over the types is a `match` with a last case that refuses, and a type writes its own part of a body |

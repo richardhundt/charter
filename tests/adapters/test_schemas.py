@@ -26,7 +26,6 @@ import pytest
 from flint.adapters.schemas import Schemas
 from flint.ail import Charters
 from flint.engine import Engine
-from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.adapters.json_schema import message_schema
@@ -243,8 +242,6 @@ def _fixtures() -> list[Any]:
     found = []
     for path in sorted([*(ROOT / "tests").rglob("*.charter"), *(ROOT / "specs").rglob("*.charter")]):
         for name, protocol in Charters().compile(path.read_text()).items():
-            if KeyIntegrity(protocol).violations:       # the engine refuses it; the engine's tests hold that
-                continue
             found.append(pytest.param(protocol, id=f"{path.relative_to(ROOT)}:{name}"))
     return found
 

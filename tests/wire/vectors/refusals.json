@@ -2965,7 +2965,8 @@
       },
       "answer": "refused",
       "breaks": [
-        "MSG-4"
+        "MSG-4",
+        "MSG-8"
       ]
     },
     {
@@ -3075,7 +3076,8 @@
       },
       "answer": "refused",
       "breaks": [
-        "MSG-5"
+        "MSG-5",
+        "MSG-8"
       ]
     },
     {
@@ -3293,6 +3295,245 @@
       "answer": "refused",
       "breaks": [
         "MSG-7"
+      ]
+    },
+    {
+      "name": "a message that reads a parameter without a key of its home",
+      "document": {
+        "head": {
+          "hash": "sha256:1208bc425ce2531eb22c32b7412ac18815b2ffe4767333190c9d6bb95ac5e0d2",
+          "verdicts": [
+            {
+              "protocol": "sha256:1208bc425ce2531eb22c32b7412ac18815b2ffe4767333190c9d6bb95ac5e0d2",
+              "verifier": "flint-reference/0.1",
+              "budget": 3000,
+              "safe": {
+                "shown": true,
+                "by": [
+                  "transfer",
+                  "mutual visibility",
+                  "exposed pairs"
+                ]
+              },
+              "completes": {
+                "verdict": "proved",
+                "by": "transfer"
+              }
+            }
+          ]
+        },
+        "body": {
+          "form": "flint.protocol/1",
+          "name": "Review",
+          "roles": [
+            {
+              "name": "author",
+              "type": "Human"
+            },
+            {
+              "name": "reviewer",
+              "type": "Agent"
+            }
+          ],
+          "parameters": [
+            {
+              "name": "draft",
+              "is": "out",
+              "key": false,
+              "type": {
+                "type": "ref",
+                "of": "Draft"
+              }
+            },
+            {
+              "name": "id",
+              "is": "out",
+              "key": true,
+              "type": {
+                "type": "scalar",
+                "name": "String"
+              }
+            },
+            {
+              "name": "r",
+              "is": "out",
+              "key": true,
+              "type": {
+                "type": "scalar",
+                "name": "String"
+              }
+            },
+            {
+              "name": "verdict",
+              "is": "out",
+              "key": false,
+              "type": {
+                "type": "scalar",
+                "name": "String"
+              }
+            }
+          ],
+          "messages": [
+            {
+              "name": "Decide",
+              "sender": "reviewer",
+              "receiver": "author",
+              "in": [
+                "draft",
+                "id"
+              ],
+              "out": [
+                "verdict"
+              ],
+              "nil": []
+            },
+            {
+              "name": "Submit",
+              "sender": "author",
+              "receiver": "reviewer",
+              "in": [],
+              "out": [
+                "draft",
+                "id",
+                "r"
+              ],
+              "nil": []
+            }
+          ],
+          "roleTypes": [
+            {
+              "name": "Human",
+              "extends": "Agent"
+            }
+          ],
+          "kinds": [
+            "Draft"
+          ]
+        }
+      },
+      "answer": "refused",
+      "breaks": [
+        "MSG-8"
+      ]
+    },
+    {
+      "name": "a parameter that two messages produce under different keys",
+      "document": {
+        "head": {
+          "hash": "sha256:d7ecc0cdcec35d12a1e65f62c363e29418f543c90a891a13655c646fea956a44",
+          "verdicts": [
+            {
+              "protocol": "sha256:d7ecc0cdcec35d12a1e65f62c363e29418f543c90a891a13655c646fea956a44",
+              "verifier": "flint-reference/0.1",
+              "budget": 3000,
+              "safe": {
+                "shown": true,
+                "by": [
+                  "transfer",
+                  "mutual visibility",
+                  "exposed pairs"
+                ]
+              },
+              "completes": {
+                "verdict": "proved",
+                "by": "transfer"
+              }
+            }
+          ]
+        },
+        "body": {
+          "form": "flint.protocol/1",
+          "name": "Review",
+          "roles": [
+            {
+              "name": "author",
+              "type": "Human"
+            },
+            {
+              "name": "reviewer",
+              "type": "Agent"
+            }
+          ],
+          "parameters": [
+            {
+              "name": "draft",
+              "is": "out",
+              "key": false,
+              "type": {
+                "type": "ref",
+                "of": "Draft"
+              }
+            },
+            {
+              "name": "id",
+              "is": "out",
+              "key": true,
+              "type": {
+                "type": "scalar",
+                "name": "String"
+              }
+            },
+            {
+              "name": "r",
+              "is": "out",
+              "key": true,
+              "type": {
+                "type": "scalar",
+                "name": "String"
+              }
+            },
+            {
+              "name": "verdict",
+              "is": "out",
+              "key": false,
+              "type": {
+                "type": "scalar",
+                "name": "String"
+              }
+            }
+          ],
+          "messages": [
+            {
+              "name": "Decide",
+              "sender": "reviewer",
+              "receiver": "author",
+              "in": [
+                "draft",
+                "id"
+              ],
+              "out": [
+                "r",
+                "verdict"
+              ],
+              "nil": []
+            },
+            {
+              "name": "Submit",
+              "sender": "author",
+              "receiver": "reviewer",
+              "in": [],
+              "out": [
+                "draft",
+                "id",
+                "verdict"
+              ],
+              "nil": []
+            }
+          ],
+          "roleTypes": [
+            {
+              "name": "Human",
+              "extends": "Agent"
+            }
+          ],
+          "kinds": [
+            "Draft"
+          ]
+        }
+      },
+      "answer": "refused",
+      "breaks": [
+        "MSG-8"
       ]
     },
     {

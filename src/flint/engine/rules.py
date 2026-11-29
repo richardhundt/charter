@@ -9,8 +9,6 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from flint.engine.errors import UnusableProtocol
-from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment, MessageDefinition, MessageParameter, ParamType
 from flint.model.names import sorted_names
 from flint.model.protocol import Protocol
@@ -74,9 +72,8 @@ class Rules:
 
     A list here is by name: that is the order of every list in an answer of
     the engine.  The order in which the protocol holds its parts is not
-    read.  A protocol that breaks key integrity has no rules:
-    :class:`~flint.engine.errors.UnusableProtocol`.  The model works out
-    key integrity, the home and the place
+    read.  Every protocol has key integrity: the model refuses one that
+    has not (``MSG-8``).  The model works out the home and the place
     (:class:`~flint.model.integrity.KeyIntegrity`); the engine reads them.
     """
 
@@ -113,20 +110,11 @@ class Rules:
         self.external = {parameter.name for parameter in protocol.parameters if parameter.external}
         self.messages = {message.name: MessageRules(message, self.keys) for message in protocol.messages}
         self.message_names = sorted_names(self.messages)
-        integrity = self._key_integrity()
+        integrity = protocol.key_integrity()
         self.home = integrity.homes
         self.place = integrity.places
         self.required = [p.name for p in protocol.parameters if not (p.key or p.private or p.nilable)]
         self.entry = self._entry_keys()
-
-    def _key_integrity(self) -> KeyIntegrity:
-        """The key integrity of the protocol, which has no violation.  A
-        protocol that has one is refused, with the sentence of the first."""
-        integrity = KeyIntegrity(self.protocol)
-        if not integrity.holds():
-            first = integrity.violations[0]
-            raise UnusableProtocol(f"protocol '{self.protocol.name}' breaks key integrity: {first.sentence}")
-        return integrity
 
     def _entry_keys(self) -> set[str]:
         entry = {key for key in self.keys if key in self.external}

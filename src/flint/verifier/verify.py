@@ -14,7 +14,6 @@ from typing import Any
 
 from flint.verifier.analysis import ProtocolAnalysis, analyze_protocol, role_binding_params
 from flint.verifier.history import INITIAL
-from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, Broken, round_keys
@@ -44,7 +43,7 @@ class Violation:
     """One entry of the report of the structural checks."""
 
     check: str
-    """The check that found it, by its name, as ``safety:key_integrity``."""
+    """The check that found it, by its name, as ``safety:nil_knowledge``."""
     severity: Severity
     message: str
     context: dict[str, Any] = field(default_factory=dict)
@@ -74,22 +73,6 @@ def check_safety(protocol: Protocol) -> list[Violation]:
     """Check the structural safety properties of the protocol."""
     violations: list[Violation] = []
     violations.extend(_check_nil_consistency(protocol))
-    violations.extend(_check_key_integrity(protocol))
-    return violations
-
-
-def _check_key_integrity(protocol: Protocol) -> list[Violation]:
-    """Each violation of key integrity that the model finds
-    (:class:`~flint.model.integrity.KeyIntegrity`), as an error of this
-    report."""
-    violations: list[Violation] = []
-    for found in KeyIntegrity(protocol).violations:
-        violations.append(Violation(
-            check="safety:key_integrity",
-            severity=Severity.ERROR,
-            message=found.sentence,
-            context=found.details,
-        ))
     return violations
 
 
@@ -564,8 +547,6 @@ def _bounded_text(
     which each verdict words itself, in the words of the way that decided it
     (*by*).  For one key level, what was decided to the end is said by the
     verdict and its reason, so the texts do not say it."""
-    if reason is Reason.KEY_INTEGRITY:
-        return "record 0013 is broken, so there is no number of rounds and nothing was searched"
     if reason is Reason.BUDGET:
         return _budget_text(searches, searched, keys, max_states, by)
     if reason is Reason.ARGUED_NUMBER:

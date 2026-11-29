@@ -1,110 +1,174 @@
-"""Messages that share a non-key parameter share its key (record 0013).
+"""Key integrity is a rule of the model: ``MSG-8`` (the specification's section 5.5; LoST III-C).
 
-``safety:key_integrity``: one home per non-key parameter, carried by every
-message that mentions it (LoST, section III-C).  The shared vectors
-(``tests/wire/vectors/verify_key_integrity.json``) hold the message and the
-context for each way of breaking the rule and for the permissive reading;
-the Rust plane reads them in ``crates/flint-wire/tests/verify.rs``.
-Regenerate after a deliberate change::
+Messages that share a non-key parameter share its key: each non-key has one
+home, and each message that mentions it has the home among its keys.  The
+model refuses a protocol that breaks this.  So the compiler refuses the
+charter and the loader refuses the document (Richard, 2026-11-29: "Yes,
+build it").
 
-    python tests/wire/test_key_integrity.py --write
+Before that day the rule had no check in the model.  The reference verifier
+listed the violations in its report and gave no safe verdict, and the engine
+refused to be made for such a protocol.  A loader accepted the document when
+its verdict said "safe".  Now there is one check, in one place, and nothing
+checks key integrity a second time: the last test of this file holds that.
+
+The charters that break the rule were fixture files until that day
+(``two-producers``, ``reader-without-home``, ``nil-without-home`` and
+``peekb``).  They are here as texts, because a fixture file is a charter
+that compiles.
 """
 
 from __future__ import annotations
 
-import json
-import sys
+import ast
 from pathlib import Path
-from typing import Any
 
 import pytest
 
-from flint.ail import Charters
-from flint.engine import Engine, UnusableProtocol
-from flint.model.integrity import KeyIntegrity, TwoHomes
+from flint.ail import CharterError, Charters
+from flint.engine import Engine
+from flint.model.models import Adornment, MessageDefinition, MessageParameter, ParameterDefinition, RoleDefinition, RuleBroken
+from flint.model.models import SubjectKind
 from flint.model.protocol import Protocol
-from flint.verifier.verify import check_safety, verify
 
 ROOT = Path(__file__).parents[2]
-VECTORS = ROOT / "tests/wire/vectors/verify_key_integrity.json"
 
-CASES = [
-    ("two-homes", "TwoProducers", "tests/wire/protocols/two-producers.charter",
-     "Top binds x under the task and Sub under a round: two homes"),
-    ("reader-without-home", "ReaderWithoutHome", "tests/wire/protocols/reader-without-home.charter",
-     "Report reads a round's verdict carrying only the task's key"),
-    ("nil-without-home", "NilWithoutHome", "tests/wire/protocols/nil-without-home.charter",
-     "Close declares a round's verdict nil carrying only the task's key"),
-    ("reader-with-home", "ReaderWithHome", "tests/wire/protocols/reader-with-home.charter",
-     "the permissive reading: a round's message reads a task-level fact, carrying the task's key"),
+TWO_PRODUCERS = """\
+protocol TwoProducers {
+  roles { a: Agent; b: Agent; }
+  bindings { id: String @key; r: String @key; x: String; done: String; }
+  messages {
+    a -> b.Open { out id; }
+    a -> b.Top { in id; out x; }
+    b -> a.Sub { in id; out r; out x; }
+    a -> b.Use { in id; in x; out done; }
+  }
+}
+"""
+"""Two homes: ``Top`` produces ``x`` under the task, ``Sub`` under a round of it."""
+
+READER_WITHOUT_HOME = """\
+protocol ReaderWithoutHome {
+  roles { lead: Agent; reviewer: Agent; }
+  bindings { taskId: String @key; round: String @key; verdict: String; summary: String; }
+  messages {
+    lead -> reviewer.Open { out taskId; }
+    lead -> reviewer.Decide { in taskId; out round; out verdict; }
+    reviewer -> lead.Report { in taskId; in verdict; out summary; }
+  }
+}
+"""
+"""``Decide`` produces ``verdict`` in a round, and ``Report`` reads it without the key of the round."""
+
+NIL_WITHOUT_HOME = """\
+protocol NilWithoutHome {
+  roles { lead: Agent; reviewer: Agent; }
+  bindings { taskId: String @key; round: String @key; verdict: String; closed: String; }
+  messages {
+    lead -> reviewer.Open { out taskId; }
+    lead -> reviewer.Decide { in taskId; out round; out verdict; }
+    reviewer -> lead.Close { in taskId; nil verdict; out closed; }
+  }
+}
+"""
+"""``Close`` adorns ``verdict`` with ``nil`` without the key of the round."""
+
+PEEK_B = """\
+protocol PeekB {
+  roles { r: Agent; s: Agent; }
+  bindings { a: String @key; b: String @key; v: String; w: String; }
+  messages {
+    r -> s.Open { out a; out b; out v; }
+    s -> r.PeekB { in b; in v; out w; }
+  }
+}
+"""
+"""``Open`` produces ``v`` under ``a`` and ``b``, and ``PeekB`` reads it with ``b`` alone."""
+
+LOST_HOME = """\
+protocol LostHome {
+  roles { a: Agent; b: Agent; }
+  bindings { id: String @key @external; r: String @key; q: String; p: String; }
+  messages {
+    a -> b.Mint { in id; out r; out q; }
+    b -> a.Use  { in id; in q; out p; }
+  }
+}
+"""
+"""The proof reader's example (``docs/theory/one_line_safety_proofs.md``,
+section 1): no two messages produce the same parameter, and without key
+integrity one sequence of messages still holds a second production of
+``p``."""
+
+# Each case: the charter, the sentence of the refusal, and the line of the
+# charter that the refusal points at (the declaration of the message, or of
+# the parameter that has two homes).
+REFUSED = [
+    ("two homes", TWO_PRODUCERS,
+     "Parameter 'x' is bound out under more than one key: by 'Sub' under ['id', 'r'] and by 'Top' under ['id']", 3),
+    ("a reader without the home", READER_WITHOUT_HOME,
+     "Message 'Report' mentions 'verdict' (in) carrying the keys ['taskId'], not its home ['round', 'taskId'], "
+     "the keys 'Decide' binds it under", 7),
+    ("a nil without the home", NIL_WITHOUT_HOME,
+     "Message 'Close' mentions 'verdict' (nil) carrying the keys ['taskId'], not its home ['round', 'taskId'], "
+     "the keys 'Decide' binds it under", 7),
+    ("a reader with one key of the home", PEEK_B,
+     "Message 'PeekB' mentions 'v' (in) carrying the keys ['b'], not its home ['a', 'b'], the keys 'Open' binds it under", 6),
+    ("the example of the proof", LOST_HOME,
+     "Message 'Use' mentions 'q' (in) carrying the keys ['id'], not its home ['id', 'r'], the keys 'Mint' binds it under", 6),
 ]
 
 
-def build_vectors() -> dict[str, Any]:
-    cases = []
-    for case_id, name, fixture, note in CASES:
-        protocol = Charters().compile((ROOT / fixture).read_text())[name]
-        found = [
-            {"message": v.message, "context": v.context}
-            for v in check_safety(protocol) if v.check == "safety:key_integrity"
-        ]
-        cases.append({"id": case_id, "note": note, "protocol": {"name": name, "fixture": fixture}, "key_integrity": found})
-    return {
-        "spec": "safety:key_integrity (record 0013, LoST III-C): every message binding a non-key parameter out "
-                "has the same keys (its home), and every message mentioning it (in, out or nil) carries them",
-        "cases": cases,
-    }
+@pytest.mark.parametrize(("charter", "sentence", "line"), [case[1:] for case in REFUSED], ids=[case[0] for case in REFUSED])
+def test_a_charter_that_breaks_key_integrity_is_refused_with_msg_8(charter: str, sentence: str, line: int) -> None:
+    with pytest.raises(CharterError) as refused:
+        Charters().compile(charter)
+    assert refused.value.rules == ["MSG-8"]
+    assert refused.value.message == sentence
+    assert refused.value.span is not None
+    assert charter[:refused.value.span.start].count("\n") + 1 == line
 
 
-def test_vectors_are_current() -> None:
-    assert json.loads(VECTORS.read_text()) == build_vectors()
+def _parameters() -> list[ParameterDefinition]:
+    return [
+        ParameterDefinition(name="id", key=True),
+        ParameterDefinition(name="r", key=True),
+        ParameterDefinition(name="x"),
+    ]
 
 
-def test_each_way_of_breaking_the_rule_is_an_error_and_the_permissive_reading_passes() -> None:
-    cases = {c["id"]: c for c in json.loads(VECTORS.read_text())["cases"]}
-    [two] = cases["two-homes"]["key_integrity"]
-    assert two["context"] == {
-        "parameter": "x",
-        "homes": [{"keys": ["id", "r"], "messages": ["Sub"]}, {"keys": ["id"], "messages": ["Top"]}],
-    }
-    [reader] = cases["reader-without-home"]["key_integrity"]
-    assert reader["message"] == (
-        "Message 'Report' mentions 'verdict' (in) carrying the keys ['taskId'], not its home "
-        "['round', 'taskId'], the keys 'Decide' binds it under"
-    )
-    [nil] = cases["nil-without-home"]["key_integrity"]
-    assert nil["context"]["adornment"] == "nil"
-    assert cases["reader-with-home"]["key_integrity"] == []
+def test_the_model_refuses_it_whoever_makes_the_protocol() -> None:
+    """Not only the compiler: a protocol made from its parts is refused too,
+    and the refusal says which part breaks the rule."""
+    open_ = MessageDefinition("Open", "a", "b", [MessageParameter("id", Adornment.OUT)])
+    top = MessageDefinition("Top", "a", "b", [MessageParameter("id", Adornment.IN), MessageParameter("x", Adornment.OUT)])
+    sub = MessageDefinition("Sub", "b", "a", [
+        MessageParameter("id", Adornment.IN), MessageParameter("r", Adornment.OUT), MessageParameter("x", Adornment.OUT),
+    ])
+    read = MessageDefinition("Read", "b", "a", [MessageParameter("id", Adornment.IN), MessageParameter("x", Adornment.IN)])
+    roles = [RoleDefinition("a"), RoleDefinition("b")]
+
+    with pytest.raises(RuleBroken) as two_homes:
+        Protocol(name="P", roles=roles, parameters=_parameters(), messages=[open_, top, sub])
+    assert two_homes.value.rules == ["MSG-8"]
+    assert (two_homes.value.subject.kind, two_homes.value.subject.name) == (SubjectKind.PARAMETER, "x")
+
+    with pytest.raises(RuleBroken) as without_home:
+        Protocol(name="P", roles=roles, parameters=_parameters(), messages=[open_, sub, read])
+    assert without_home.value.rules == ["MSG-8"]
+    assert (without_home.value.subject.kind, without_home.value.subject.name) == (SubjectKind.MESSAGE, "Read")
 
 
-def _fixture(case_id: str) -> Protocol:
-    [(name, fixture)] = [(name, fixture) for found, name, fixture, _ in CASES if found == case_id]
-    return Charters().compile((ROOT / fixture).read_text())[name]
-
-
-def test_a_parameter_with_one_home_has_it_as_its_place() -> None:
+def test_a_message_can_have_more_keys_than_the_home() -> None:
     """The permissive reading: ``brief`` belongs to the task and ``verdict``
-    to a round.  Each list of keys is by name."""
-    integrity = KeyIntegrity(_fixture("reader-with-home"))
-    assert integrity.holds() and integrity.violations == []
+    to a round, and a message of a round reads ``brief``.  Each list of keys
+    is by name."""
+    source = (ROOT / "tests/wire/protocols/reader-with-home.charter").read_text()
+    protocol = Charters().compile(source)["ReaderWithHome"]
+    integrity = protocol.key_integrity()
+    assert integrity.violations == []
     assert integrity.homes == {"brief": ["taskId"], "verdict": ["round", "taskId"]}
     assert integrity.places == integrity.homes
-    assert integrity.place("verdict") == ["round", "taskId"]
-
-
-def test_a_parameter_with_two_homes_has_no_home_and_no_place() -> None:
-    integrity = KeyIntegrity(_fixture("two-homes"))
-    assert not integrity.holds()
-    assert "x" not in integrity.homes and "x" not in integrity.places
-    assert integrity.place("done") == ["id"]
-    with pytest.raises(TwoHomes, match="'x' of protocol 'TwoProducers' has two homes"):
-        integrity.place("x")
-
-
-def test_a_mention_without_the_home_leaves_the_home_as_it_is() -> None:
-    integrity = KeyIntegrity(_fixture("reader-without-home"))
-    assert not integrity.holds()
-    assert integrity.place("verdict") == ["round", "taskId"]
 
 
 def test_the_place_of_an_external_parameter_is_the_keys_every_mention_carries() -> None:
@@ -116,44 +180,31 @@ def test_the_place_of_an_external_parameter_is_the_keys_every_mention_carries() 
       bindings { id: String @key @external; r: String @key; given: String @external; unused: String @external; q: String; p: String; }
       messages { a -> b.Open { in id; in given; out q; } b -> a.Round { in id; in given; out r; out p; } }
     }""").values()
-    integrity = KeyIntegrity(protocol)
-    assert integrity.holds()
+    integrity = protocol.key_integrity()
+    assert integrity.violations == []
     assert integrity.homes == {"p": ["id", "r"], "q": ["id"]}
     assert integrity.places == {"given": ["id"], "p": ["id", "r"], "q": ["id"], "unused": []}
 
 
-def test_the_place_is_asked_of_a_non_key_of_the_protocol() -> None:
-    integrity = KeyIntegrity(_fixture("reader-with-home"))
-    with pytest.raises(KeyError):
-        integrity.place("taskId")       # a key
-    with pytest.raises(KeyError):
-        integrity.place("absent")
+def test_the_engine_reads_the_home_and_the_place_from_the_model() -> None:
+    source = (ROOT / "tests/wire/protocols/reader-with-home.charter").read_text()
+    protocol = Charters().compile(source)["ReaderWithHome"]
+    rules = Engine(protocol).rules
+    assert rules.home == protocol.key_integrity().homes and rules.place == protocol.key_integrity().places
 
 
-@pytest.mark.parametrize("case_id", [case_id for case_id, _, _, _ in CASES])
-def test_the_engine_reads_key_integrity_from_the_model(case_id: str) -> None:
-    """There is one implementation, in the model.  The engine refuses a
-    protocol that has a violation, with the sentence of the first, and
-    otherwise holds the model's homes and places."""
-    protocol = _fixture(case_id)
-    integrity = KeyIntegrity(protocol)
-    if integrity.holds():
-        rules = Engine(protocol).rules
-        assert rules.home == integrity.homes and rules.place == integrity.places
-        return
-    with pytest.raises(UnusableProtocol) as refused:
-        Engine(protocol)
-    assert str(refused.value) == f"protocol '{protocol.name}' breaks key integrity: {integrity.violations[0].sentence}"
-
-
-def test_every_violation_is_an_error() -> None:
-    for _, name, fixture, _ in CASES:
-        protocol = Charters().compile((ROOT / fixture).read_text())[name]
-        assert {v.severity.value for v in verify(protocol) if v.check == "safety:key_integrity"} <= {"error"}
-
-
-if __name__ == "__main__":
-    if sys.argv[1:] != ["--write"]:
-        sys.exit("usage: python tests/wire/test_key_integrity.py --write")
-    VECTORS.write_text(json.dumps(build_vectors(), indent=2, ensure_ascii=False) + "\n")
-    print(f"wrote {VECTORS}")
+def test_key_integrity_is_worked_out_and_checked_in_one_place() -> None:
+    """One check of the rule, in the model.  No other module of the source
+    makes a ``KeyIntegrity``, and none reads its violations: the engine and
+    the verifier ask the protocol for the home and the place.  Two places
+    that check one rule can come to differ (Richard, 2026-11-29)."""
+    made: list[str] = []
+    read: list[str] = []
+    for path in sorted((ROOT / "src" / "flint").rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "KeyIntegrity":
+                made.append(path.name)
+            if isinstance(node, ast.Attribute) and node.attr == "violations" and path.name != "integrity.py":
+                read.append(path.name)
+    assert made == ["protocol.py"]
+    assert read == ["protocol.py"]

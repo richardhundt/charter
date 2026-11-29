@@ -119,13 +119,13 @@ def test_limits_must_be_given(rounds: int, max_states: int) -> None:
 
 def test_the_search_reads_the_rules_from_history() -> None:
     """No engine, tuple space or verifier: the rules are ``history``'s, the
-    number ``rounds``'s, and record 0013 ``integrity``'s; ``identity`` writes
+    number ``rounds``'s; key integrity is the model's rule; ``identity`` writes
     a value in the texts of a run, whose words are ``runs``'s; for a covered
     protocol both verdicts are the ``constraints``' (record 0021)."""
     source = (ROOT / "src/flint/verifier/search.py").read_text()
     imports = [line.split()[1] for line in source.splitlines() if line.startswith(("from flint", "import flint", "from ."))]
     assert imports == [
-        "flint.verifier.history", "flint.model.identity", "flint.model.integrity", "flint.model.models", "flint.model.protocol",
+        "flint.verifier.history", "flint.model.identity", "flint.model.models", "flint.model.protocol",
         "flint.verifier.rounds", "flint.verifier.rounds", "flint.verifier.runs", "flint.verifier.constraints.autonomy",
         "flint.verifier.constraints.histories", "flint.verifier.constraints.machine", "flint.verifier.constraints.safety",
         "flint.verifier.constraints.sets", "flint.verifier.synthetic",

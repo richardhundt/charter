@@ -6,7 +6,6 @@ from types import MappingProxyType
 
 from flint.ail import Charters
 from flint.engine import Engine
-from flint.model.integrity import KeyIntegrity
 from flint.model.values import same_value
 
 
@@ -18,7 +17,7 @@ MAX_STATES = 100
 
 def charter(source):
     (protocol,) = Charters().compile(source).values()
-    assert not KeyIntegrity(protocol).violations
+    assert not protocol.key_integrity().violations
     return protocol
 
 

@@ -83,11 +83,6 @@ RELAY = _one("""protocol Relay {
     a -> b.C { in id; in q; out r; }
   }
 }""")
-LOST_HOME = _one("""protocol LostHome {
-  roles { a: Agent; b: Agent; }
-  bindings { id: String @key @external; r: String @key; q: String; p: String; }
-  messages { a -> b.Mint { in id; out r; out q; } b -> a.Use { in id; in q; out p; } }
-}""")
 
 
 # -- what a verdict says ----------------------------------------------------------------------
@@ -114,13 +109,10 @@ def test_safety_shown_by_a_check_that_is_not_transfer_proves_no_completion() -> 
 def test_a_verdict_that_does_not_show_safety_says_what_was_found() -> None:
     record = verdict(MIXED_PAIRS, max_states=BUDGET)
     assert record["safe"]["shown"] is False
-    assert record["safe"]["key_integrity"] is True
     assert record["safe"]["exposed"] == [["Qa", "Qb", "q"]]
     assert isinstance(record["safe"]["under_lost"], str) and record["safe"]["under_lost"]
     assert record["completes"] == {"verdict": "not established"}
-
-    broken = verdict(LOST_HOME, max_states=BUDGET)
-    assert broken["safe"]["shown"] is False and broken["safe"]["key_integrity"] is False
+    assert sorted(record["safe"]) == ["exposed", "shown", "under_lost"]
 
 
 # -- completion: what carries from LoST to one line ---------------------------------------------
@@ -301,11 +293,13 @@ def test_a_fixture_loads_exactly_when_its_verdict_shows_it_safe(where: str, prot
 
 def test_what_the_fixtures_come_to() -> None:
     """The count behind the note in ``docs/founding.md``: how many fixtures
-    are shown safe, and for how many of those completion is proved."""
+    are shown safe, and for how many of those completion is proved.  There
+    were 49 fixtures until 2026-11-29; the four that broke key integrity are
+    refused charters since (``MSG-8``), and none of them was shown safe."""
     records = [verdict(protocol, max_states=BUDGET) for _, protocol in CORPUS]
     shown = [r for r in records if r["safe"]["shown"]]
     proved = [r for r in shown if r["completes"]["verdict"] == "proved"]
-    assert (len(records), len(shown), len(proved)) == (49, 44, 36)
+    assert (len(records), len(shown), len(proved)) == (45, 44, 36)
 
 
 def test_a_budget_is_a_whole_number_however_it_is_written() -> None:

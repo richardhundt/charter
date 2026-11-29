@@ -10,9 +10,8 @@ import signal
 if __name__ == "__main__":
     signal.alarm(15)
 
-from flint.ail import Charters
+from flint.ail import CharterError, Charters
 from flint.verifier.history import Block, History, Instance, Refused, blockers, insert
-from flint.model.integrity import KeyIntegrity
 
 
 VECTORS = Path(__file__).resolve().parents[1] / "tests/wire/vectors"
@@ -42,13 +41,9 @@ def charter(file, name):
 
 
 class Line:
-    def __init__(self, source, seeds=None, bad_home=False):
+    def __init__(self, source, seeds=None):
         self.protocol, = Charters().compile(source).values()
-        violations = KeyIntegrity(self.protocol).violations
-        if bad_home:
-            assert [(e.details["message"], e.details["parameter"]) for e in violations] == [("Use", "q")]
-        else:
-            assert not violations
+        assert not self.protocol.key_integrity().violations
         self.schemas = {m.name: m for m in self.protocol.messages}
         self.seeds = seeds or {}
         self.line = []
@@ -93,12 +88,17 @@ def split_seed():
 
 
 def lost_home():
-    line = Line(LOST_HOME, {role: {"id": "I"} for role in ("a", "b")}, bad_home=True)
-    line.probe("Mint", {"id": "I", "r": "r0", "q": "A"}, append=True)
-    line.probe("Mint", {"id": "I", "r": "r1", "q": "B"}, append=True)
-    line.probe("Use", {"id": "I", "q": "A", "p": "P"}, append=True)
-    line.probe("Use", {"id": "I", "q": "B", "p": "Q"},
-               refused=(("Inconsistent", "Use"), ("Inconsistent", "Use")), append=True)
+    # Changed in this copy on 2026-11-29: key integrity became a rule of the model (MSG-8),
+    # and the compiler refuses LostHome.  As the proof reader wrote it, the check made the
+    # protocol and walked four sends: Mint(r0, A), Mint(r1, B), Use(A, P), and then Use(B, Q),
+    # which was enabled, doubled p, and was refused by both insertions
+    # (docs/theory/one_line_safety_proofs.md, section 1).  That run is why the rule is needed.
+    try:
+        Charters().compile(LOST_HOME)
+    except CharterError as refused:
+        assert refused.rules == ["MSG-8"] and "'Use' mentions 'q'" in refused.message
+    else:
+        raise AssertionError("LostHome compiled")
 
 
 def two_parents():

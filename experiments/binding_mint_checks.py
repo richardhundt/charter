@@ -6,7 +6,6 @@ from itertools import product
 
 from flint.ail import Charters
 from flint.verifier.history import History, Instance, insert, is_enabled
-from flint.model.integrity import KeyIntegrity
 from flint.model.models import Adornment
 
 from line_seed_checks import charter
@@ -38,7 +37,7 @@ CAP = 500
 class Check:
     def __init__(self, source):
         self.protocol, = Charters().compile(source).values()
-        assert not KeyIntegrity(self.protocol).violations
+        assert not self.protocol.key_integrity().violations
         self.keys = {p.name for p in self.protocol.key_parameters()}
         self.seed = {p.name: p.name for p in self.protocol.parameters if p.external}
         self.messages = {m.name: m for m in self.protocol.messages}

@@ -65,10 +65,6 @@
    "fixture": "tests/wire/protocols/ping-pong-chain.charter",
    "name": "PingPongChain"
   },
-  "ReaderWithoutHome": {
-   "fixture": "tests/wire/protocols/reader-without-home.charter",
-   "name": "ReaderWithoutHome"
-  },
   "JoinByMint": {
    "vector": "safety.json"
   },
@@ -1603,34 +1599,6 @@
     "searches": [],
     "searched": [
      0,
-     0
-    ],
-    "judged": null,
-    "witness": null,
-    "by": "search"
-   }
-  },
-  {
-   "name": "ReaderWithoutHome",
-   "protocol": "ReaderWithoutHome",
-   "max_states": 20000,
-   "why": "record 0013 broken: no search",
-   "expect": {
-    "verdict": "bounded",
-    "rests": null,
-    "reason": "key integrity",
-    "basis": "proved",
-    "count": [
-     1
-    ],
-    "search_to": [
-     3
-    ],
-    "report_to": [
-     2
-    ],
-    "searches": [],
-    "searched": [
      0
     ],
     "judged": null,
