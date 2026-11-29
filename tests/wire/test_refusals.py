@@ -238,8 +238,8 @@ def _document_of_depth(depth: int) -> dict[str, Any]:
 
 def _text_cases() -> list[tuple[str, str]]:
     """Texts that are not the text of a protocol document, each the text of
-    the good document with one change (the specification, the statements
-    decided for section 7).  Each breaks ``CONF-1`` and nothing else."""
+    the good document with one change (the specification's ``DOC-1`` to
+    ``DOC-4``).  Each breaks ``CONF-1`` and nothing else."""
     good = json.dumps(_good())
     assert good.startswith('{"head": {') and good.count('"flint-reference/0.1"') == 1
     # A body with a string that is free text: the one value of an enumeration.
@@ -339,7 +339,7 @@ def test_the_loader_raises_the_same_rules_with_a_sentence(vector: dict[str, Any]
 
 @pytest.mark.parametrize("vector", REFUSED_TEXTS, ids=[v["name"] for v in REFUSED_TEXTS])
 def test_a_text_that_is_not_the_text_of_a_document_is_refused(vector: dict[str, Any]) -> None:
-    """The statements decided for section 7: no member twice, no ``NaN`` or
+    """The specification's ``DOC-1`` to ``DOC-4``: no member twice, no ``NaN`` or
     ``Infinity``, no half of a surrogate pair, in the head or in the body."""
     assert check_text(vector["text"]) == {"document": "refused", "rules": ["CONF-1"]}
     with pytest.raises(RuleBroken) as refused:
@@ -481,7 +481,7 @@ def test_each_rule_of_sections_5_and_6_has_one_check_named_by_its_identifier() -
     message alone, checked when the message is made, and one about the
     roles of the protocol."""
     text = SPECIFICATION.read_text(encoding="utf-8")
-    sections = text[text.index("## 5. The model"):text.index("## 9. The engine")]
+    sections = text[text.index("## 5. The model"):text.index("## 7. The protocol document")]
     rules = set(re.findall(r"^\*\*([A-Z]+-[0-9]+)\.\*\*", sections, flags=re.MULTILINE))
     # PRO-1 and TYP-6 say that a loader refuses what breaks a rule of their
     # section; neither has a check of its own.

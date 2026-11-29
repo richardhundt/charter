@@ -58,7 +58,7 @@ def annotation_refusal(name: object, argument: object) -> str | None:
 
 MAX_DEPTH = 64
 """The depth of nesting of a protocol document is this or less (the
-specification, the statements decided for section 7).  The document's own
+specification's ``DOC-5``).  The document's own
 object is at depth 1."""
 
 TOO_DEEP_FOR_A_DOCUMENT = f"the document: it is nested deeper than {MAX_DEPTH}"

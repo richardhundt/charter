@@ -335,8 +335,8 @@ def test_a_check_by_annotation_is_a_plain_function_over_the_compiled_document() 
 
 def test_a_charter_whose_document_would_nest_deeper_than_64_is_refused() -> None:
     """What a compiler makes is a protocol document, and the depth of
-    nesting of a document is 64 or less (the specification, the statements
-    decided for section 7).  The argument of an annotation is in the head:
+    nesting of a document is 64 or less (the specification's ``DOC-5``).
+    The argument of an annotation is in the head:
     the document, the head, the annotations and the parameter are four
     levels, so an argument nested 60 deep is at the limit."""
     charter = """annotation note;

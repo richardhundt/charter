@@ -1,6 +1,6 @@
 # Agent Interaction Language: specification
 
-**Status:** draft of 2026-11-29, in two parts. Written: section 1; sections 2 to 5 of Part I; sections 6, 9 and 10 as drafts; statements that are decided for section 7; sections 11 to 13 and Appendix B of Part II. Richard has not reviewed the text.
+**Status:** draft of 2026-11-29, in two parts. Written: section 1; sections 2 to 5 of Part I; sections 6, 7, 9 and 10 as drafts; sections 11 to 13 and Appendix B of Part II. Richard has not reviewed the text.
 
 ## 1. About this document
 
@@ -119,7 +119,7 @@ The member `rules` is a list of rule identifiers. The identifiers are in the ord
 
 Note: a loader does not have to find every rule that a document breaks. This document gives no order for the checks of a loader. A loader vector contains every rule that its document breaks. A loader passes the vector if the answer of the loader contains one or more of those rules and no other rule.
 
-Note: section 7 is not written. Until it is, a document that does not have the correct form breaks CONF-1.
+Note: a document that breaks a rule of section 7 does not have the form of that section. The reference loader names CONF-1 for it; whether a loader names the rule of section 7 is not decided.
 
 Note: the answer contains no text. An implementation can give a text to a person in its own words.
 
@@ -450,6 +450,157 @@ Two values are equal when they are of the same kind of JSON value and the statem
 Two values of different kinds are not equal. `true` is not equal to `1`, and `"1"` is not equal to `1`.
 
 Note: an engine compares values in their normal form. Thus two texts of one `DateTime` instant are equal after each is put in its normal form.
+
+## 7. The protocol document
+
+**Status of this section:** draft of 2026-11-29. The rules about the text (7.1) were decided before (2026-11-28). Richard has not reviewed the rest of the text.
+
+A protocol document is a JSON text that contains one protocol. It has a body and a head. The body is the protocol. The hash of the body is the identity of the protocol. The head contains what travels with the protocol and is not part of its identity.
+
+### 7.1 The text
+
+**DOC-1.** The text of a protocol document MUST be a JSON text (RFC 8259). [ours]
+
+**DOC-2.** An object in the text MUST NOT have two members with the same name. [RFC 8785, section 3.1; RFC 7493, section 2.3]
+
+**DOC-3.** The text MUST NOT contain `NaN`, `Infinity` or `-Infinity` as a value. [RFC 8259, section 6; RFC 8785, section 3.2.2.3]
+
+**DOC-4.** A string in the text MUST NOT contain half of a surrogate pair that stands alone. The name of a member is a string. [RFC 8785, sections 3.1 and 3.2.2.2; RFC 7493, section 2.1]
+
+**DOC-5.** The depth of nesting of the text MUST be 64 or less. The depth of a value that is not an array and not an object is 0. The depth of an empty array or an empty object is 1. The depth of any other array or object is 1 more than the largest depth of a value in it. [ours]
+
+These rules are about the whole text: the head and the body.
+
+Note: RFC 8259 (section 4) says only that the names in an object "SHOULD be unique". The standard parsers of some languages keep the last of two members with one name and give no error. Some accept `NaN`. Some put another character in the place of half of a surrogate pair. An implementation makes its parser refuse these texts, or it does the checks itself.
+
+Note: the hash of the body is the hash of the canonical JSON of RFC 8785. That RFC requires DOC-2 and DOC-4 of the data that is hashed. Here they apply to the head also, which is not hashed.
+
+Note: RFC 8259 (section 9) lets each parser set its own limit on the depth of nesting. With one number here, two loaders give the same answer for each text. A text of depth 64 is accepted, and a text of depth 65 is refused. An implementation sets the limit of its parser to 64 or more, and it counts the depth as this document does.
+
+Note: the depth of a document with types that are not nested is 5. A struct around a type adds 3, and a list adds 1. Thus a struct that is nested 19 times gives the depth 62.
+
+### 7.2 The document
+
+**DOC-6.** A protocol document MUST be an object with exactly two members: `head` and `body`. [ours]
+
+### 7.3 The order of names
+
+One order of names is used in this document. A name comes before another name when its UTF-16 code units come first, each code unit compared as a number. When one name is the start of another, the shorter name comes first. [RFC 8785, section 3.2.3]
+
+Note: the names in a protocol have only letters, digits, `_` and `.` (PRO-4). For these names, the order is the order of the codes of their characters. An upper case letter comes before a lower case letter.
+
+### 7.4 The body
+
+**DOC-7.** The body MUST be an object. It MUST have the members `form`, `name`, `roles`, `parameters` and `messages`. It can have the members `roleTypes` and `kinds`. It MUST have no other member. [ours]
+
+| Member | Content |
+|---|---|
+| `form` | The string `flint.protocol/1`. |
+| `name` | The name of the protocol. |
+| `roles` | A list of roles. |
+| `parameters` | A list of parameters. |
+| `messages` | A list of messages. |
+| `roleTypes` | A list of the role types that the protocol declares. |
+| `kinds` | A list of the names of the kinds that the protocol declares. |
+
+**DOC-8.** Each part of the body MUST be an object with the members of the table that follows, and no other member. Each member MUST be of the JSON kind that the table gives. [ours]
+
+| Part | Member | Content |
+|---|---|---|
+| role | `name` | A string: the name of the role. |
+| | `type` | A string: the role type of the role. |
+| role type | `name` | A string: the name of the role type. |
+| | `extends` | A string: the role type that it extends. |
+| parameter | `name` | A string: the name of the parameter. |
+| | `is` | `in` for an external parameter. `out` for any other parameter. |
+| | `key` | `true` for a key. `false` for a non-key. |
+| | `type` | The type of the parameter (DOC-9). |
+| | `role` | Only for a parameter with the mark "role *R*": the string *R*. |
+| | `private` | Only for a private parameter: `true`. |
+| | `nilable` | Only for a nilable parameter: `true`. |
+| | `personal` | Only for a personal parameter: `true`. |
+| message | `name` | A string: the name of the message. |
+| | `sender` | A string: the name of the role that sends the message. |
+| | `receiver` | A string: the name of the role that receives the message. |
+| | `in` | A list of strings: the names of the parameters that the message adorns `in`. |
+| | `out` | A list of strings: the names of the parameters that the message adorns `out`. |
+| | `nil` | A list of strings: the names of the parameters that the message adorns `nil`. |
+
+**DOC-9.** A type MUST be an object. Its member `type` MUST be one of the six strings in the table that follows. The object MUST have the other members that the table gives for that string, and no other member. [ours]
+
+| `type` | Kind of type (section 6.2) | Other members |
+|---|---|---|
+| `scalar` | scalar | `name`: the name of the scalar. Only for a `Decimal` that declares digits: `precision` and `scale`, each a whole number. |
+| `optional` | optional | `inner`: a type. |
+| `list` | list | `item`: a type. |
+| `struct` | struct | `fields`: a list of fields. A field is an object with exactly two members: `name`, a string, and `type`, a type. |
+| `ref` | reference | `of`: a string, the name of the kind. |
+| `enum` | enumeration | `values`: a list of strings. |
+
+**DOC-10.** Each of these lists MUST be in the order of names (section 7.3): `roles`, `parameters`, `messages` and `roleTypes`, each by the member `name` of its items; `kinds`; the lists `in`, `out` and `nil` of a message; the `fields` of a struct, by the member `name`. The `values` of an enumeration are in the order in which the protocol declares them. [ours]
+
+**DOC-11.** A member that the tables give "only for" a case MUST NOT be there in any other case. The members `roleTypes` and `kinds` MUST NOT be there when the list is empty. No member of the body is `null`. [ours]
+
+Example: a parameter, a message and a role.
+
+```json
+{"name": "amount", "is": "out", "key": false, "private": true,
+ "type": {"type": "scalar", "name": "Decimal", "precision": 12, "scale": 2}}
+
+{"name": "Approve", "sender": "support", "receiver": "customer",
+ "in": ["item", "reason", "returnId"], "out": ["decision", "label"], "nil": ["rejection"]}
+
+{"name": "carrier", "type": "Service"}
+```
+
+Note: DOC-10 and DOC-11 give each protocol exactly one body. Thus each protocol has exactly one hash. A loader refuses a body that says the same protocol in another way.
+
+Note: nothing is converted. `1` is not `true`, and `"2"` is not the number 2.
+
+Note: the protocol in the body obeys the rules of section 5 and the rules TYP-1 to TYP-5 of section 6.
+
+### 7.5 The hash
+
+**DOC-12.** The hash of a protocol MUST be the string `sha256:` and then the SHA-256 hash of the canonical JSON of the body, as 64 hexadecimal digits in lower case. The canonical JSON is the UTF-8 text that RFC 8785 defines. [RFC 8785; ours]
+
+Note: in the canonical JSON there is no white space between tokens (RFC 8785, section 3.2.1). The members of each object are in the order of section 7.3 (section 3.2.3). A string is written as section 3.2.2.2 says, and a number as section 3.2.2.3 says. A body has numbers only for the digits of a `Decimal`.
+
+Note: RFC 8785 gives no hash. SHA-256 is the choice of this document.
+
+Example: the hash of a protocol.
+
+```
+sha256:8ad5482c2e43c0d71c8bccb8a4bd5ffb15829b6f52e4d8baecf2901c2a425e2a
+```
+
+### 7.6 The head
+
+**DOC-13.** The head MUST be an object. It MUST have the member `hash`, which MUST be the hash of the body. It can have the members `roleTypes`, `instructions`, `annotations` and `verdicts`. It MUST have no other member. [ours]
+
+**DOC-14.** The member `roleTypes` MUST be an object. Each name of a member MUST be the name of a role type that the body declares. Each member MUST be an object of entries. The name of an entry MUST be one part of a name (PRO-4). The value of an entry MUST be `true`, `false`, a number or a string. [ours]
+
+**DOC-15.** The member `instructions` MUST be an object. Each name of a member MUST be the name of a message of the body. Each member MUST be a string. [ours]
+
+**DOC-16.** The member `annotations` MUST be an object. Each name of a member MUST be the name of a parameter of the body. Each member MUST be an object with one or more annotations. The name of an annotation MUST be one part of a name, and MUST NOT be `key`, `external`, `role`, `private`, `nilable` or `personal`. The value of an annotation MUST be `null`, or a value of the scalar `JSON` (section 6.3). [ours]
+
+**DOC-17.** The member `verdicts` MUST be a list of verdicts. The member `protocol` of each verdict MUST be the hash of the body. Section 8 defines the form of a verdict. [ours]
+
+Example: a head.
+
+```json
+{"hash": "sha256:8ad5482c2e43c0d71c8bccb8a4bd5ffb15829b6f52e4d8baecf2901c2a425e2a",
+ "instructions": {"RequestReturn": "Open a return for an item on an order."},
+ "verdicts": [{"protocol": "sha256:8ad5482c2e43c0d71c8bccb8a4bd5ffb15829b6f52e4d8baecf2901c2a425e2a",
+               "verifier": "flint-reference/0.1", "budget": 3000,
+               "safe": {"shown": true, "by": ["transfer", "exposed pairs"]},
+               "completes": {"verdict": "proved", "by": "transfer"}}]}
+```
+
+Note: the head is not part of the hash. A change of an instruction, an entry of a role type, an annotation or a verdict does not change the identity of the protocol.
+
+Note: the engine and the verifier do not read the entries of a role type, the instructions or the annotations. A caller reads them.
+
+Note: an annotation with the value `null` is an annotation without an argument.
 
 ## 9. The engine
 
@@ -833,33 +984,8 @@ Note: a protocol in a vector file for an engine has no verdict, and it does not 
 
 | Section | Subject |
 |---|---|
-| 7 | The protocol document: body, hash, head |
 | 8 | Safety, completion, the verdict and the loader |
 | Appendix A | Where the rules depart from BSPL and LoST |
-
-### Decided for section 7
-
-The statements that follow are decided. Each gets an identifier when section 7 is written. They are about the text of a protocol document: the head and the body.
-
-The text of a protocol document is a JSON text (RFC 8259).
-
-An object in the text does not have two members with the same name. [RFC 8785, section 3.1; RFC 7493, section 2.3]
-
-The words `NaN`, `Infinity` and `-Infinity` are not values. [RFC 8259, section 6; RFC 8785, section 3.2.2.3]
-
-A string in the text does not contain half of a surrogate pair that stands alone. The name of a member is a string. [RFC 8785, sections 3.1 and 3.2.2.2; RFC 7493, section 2.1]
-
-The depth of nesting of the text is 64 or less. The depth of a value that is not an array and not an object is 0. The depth of an empty array or an empty object is 1. The depth of any other array or object is 1 more than the largest depth of a value in it. [ours]
-
-A text that breaks one of these statements is not a protocol document. A loader refuses it (CONF-1).
-
-Note: RFC 8259 (section 4) says only that the names in an object "SHOULD be unique". The standard parsers of some languages keep the last of two members with one name and give no error. Some accept `NaN`. Some put another character in the place of half of a surrogate pair. An implementation makes its parser refuse these texts, or it does the checks itself.
-
-Note: the hash of the body is the hash of the canonical JSON of RFC 8785. That RFC requires the first and the third of these statements of the data that is hashed. Here they apply to the head also, which is not hashed.
-
-Note: RFC 8259 (section 9) lets each parser set its own limit on the depth of nesting. With one number here, two loaders give the same answer for each text. A text of depth 64 is accepted, and a text of depth 65 is refused. An implementation sets the limit of its parser to 64 or more, and it counts the depth as this document does.
-
-Note: the depth of a document with types that are not nested is 5. A struct around a type adds 3, and a list adds 1. Thus a struct that is nested 19 times gives the depth 62.
 
 # Part II. Agent Interaction Language
 
