@@ -715,11 +715,13 @@ Note: the two definitions are about every first record and every transaction. Th
 
 Note: the two definitions are about one record, which is one enactment. No function of an engine reads two records.
 
-Note: an engine does not read a verdict. It returns `conflict` for every protocol (OUT-10). For a safe protocol, no reached record gives that outcome.
+Note: an engine does not read a verdict. OUT-10 applies to every protocol. For a safe protocol, no reached record gives the outcome `conflict`.
 
 Note: a protocol can be safe and not complete. A loader accepts a document whose protocol is not shown to complete (section 8.2).
 
 Note: "completes" says that a done record can be reached. It does not say that the agents reach one. Each agent decides which message it sends.
+
+Note: the message templates of a role (section 9.6) do not have every transaction that an engine accepts. TPL-3 leaves out a message that mints an entry key that the record has a value for. OUT-7 accepts that message when it has the same value. Thus "completes" does not say that a done record can be reached with transactions that are made from message templates only. This is an open point of this draft.
 
 ### 8.4 A property of safe protocols
 
@@ -736,7 +738,7 @@ SAF-1 is a property (section 1.5). It is not a rule. The table gives its basis.
 | Part | Basis |
 |---|---|
 | The statement, for one sequence of messages in which each sender decides with the messages that it sent or received. | proved: a proof by hand, by the proof reader, 2026-11-24 (`docs/theory/one_line_safety_proofs.md`, section 1). No machine checked the proof. Claude followed the proof against the code of those rules. |
-| The statement, for the functions of section 9. | run: `tests/verdict/test_section_8_safety.py`: 41 protocols, 948 records, and no outcome `conflict`. The bounds: one first record for each protocol, two values for each key, one value for each other parameter, and at most 400 records for a protocol. argued: the slot that produced the value first is a message that the sender of the transaction sent or received, so that sender knows the output, and the outcome is `refused` (OUT-8). A question for a proof is written (`docs/theory/safe-and-completes-proof-question.md`). It is not answered. |
+| The statement, for the functions of section 9. | proved: a proof by hand, by the proof reader, 2026-11-29 (`docs/theory/safe_and_completes_proofs.md`, sections 1, 2 and 4). No machine checked the proof. Claude followed those sections against the text of section 9. run: `tests/verdict/test_section_8_safety.py`: 41 protocols, 948 records, and no outcome `conflict`. The bounds: one first record for each protocol, two values for each key, one value for each other parameter, and at most 400 records for a protocol. |
 
 Note: a key that a message mints is an output of the message (section 5.5). SAF-1 applies to keys also.
 
@@ -749,10 +751,10 @@ Note: the reference verifier has the name `flint-reference/0.1`. It writes three
 | Name | The check | Basis |
 |---|---|---|
 | `mutual visibility` | The condition of SAF-1. | SAF-1. |
-| `transfer` | A search found no second value for a parameter when each role decides with its own history, and a message can arrive late (LoST III-A). | `docs/theory/forked_line_proofs.md`, section 1. The proof uses a rule of the platform whose proof is not in this repository. |
-| `exposed pairs` | For each two messages that have the same output and are not mutually visible, a search found no run in which the two give a second value. | `docs/theory/one_line_safety_proofs.md`, sections 2 and 3. Claude did not check the part about the search. |
+| `transfer` | A search found no second value for a parameter when each role decides with its own history, and a message can arrive late (LoST III-A). | `docs/theory/forked_line_proofs.md`, section 1. The proof uses a rule of the platform whose proof is not in this repository. For the functions of section 9: `docs/theory/safe_and_completes_proofs.md`, sections 5 and 6. |
+| `exposed pairs` | For each two messages that have the same output and are not mutually visible, a search found no run in which the two give a second value. | `docs/theory/one_line_safety_proofs.md`, sections 2 and 3. Claude did not check the part about the search. For the functions of section 9: `docs/theory/safe_and_completes_proofs.md`, sections 5 and 6. |
 
-Note: the reference verifier writes `proved` in `completes`, with `"by": "transfer"`, when the protocol is safe and completes with the histories of LoST, and one of three conditions on its declarations is true (`docs/theory/forked_line_proofs.md`, section 2). The reference verifier does not write `refuted`.
+Note: the reference verifier writes `proved` in `completes`, with `"by": "transfer"`, when the protocol is safe and completes with the histories of LoST, and one of three conditions on its declarations is true (`docs/theory/forked_line_proofs.md`, section 2). For the functions of section 9, two of the three conditions are sufficient only when the run that completes with the histories of LoST keeps the values of the entry keys (`docs/theory/safe_and_completes_proofs.md`, section 7). The searches of the reference verifier are written for one enactment, with one value for each entry key. Claude read that in the description of the searches and did not check the code against it. The reference verifier does not write `refuted`.
 
 Note: each search of the reference verifier examines at most `budget` states. A search that stops at that limit shows nothing.
 
@@ -857,7 +859,7 @@ The terms of this section are definitions. They are not rules. The rules OUT-7, 
 | row of the seed | The members of the seed. A protocol that has no external parameter has no row of the seed. | ours |
 | rows of the record | The row of the seed, and then the row of each slot, in the order of the slots. | ours |
 | what a role has seen | The row of the seed, and then the row of each slot whose message has the role as its sender or as its receiver, in the order of the slots. | LoST III-A |
-| candidate | The values of a message that a role sends or wants to send: a value for one or more keys of the message, the values of its outputs when they are given, and, for each input that is not a key, the value of that parameter at the keys of the candidate, when it has one. | LoST III-E, Algorithm 3 |
+| candidate | The values of a message that a role sends or wants to send: a value for each key of the message that is given, the values of its outputs when they are given, and, for each input that is not a key, the value of that parameter at the keys of the candidate, when it has one. | LoST III-E, Algorithm 3 |
 | agrees | A row agrees with a candidate of a message when the statement that follows is true for each parameter of the message that the row has a value for. A parameter that the message adorns `nil`, and an output of the message that is not a key, are left out. The statement: the candidate has a value for the parameter, and the two values are equal (section 6). | departs: LoST III-E, Algorithm 3, lines 4 and 5 |
 | knows | A role knows a parameter for a candidate when one of the rows that the role has seen has a value for the parameter and agrees with the candidate. | LoST III-E, Algorithm 3, lines 2 to 8 |
 
@@ -961,7 +963,7 @@ Example:
 
 **OUT-10.** For each slot of the record whose `keys` are equal to the keys of the candidate on each key that both have, the outcome MUST have the collisions that follow, and no other: one for each output of the message that is not a key and that `out` of the slot has; and one for each key that the message mints and that the message of the slot also mints. If there is one or more collision, the outcome MUST be `conflict`. [departs: LoST III-E, Algorithm 1, lines 8 to 13]
 
-Note: LoST III-A says that an enactment computes at most one value for a parameter under its key. A collision is a second value for a parameter under the same keys, from a sender that has not seen the first. In LoST the adapter of the receiver finds it when the message is inserted (Algorithm 1). Here there is one record, and the engine finds it before the message is accepted.
+Note: LoST III-A says that an enactment computes at most one value for a parameter under its key. A collision is a second value for a parameter under the same keys, from a sender that has not seen the first. The second value can be equal to the first. In LoST the adapter of the receiver finds it when the message is inserted (Algorithm 1). Here there is one record, and the engine finds it before the message is accepted.
 
 Note: a collision does not contain the values that the slot produced. The sender of the transaction has not seen them.
 

@@ -10,14 +10,17 @@ with the four functions of the reference engine, inside bounds.
 
 What this file holds is the basis "run" that section 8.4 gives for SAF-1:
 no walked record of a protocol with the condition gets the outcome
-``conflict``.  It is no proof.  The walk is bounded: at most ``RECORDS``
+``conflict``.  It is no proof.  The proof is the proof reader's, by hand
+(``docs/theory/safe_and_completes_proofs.md``).  The walk is bounded: at most ``RECORDS``
 records for a protocol, one seed, two values for each key and one value for
 each other parameter.
 
 The last part of the file runs three claims of the proof question
 ``docs/theory/safe-and-completes-proof-question.md`` on the same walks: a
 reached record has no second production, the row of a slot does not change,
-and each transaction that a sender can send has a message template.
+and each transaction that a sender can send has a message template.  The
+answer proves the first two.  The third is true of these protocols and false
+in general: the last test has the proof reader's counterexample.
 
 Two records that have the same slots in another order are walked once.  No
 rule that accepts or refuses a message reads the order of the slots
@@ -528,9 +531,12 @@ def test_a_walked_record_has_no_second_production_and_one_value_for_each_input(w
 
 @pytest.mark.parametrize(("where", "protocol"), WITH_KEY_INTEGRITY, ids=[where for where, _ in WITH_KEY_INTEGRITY])
 def test_a_transaction_that_its_sender_can_send_has_a_message_template(where: str, protocol: Protocol) -> None:
-    """Claim 8: when the outcome is ``accepted`` or ``conflict``, the list of
-    message templates of the sender has one with the message and the keys of
-    the transaction, and with the ``in`` of an accepted outcome."""
+    """Claim 8, on the protocols of this file: when the outcome is
+    ``accepted`` or ``conflict``, the list of message templates of the
+    sender has one with the message and the keys of the transaction, and
+    with the ``in`` of an accepted outcome.  The claim is false in general
+    (the next test); none of these protocols mints an entry key that the
+    record already has."""
     senders = {m["name"]: m["sender"] for m in _body(protocol)["messages"]}
     engine = Engine(protocol)
     met = 0
@@ -544,3 +550,50 @@ def test_a_transaction_that_its_sender_can_send_has_a_message_template(where: st
         if outcome["outcome"] == "accepted":
             assert same[0]["in"] == outcome["in"], (where, transaction)
     assert met, where
+
+
+HELD_ENTRY_STAMP = """protocol HeldEntryStamp {
+  roles { a: Agent; b: Agent; }
+  bindings { t: "T" @key; k: "K" @key; r: "0" | "1" @key; }
+  messages {
+    a -> b.Seed  { out t; }
+    a -> b.Both  { out t; out k; }
+    a -> b.Start { in t; out r; }
+    a -> b.Stamp { in t; in r; out k; }
+  }
+}"""
+"""The proof reader's (``docs/theory/safe_and_completes_proofs.md``, section
+8).  ``Both`` has no key among its inputs, so ``k`` is an entry key, also on
+a record on which ``Both`` was never sent."""
+
+
+def test_an_accepted_transaction_can_have_no_message_template() -> None:
+    """An open point of the draft, as it stands (section 8.3 has a note).
+    After ``Stamp`` of round 0 the record has a value for the entry key
+    ``k``.  TPL-3, statement 2, then leaves out ``Stamp``, which mints
+    ``k``.  OUT-7 accepts ``Stamp`` of round 1 with the same value, no slot
+    collides with it, and the next record is done.  So an agent that sends
+    only what its templates offer cannot reach the done record."""
+    protocol = _one(HELD_ENTRY_STAMP)
+    assert Reading83(_body(protocol)).saf_1_says_safe()
+    engine = Engine(protocol)
+    record = engine.initial_record({})
+    steps = [
+        ("Seed", {}, {"t": "T"}),
+        ("Start", {"t": "T"}, {"r": "0"}),
+        ("Start", {"t": "T"}, {"r": "1"}),
+        ("Stamp", {"t": "T", "r": "0"}, {"k": "K"}),
+    ]
+    for message, keys, out in steps:
+        offered = [(t["message"], t["keys"]) for t in engine.enabled(record, "a")]
+        assert (message, keys) in offered
+        outcome = engine.decide(record, {"protocol": record["protocol"], "message": message, "keys": keys, "out": out})
+        assert outcome["outcome"] == "accepted"
+        record = Engine.apply(record, outcome)
+    assert not engine.done(record)
+    assert all(template["message"] != "Stamp" for template in engine.enabled(record, "a"))
+    assert engine.enabled(record, "b") == []
+    last = {"protocol": record["protocol"], "message": "Stamp", "keys": {"t": "T", "r": "1"}, "out": {"k": "K"}}
+    outcome = engine.decide(record, last)
+    assert outcome["outcome"] == "accepted"
+    assert engine.done(Engine.apply(record, outcome))
