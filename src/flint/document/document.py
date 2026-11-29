@@ -13,7 +13,7 @@ from __future__ import annotations
 from typing import Any
 
 from flint.document.types import Document, Entry, Head, HeadContent, Verdict
-from flint.document.verdict import shows_safe, verdict_problem
+from flint.document.verdict import check_verdict, shows_safe
 from flint.model.models import (
     BUILTIN_ANNOTATIONS,
     DOC_1,
@@ -281,14 +281,16 @@ class ProtocolDocument:
         return {name: dict(carried) for name, carried in by_parameter.items()}
 
     def _read_verdicts(self, given: object) -> list[Verdict]:
-        """The verdicts.  Each has the form of :mod:`flint.document.verdict`
-        and is about this protocol."""
+        """The verdicts: a list (``DOC-17``).  Each has the form of
+        :mod:`flint.document.verdict` (``VER-1`` to ``VER-5``) and is about
+        this protocol (``DOC-17``)."""
         protocol_hash = self.protocol.content_hash
         verdicts: list[Verdict] = []
         for verdict in read_list(given, "the head, 'verdicts'", DOC_17):
-            problem = verdict_problem(verdict)
-            if problem is not None:
-                raise RuleBroken(DOC_17, f"the head: {problem}")
+            try:
+                check_verdict(verdict)
+            except RuleBroken as broken:
+                raise RuleBroken(broken.rules[0], f"the head: {broken}") from broken
             if verdict["protocol"] != protocol_hash:
                 raise RuleBroken(
                     DOC_17, f"the head: a verdict is about {verdict['protocol']!r}, not this protocol, {protocol_hash!r}"

@@ -139,8 +139,9 @@ class Reading7:
         return False
 
     def head_rules(self, head: Any, body: dict[str, Any]) -> set[str]:
-        """The rules DOC-13 to DOC-17 that *head* breaks, but for the form
-        of a verdict (section 8).  *body* is a body that breaks no rule."""
+        """The rules DOC-13 to DOC-17 that *head* breaks.  The form of a
+        verdict is section 8.1 and is not read here.  *body* is a body
+        that breaks no rule."""
         if not isinstance(head, dict):
             return {"DOC-13"}
         broken: set[str] = set()
@@ -196,10 +197,13 @@ class Reading7:
 
     @staticmethod
     def _verdicts_are_as_doc_17_says(verdicts: Any, hash_of_the_body: str) -> bool:
+        """A list, and each verdict in it is about the body.  An item that
+        has not the form of a verdict breaks a rule of section 8.1, which
+        ``tests/verdict/test_section_8_reading.py`` reads."""
         if not isinstance(verdicts, list):
             return False
         for verdict in verdicts:
-            if not isinstance(verdict, dict) or verdict.get("protocol") != hash_of_the_body:
+            if isinstance(verdict, dict) and isinstance(verdict.get("protocol"), str) and verdict["protocol"] != hash_of_the_body:
                 return False
         return True
 

@@ -102,10 +102,9 @@ DOC_15 = "DOC-15"
 DOC_16 = "DOC-16"
 """The annotations, in the head."""
 DOC_17 = "DOC-17"
-"""The verdicts, in the head: a list of verdicts, each about the body.
-What has not the form of a verdict is not one.  Section 8 of the
-specification, which is not written, gives that form; a check of it gets a
-rule of that section when it is."""
+"""The verdicts, in the head: a list, and each verdict in it is about the
+body.  The form of a verdict has rules of its own, ``VER-1`` to ``VER-5``
+(:mod:`flint.document.verdict`)."""
 
 DOCUMENT_RULES = (
     DOC_1, DOC_2, DOC_3, DOC_4, DOC_5, DOC_6, DOC_7, DOC_8, DOC_9, DOC_10, DOC_11,

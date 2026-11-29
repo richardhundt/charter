@@ -232,6 +232,20 @@ def _a_second_verdict_about_another_protocol(head: dict[str, Any]) -> None:
     head["verdicts"].append(other)
 
 
+def _a_second_verdict(change: Callable[[dict[str, Any]], Any]) -> Callable[[dict[str, Any]], None]:
+    """A change of the head: a copy of its verdict, with *change* made to
+    it, is put after the verdict.  The safe verdict stays, so the document
+    still has one (CONF-4), and breaks only what the second verdict breaks."""
+    def add(head: dict[str, Any]) -> None:
+        second = copy.deepcopy(head["verdicts"][0])
+        change(second)
+        head["verdicts"].append(second)
+    return add
+
+
+NOT_SHOWN = {"shown": False}
+
+
 # Each case: its name, the change to the head, and every rule that the
 # changed document breaks.  The body is not changed, so the hash and the
 # safe verdict fit it.
@@ -241,7 +255,27 @@ HEAD_CASES: list[tuple[str, Callable[[dict[str, Any]], Any], list[str]]] = [
     ("an instruction that is a number", lambda h: h.update(instructions={"Submit": 7}), ["DOC-15"]),
     ("a parameter that is listed with no annotation", lambda h: h.update(annotations={"verdict": {}}), ["DOC-16"]),
     ("a second verdict that is about another protocol", _a_second_verdict_about_another_protocol, ["DOC-17"]),
+    # -- section 8.1: the form of a verdict --
+    ("a second verdict with a member that a verdict does not have", _a_second_verdict(lambda v: v.update(signature="x")), ["VER-1"]),
+    ("a second verdict whose verifier is a number", _a_second_verdict(lambda v: v.update(verifier=7)), ["VER-2"]),
+    ("a second verdict whose budget has a fraction", _a_second_verdict(lambda v: v.update(budget=3000.5)), ["VER-3"]),
+    ("a second verdict whose budget is less than zero", _a_second_verdict(lambda v: v.update(budget=-5)), ["VER-3"]),
+    ("a second verdict that shows safety and names no check", _a_second_verdict(lambda v: v.update(safe={"shown": True})), ["VER-4"]),
+    ("a second verdict whose completion is another word", _a_second_verdict(lambda v: v.update(completes={"verdict": "probably"})),
+     ["VER-5"]),
+    # -- section 8.2: the loader --
     ("a head with no verdict", lambda h: h.pop("verdicts"), ["CONF-4"]),
+    ("a head whose one verdict does not show the protocol safe", lambda h: h["verdicts"][0].update(safe=dict(NOT_SHOWN)), ["CONF-4"]),
+]
+
+# Each case: its name and the change to the head.  The document is accepted.
+ACCEPTED_HEAD_CASES: list[tuple[str, Callable[[dict[str, Any]], Any]]] = [
+    ("a second verdict that does not show the protocol safe", _a_second_verdict(lambda v: v.update(safe=dict(NOT_SHOWN)))),
+    ("a verdict whose completion is not established", lambda h: h["verdicts"][0].update(completes={"verdict": "not established"})),
+    ("a verdict with a budget written with a fraction of zero", lambda h: h["verdicts"][0].update(budget=3000.0)),
+    ("a verdict with a budget of zero", lambda h: h["verdicts"][0].update(budget=0)),
+    ("a verdict with other members inside safe and completes",
+     lambda h: (h["verdicts"][0]["safe"].update(note="x"), h["verdicts"][0]["completes"].update(note="x"))),
 ]
 
 
@@ -318,6 +352,8 @@ def build_vectors() -> dict[str, Any]:
     })
     for name, change, breaks in HEAD_CASES:
         vectors.append({"name": name, "document": _head_case(change), "answer": "refused", "breaks": breaks})
+    for name, change in ACCEPTED_HEAD_CASES:
+        vectors.append({"name": name, "document": _head_case(change), "answer": "accepted"})
     for name, text, breaks, _ in _text_cases():
         vectors.append({"name": name, "text": text, "answer": "refused", "breaks": breaks})
     vectors.append({"name": "a text nested 64 deep", "text": json.dumps(_document_of_depth(64)), "answer": "accepted"})
@@ -347,6 +383,9 @@ DOCUMENT_RULES = [
 hash, and ``DOC-18`` says that a loader refuses what breaks one of the
 others; neither has a check."""
 
+VERDICT_RULES = ["VER-1", "VER-2", "VER-3", "VER-4", "VER-5"]
+"""The rules of section 8.1, the form of a verdict."""
+
 LOADER_RULES = [
     "CONF-4",
     "PRO-2", "PRO-3", "PRO-4",
@@ -355,12 +394,14 @@ LOADER_RULES = [
     "MSG-1", "MSG-2", "MSG-3", "MSG-4", "MSG-5", "MSG-6", "MSG-7",
     "TYP-1", "TYP-2", "TYP-3", "TYP-4", "TYP-5",
     *DOCUMENT_RULES,
+    *VERDICT_RULES,
 ]
 """Every rule that a refusal of a protocol document can name: ``CONF-4``,
 the rules of section 5, the rules of section 6 about the types that a
-protocol declares, and the rules of section 7 about the form of a document.
-``PRO-1``, ``TYP-6`` and ``DOC-18`` are not among them: each says that a
-loader refuses what breaks a rule of its section.  ``CONF-1`` is not among
+protocol declares, the rules of section 7 about the form of a document, and
+the rules of section 8 about the form of a verdict.  ``PRO-1``, ``TYP-6``,
+``DOC-18`` and ``VER-6`` are not among them: each says that a loader
+refuses what breaks a rule of its section.  ``CONF-1`` is not among
 them: a document that has not the form of section 7 breaks a rule of that
 section, and a refusal names that rule."""
 
@@ -372,6 +413,17 @@ def test_the_vectors_file_is_what_the_cases_build() -> None:
 def test_the_document_as_it_is_is_accepted() -> None:
     assert check(_good()) == {"document": "accepted"}
     assert check_text(json.dumps(_good())) == {"document": "accepted"}
+
+
+ACCEPTED_DOCUMENTS = [v for v in VECTORS if v["answer"] == "accepted" and "document" in v]
+
+
+@pytest.mark.parametrize("vector", ACCEPTED_DOCUMENTS, ids=[v["name"] for v in ACCEPTED_DOCUMENTS])
+def test_a_vector_with_the_answer_accepted_is_accepted(vector: dict[str, Any]) -> None:
+    assert len(ACCEPTED_DOCUMENTS) == 6
+    assert check(vector["document"]) == {"document": "accepted"}
+    assert check_text(json.dumps(vector["document"])) == {"document": "accepted"}
+    assert load(vector["document"]).name == "Review"
 
 
 @pytest.mark.parametrize("vector", REFUSED, ids=[v["name"] for v in REFUSED])
@@ -522,15 +574,17 @@ def test_text_that_is_not_a_json_document_is_refused_by_the_rule_that_it_breaks(
     assert check({"head": _good()["head"], "body": None}) == {"document": "refused", "rules": ["DOC-7"]}
 
 
-def test_a_verdict_that_has_not_the_form_of_one_is_refused_by_the_rule_of_the_verdicts() -> None:
-    """Section 8, which gives the form of a verdict, is not written.  Until
-    it is, a list with something that is not a verdict breaks ``DOC-17``,
-    which asks for a list of verdicts."""
+def test_a_verdict_that_has_not_the_form_of_one_is_refused_by_a_rule_of_section_8() -> None:
+    """``DOC-17`` asks for a list, each verdict in it about the body.  The
+    form of a verdict has its own rules, ``VER-1`` to ``VER-5``."""
     document = _good()
     document["head"]["verdicts"].append({"protocol": document["head"]["hash"]})
-    assert check(document) == {"document": "refused", "rules": ["DOC-17"]}
+    assert check(document) == {"document": "refused", "rules": ["VER-1"]}
     document = _good()
     document["head"]["verdicts"].append(7)
+    assert check(document) == {"document": "refused", "rules": ["VER-1"]}
+    document = _good()
+    document["head"]["verdicts"] = {}
     assert check(document) == {"document": "refused", "rules": ["DOC-17"]}
 
 
@@ -589,7 +643,7 @@ def test_each_rule_of_sections_5_and_6_has_one_check_named_by_its_identifier() -
     rules = set(re.findall(r"^\*\*([A-Z]+-[0-9]+)\.\*\*", sections, flags=re.MULTILINE))
     # PRO-1 and TYP-6 say that a loader refuses what breaks a rule of their
     # section; neither has a check of its own.
-    assert rules == set(LOADER_RULES) - {"CONF-4"} - set(DOCUMENT_RULES) | {"PRO-1", "TYP-6"}
+    assert rules == set(LOADER_RULES) - {"CONF-4"} - set(DOCUMENT_RULES) - set(VERDICT_RULES) | {"PRO-1", "TYP-6"}
 
     raised = _rules_raised_by_each_function()
     for module, function, rule in raised:

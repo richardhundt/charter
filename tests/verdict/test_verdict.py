@@ -21,7 +21,7 @@ from flint.document import load, ProtocolDocument
 from flint.engine import Engine
 from flint.model.models import RuleBroken
 from flint.model.protocol import Protocol
-from flint.document.verdict import verdict_problem
+from flint.document.verdict import check_verdict
 from flint.verifier.verdict import VERIFIER, forbidden_receipts, verdict
 
 ROOT = Path(__file__).parents[2]
@@ -211,31 +211,37 @@ def test_a_verdict_travels_in_the_head_and_changes_no_hash() -> None:
     assert "verdicts" not in ProtocolDocument.from_json(without).head()
 
 
-@pytest.mark.parametrize(("change", "sentence"), [
-    (lambda v: v.update(protocol="sha256:" + "0" * 64), "the head: a verdict is about 'sha256:0000"),
-    (lambda v: v.pop("safe"), "the head: a verdict: 'safe' is missing"),
-    (lambda v: v.update(signature="x"), "the head: a verdict: 'signature' is not one of its members"),
-    (lambda v: v.update(budget="many"), "the head: a verdict's budget is a whole number"),
-    (lambda v: v.update(safe={"shown": "yes"}), "the head: a verdict's 'safe' is an object whose 'shown' is true or false"),
-    (lambda v: v.update(safe={"shown": True}), "the head: a verdict that shows a protocol safe names the checks that show it"),
-    (lambda v: v.update(completes={"verdict": "probably"}), "the head: a verdict's 'completes' says 'proved', 'refuted' or 'not established'"),
-], ids=["about another protocol", "a member missing", "a member it does not have", "a budget that is no number",
-        "shown that is no boolean", "shown with no check named", "a completion outside the three"])
-def test_a_verdict_that_does_not_fit_is_refused_by_the_reader_and_the_writer(change: Any, sentence: str) -> None:
+@pytest.mark.parametrize(("change", "rule", "sentence"), [
+    (lambda v: v.update(protocol="sha256:" + "0" * 64), "DOC-17", "the head: a verdict is about 'sha256:0000"),
+    (lambda v: v.pop("safe"), "VER-1", "the head: a verdict: 'safe' is missing"),
+    (lambda v: v.update(signature="x"), "VER-1", "the head: a verdict: 'signature' is not one of its members"),
+    (lambda v: v.update(verifier=7), "VER-2", "the head: a verdict names its protocol and its verifier, each a string"),
+    (lambda v: v.update(budget="many"), "VER-3", "the head: a verdict's budget is a whole number"),
+    (lambda v: v.update(safe={"shown": "yes"}), "VER-4", "the head: a verdict's 'safe' is an object whose 'shown' is true or false"),
+    (lambda v: v.update(safe={"shown": True}), "VER-4", "the head: a verdict that shows a protocol safe names the checks that show it"),
+    (lambda v: v.update(completes={"verdict": "probably"}), "VER-5",
+     "the head: a verdict's 'completes' says 'proved', 'refuted' or 'not established'"),
+], ids=["about another protocol", "a member missing", "a member it does not have", "a verifier that is no string",
+        "a budget that is no number", "shown that is no boolean", "shown with no check named", "a completion outside the three"])
+def test_a_verdict_that_does_not_fit_is_refused_by_the_reader_and_the_writer(change: Any, rule: str, sentence: str) -> None:
     record = verdict(REVIEW, max_states=BUDGET)
     change(record)
     document = ProtocolDocument(REVIEW).to_json()
     document["head"]["verdicts"] = [record]
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(RuleBroken) as refused:
         ProtocolDocument.from_json(document)
+    assert refused.value.rules == [rule]
     assert sentence in str(refused.value)
-    with pytest.raises(ValueError):
+    with pytest.raises(RuleBroken) as refused:
         ProtocolDocument(REVIEW, {"verdicts": [record]}).to_json()
+    assert refused.value.rules == [rule]
 
 
 def test_what_is_not_a_verdict() -> None:
-    assert verdict_problem("safe") == "a verdict is an object, not a string"
-    assert verdict_problem(verdict(REVIEW, max_states=BUDGET)) is None
+    with pytest.raises(RuleBroken, match="a verdict is an object, not a string") as refused:
+        check_verdict("safe")
+    assert refused.value.rules == ["VER-1"]
+    check_verdict(verdict(REVIEW, max_states=BUDGET))
 
 
 # -- the loader ----------------------------------------------------------------------------------
@@ -282,7 +288,8 @@ CORPUS = _corpus()
 @pytest.mark.parametrize(("where", "protocol"), CORPUS, ids=[w for w, _ in CORPUS])
 def test_a_fixture_loads_exactly_when_its_verdict_shows_it_safe(where: str, protocol: Protocol) -> None:
     record = verdict(protocol, max_states=BUDGET)
-    assert verdict_problem(record) is None and record["protocol"] == protocol.content_hash
+    check_verdict(record)
+    assert record["protocol"] == protocol.content_hash
     document = json.loads(json.dumps(ProtocolDocument(protocol, {"verdicts": [record]}).to_json()))
     if record["safe"]["shown"]:
         assert load(document).content_hash == protocol.content_hash
@@ -311,7 +318,7 @@ def test_a_budget_is_a_whole_number_however_it_is_written() -> None:
         document["head"]["verdicts"][0]["budget"] = written
         read = ProtocolDocument.from_json(document)
         assert read.verdicts[0]["budget"] == 3000 and type(read.verdicts[0]["budget"]) is int
-    for written in (3000.5, True, "3000", None):
+    for written in (3000.5, True, "3000", None, -1, -3000.0):
         document["head"]["verdicts"][0]["budget"] = written
         with pytest.raises(RuleBroken, match="the head: a verdict's budget is a whole number"):
             ProtocolDocument.from_json(document)

@@ -1,6 +1,6 @@
 # Agent Interaction Language: specification
 
-**Status:** draft of 2026-11-29, in two parts. Written: section 1; sections 2 to 5 of Part I; sections 6, 7, 9 and 10 as drafts; sections 11 to 13 and Appendix B of Part II. Richard has not reviewed the text.
+**Status:** draft of 2026-11-29, in two parts. Written: section 1; sections 2 to 5 of Part I; sections 6, 7, 9 and 10 as drafts; section 8 in part, as a draft; sections 11 to 13 and Appendix B of Part II. Richard has not reviewed the text.
 
 ## 1. About this document
 
@@ -583,7 +583,7 @@ sha256:8ad5482c2e43c0d71c8bccb8a4bd5ffb15829b6f52e4d8baecf2901c2a425e2a
 
 **DOC-16.** The member `annotations` MUST be an object. Each name of a member MUST be the name of a parameter of the body. Each member MUST be an object with one or more annotations. The name of an annotation MUST be one part of a name, and MUST NOT be `key`, `external`, `role`, `private`, `nilable` or `personal`. The value of an annotation MUST be `null`, or a value of the scalar `JSON` (section 6.3). [ours]
 
-**DOC-17.** The member `verdicts` MUST be a list of verdicts. The member `protocol` of each verdict MUST be the hash of the body. Section 8 defines the form of a verdict. [ours]
+**DOC-17.** The member `verdicts` MUST be a list. Each item of the list is a verdict. The member `protocol` of each verdict MUST be the hash of the body. Section 8.1 gives the rules for the form of a verdict (VER-1 to VER-5). [ours]
 
 Example: a head.
 
@@ -608,7 +608,79 @@ Note: an annotation with the value `null` is an annotation without an argument.
 
 Note: the answer of the loader contains the rule that the text breaks (CONF-7). A text that is not JSON has no document, so the loader names a rule of section 7.1 for it.
 
-Note: section 8 is not written. Until it is, a list that contains something that has not the form of a verdict breaks DOC-17.
+Note: an item of `verdicts` that has not the form of a verdict breaks a rule of section 8.1, and not DOC-17.
+
+## 8. Safety, completion, the verdict and the loader
+
+**Status of this section:** draft of 2026-11-29, first pass: the form of a verdict (8.1) and what a loader does with it (8.2). What the words "safe" and "completes" say of a protocol is not written (8.3). Richard has not reviewed the text.
+
+A verifier examines a protocol and makes a verdict. A verdict is a JSON object. The head of a protocol document contains a list of verdicts (DOC-17). A loader reads them.
+
+### 8.1 The verdict
+
+**VER-1.** A verdict MUST be an object with exactly five members: `protocol`, `verifier`, `budget`, `safe` and `completes`. [ours]
+
+| Member | Content |
+|---|---|
+| `protocol` | The hash of the protocol that the verdict is about (DOC-12). |
+| `verifier` | The name of the verifier that made the verdict. |
+| `budget` | The limit of the search that the verifier made. |
+| `safe` | Whether the verifier showed that the protocol is safe. |
+| `completes` | What the verifier found about completion. |
+
+**VER-2.** The member `protocol` MUST be a string. The member `verifier` MUST be a string. [ours]
+
+**VER-3.** The member `budget` MUST be a number that has no fraction and that is 0 or more. [ours]
+
+**VER-4.** The member `safe` MUST be an object. It MUST have a member `shown`, which MUST be `true` or `false`. If `shown` is `true`, the object MUST have a member `by`, which MUST be a list of one or more strings. [ours]
+
+**VER-5.** The member `completes` MUST be an object. It MUST have a member `verdict`, which MUST be one of these three strings: `proved`, `refuted`, `not established`. [ours]
+
+Example: a verdict.
+
+```json
+{"protocol": "sha256:8ad5482c2e43c0d71c8bccb8a4bd5ffb15829b6f52e4d8baecf2901c2a425e2a",
+ "verifier": "flint-reference/0.1", "budget": 3000,
+ "safe": {"shown": true, "by": ["transfer", "exposed pairs"]},
+ "completes": {"verdict": "proved", "by": "transfer"}}
+```
+
+Note: the strings in `by` are the names of the checks that showed the protocol safe. The verifier chooses the names. A loader does not compare them with a list.
+
+Note: the objects `safe` and `completes` can have other members. A verifier writes there what it found: for example, why safety is not shown. A loader does not read those members. A verdict itself has no other member (VER-1).
+
+Note: a number is a double (section 6.1). `3000`, `3000.0` and `3e3` are one budget.
+
+Note: a budget of 0 is for a verifier that makes no search.
+
+Note: a verdict has no signature (section 3.2).
+
+### 8.2 The loader
+
+A verdict shows a protocol safe when its member `protocol` is the hash of the protocol, and the member `shown` of its member `safe` is `true`. This is the safe verdict of CONF-4.
+
+**VER-6.** A loader MUST refuse a protocol document if a verdict in its head breaks one of the rules VER-1 to VER-5. [ours]
+
+The table gives the answer of a loader for a document that breaks no other rule.
+
+| The verdicts in the head | Answer |
+|---|---|
+| No verdict. | Refused: CONF-4. |
+| One or more verdicts, and none shows the protocol safe. | Refused: CONF-4. |
+| One or more verdicts, and one of them shows the protocol safe. | Accepted. |
+| A verdict that breaks one of the rules VER-1 to VER-5. | Refused: that rule. |
+
+Note: one safe verdict is sufficient. The other verdicts in the list can say that safety is not shown.
+
+Note: a loader does not read the member `completes`. It accepts a document whose protocol is not shown to complete.
+
+Note: a loader does not make a verdict, and it does not examine the protocol for safety. It reads what a verifier wrote. The caller decides whether to trust the source of the document (section 3.2).
+
+Note: each verdict in the head is about the body of the document (DOC-17). An engine does not read a verdict.
+
+### 8.3 What is not written
+
+What it means that a protocol is safe. What it means that a protocol completes. What each statement of a verdict rests on.
 
 ## 9. The engine
 
@@ -817,7 +889,7 @@ Note: LoST III-A says that an enactment computes at most one value for a paramet
 
 Note: a collision does not contain the values that the slot produced. The sender of the transaction has not seen them.
 
-Note: a safe verdict says that no enactment of the protocol produces one value twice (section 8, which is not written; the basis of that statement belongs there). The outcome `conflict` protects the record for every protocol that the engine is given, with a safe verdict or without one.
+Note: a safe verdict says that no enactment of the protocol produces one value twice (section 8.3, which is not written; the basis of that statement belongs there). The outcome `conflict` protects the record for every protocol that the engine is given, with a safe verdict or without one.
 
 ### 9.5 The next record
 
@@ -992,7 +1064,7 @@ Note: a protocol in a vector file for an engine has no verdict, and it does not 
 
 | Section | Subject |
 |---|---|
-| 8 | Safety, completion, the verdict and the loader |
+| 8.3 | What "safe" and "completes" say of a protocol, and what each statement of a verdict rests on |
 | Appendix A | Where the rules depart from BSPL and LoST |
 
 # Part II. Agent Interaction Language

@@ -10,10 +10,12 @@ A verdict is what a verifier says of one protocol, as a JSON object::
       "completes": { "verdict": "proved", "by": "transfer" } }
 
 This module says what a loader reads of it: the five members, the type of
-each, and the three words of ``completes``.  What a verifier puts in
-``safe`` beside ``shown`` and ``by`` is the verifier's own and is not read
-here.  How a verdict is made is the verifier's
-(:mod:`flint.verifier.verdict`), which writes verdicts in this form.
+each, and the three words of ``completes``.  That is the specification's
+section 8.1, and each of its rules, ``VER-1`` to ``VER-5``, has one check
+here (:func:`check_verdict`).  What a verifier puts in ``safe`` beside
+``shown`` and ``by`` is the verifier's own and is not read here.  How a
+verdict is made is the verifier's (:mod:`flint.verifier.verdict`), which
+writes verdicts in this form.
 
 The form lives with the document because a verdict travels in the head of
 one, and the loader, which must read it, is a conformance class.  This
@@ -29,6 +31,8 @@ from collections.abc import Mapping
 from typing import Any
 
 from flint.document.types import Verdict
+from flint.model.models import RuleBroken
+from flint.model.names import first_name
 from flint.model.values import double_of, kind_of
 
 PROVED = "proved"
@@ -40,43 +44,69 @@ MEMBERS = frozenset({"protocol", "verifier", "budget", "safe", "completes"})
 """The members of a verdict: exactly these."""
 
 
-def verdict_problem(verdict: object) -> str | None:
-    """What is wrong with the form of *verdict*, or ``None``.  The members
-    ``safe`` may hold beside ``shown``, and ``by``, are a verifier's own;
-    only what a loader reads is checked."""
+def check_verdict(verdict: object) -> None:
+    """Refuse *verdict* (:class:`~flint.model.models.RuleBroken`) unless it
+    has the form of a verdict: the rules ``VER-1`` to ``VER-5``, in that
+    order.  The members ``safe`` may hold beside ``shown``, and ``by``, are
+    a verifier's own; only what a loader reads is checked."""
+    members = _check_ver_1(verdict)
+    _check_ver_2(members)
+    _check_ver_3(members)
+    _check_ver_4(members)
+    _check_ver_5(members)
+
+
+def _check_ver_1(verdict: object) -> Mapping[str, Any]:
+    """A verdict is an object with exactly its five members."""
     if not isinstance(verdict, Mapping):
-        return f"a verdict is an object, not {kind_of(verdict)}"
-    missing = sorted(MEMBERS - set(verdict))
-    if missing:
-        return f"a verdict: '{missing[0]}' is missing"
-    extra = sorted(str(name) for name in set(verdict) - MEMBERS)
-    if extra:
-        return f"a verdict: '{extra[0]}' is not one of its members"
+        raise RuleBroken("VER-1", f"a verdict is an object, not {kind_of(verdict)}")
+    missing = first_name(name for name in MEMBERS if name not in verdict)
+    if missing is not None:
+        raise RuleBroken("VER-1", f"a verdict: '{missing}' is missing")
+    extra = first_name(str(name) for name in verdict if name not in MEMBERS)
+    if extra is not None:
+        raise RuleBroken("VER-1", f"a verdict: '{extra}' is not one of its members")
+    return verdict
+
+
+def _check_ver_2(verdict: Mapping[str, Any]) -> None:
+    """The protocol and the verifier are strings."""
     match verdict["protocol"], verdict["verifier"]:
         case str(), str():
-            pass
+            return
         case _:
-            return "a verdict names its protocol and its verifier, each a string"
-    # A number is a double, however it is written: 3000, 3000.0 and 3e3 are
-    # one whole number.
+            raise RuleBroken("VER-2", "a verdict names its protocol and its verifier, each a string")
+
+
+def _check_ver_3(verdict: Mapping[str, Any]) -> None:
+    """The budget is a whole number, 0 or more.  A number is a double,
+    however it is written: 3000, 3000.0 and 3e3 are one whole number."""
     budget = double_of(verdict["budget"])
-    if budget is None or not budget.is_integer():
-        return "a verdict's budget is a whole number"
+    if budget is None or not budget.is_integer() or budget < 0:
+        raise RuleBroken("VER-3", "a verdict's budget is a whole number, 0 or more")
+
+
+def _check_ver_4(verdict: Mapping[str, Any]) -> None:
+    """``safe`` says whether safety is shown, and by which checks when it
+    is."""
     match verdict["safe"]:
         case {"shown": True, "by": list() as checks} if len(checks) > 0 and _all_strings(checks):
-            pass
+            return
         case {"shown": True}:
-            return "a verdict that shows a protocol safe names the checks that show it, in 'by'"
+            raise RuleBroken("VER-4", "a verdict that shows a protocol safe names the checks that show it, in 'by'")
         case {"shown": False}:
-            pass
+            return
         case _:
-            return "a verdict's 'safe' is an object whose 'shown' is true or false"
+            raise RuleBroken("VER-4", "a verdict's 'safe' is an object whose 'shown' is true or false")
+
+
+def _check_ver_5(verdict: Mapping[str, Any]) -> None:
+    """``completes`` says one of the three words."""
     match verdict["completes"]:
         case {"verdict": str() as word} if word in (PROVED, REFUTED, NOT_ESTABLISHED):
-            pass
+            return
         case _:
-            return f"a verdict's 'completes' says '{PROVED}', '{REFUTED}' or '{NOT_ESTABLISHED}'"
-    return None
+            raise RuleBroken("VER-5", f"a verdict's 'completes' says '{PROVED}', '{REFUTED}' or '{NOT_ESTABLISHED}'")
 
 
 def _all_strings(values: list[Any]) -> bool:
@@ -92,4 +122,4 @@ def shows_safe(verdict: Verdict, protocol_hash: str) -> bool:
     return verdict["protocol"] == protocol_hash and verdict["safe"]["shown"] is True
 
 
-__all__ = ["MEMBERS", "NOT_ESTABLISHED", "PROVED", "REFUTED", "shows_safe", "verdict_problem"]
+__all__ = ["MEMBERS", "NOT_ESTABLISHED", "PROVED", "REFUTED", "check_verdict", "shows_safe"]
