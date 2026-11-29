@@ -1,6 +1,6 @@
 # Agent Interaction Language: specification
 
-**Status:** draft of 2026-11-29, in two parts. Written: section 1; sections 2 to 5 of Part I, statements that are decided for sections 6 and 7, and sections 9 and 10 as drafts; sections 11 to 13 and Appendix B of Part II. Richard has not reviewed the text.
+**Status:** draft of 2026-11-29, in two parts. Written: section 1; sections 2 to 5 of Part I; sections 6, 9 and 10 as drafts; statements that are decided for section 7; sections 11 to 13 and Appendix B of Part II. Richard has not reviewed the text.
 
 ## 1. About this document
 
@@ -119,7 +119,7 @@ The member `rules` is a list of rule identifiers. The identifiers are in the ord
 
 Note: a loader does not have to find every rule that a document breaks. This document gives no order for the checks of a loader. A loader vector contains every rule that its document breaks. A loader passes the vector if the answer of the loader contains one or more of those rules and no other rule.
 
-Note: sections 6 and 7 are not written. Until they are, a document that does not have the correct form breaks CONF-1.
+Note: section 7 is not written. Until it is, a document that does not have the correct form breaks CONF-1.
 
 Note: the answer contains no text. An implementation can give a text to a person in its own words.
 
@@ -272,6 +272,184 @@ These terms are definitions. They are not rules.
 2. Each message that has the parameter in its list, with any adornment, has the home among its keys.
 
 Note: key integrity is not a rule of this section. A protocol that has no key integrity gets no safe verdict (section 8), so a loader refuses it (CONF-4).
+
+## 6. Types, normal forms and equality of values
+
+**Status of this section:** draft of 2026-11-29. The statements about numbers were decided before (2026-11-27). Richard decided that a loader names the rules TYP-1 to TYP-5 (2026-11-29); he has not reviewed the rest of the text.
+
+A value is a JSON value. Each parameter of a protocol has a type. This section defines numbers, the types, the values of each type, the normal form of a value, and when two values are equal.
+
+### 6.1 Numbers
+
+A number in a value is an IEEE 754 binary64 number. This document calls it a double.
+
+The value of a JSON number is the double that is nearest to the number that the text contains. If no finite double is nearest to that number, the text is not a value.
+
+Two numbers are equal if they are the same double. Zero and minus zero are equal.
+
+Note: this is the number model of RFC 8785 (sections 3.1 and 3.2.2.3). RFC 8259 (section 6) gives it as the model with which implementations agree.
+
+Note: `1`, `1.0` and `1e0` are one number. A double contains each integer from −(2^53 − 1) to 2^53 − 1 exactly. Outside that range, an integer is the nearest double: `9007199254740993` is `9007199254740992`. `1e400` is not a value.
+
+Note: a value that needs more digits than a double has is put in a string.
+
+### 6.2 The types
+
+There are six kinds of type.
+
+| Kind | Parts |
+|---|---|
+| scalar | The name of the scalar. The scalar `Decimal` can declare digits: a precision and a scale. |
+| optional | One type. |
+| list | One type, which is the type of each item. |
+| struct | Fields. Each field has a name and a type. A struct can have no field. |
+| reference | The name of a kind. A protocol declares its kinds. |
+| enumeration | Values, which are strings, in the order in which they are declared. |
+
+Section 7 gives the form of each kind of type in a protocol document.
+
+**TYP-1.** The name of a scalar MUST be one of these twelve: `String`, `Boolean`, `Integer`, `Decimal`, `Float`, `Date`, `DateTime`, `Duration`, `URI`, `UUID`, `Bytes`, `JSON`. [ours]
+
+**TYP-2.** A scalar other than `Decimal` MUST NOT declare digits. A `Decimal` MUST declare a precision and a scale, or neither. The precision MUST be a whole number from 1 to 38. The scale MUST be a whole number from 0 to the precision. [ours]
+
+**TYP-3.** Two fields of one struct MUST NOT have the same name. [ours]
+
+**TYP-4.** An enumeration MUST have one or more values. Two values of one enumeration MUST NOT be equal. [ours]
+
+**TYP-5.** The kind of a reference MUST be a kind that the protocol declares. A protocol MUST NOT declare the same kind twice. [ours]
+
+**TYP-6.** A loader MUST refuse a protocol document if the protocol in it breaks one of the rules TYP-1 to TYP-5. A compiler MUST refuse a charter if the protocol in it breaks one of them. [ours]
+
+Note: a loader and a compiler use the identifier of the rule that is broken, as they do for a rule of section 5 (CONF-7, CONF-9).
+
+Note: the name of a field and the name of a kind are names (PRO-4).
+
+Note: the precision of a `Decimal` is the largest count of digits of a value. The scale is the largest count of digits after the point.
+
+### 6.3 The values of a type
+
+The table says when a JSON value is a value of a type. TRN-6 and REC-9 use this definition.
+
+| Type | A JSON value is a value of the type when |
+|---|---|
+| `String` | it is a string. |
+| `Boolean` | it is `true` or `false`. |
+| `Integer` | it is a number that has no fraction and that is from −(2^53 − 1) to 2^53 − 1. |
+| `Float` | it is a number. |
+| `Decimal` | it is a string that has this form: `-` or nothing; then one or more digits; then nothing, or `.` and one or more digits. |
+| `Decimal` with the precision *p* and the scale *s* | it is a value of `Decimal`, and it has the counts of digits that follow. If *s* is 0: no `.`, and *p* digits or less. If *s* is *p*: the digit `0` and no other digit before the point, and *s* digits or less after the point. In every other case: *p* − *s* digits or less before the point, and *s* digits or less after the point. |
+| `Date`, `DateTime`, `Duration`, `URI`, `UUID`, `Bytes` | it is a string that the pattern of the scalar matches (section 6.4). |
+| `JSON` | it is not `null`, and it is a JSON value in which each number is a double (section 6.1). A `null` inside a list or an object is permitted. |
+| an optional type of *T* | it is `null`, or it is a value of *T*. |
+| a list type of *T* | it is a list, and each item is a value of *T*. |
+| a struct type | it is an object that has one member for each field, under the name of the field, and no other member, and each member is a value of the type of its field. |
+| a reference type | it is a string that the pattern of `URI` matches. |
+| an enumeration type | it is a string that is equal to one of the values of the enumeration. |
+
+Note: a JSON number is not a value of `Decimal`, with or without digits. A double cannot contain the exact digits of every decimal. Thus `89.9` is refused for a `Decimal`, and `"89.9"` is accepted.
+
+Note: `true` and `false` are not numbers. Neither is a value of `Integer` or of `Float`.
+
+Note: each zero is a digit. `007.50` has three digits before the point and two after it.
+
+Note: the kind of a reference says what the value refers to. No rule compares a value with the kind.
+
+### 6.4 The patterns of six scalars
+
+A pattern matches a string when it matches the whole string, from the first character to the last. `^` is the start of the string and `$` is the end. The patterns use only these parts of a regular expression: characters, classes of characters in `[` and `]`, groups in `(` and `)`, `|`, `?`, `*`, `+`, counts in `{` and `}`, and `\.` for a point.
+
+`Date` [RFC 3339, section 5.6, `full-date`; ours: a date of the calendar, in the years 0001 to 9999]:
+
+```
+^((000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})-((0[1-9]|1[0-2])-(0[1-9]|1[0-9]|2[0-8])|(0[13-9]|1[0-2])-(29|30)|(0[13578]|1[02])-31)|([0-9]{2}(0[48]|[2468][048]|[13579][26])|(0[48]|[2468][048]|[13579][26])00)-02-29)$
+```
+
+`DateTime` [RFC 3339, section 5.6, `date-time`; ours: `T` and `Z` in capital letters, no leap second, an offset of zero in the years 0001 and 9999]:
+
+```
+^(((000[2-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-8][0-9]{3}|9[0-8][0-9]{2}|99[0-8][0-9]|999[0-8])-((0[1-9]|1[0-2])-(0[1-9]|1[0-9]|2[0-8])|(0[13-9]|1[0-2])-(29|30)|(0[13578]|1[02])-31)|([0-9]{2}(0[48]|[2468][048]|[13579][26])|(0[48]|[2468][048]|[13579][26])00)-02-29)T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\.[0-9]{1,6}0*)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])|(0001|9999)-((0[1-9]|1[0-2])-(0[1-9]|1[0-9]|2[0-8])|(0[13-9]|1[0-2])-(29|30)|(0[13578]|1[02])-31)T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\.[0-9]{1,6}0*)?(Z|[+-]00:00))$
+```
+
+`Duration` [RFC 3339, appendix A, `duration`]:
+
+```
+^P(([0-9]+D|[0-9]+M([0-9]+D)?|[0-9]+Y([0-9]+M([0-9]+D)?)?)(T([0-9]+H([0-9]+M([0-9]+S)?)?|[0-9]+M([0-9]+S)?|[0-9]+S))?|T([0-9]+H([0-9]+M([0-9]+S)?)?|[0-9]+M([0-9]+S)?|[0-9]+S)|[0-9]+W)$
+```
+
+`URI` [RFC 3986, appendix A, `URI`]:
+
+```
+^[A-Za-z][A-Za-z0-9+.-]*:(//(([A-Za-z0-9._~!$&'()*+,;=:-]|%[0-9A-Fa-f]{2})*@)?(\[((([0-9A-Fa-f]{1,4}:){6}([0-9A-Fa-f]{1,4}:[0-9A-Fa-f]{1,4}|(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9]))|::([0-9A-Fa-f]{1,4}:){5}([0-9A-Fa-f]{1,4}:[0-9A-Fa-f]{1,4}|(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9]))|([0-9A-Fa-f]{1,4})?::([0-9A-Fa-f]{1,4}:){4}([0-9A-Fa-f]{1,4}:[0-9A-Fa-f]{1,4}|(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9]))|(([0-9A-Fa-f]{1,4}:)?[0-9A-Fa-f]{1,4})?::([0-9A-Fa-f]{1,4}:){3}([0-9A-Fa-f]{1,4}:[0-9A-Fa-f]{1,4}|(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9]))|(([0-9A-Fa-f]{1,4}:){0,2}[0-9A-Fa-f]{1,4})?::([0-9A-Fa-f]{1,4}:){2}([0-9A-Fa-f]{1,4}:[0-9A-Fa-f]{1,4}|(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9]))|(([0-9A-Fa-f]{1,4}:){0,3}[0-9A-Fa-f]{1,4})?::[0-9A-Fa-f]{1,4}:([0-9A-Fa-f]{1,4}:[0-9A-Fa-f]{1,4}|(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9]))|(([0-9A-Fa-f]{1,4}:){0,4}[0-9A-Fa-f]{1,4})?::([0-9A-Fa-f]{1,4}:[0-9A-Fa-f]{1,4}|(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9]))|(([0-9A-Fa-f]{1,4}:){0,5}[0-9A-Fa-f]{1,4})?::[0-9A-Fa-f]{1,4}|(([0-9A-Fa-f]{1,4}:){0,6}[0-9A-Fa-f]{1,4})?::)|[Vv][0-9A-Fa-f]+\.[A-Za-z0-9._~!$&'()*+,;=:-]+)\]|([A-Za-z0-9._~!$&'()*+,;=-]|%[0-9A-Fa-f]{2})*)(:[0-9]*)?(/([A-Za-z0-9._~!$&'()*+,;=:@-]|%[0-9A-Fa-f]{2})*)*|/(([A-Za-z0-9._~!$&'()*+,;=:@-]|%[0-9A-Fa-f]{2})+(/([A-Za-z0-9._~!$&'()*+,;=:@-]|%[0-9A-Fa-f]{2})*)*)?|([A-Za-z0-9._~!$&'()*+,;=:@-]|%[0-9A-Fa-f]{2})+(/([A-Za-z0-9._~!$&'()*+,;=:@-]|%[0-9A-Fa-f]{2})*)*)?(\?([A-Za-z0-9._~!$&'()*+,;=:@/?-]|%[0-9A-Fa-f]{2})*)?(#([A-Za-z0-9._~!$&'()*+,;=:@/?-]|%[0-9A-Fa-f]{2})*)?$
+```
+
+`UUID` [RFC 9562, section 4]:
+
+```
+^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$
+```
+
+`Bytes` [RFC 4648, section 5; no padding, section 3.2; the bits that are left over are zero, section 3.5]:
+
+```
+^([A-Za-z0-9_-]{4})*([A-Za-z0-9_-]{2}[AEIMQUYcgkosw048]|[A-Za-z0-9_-][AQgw])?$
+```
+
+Note: each pattern is the whole definition of the values of its scalar. A `Date` is a date of the calendar: February has 29 days only in a leap year. A `DateTime` has an offset or `Z`, so that it names one instant. `Bytes` is base64url without padding.
+
+Note: the vector file `tests/wire/vectors/scalars.json` has values that each pattern accepts and values that it refuses.
+
+### 6.5 The first problem of a value
+
+When a value is not a value of its type, an engine reports one problem for it (OUT-4). This is the first problem of a value *v* for a type *T* at a place. A place is a list of steps (section 9.4).
+
+| Type | The first problem |
+|---|---|
+| an optional type of *U* | None, if *v* is `null`. Otherwise, the first problem of *v* for *U* at the place. |
+| a list type of *U* | `wrong type` at the place, if *v* is not a list. Otherwise, for the first item that has a problem, in the order of the list: the first problem of that item for *U*, at the place and then the position of the item. |
+| a struct type | `wrong type` at the place, if *v* is not an object. Otherwise, the first of these: `missing` at the place and then the name, for the first field by name that has no member; `not expected` at the place and then the name, for the first member by name that is not a field; the first problem of a member for the type of its field, at the place and then the name, for the first field by name whose member has a problem. |
+| any other type | `wrong type` at the place, if *v* is not a value of the type. |
+
+"By name" is the order that section 7 defines for names.
+
+### 6.6 The normal form
+
+Each value of a type has one normal form. An engine keeps each value in its normal form (OUT-3, REC-9).
+
+| Type | The normal form of a value |
+|---|---|
+| `Decimal` | The same number as text, with these changes: no `0` before the first other digit, but one `0` before the point when no other digit is there; no `0` at the end after the point; no point when no digit is after it; no `-` when the number is zero. |
+| `Decimal` with the scale *s* | The normal form of a `Decimal`, and then: exactly *s* digits after the point, with `0` added at the end; no point when *s* is 0. |
+| `DateTime` | The same instant in UTC, in the form `YYYY-MM-DDTHH:MM:SS.ffffffZ`, with exactly six digits after the point. |
+| `UUID` | The same string with each letter in lower case. |
+| `Integer`, `Float` | The double (section 6.1). |
+| `JSON` | The same value, with each number in it as its double. |
+| an optional type of *U* | `null`, or the normal form of the value for *U*. |
+| a list type of *U* | The list of the normal forms of the items for *U*. |
+| a struct type | The object that has, under each name, the normal form of the member for the type of the field. |
+| any other type | The value itself. |
+
+Examples: for `Decimal`, `"007.50"` becomes `"7.5"` and `"-0.0"` becomes `"0"`. For `Decimal` with the scale 2, `"7.5"` becomes `"7.50"` and `"0"` becomes `"0.00"`. For `DateTime`, `"2026-11-04T10:30:00+01:00"` becomes `"2026-11-04T09:30:00.000000Z"`.
+
+Note: a number has no second form. `1` and `1.0` are one double. Section 7 says how a number is written when a hash is computed.
+
+Note: a `Date`, a `Duration`, a `URI`, a value of `Bytes`, a `String` and a value of an enumeration do not change. `P1D` and `PT24H` are two values.
+
+### 6.7 Equality of two values
+
+Two values are equal when they are of the same kind of JSON value and the statement for that kind is true.
+
+| Kind of JSON value | The two values are equal when |
+|---|---|
+| `null` | both are `null`. |
+| `true`, `false` | both are `true`, or both are `false`. |
+| number | they are the same double (section 6.1). |
+| string | they have the same characters in the same order. |
+| list | they have the same count of items, and the items at each position are equal. |
+| object | they have the same names of members, and the members under each name are equal. The order of the members is not read. |
+
+Two values of different kinds are not equal. `true` is not equal to `1`, and `"1"` is not equal to `1`.
+
+Note: an engine compares values in their normal form. Thus two texts of one `DateTime` instant are equal after each is put in its normal form.
 
 ## 9. The engine
 
@@ -655,30 +833,9 @@ Note: a protocol in a vector file for an engine has no verdict, and it does not 
 
 | Section | Subject |
 |---|---|
-| 6 | Types, normal forms and equality of values |
 | 7 | The protocol document: body, hash, head |
 | 8 | Safety, completion, the verdict and the loader |
 | Appendix A | Where the rules depart from BSPL and LoST |
-
-### Decided for section 6
-
-The statements that follow are decided. Each gets an identifier when section 6 is written.
-
-A number in a value is an IEEE 754 binary64 number. This document calls it a double.
-
-The value of a JSON number is the double that is nearest to the number that the text contains. If no finite double is nearest to that number, the text is not a value.
-
-Two numbers are equal if they are the same double.
-
-Note: this is the number model of RFC 8785 (sections 3.1 and 3.2.2.3). RFC 8259 (section 6) gives it as the model with which implementations agree.
-
-Note: `1`, `1.0` and `1e0` are one number. A double contains each integer from −(2^53 − 1) to 2^53 − 1 exactly. Outside that range, an integer is the nearest double: `9007199254740993` is `9007199254740992`. `1e400` is not a value.
-
-Note: a value that needs more digits than a double has is put in a string.
-
-A value of the type `Decimal` is a string. A JSON number is not a value of the type `Decimal`, with or without declared digits.
-
-Note: a double cannot contain the exact digits of every decimal. Thus `89.9` is refused for a `Decimal`, and `"89.9"` is accepted.
 
 ### Decided for section 7
 

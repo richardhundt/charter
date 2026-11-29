@@ -174,9 +174,22 @@ BODY_CASES: list[tuple[str, Callable[[dict[str, Any]], Any], list[str]]] = [
     # -- the form of the document: sections 6 and 7 are not written, so CONF-1 --
     ("a body without its roles", lambda b: b.pop("roles"), ["CONF-1"]),
     ("a body that is not in the order of names", lambda b: b["parameters"].reverse(), ["CONF-1"]),
-    ("a scalar that is not one", lambda b: _parameter(b, "verdict").update(type={"type": "scalar", "name": "Text"}), ["CONF-1"]),
     ("a type written with kind", lambda b: _parameter(b, "verdict").update(type={"kind": "scalar", "name": "String"}), ["CONF-1"]),
-    ("a reference to a kind that is not declared", lambda b: b.pop("kinds"), ["CONF-1"]),
+    # -- section 6.2: the types that a protocol declares --
+    ("a scalar that is not one", lambda b: _parameter(b, "verdict").update(type={"type": "scalar", "name": "Text"}), ["TYP-1"]),
+    ("a decimal whose scale is more than its precision",
+     lambda b: _parameter(b, "verdict").update(type={"type": "scalar", "name": "Decimal", "precision": 2, "scale": 5}), ["TYP-2"]),
+    ("a string that declares digits",
+     lambda b: _parameter(b, "verdict").update(type={"type": "scalar", "name": "String", "precision": 2, "scale": 1}), ["TYP-2"]),
+    ("a struct with one field twice",
+     lambda b: _parameter(b, "verdict").update(type={"type": "struct", "fields": [
+         {"name": "w", "type": {"type": "scalar", "name": "String"}}, {"name": "w", "type": {"type": "scalar", "name": "String"}}]}),
+     ["TYP-3"]),
+    ("an enumeration with no value", lambda b: _parameter(b, "verdict").update(type={"type": "enum", "values": []}), ["TYP-4"]),
+    ("an enumeration with one value twice",
+     lambda b: _parameter(b, "verdict").update(type={"type": "enum", "values": ["low", "low"]}), ["TYP-4"]),
+    ("a reference to a kind that is not declared", lambda b: b.pop("kinds"), ["TYP-5"]),
+    ("a kind declared twice", lambda b: b.update(kinds=["Draft", "Draft"]), ["TYP-5"]),
 ]
 
 
@@ -285,9 +298,11 @@ LOADER_RULES = [
     "ROL-1", "ROL-2", "ROL-3",
     "PAR-1", "PAR-2", "PAR-3", "PAR-4", "PAR-5", "PAR-6", "PAR-7", "PAR-8",
     "MSG-1", "MSG-2", "MSG-3", "MSG-4", "MSG-5", "MSG-6", "MSG-7",
+    "TYP-1", "TYP-2", "TYP-3", "TYP-4", "TYP-5",
 ]
 """Every rule that a refusal of a protocol document can name: ``CONF-1``,
-``CONF-4`` and the rules of section 5.  ``PRO-1`` is not among them: it says
+``CONF-4``, the rules of section 5 and the rules of section 6 about the
+types that a protocol declares.  ``PRO-1`` is not among them: it says
 that a loader refuses what breaks a rule of that section."""
 
 
@@ -457,7 +472,7 @@ def _rules_raised_by_each_function() -> list[tuple[str, str, str]]:
     return found
 
 
-def test_each_rule_of_section_5_has_one_check_named_by_its_identifier() -> None:
+def test_each_rule_of_sections_5_and_6_has_one_check_named_by_its_identifier() -> None:
     """A rule, its check and its vector are found by one name: ``MSG-5`` is
     checked by ``_check_msg_5`` and by no other function (Richard,
     2026-11-28; the review's M22).  PRO-1 says that a loader refuses what
@@ -466,18 +481,20 @@ def test_each_rule_of_section_5_has_one_check_named_by_its_identifier() -> None:
     message alone, checked when the message is made, and one about the
     roles of the protocol."""
     text = SPECIFICATION.read_text(encoding="utf-8")
-    section_5 = text[text.index("## 5. The model"):text.index("## 9. The engine")]
-    rules = set(re.findall(r"^\*\*([A-Z]+-[0-9]+)\.\*\*", section_5, flags=re.MULTILINE))
-    assert rules == set(LOADER_RULES) - {"CONF-1", "CONF-4"} | {"PRO-1"}
+    sections = text[text.index("## 5. The model"):text.index("## 9. The engine")]
+    rules = set(re.findall(r"^\*\*([A-Z]+-[0-9]+)\.\*\*", sections, flags=re.MULTILINE))
+    # PRO-1 and TYP-6 say that a loader refuses what breaks a rule of their
+    # section; neither has a check of its own.
+    assert rules == set(LOADER_RULES) - {"CONF-1", "CONF-4"} | {"PRO-1", "TYP-6"}
 
     raised = _rules_raised_by_each_function()
     for module, function, rule in raised:
         expected = "check_name" if rule == "PRO-4" else "_check_" + rule.lower().replace("-", "_")
         assert function == expected, f"{module}: {function} refuses with {rule}"
-    assert {rule for _, _, rule in raised} == rules - {"PRO-1"}
+    assert {rule for _, _, rule in raised} == rules - {"PRO-1", "TYP-6"}
     # One function for a rule, but for the two halves of MSG-1.
     places = {(module, function) for module, function, rule in raised}
-    by_rule = {rule: sorted(place for place in places if place[1].endswith(rule.lower().replace("-", "_"))) for rule in rules - {"PRO-1", "PRO-4"}}
+    by_rule = {rule: sorted(place for place in places if place[1].endswith(rule.lower().replace("-", "_"))) for rule in rules - {"PRO-1", "PRO-4", "TYP-6"}}
     for rule, where in by_rule.items():
         assert len(where) == (2 if rule == "MSG-1" else 1), (rule, where)
 
@@ -497,7 +514,7 @@ def test_the_checks_of_a_whole_protocol_run_in_the_order_of_the_specification() 
     assert called == [
         "_check_pro_2", "_check_pro_3",
         "_check_rol_1", "_check_rol_2", "_check_rol_3",
-        "_check_kinds",
+        "_check_typ_5",
         "_check_par_1", "_check_par_7", "_check_par_8",
         "_check_msg_1", "_check_msg_2", "_check_msg_3", "_check_msg_4", "_check_msg_5", "_check_msg_6", "_check_msg_7",
     ]

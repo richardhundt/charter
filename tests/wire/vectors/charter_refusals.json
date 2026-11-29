@@ -241,6 +241,30 @@
       ]
     },
     {
+      "name": "a decimal whose scale is more than its precision",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: Decimal(2, 5);\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "TYP-2"
+      ]
+    },
+    {
+      "name": "a struct with one field twice",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: { w: String; w: String; };\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "TYP-3"
+      ]
+    },
+    {
+      "name": "an enumeration with one value twice",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: \"low\" | \"low\";\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "TYP-4"
+      ]
+    },
+    {
       "name": "a bracket in place of a brace",
       "charter": "roleType Human\nkind Draft;\n\nprotocol Review [\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
       "answer": "refused",
@@ -269,7 +293,8 @@
       "charter": "roleType Human\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CONF-8",
+        "TYP-5"
       ]
     },
     {

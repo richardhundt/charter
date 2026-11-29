@@ -139,7 +139,10 @@ def test_the_largest_precision_compiles_and_loads(case: dict[str, Any]) -> None:
 def test_a_declaration_with_no_such_digits_is_refused_in_charter(case: dict[str, str]) -> None:
     with pytest.raises(CharterError) as info:
         Charters().compile(_charter(case["type"]))
-    assert info.value.rules == ["CONF-8"]
+    # That two whole numbers are written is the charter's form (CONF-8);
+    # whether they are a precision and a scale is the model's rule (TYP-2).
+    form = "takes two whole numbers" in case["error"]
+    assert info.value.rules == (["CONF-8"] if form else ["TYP-2"])
     assert str(info.value).endswith(case["error"])
 
 

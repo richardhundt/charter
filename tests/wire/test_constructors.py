@@ -228,13 +228,13 @@ def test_a_constructor_that_refuses_makes_no_value() -> None:
     # A scalar and an enumeration check themselves: none with wrong digits,
     # and none with no value, exists.
     wrong = [
-        (ScalarType, (Scalar.STRING, 3, 1)), (ScalarType, (Scalar.DECIMAL, 12)), (ScalarType, (Scalar.DECIMAL, 0, 0)),
-        (ScalarType, (Scalar.DECIMAL, 2, 5)), (EnumType, ([],)),
+        (ScalarType, (Scalar.STRING, 3, 1), "TYP-2"), (ScalarType, (Scalar.DECIMAL, 12), "TYP-2"),
+        (ScalarType, (Scalar.DECIMAL, 0, 0), "TYP-2"), (ScalarType, (Scalar.DECIMAL, 2, 5), "TYP-2"), (EnumType, ([],), "TYP-4"),
     ]
-    for cls, arguments in wrong:
+    for cls, arguments, rule in wrong:
         with pytest.raises(RuleBroken) as refused:
             cls(*arguments)
-        assert refused.value.rules == ["CONF-1"]
+        assert refused.value.rules == [rule]
     with pytest.raises(RuleBroken, match="a key is public and cannot be private") as refused:
         ParameterDefinition("id", key=True, private=True)
     assert refused.value.rules == ["PAR-2"]

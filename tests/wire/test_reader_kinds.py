@@ -172,4 +172,4 @@ def test_what_is_not_a_whole_number_is_refused(precision: Any, scale: Any, words
 def test_a_whole_number_out_of_range_is_still_refused_by_the_rule_of_the_digits() -> None:
     with pytest.raises(RuleBroken, match="the precision is at most 38") as refused:
         Protocol.from_body(_with_digits(1e30, 2))
-    assert refused.value.rules == ["CONF-1"]
+    assert refused.value.rules == ["TYP-2"]

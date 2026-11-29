@@ -186,9 +186,10 @@ class Protocol:
     # -- the rules of section 5 about a whole protocol --------------------------
 
     def _check_rules(self) -> None:
-        """The rules of the specification's section 5 about a whole
+        """The rules of the specification's sections 5 and 6 about a whole
         protocol: one check for each rule, named by the rule's identifier,
-        in the order of the specification.  The first rule that is broken
+        in the order of the specification, the rule about kinds (TYP-5)
+        after the roles.  The first rule that is broken
         is the one that the refusal names.
 
         Three kinds of rule are not here.  PRO-1 says that a loader refuses
@@ -203,7 +204,7 @@ class Protocol:
         self._check_rol_1()
         self._check_rol_2()
         self._check_rol_3()
-        self._check_kinds()
+        self._check_typ_5()
         self._check_par_1()
         self._check_par_7()
         self._check_par_8()
@@ -277,22 +278,20 @@ class Protocol:
                 seen.add(base)
                 base = declared[base]
 
-    def _check_kinds(self) -> None:
-        """A kind is listed once, and a reference names a declared kind.
-        The types are the specification's section 6, which is not written,
-        so these two name the rule of the form.  PRO-4: the name of a kind
-        is a name."""
+    def _check_typ_5(self) -> None:
+        """TYP-5: a kind is declared once, and a reference names a declared
+        kind.  The name of a kind is a name (PRO-4)."""
         declared: set[str] = set()
         for kind in self.kinds:
             check_name(kind, "a kind")
             if kind in declared:
-                raise RuleBroken(FORM_RULE, f"Kind '{kind}' is listed twice")
+                raise RuleBroken("TYP-5", f"Kind '{kind}' is listed twice")
             declared.add(kind)
         for parameter in self.parameters:
             for reference in ref_types(parameter.type):
                 if reference.of not in declared:
                     raise RuleBroken(
-                        FORM_RULE,
+                        "TYP-5",
                         f"Parameter '{parameter.name}': Ref<{reference.of}> names a kind the protocol does not declare",
                         _about_parameter(parameter.name),
                     )

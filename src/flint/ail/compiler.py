@@ -60,7 +60,6 @@ from flint.model.models import (
     StructType,
     Subject,
     SubjectKind,
-    digits_refusal,
     is_part,
     ref_types,
 )
@@ -536,34 +535,39 @@ class _Compilation:
         raise self._error(CHARTER_RULE, f"unknown type '{t.name}'", span, source)
 
     def _check_enumeration(self, values: tuple[str, ...], span: Span | None, source: str | None) -> None:
-        """No value of an enumeration is written twice."""
-        seen: list[str] = []
-        for value in values:
-            if value in seen:
-                raise self._error(CHARTER_RULE, f"enumeration repeats the value {value!r}", span, source)
-            seen.append(value)
+        """The model says whether the values are those of an enumeration
+        (TYP-4: no value twice); its refusal is given this place."""
+        try:
+            EnumType(values=list(values))
+        except RuleBroken as broken:
+            raise self._error(broken.rules[0], str(broken), span, source) from None
 
     @staticmethod
-    def _digits_refusal(t: DecimalExpr) -> str | None:
-        """Why the digits of ``Decimal(p, s)`` are not digits, or ``None``
-        (record 0030): two whole numbers, the precision at least 1, the scale
-        from 0 to it (:func:`~flint.model.models.digits_refusal`, the model's
-        wording)."""
+    def _digits_refusal(t: DecimalExpr) -> tuple[str, str] | None:
+        """Why the digits of ``Decimal(p, s)`` are not digits: the rule and
+        a sentence, or ``None``.  That two whole numbers are written is the
+        charter's form.  Whether the two are a precision and a scale is the
+        model's to say (TYP-2), and the compiler asks the model."""
         if len(t.args) != 2:
-            return f"Decimal({', '.join(t.args)}): {DIGITS_ARGUMENTS}"
+            return CHARTER_RULE, f"Decimal({', '.join(t.args)}): {DIGITS_ARGUMENTS}"
         for written in t.args:
             if re.fullmatch(r"[0-9]+", written) is None:
-                return f"Decimal({', '.join(t.args)}): {DIGITS_ARGUMENTS}"
-        return digits_refusal(int(t.args[0]), int(t.args[1]))
+                return CHARTER_RULE, f"Decimal({', '.join(t.args)}): {DIGITS_ARGUMENTS}"
+        try:
+            ScalarType(name=Scalar.DECIMAL, precision=int(t.args[0]), scale=int(t.args[1]))
+        except RuleBroken as broken:
+            return broken.rules[0], str(broken)
+        return None
 
     def _check_digits(self, t: TypeExpr, owner: str, span: Span | None, source: str | None = None) -> None:
         """Refuse a ``Decimal(p, s)`` anywhere in the expanded *t* whose
         digits are not, naming *owner* (``binding 'amount'``, ``type 'Money'``)."""
         match t:
             case DecimalExpr():
-                reason = self._digits_refusal(t)
-                if reason is not None:
-                    raise self._error(CHARTER_RULE, f"{owner}: {reason}", span, source)
+                refusal = self._digits_refusal(t)
+                if refusal is not None:
+                    rule, reason = refusal
+                    raise self._error(rule, f"{owner}: {reason}", span, source)
             case OptionalExpr(inner=inner) | ListExpr(item=inner):
                 self._check_digits(inner, owner, span, source)
             case StructExpr(fields=fields):
@@ -828,6 +832,17 @@ class _Compilation:
 
     # -- emission ----------------------------------------------------------
 
+    def _parameter_type(self, parameter: _Param) -> ParamType:
+        """The type of *parameter* as the model has it.  A type that the
+        model refuses is refused for this parameter, so that the refusal has
+        the place of its binding."""
+        try:
+            return self._lower_type(parameter.type)
+        except RuleBroken as broken:
+            raise RuleBroken(
+                broken.rules[0], f"parameter '{parameter.name}': {broken}", Subject(SubjectKind.PARAMETER, parameter.name),
+            ) from None
+
     def _emit(self, decl: ProtocolDecl, flat: _Flat) -> tuple[Protocol, dict[str, Any]]:
         """The protocol of *decl*, and beside it the content of its head:
         what the charter says that is not part of the protocol's identity."""
@@ -852,7 +867,7 @@ class _Compilation:
             parameters.append(ParameterDefinition(
                 name=p.name,
                 external=p.external,
-                key=p.key, type=self._lower_type(p.type), role=p.role, private=p.private, nilable=p.nilable,
+                key=p.key, type=self._parameter_type(p), role=p.role, private=p.private, nilable=p.nilable,
                 personal=p.personal,
             ))
         messages = [

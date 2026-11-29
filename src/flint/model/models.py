@@ -67,10 +67,11 @@ from flint.model.values import double_of, is_number, kind_of
 
 
 FORM_RULE = "CONF-1"
-"""The rule that a check names while its own section of the specification is
-not written: the types (section 6) and the form of a protocol document
-(section 7).  ``CONF-1`` asks a protocol document to have the form of section
-7.  Such a check gets a rule of its own when its section is written."""
+"""The rule that a check of the form of a protocol document names while its
+section of the specification, section 7, is not written.  ``CONF-1`` asks a
+protocol document to have the form of section 7.  Such a check gets a rule
+of its own when that section is written.  The rules about the types that a
+protocol declares have theirs: ``TYP-1`` to ``TYP-5`` (section 6)."""
 
 
 class SubjectKind(StrEnum):
@@ -279,23 +280,6 @@ DIGITS_ARGUMENTS = "Decimal(p, s) takes two whole numbers, its precision p and i
 """Why digits are refused when one of the two is missing or not a whole number."""
 
 
-def digits_refusal(precision: int | None, scale: int | None) -> str | None:
-    """Why ``Decimal(precision, scale)`` is not a type, or ``None``: the
-    precision is from 1 to 38 and the scale from 0 to the precision.  The
-    one wording for every caller."""
-    if precision is None and scale is None:
-        return None
-    if precision is None or scale is None:
-        return DIGITS_ARGUMENTS
-    if precision < 1:
-        return f"Decimal({precision}, {scale}): the precision is at least 1"
-    if precision > 38:
-        return f"Decimal({precision}, {scale}): the precision is at most 38"
-    if not 0 <= scale <= precision:
-        return f"Decimal({precision}, {scale}): the scale is from 0 to the precision"
-    return None
-
-
 @dataclass(init=False)
 class ScalarType:
     """A built-in scalar: ``String``, ``UUID``, ``Decimal`` and so on.
@@ -316,21 +300,40 @@ class ScalarType:
             _is(precision, int, f"{name.value}, precision", "a whole number")
         if scale is not None:
             _is(scale, int, f"{name.value}, scale", "a whole number")
-        if name is not Scalar.DECIMAL and (precision is not None or scale is not None):
-            raise RuleBroken(FORM_RULE, f"{name.value} declares no digits; a Decimal does")
-        reason = digits_refusal(precision, scale)
-        if reason is not None:
-            raise RuleBroken(FORM_RULE, reason)
+        self._check_typ_2(name, precision, scale)
         self.name = name
         self.precision = precision
         self.scale = scale
+
+    @staticmethod
+    def _check_typ_1(name: str) -> None:
+        """TYP-1: the name of a scalar is one of the twelve."""
+        if name not in SCALAR_NAMES:
+            raise RuleBroken("TYP-1", f"a scalar type: {name!r} is not the name of a scalar")
+
+    @staticmethod
+    def _check_typ_2(name: Scalar, precision: int | None, scale: int | None) -> None:
+        """TYP-2: only a ``Decimal`` declares digits; it declares both or
+        neither; the precision is from 1 to 38 and the scale from 0 to the
+        precision."""
+        if name is not Scalar.DECIMAL and (precision is not None or scale is not None):
+            raise RuleBroken("TYP-2", f"{name.value} declares no digits; a Decimal does")
+        if precision is None and scale is None:
+            return
+        if precision is None or scale is None:
+            raise RuleBroken("TYP-2", DIGITS_ARGUMENTS)
+        if precision < 1:
+            raise RuleBroken("TYP-2", f"Decimal({precision}, {scale}): the precision is at least 1")
+        if precision > 38:
+            raise RuleBroken("TYP-2", f"Decimal({precision}, {scale}): the precision is at most 38")
+        if not 0 <= scale <= precision:
+            raise RuleBroken("TYP-2", f"Decimal({precision}, {scale}): the scale is from 0 to the precision")
 
     @classmethod
     def from_body(cls, described: Mapping[str, Any]) -> ScalarType:
         members = read_members(described, "a type 'scalar'", required=("type", "name"), optional=("precision", "scale"))
         name = read_string(members["name"], "a scalar type, name")
-        if name not in SCALAR_NAMES:
-            raise RuleBroken(FORM_RULE, f"a scalar type: {name!r} is not the name of a scalar")
+        cls._check_typ_1(name)
         precision = None
         if "precision" in members:
             precision = read_whole_number(members["precision"], f"{name}, precision")
@@ -423,12 +426,17 @@ class StructType:
 
     def __init__(self, fields: Sequence[StructField]) -> None:
         given = list_of(fields, StructField, "a struct type", "a field of a struct")
-        seen: list[str] = []
-        for struct_field in given:
-            if struct_field.name in seen:
-                raise RuleBroken(FORM_RULE, f"a struct type: the field '{struct_field.name}' is listed twice")
-            seen.append(struct_field.name)
+        self._check_typ_3(given)
         self.fields = sorted_by_name(given)
+
+    @staticmethod
+    def _check_typ_3(fields: list[StructField]) -> None:
+        """TYP-3: no two fields of a struct have one name."""
+        seen: list[str] = []
+        for struct_field in fields:
+            if struct_field.name in seen:
+                raise RuleBroken("TYP-3", f"a struct type: the field '{struct_field.name}' is listed twice")
+            seen.append(struct_field.name)
 
     @classmethod
     def from_body(cls, described: Mapping[str, Any]) -> StructType:
@@ -486,14 +494,20 @@ class EnumType:
 
     def __init__(self, values: Sequence[str]) -> None:
         given = list_of(values, str, "an enumeration", "a string")
-        if len(given) == 0:
-            raise RuleBroken(FORM_RULE, EMPTY_ENUMERATION)
-        seen: list[str] = []
-        for value in given:
-            if value in seen:
-                raise RuleBroken(FORM_RULE, f"an enumeration: the value {value!r} is listed twice")
-            seen.append(value)
+        self._check_typ_4(given)
         self.values = given
+
+    @staticmethod
+    def _check_typ_4(values: list[str]) -> None:
+        """TYP-4: an enumeration has one or more values, and no value
+        twice."""
+        if len(values) == 0:
+            raise RuleBroken("TYP-4", EMPTY_ENUMERATION)
+        seen: list[str] = []
+        for value in values:
+            if value in seen:
+                raise RuleBroken("TYP-4", f"an enumeration: the value {value!r} is listed twice")
+            seen.append(value)
 
     @classmethod
     def from_body(cls, described: Mapping[str, Any]) -> EnumType:

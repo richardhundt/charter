@@ -415,7 +415,7 @@ class TestEnum:
 
     def test_repeated_values_are_an_error(self):
         broken = ENUM_SOURCE.replace('"low" | "normal" | "high"', '"low" | "high" | "low"')
-        with pytest.raises(CharterError, match="repeats the value 'low'"):
+        with pytest.raises(CharterError, match="an enumeration: the value 'low' is listed twice"):
             Charters().compile(broken)
 
     def test_enumerations_in_composition_must_match_exactly(self):

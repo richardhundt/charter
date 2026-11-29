@@ -85,11 +85,16 @@ CASES: list[tuple[str, str, str, list[str]]] = [
     ("a key adorned nil", "      in id;\n", "      nil id;\n", ["MSG-5"]),
     ("an external key adorned out", "id: String @key;", "id: String @key @external;", ["MSG-6"]),
     ("a parameter that no message adorns out", "      out draft;\n", "", ["MSG-7"]),
+    # -- section 6.2: the types that a protocol declares --
+    ("a decimal whose scale is more than its precision", "verdict: String;", "verdict: Decimal(2, 5);", ["TYP-2"]),
+    ("a struct with one field twice", "verdict: String;", "verdict: { w: String; w: String; };", ["TYP-3"]),
+    ("an enumeration with one value twice", "verdict: String;", 'verdict: "low" | "low";', ["TYP-4"]),
     # -- text that is not a charter: sections 14 and 15 are not written, so CONF-8 --
     ("a bracket in place of a brace", "protocol Review {", "protocol Review [", ["CONF-8"]),
     ("a name that begins with a digit", "author: Human;", "9author: Human;", ["CONF-8"]),
     ("a type that is not declared", "verdict: String;", "verdict: Widget;", ["CONF-8"]),
-    ("a reference to a kind that is not declared", "kind Draft;\n", "", ["CONF-8"]),
+    # The charter does not declare the kind (CONF-8), and so the protocol in it does not either (TYP-5).
+    ("a reference to a kind that is not declared", "kind Draft;\n", "", ["CONF-8", "TYP-5"]),
     ("an annotation that is not declared", "verdict: String;", "verdict: String @ui;", ["CONF-8"]),
     ("a type defined in terms of itself", "kind Draft;\n", "kind Draft;\ntype Loop = Loop;\n", ["CONF-8"]),
     # Neither is part of the language (Richard, 2026-11-27): both were accepted and meant nothing.
@@ -157,9 +162,13 @@ COMPILER_RULES = [
     "ROL-1", "ROL-2", "ROL-3",
     "PAR-1", "PAR-2", "PAR-3", "PAR-4", "PAR-5", "PAR-6", "PAR-7", "PAR-8",
     "MSG-1", "MSG-2", "MSG-3", "MSG-4", "MSG-5", "MSG-6", "MSG-7",
+    "TYP-2", "TYP-3", "TYP-4",
 ]
-"""Every rule that a refusal of a charter names in these vectors: ``CONF-8``
-and the rules of section 5.  ``PRO-4`` is not among them: the grammar of a
+"""Every rule that a refusal of a charter names in these vectors: ``CONF-8``,
+the rules of section 5, and three rules of section 6 about a declared type.
+``TYP-1`` and ``TYP-5`` are not among them: a scalar that is not one and a
+kind that is not declared are names that the charter does not declare
+(``CONF-8``).  ``PRO-4`` is not among them: the grammar of a
 charter admits only names that are names, so a wrong name is not a charter
 (``CONF-8``)."""
 
@@ -204,9 +213,13 @@ def test_every_rule_in_a_vector_is_a_rule_of_the_specification() -> None:
     written = set(re.findall(r"^\*\*([A-Z]+-[0-9]+)\.\*\*", SPECIFICATION.read_text(encoding="utf-8"), flags=re.MULTILINE))
     for rule in COMPILER_RULES:
         assert rule in written
+    # A vector lists every rule that is broken.  One of them, TYP-5, is a
+    # rule that the reference compiler never names: it finds the kind that
+    # is not declared as a name of the charter first (CONF-8).
     for vector in REFUSED:
         for rule in vector["breaks"]:
-            assert rule in COMPILER_RULES
+            assert rule in written
+            assert rule in COMPILER_RULES or rule == "TYP-5"
 
 
 def test_one_fault_in_a_protocol_has_the_same_rules_in_a_charter_and_in_a_document() -> None:
@@ -221,7 +234,7 @@ def test_one_fault_in_a_protocol_has_the_same_rules_in_a_charter_and_in_a_docume
             of_the_document = [r for r in documents[vector["name"]] if r != "CONF-1"]
             assert of_the_charter == of_the_document, vector["name"]
             shared += 1
-    assert shared == 29
+    assert shared == 32
 
 
 if __name__ == "__main__":
