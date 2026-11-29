@@ -140,14 +140,14 @@ def test_the_model_keeps_nothing_that_is_worked_out_on_first_use() -> None:
 def test_what_has_no_hash_is_not_a_protocol() -> None:
     """A string that holds half of a surrogate pair has no canonical JSON.
     The step that builds a protocol refuses what holds one, and names the
-    rule of the form."""
+    rule about such a string in the text of a document."""
     protocol = _small()
     broken = [
         replace(p, type=EnumType(values=["yes", "\ud800"])) if p.name == "answer" else p for p in protocol.parameters
     ]
     with pytest.raises(RuleBroken, match="half of a surrogate pair") as refused:
         replace(protocol, parameters=broken)
-    assert refused.value.rules == ["CONF-1"]
+    assert refused.value.rules == ["DOC-4"]
 
 
 def test_a_protocol_that_breaks_a_rule_is_refused_before_any_hash() -> None:

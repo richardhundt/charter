@@ -207,7 +207,7 @@ def test_the_document_refuses_entries_a_charter_cannot_write(metadata: dict[str,
     protocol = _compile("a: Human; b: Agent;", "roleType Human")
     with pytest.raises(RuleBroken, match=sentence) as refused:
         ProtocolDocument(protocol, {"roleTypes": {"Human": metadata}}).to_json()
-    assert refused.value.rules == ["CONF-1"]
+    assert refused.value.rules == ["DOC-14"]
 
 
 # -- the model refuses a document that breaks the rules ------------------------------------

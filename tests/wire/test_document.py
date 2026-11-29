@@ -98,7 +98,9 @@ def test_a_protocol_reads_back_from_its_canonical_form(where: str, protocol: Pro
 
 def _other_bodies() -> list[tuple[str, dict, str]]:
     """Bodies that describe the protocol of ``_good()`` and are not its
-    canonical form, each with the first place where it differs."""
+    canonical form, each with the rule of section 7 that it breaks and
+    words of the refusal: ``DOC-10`` for a list that is not in the order of
+    names, ``DOC-11`` for a member that the canonical form leaves out."""
     good = _good()
     v = next(i for i, p in enumerate(good["parameters"]) if p["name"] == "v")
     def with_parameter(**members):
@@ -106,27 +108,57 @@ def _other_bodies() -> list[tuple[str, dict, str]]:
         changed["parameters"][v].update(members)
         return changed
     return [
-        ("the roles in another order", {**good, "roles": good["roles"][::-1]}, "it differs at 'roles[0].name'"),
-        ("the parameters in another order", {**good, "parameters": good["parameters"][::-1]}, "it differs at 'parameters[0]"),
+        ("the roles in another order", {**good, "roles": good["roles"][::-1]}, "DOC-10", "the body, 'roles': the list is not in the order of names"),
+        ("the parameters in another order", {**good, "parameters": good["parameters"][::-1]}, "DOC-10",
+         "the body, 'parameters': the list is not in the order of names"),
         ("the parameters of a message in another order", {**good, "messages": [{**m, "in": m["in"][::-1]} for m in good["messages"]]},
-         "it differs at 'messages[0].in[0]'"),
-        ("a mark written as false", with_parameter(private=False), f"'parameters[{v}].private' is written, and the canonical form leaves it out"),
-        ("another mark written as false", with_parameter(nilable=False), f"'parameters[{v}].nilable' is written, and the canonical form leaves it out"),
-        ("no kind, written as an empty list", {**good, "kinds": []}, "'kinds' is written, and the canonical form leaves it out"),
-        ("no role type, written as an empty list", {**good, "roleTypes": []}, "'roleTypes' is written, and the canonical form leaves it out"),
+         "DOC-10", "', 'in': the list is not in the order of names"),
+        ("a mark written as false", with_parameter(private=False), "DOC-11",
+         f"the body is not the canonical form of protocol 'P': 'parameters[{v}].private' is written, and the canonical form leaves it out"),
+        ("another mark written as false", with_parameter(nilable=False), "DOC-11",
+         f"the body is not the canonical form of protocol 'P': 'parameters[{v}].nilable' is written, and the canonical form leaves it out"),
+        ("no kind, written as an empty list", {**good, "kinds": []}, "DOC-11",
+         "the body is not the canonical form of protocol 'P': 'kinds' is written, and the canonical form leaves it out"),
+        ("no role type, written as an empty list", {**good, "roleTypes": []}, "DOC-11",
+         "the body is not the canonical form of protocol 'P': 'roleTypes' is written, and the canonical form leaves it out"),
     ]
 
 
 @pytest.mark.parametrize("case", range(7))
 def test_a_body_that_is_not_the_canonical_form_is_not_read(case: int) -> None:
-    name, body, difference = _other_bodies()[case]
+    name, body, rule, words = _other_bodies()[case]
     assert body != _good(), name
     with pytest.raises(RuleBroken) as refused:
         Protocol.from_body(body)
-    assert str(refused.value).startswith("the body is not the canonical form of protocol 'P': "), name
-    assert difference in str(refused.value), name
-    with pytest.raises(RuleBroken, match="the body is not the canonical form of protocol 'P'"):
+    assert refused.value.rules == [rule], name
+    assert words in str(refused.value), name
+    with pytest.raises(RuleBroken) as refused:
         ProtocolDocument.from_json({"head": {"hash": Protocol.from_body(_good()).content_hash}, "body": body}).protocol
+    assert refused.value.rules == [rule], name
+
+
+def test_a_body_that_breaks_both_rules_names_the_order_of_names() -> None:
+    """A list out of order and a mark written as false: the order is
+    checked first.  A comparison with the canonical form, member by member,
+    would meet the mark first and name the wrong rule for it: the mark is
+    on the parameter that the canonical form has at another position."""
+    good = _good()
+    body = json.loads(json.dumps({**good, "parameters": good["parameters"][::-1]}))
+    body["parameters"][0]["private"] = False
+    with pytest.raises(RuleBroken) as refused:
+        Protocol.from_body(body)
+    assert refused.value.rules == ["DOC-10"]
+
+
+def test_the_fields_of_a_struct_in_another_order_are_refused() -> None:
+    document = json.loads(json.dumps(_good()))
+    fields = [{"name": "b", "type": {"type": "scalar", "name": "String"}}, {"name": "a", "type": {"type": "scalar", "name": "String"}}]
+    document["parameters"][2]["type"] = {"type": "list", "item": {"type": "optional", "inner": {"type": "struct", "fields": fields}}}
+    with pytest.raises(RuleBroken, match="the fields of a struct: the list is not in the order of names") as refused:
+        Protocol.from_body(document)
+    assert refused.value.rules == ["DOC-10"]
+    document["parameters"][2]["type"]["item"]["inner"]["fields"] = fields[::-1]
+    Protocol.from_body(document)
 
 
 def test_the_canonical_form_of_a_protocol_is_read_and_is_its_own_canonical_form() -> None:
@@ -202,7 +234,7 @@ def test_a_document_that_names_text_as_a_type_is_refused() -> None:
     (lambda d: d["parameters"][2].update(private="no"), "parameter 'v', private: true or false is expected, not a string"),
     (lambda d: d["parameters"][2].update(nilable=0), "parameter 'v', nilable: true or false is expected, not a number"),
     (lambda d: d["parameters"][2].update(role=5), "parameter 'v', role: a string is expected, not a number"),
-    (lambda d: d["parameters"][2].update(role=None), "a parameter: the member 'role' is null; a member with no value is left out"),
+    (lambda d: d["parameters"][2].update(role=None), "parameter 'v', role: a string is expected, not null"),
     (lambda d: d["parameters"][2].update({"is": "maybe"}), "parameter 'v': 'is' is 'maybe', not in, out or nil"),
     (lambda d: d["parameters"][2].update({"is": True}), "parameter 'v', 'is': a string is expected, not a boolean"),
     (lambda d: d["parameters"][2].update(name=7), "a parameter, name: a string is expected, not a number"),
@@ -427,11 +459,48 @@ def test_a_file_that_holds_a_body_alone_is_refused(tmp_path: Path) -> None:
 def test_a_member_written_as_null_is_refused_and_not_read_as_left_out(member: str) -> None:
     """``"precision": null`` used to be read as no precision, so one protocol
     had two bodies and both gave one hash; a reader that tells null from
-    absent would have refused it.  A member with no value is left out."""
+    absent would have refused it.  A member with no value is left out: the
+    member is read as the kind the form gives it, and no kind is null."""
     document = json.loads(json.dumps(_good()))
     document["parameters"][2]["type"] = {"type": "scalar", "name": "Decimal", member: None}
-    with pytest.raises(RuleBroken, match=f"the member '{member}' is null; a member with no value is left out"):
+    with pytest.raises(RuleBroken, match=f"Decimal, {member}: a whole number is expected, not null") as refused:
         Protocol.from_body(document)
+    assert refused.value.rules == ["DOC-9"]
+
+
+BODY_MEMBERS_THAT_CAN_BE_LEFT_OUT = [
+    ("kinds", lambda d: d.update(kinds=None), "DOC-7"),
+    ("roleTypes", lambda d: d.update(roleTypes=None), "DOC-7"),
+    ("role", lambda d: d["parameters"][2].update(role=None), "DOC-8"),
+    ("private", lambda d: d["parameters"][2].update(private=None), "DOC-8"),
+    ("nilable", lambda d: d["parameters"][2].update(nilable=None), "DOC-8"),
+    ("personal", lambda d: d["parameters"][2].update(personal=None), "DOC-8"),
+    ("precision", lambda d: d["parameters"][2].update(type={"type": "scalar", "name": "Decimal", "precision": None, "scale": 2}), "DOC-9"),
+    ("scale", lambda d: d["parameters"][2].update(type={"type": "scalar", "name": "Decimal", "precision": 4, "scale": None}), "DOC-9"),
+]
+
+
+@pytest.mark.parametrize(("member", "change", "rule"), BODY_MEMBERS_THAT_CAN_BE_LEFT_OUT, ids=[m for m, _, _ in BODY_MEMBERS_THAT_CAN_BE_LEFT_OUT])
+def test_each_member_that_can_be_left_out_is_refused_when_it_is_null(member: str, change: Any, rule: str) -> None:
+    """Every member of a body that the form lets a writer leave out, written
+    as ``null``.  None is read as left out."""
+    document = json.loads(json.dumps(_good()))
+    change(document)
+    with pytest.raises(RuleBroken, match="not null") as refused:
+        Protocol.from_body(document)
+    assert refused.value.rules == [rule]
+
+
+@pytest.mark.parametrize("member", ["roleTypes", "instructions", "annotations", "verdicts"])
+def test_each_member_of_the_head_is_refused_when_it_is_null(member: str) -> None:
+    protocol = Protocol.from_body(_good())
+    rule = {"roleTypes": "DOC-14", "instructions": "DOC-15", "annotations": "DOC-16", "verdicts": "DOC-17"}[member]
+    with pytest.raises(RuleBroken, match="not null") as refused:
+        ProtocolDocument.from_json({"head": {"hash": protocol.content_hash, member: None}, "body": _good()})
+    assert refused.value.rules == [rule]
+    with pytest.raises(RuleBroken, match="not null") as refused:
+        ProtocolDocument(protocol, {member: None})    # type: ignore[misc]
+    assert refused.value.rules == [rule]
 
 
 @pytest.mark.parametrize(("where", "sentence"), [

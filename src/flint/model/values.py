@@ -47,6 +47,7 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Iterable, Mapping
+from enum import StrEnum
 from typing import Any
 
 MAX_SAFE_INTEGER = 2**53 - 1
@@ -155,17 +156,39 @@ def among(value: Any, values: Iterable[Any]) -> bool:
     return any(same_value(value, v) for v in values)
 
 
+class TextFault(StrEnum):
+    """Why a text is refused as a JSON value (:func:`parse_json_text`)."""
+
+    NOT_JSON = "the text is not JSON"
+    MEMBER_TWICE = "a member is written twice in one object"
+    NO_NUMBER = "a number is not a finite double"
+    HALF_OF_A_PAIR = "a string holds half of a surrogate pair"
+    TOO_DEEP = "the text is nested too deep"
+
+
+class TextRefused(ValueError):
+    """A text that :func:`parse_json_text` refuses.  ``fault`` says why, so
+    that a caller can name the rule that the text breaks; the text of the
+    error is a sentence for a person."""
+
+    fault: TextFault
+
+    def __init__(self, fault: TextFault, sentence: str) -> None:
+        super().__init__(sentence)
+        self.fault = fault
+
+
 def _no_member_twice(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     seen: dict[str, Any] = {}
     for name, value in pairs:
         if name in seen:
-            raise ValueError(f"the member '{name}' is written twice in one object")
+            raise TextRefused(TextFault.MEMBER_TWICE, f"the member '{name}' is written twice in one object")
         seen[name] = value
     return seen
 
 
 def _no_constant(name: str) -> Any:
-    raise ValueError(f"{name} is not a JSON value")
+    raise TextRefused(TextFault.NO_NUMBER, f"{name} is not a JSON value")
 
 
 def _number_of_text(text: str) -> int | float:
@@ -173,7 +196,7 @@ def _number_of_text(text: str) -> int | float:
     the form of :func:`number_form`."""
     double = float(text)
     if not math.isfinite(double):
-        raise ValueError(f"the number {text} is not a JSON value here: no finite double is nearest to it")
+        raise TextRefused(TextFault.NO_NUMBER, f"the number {text} is not a JSON value here: no finite double is nearest to it")
     return number_form(double)
 
 
@@ -242,7 +265,8 @@ def nests_deeper_than(value: Any, limit: int) -> bool:
 
 
 def parse_json_text(text: str) -> Any:
-    """The JSON value that *text* writes, or a ``ValueError``.
+    """The JSON value that *text* writes, or a :class:`TextRefused`, which
+    is a ``ValueError`` that says why.
 
     Every number is read as a double (the module's doc), so ``1.0`` is the
     number ``1`` and a long integer is the double nearest to it.  A number
@@ -265,13 +289,15 @@ def parse_json_text(text: str) -> Any:
         )
         broken = holds_half_of_a_pair(value)
     except RecursionError:
-        raise ValueError(TOO_DEEP) from None
+        raise TextRefused(TextFault.TOO_DEEP, TOO_DEEP) from None
+    except json.JSONDecodeError as err:
+        raise TextRefused(TextFault.NOT_JSON, f"the text is not JSON: {err}") from None
     if broken:
-        raise ValueError(HALF_OF_A_PAIR)
+        raise TextRefused(TextFault.HALF_OF_A_PAIR, HALF_OF_A_PAIR)
     return value
 
 
 __all__ = [
-    "HALF_OF_A_PAIR", "MAX_SAFE_INTEGER", "TOO_DEEP", "among", "double_of", "has_half_of_a_pair", "holds_half_of_a_pair",
-    "is_number", "kind_of", "nests_deeper_than", "number_form", "parse_json_text", "same_value",
+    "HALF_OF_A_PAIR", "MAX_SAFE_INTEGER", "TOO_DEEP", "TextFault", "TextRefused", "among", "double_of", "has_half_of_a_pair",
+    "holds_half_of_a_pair", "is_number", "kind_of", "nests_deeper_than", "number_form", "parse_json_text", "same_value",
 ]

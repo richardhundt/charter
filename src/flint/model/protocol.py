@@ -41,7 +41,10 @@ from flint.model.body import ProtocolBody
 from flint.model.identity import FORM, canonical_json, hash_of
 from flint.model.models import (
     AGENT,
-    FORM_RULE,
+    DOC_4,
+    DOC_7,
+    DOC_10,
+    DOC_11,
     Adornment,
     MessageDefinition,
     ParameterDefinition,
@@ -108,11 +111,11 @@ class Protocol:
         where = f"Protocol '{name}'"
         # 1. Each list, in the order of names.
         self.name = name
-        self.roles = sorted_by_name(list_of(roles, RoleDefinition, f"{where}, roles", "a role"))
-        self.parameters = sorted_by_name(list_of(parameters, ParameterDefinition, f"{where}, parameters", "a parameter"))
-        self.messages = sorted_by_name(list_of(messages, MessageDefinition, f"{where}, messages", "a message"))
-        self.kinds = sorted_names(list_of(kinds, str, f"{where}, kinds", "the name of a kind"))
-        self.role_types = sorted_by_name(list_of(role_types, RoleTypeDefinition, f"{where}, role_types", "a role type"))
+        self.roles = sorted_by_name(list_of(roles, RoleDefinition, f"{where}, roles", "a role", DOC_7))
+        self.parameters = sorted_by_name(list_of(parameters, ParameterDefinition, f"{where}, parameters", "a parameter", DOC_7))
+        self.messages = sorted_by_name(list_of(messages, MessageDefinition, f"{where}, messages", "a message", DOC_7))
+        self.kinds = sorted_names(list_of(kinds, str, f"{where}, kinds", "the name of a kind", DOC_7))
+        self.role_types = sorted_by_name(list_of(role_types, RoleTypeDefinition, f"{where}, role_types", "a role type", DOC_7))
         # 2. The rules of section 5.  They read the lists set above.  When
         # one is broken the constructor refuses and no protocol is made.
         self._check_rules()
@@ -123,7 +126,7 @@ class Protocol:
         except ValueError as err:
             # A string that holds half of a surrogate pair has no canonical
             # JSON.  What holds one has no hash, so it is not a protocol.
-            raise RuleBroken(FORM_RULE, f"{where}: {err}") from err
+            raise RuleBroken(DOC_4, f"{where}: {err}") from err
         self.content_hash = hash_of(written)
 
     # -- its body: the canonical form as a JSON value ----------------------------
@@ -138,29 +141,60 @@ class Protocol:
         form gives it (nothing is converted: ``1`` is not ``true``), when
         the protocol that it describes breaks a rule, and when *body* is not
         exactly the canonical form of that protocol: one protocol has one
-        body.
+        body.  The refusal names the rule of the specification's section 7
+        that the body breaks: ``DOC-7`` for the members of the body,
+        ``DOC-8`` for those of a role, a role type, a parameter or a
+        message, ``DOC-9`` for those of a type, ``DOC-10`` for a list that
+        is not in the order of names, and ``DOC-11`` for a member that the
+        canonical form leaves out.
         """
         members = read_members(
-            body, "the body", required=("form", "name", "roles", "parameters", "messages"), optional=("kinds", "roleTypes"),
+            body, "the body", DOC_7, required=("form", "name", "roles", "parameters", "messages"), optional=("kinds", "roleTypes"),
         )
-        form = read_string(members["form"], "the body, form")
+        form = read_string(members["form"], "the body, form", DOC_7)
         if form != FORM:
-            raise RuleBroken(FORM_RULE, f"the body: the form '{form}' is not '{FORM}', the one this reads")
-        name = read_string(members["name"], "the body, name")
-        roles = [RoleDefinition.from_body(entry) for entry in read_list(members["roles"], "roles")]
-        parameters = [ParameterDefinition.from_body(entry) for entry in read_list(members["parameters"], "parameters")]
-        messages = [MessageDefinition.from_body(entry) for entry in read_list(members["messages"], "messages")]
-        role_types = [RoleTypeDefinition.from_body(entry) for entry in read_list(members.get("roleTypes", []), "roleTypes")]
-        kinds = [read_string(entry, "a kind") for entry in read_list(members.get("kinds", []), "kinds")]
+            raise RuleBroken(DOC_7, f"the body: the form '{form}' is not '{FORM}', the one this reads")
+        name = read_string(members["name"], "the body, name", DOC_7)
+        roles = [RoleDefinition.from_body(entry) for entry in read_list(members["roles"], "roles", DOC_7)]
+        parameters = [ParameterDefinition.from_body(entry) for entry in read_list(members["parameters"], "parameters", DOC_7)]
+        messages = [MessageDefinition.from_body(entry) for entry in read_list(members["messages"], "messages", DOC_7)]
+        role_types = [RoleTypeDefinition.from_body(entry) for entry in read_list(members.get("roleTypes", []), "roleTypes", DOC_7)]
+        kinds = [read_string(entry, "a kind", DOC_7) for entry in read_list(members.get("kinds", []), "kinds", DOC_7)]
         protocol = cls(name=name, roles=roles, parameters=parameters, messages=messages, kinds=kinds, role_types=role_types)
-        difference = _difference(protocol.to_body(), members, "")
+        # One protocol has one body.  Each part of *body* has been read by
+        # now, so the two checks that follow read members that are there
+        # and of the kind the form gives.
+        cls._check_doc_10(members)
+        protocol._check_doc_11(members)
+        return protocol
+
+    @staticmethod
+    def _check_doc_10(body: Mapping[str, Any]) -> None:
+        """Each list of *body* is in the order of names: the roles, the
+        parameters, the messages and the role types by their names, the
+        kinds, the parameters that a message lists under each adornment,
+        and the fields of each struct."""
+        for member in ("roles", "parameters", "messages", "roleTypes"):
+            _check_order([entry["name"] for entry in body.get(member, [])], f"'{member}'")
+        _check_order(body.get("kinds", []), "'kinds'")
+        for message in body["messages"]:
+            for adornment in Adornment:
+                _check_order(message[adornment.value], f"message '{message['name']}', '{adornment.value}'")
+        for parameter in body["parameters"]:
+            _check_order_of_fields(parameter["type"], f"parameter '{parameter['name']}'")
+
+    def _check_doc_11(self, body: Mapping[str, Any]) -> None:
+        """*body*, whose lists are in order, is the canonical form of this
+        protocol.  What is left to differ is a member that the canonical
+        form leaves out: a mark that is false, or an empty list of role
+        types or of kinds."""
+        difference = _difference(self.to_body(), body, "")
         if difference is not None:
             raise RuleBroken(
-                FORM_RULE,
-                f"the body is not the canonical form of protocol '{protocol.name}': {difference}.  In the canonical form "
-                f"each list is in the order of names, and a member that is false or empty is left out",
+                DOC_11,
+                f"the body is not the canonical form of protocol '{self.name}': {difference}.  In the canonical form "
+                f"a member that is false or empty is left out",
             )
-        return protocol
 
     def to_body(self) -> ProtocolBody:
         """The canonical form of the protocol, as a JSON value: its semantic
@@ -468,6 +502,33 @@ def _about_message(name: str) -> Subject:
 def _about_parameter(name: str) -> Subject:
     """The subject of a refusal that is about the parameter *name*."""
     return Subject(SubjectKind.PARAMETER, name)
+
+
+def _check_order(names: list[str], what: str) -> None:
+    """Refuse the list *names* of a body unless it is in the order of
+    names."""
+    if names != sorted_names(names):
+        raise RuleBroken(DOC_10, f"the body, {what}: the list is not in the order of names")
+
+
+def _check_order_of_fields(described: Mapping[str, Any], what: str) -> None:
+    """Refuse the type *described*, as a body writes one, unless the fields
+    of each struct in it are in the order of names."""
+    match described["type"]:
+        case "optional":
+            _check_order_of_fields(described["inner"], what)
+        case "list":
+            _check_order_of_fields(described["item"], what)
+        case "struct":
+            _check_order([entry["name"] for entry in described["fields"]], f"{what}, the fields of a struct")
+            for entry in described["fields"]:
+                _check_order_of_fields(entry["type"], what)
+        case "scalar" | "ref" | "enum":
+            # No list in the order of names: the values of an enumeration
+            # are in the order in which the protocol declares them.
+            return
+        case unknown:
+            raise ValueError(f"{what}: the 'type' '{unknown}' is not one a type has")
 
 
 def _difference(canonical: Any, given: Any, at: str) -> str | None:

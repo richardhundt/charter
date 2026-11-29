@@ -66,12 +66,54 @@ from flint.model.names import first_name, sorted_by_name
 from flint.model.values import double_of, is_number, kind_of
 
 
-FORM_RULE = "CONF-1"
-"""The rule that a check of the form of a protocol document names while its
-section of the specification, section 7, is not written.  ``CONF-1`` asks a
-protocol document to have the form of section 7.  Such a check gets a rule
-of its own when that section is written.  The rules about the types that a
-protocol declares have theirs: ``TYP-1`` to ``TYP-5`` (section 6)."""
+# The rules of the specification's section 7, the protocol document.  A
+# check of the form of a document names the one that it checks.  A function
+# that reads a JSON value is told which one that is, since one reader serves
+# several rules: a string is read for a role (DOC-8) and for a type (DOC-9).
+# DOC-12 defines the hash and no check names it.
+DOC_1 = "DOC-1"
+"""The text is a JSON text."""
+DOC_2 = "DOC-2"
+"""No object of the text has a member twice."""
+DOC_3 = "DOC-3"
+"""Each number of the text is a finite double."""
+DOC_4 = "DOC-4"
+"""No string of the text has half of a surrogate pair."""
+DOC_5 = "DOC-5"
+"""The text is nested 64 deep or less."""
+DOC_6 = "DOC-6"
+"""The document is a head and a body."""
+DOC_7 = "DOC-7"
+"""The members of the body."""
+DOC_8 = "DOC-8"
+"""The members of a role, a role type, a parameter and a message."""
+DOC_9 = "DOC-9"
+"""The members of a type."""
+DOC_10 = "DOC-10"
+"""Each list of the body is in the order of names."""
+DOC_11 = "DOC-11"
+"""A member that is false or empty is left out."""
+DOC_13 = "DOC-13"
+"""The members of the head, and its hash."""
+DOC_14 = "DOC-14"
+"""The entries of role types, in the head."""
+DOC_15 = "DOC-15"
+"""The instructions, in the head."""
+DOC_16 = "DOC-16"
+"""The annotations, in the head."""
+DOC_17 = "DOC-17"
+"""The verdicts, in the head: a list of verdicts, each about the body.
+What has not the form of a verdict is not one.  Section 8 of the
+specification, which is not written, gives that form; a check of it gets a
+rule of that section when it is."""
+
+DOCUMENT_RULES = (
+    DOC_1, DOC_2, DOC_3, DOC_4, DOC_5, DOC_6, DOC_7, DOC_8, DOC_9, DOC_10, DOC_11,
+    DOC_13, DOC_14, DOC_15, DOC_16, DOC_17,
+)
+"""Every rule about the form of a protocol document that a refusal can
+name.  A compiler that meets one of them says that the charter is at
+fault: what it makes is a protocol document."""
 
 
 class SubjectKind(StrEnum):
@@ -125,12 +167,12 @@ class RuleBroken(ValueError):
         self.subject = subject
 
 
-def _is(value: Any, kind: type | tuple[type, ...], what: str, expected: str) -> None:
-    """Refuse *value* unless it is exactly of *kind*; ``True`` and ``False``
-    are never numbers."""
+def _is(value: Any, kind: type | tuple[type, ...], what: str, expected: str, rule: str) -> None:
+    """Refuse *value*, with *rule*, unless it is exactly of *kind*; ``True``
+    and ``False`` are never numbers."""
     kinds = kind if isinstance(kind, tuple) else (kind,)
     if not isinstance(value, kinds) or (isinstance(value, bool) and bool not in kinds):
-        raise RuleBroken(FORM_RULE, f"{what}: {expected} is expected, not {value!r}")
+        raise RuleBroken(rule, f"{what}: {expected} is expected, not {value!r}")
 
 
 _LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
@@ -172,18 +214,18 @@ def is_name(value: Any) -> bool:
 
 def check_name(value: Any, what: str) -> None:
     """Refuse *value* unless it is a name (:func:`is_name`)."""
-    _is(value, str, what, "a name")
+    _is(value, str, what, "a name", "PRO-4")
     if not is_name(value):
         raise RuleBroken("PRO-4", f"{what}: the name {value!r} is not {NAME_FORM}")
 
 
-def list_of(value: Any, kind: type | tuple[type, ...], what: str, expected: str) -> list[Any]:
+def list_of(value: Any, kind: type | tuple[type, ...], what: str, expected: str, rule: str) -> list[Any]:
     """*value*, a list or a tuple whose items are each of *kind*, as a new
-    list."""
+    list; refused with *rule* when it is not one."""
     if not isinstance(value, (list, tuple)):
-        raise RuleBroken(FORM_RULE, f"{what}: a list is expected, not {value!r}")
+        raise RuleBroken(rule, f"{what}: a list is expected, not {value!r}")
     for item in value:
-        _is(item, kind, what, expected)
+        _is(item, kind, what, expected, rule)
     return list(value)
 
 
@@ -192,62 +234,62 @@ def list_of(value: Any, kind: type | tuple[type, ...], what: str, expected: str)
 # ---------------------------------------------------------------------------
 #
 # Each function takes a JSON value and gives it back as the kind that is
-# expected there, or refuses with the rule of the form, naming the kind that
-# was found in the words of JSON.  *what* names the place, for the sentence.
+# expected there, or refuses, naming the kind that was found in the words of
+# JSON.  *what* names the place, for the sentence.  *rule* is the rule of
+# section 7 that asks for that kind at that place: the refusal names it.
 
 
-def read_object(value: object, what: str) -> Mapping[str, Any]:
+def read_object(value: object, what: str, rule: str) -> Mapping[str, Any]:
     if not isinstance(value, Mapping):
-        raise RuleBroken(FORM_RULE, f"{what}: an object is expected, not {kind_of(value)}")
+        raise RuleBroken(rule, f"{what}: an object is expected, not {kind_of(value)}")
     return value
 
 
-def read_list(value: object, what: str) -> list[Any]:
+def read_list(value: object, what: str, rule: str) -> list[Any]:
     if not isinstance(value, list):
-        raise RuleBroken(FORM_RULE, f"{what}: a list is expected, not {kind_of(value)}")
+        raise RuleBroken(rule, f"{what}: a list is expected, not {kind_of(value)}")
     return value
 
 
-def read_string(value: object, what: str) -> str:
+def read_string(value: object, what: str, rule: str) -> str:
     if not isinstance(value, str):
-        raise RuleBroken(FORM_RULE, f"{what}: a string is expected, not {kind_of(value)}")
+        raise RuleBroken(rule, f"{what}: a string is expected, not {kind_of(value)}")
     return value
 
 
-def read_boolean(value: object, what: str) -> bool:
+def read_boolean(value: object, what: str, rule: str) -> bool:
     if not isinstance(value, bool):
-        raise RuleBroken(FORM_RULE, f"{what}: true or false is expected, not {kind_of(value)}")
+        raise RuleBroken(rule, f"{what}: true or false is expected, not {kind_of(value)}")
     return value
 
 
-def read_whole_number(value: object, what: str) -> int:
+def read_whole_number(value: object, what: str, rule: str) -> int:
     """*value*, a JSON number with no fraction, as an integer.  Every JSON
     number is a double (:mod:`flint.model.values`), so ``12.0`` is the whole
     number 12."""
     if not is_number(value):
-        raise RuleBroken(FORM_RULE, f"{what}: a whole number is expected, not {kind_of(value)}")
+        raise RuleBroken(rule, f"{what}: a whole number is expected, not {kind_of(value)}")
     double = double_of(value)
     if double is None or not double.is_integer():
-        raise RuleBroken(FORM_RULE, f"{what}: a whole number is expected, and this number is not one")
+        raise RuleBroken(rule, f"{what}: a whole number is expected, and this number is not one")
     return int(double)
 
 
-def read_members(value: object, what: str, required: Collection[str], optional: Collection[str] = ()) -> Mapping[str, Any]:
+def read_members(value: object, what: str, rule: str, required: Collection[str], optional: Collection[str] = ()) -> Mapping[str, Any]:
     """*value* as an object with exactly these members: every one of
     *required*, and any of *optional*.  Where several names are at fault,
-    the refusal reports the first in the order of names."""
-    members = read_object(value, what)
+    the refusal reports the first in the order of names.
+
+    A member that is ``null`` is not looked at here.  Each member is read
+    by the reader of its kind, and no kind is ``null``: a member with no
+    value is left out."""
+    members = read_object(value, what, rule)
     missing = first_name(name for name in required if name not in members)
     if missing is not None:
-        raise RuleBroken(FORM_RULE, f"{what}: the member '{missing}' is missing")
+        raise RuleBroken(rule, f"{what}: the member '{missing}' is missing")
     unknown = first_name(name for name in members if name not in required and name not in optional)
     if unknown is not None:
-        raise RuleBroken(FORM_RULE, f"{what}: the member '{unknown}' is not one a protocol document has")
-    # A member that may be left out is left out, never written as null: one
-    # protocol has one body, so that it has one hash.
-    absent = first_name(name for name in optional if name in members and members[name] is None)
-    if absent is not None:
-        raise RuleBroken(FORM_RULE, f"{what}: the member '{absent}' is null; a member with no value is left out")
+        raise RuleBroken(rule, f"{what}: the member '{unknown}' is not one a protocol document has")
     return members
 
 # ---------------------------------------------------------------------------
@@ -295,11 +337,11 @@ class ScalarType:
     scale: int | None
 
     def __init__(self, name: Scalar, precision: int | None = None, scale: int | None = None) -> None:
-        _is(name, Scalar, "a scalar type", "one of the scalars")
+        _is(name, Scalar, "a scalar type", "one of the scalars", DOC_9)
         if precision is not None:
-            _is(precision, int, f"{name.value}, precision", "a whole number")
+            _is(precision, int, f"{name.value}, precision", "a whole number", DOC_9)
         if scale is not None:
-            _is(scale, int, f"{name.value}, scale", "a whole number")
+            _is(scale, int, f"{name.value}, scale", "a whole number", DOC_9)
         self._check_typ_2(name, precision, scale)
         self.name = name
         self.precision = precision
@@ -331,15 +373,15 @@ class ScalarType:
 
     @classmethod
     def from_body(cls, described: Mapping[str, Any]) -> ScalarType:
-        members = read_members(described, "a type 'scalar'", required=("type", "name"), optional=("precision", "scale"))
-        name = read_string(members["name"], "a scalar type, name")
+        members = read_members(described, "a type 'scalar'", DOC_9, required=("type", "name"), optional=("precision", "scale"))
+        name = read_string(members["name"], "a scalar type, name", DOC_9)
         cls._check_typ_1(name)
         precision = None
         if "precision" in members:
-            precision = read_whole_number(members["precision"], f"{name}, precision")
+            precision = read_whole_number(members["precision"], f"{name}, precision", DOC_9)
         scale = None
         if "scale" in members:
-            scale = read_whole_number(members["scale"], f"{name}, scale")
+            scale = read_whole_number(members["scale"], f"{name}, scale", DOC_9)
         return cls(name=Scalar(name), precision=precision, scale=scale)
 
     def to_body(self) -> ScalarBody:
@@ -352,9 +394,9 @@ class ScalarType:
         return body
 
 
-def _is_type(value: Any, what: str) -> None:
+def _is_type(value: Any, what: str, rule: str) -> None:
     if not isinstance(value, _PARAM_TYPES):
-        raise RuleBroken(FORM_RULE, f"{what}: a parameter type is expected, not {value!r}")
+        raise RuleBroken(rule, f"{what}: a parameter type is expected, not {value!r}")
 
 
 @dataclass(init=False)
@@ -364,12 +406,12 @@ class OptionalType:
     inner: ParamType
 
     def __init__(self, inner: ParamType) -> None:
-        _is_type(inner, "an optional type")
+        _is_type(inner, "an optional type", DOC_9)
         self.inner = inner
 
     @classmethod
     def from_body(cls, described: Mapping[str, Any]) -> OptionalType:
-        members = read_members(described, "a type 'optional'", required=("type", "inner"))
+        members = read_members(described, "a type 'optional'", DOC_9, required=("type", "inner"))
         return cls(inner=type_from_body(members["inner"]))
 
     def to_body(self) -> OptionalBody:
@@ -383,12 +425,12 @@ class ListType:
     item: ParamType
 
     def __init__(self, item: ParamType) -> None:
-        _is_type(item, "a list type")
+        _is_type(item, "a list type", DOC_9)
         self.item = item
 
     @classmethod
     def from_body(cls, described: Mapping[str, Any]) -> ListType:
-        members = read_members(described, "a type 'list'", required=("type", "item"))
+        members = read_members(described, "a type 'list'", DOC_9, required=("type", "item"))
         return cls(item=type_from_body(members["item"]))
 
     def to_body(self) -> ListBody:
@@ -404,14 +446,14 @@ class StructField:
 
     def __init__(self, name: str, type: ParamType) -> None:
         check_name(name, "a field of a struct")
-        _is_type(type, f"the field '{name}' of a struct")
+        _is_type(type, f"the field '{name}' of a struct", DOC_9)
         self.name = name
         self.type = type
 
     @classmethod
     def from_body(cls, entry: object) -> StructField:
-        members = read_members(entry, "a field of a struct", required=("name", "type"))
-        return cls(name=read_string(members["name"], "a field of a struct, name"), type=type_from_body(members["type"]))
+        members = read_members(entry, "a field of a struct", DOC_9, required=("name", "type"))
+        return cls(name=read_string(members["name"], "a field of a struct, name", DOC_9), type=type_from_body(members["type"]))
 
     def to_body(self) -> FieldBody:
         return {"name": self.name, "type": self.type.to_body()}
@@ -425,7 +467,7 @@ class StructType:
     fields: list[StructField]
 
     def __init__(self, fields: Sequence[StructField]) -> None:
-        given = list_of(fields, StructField, "a struct type", "a field of a struct")
+        given = list_of(fields, StructField, "a struct type", "a field of a struct", DOC_9)
         self._check_typ_3(given)
         self.fields = sorted_by_name(given)
 
@@ -440,9 +482,9 @@ class StructType:
 
     @classmethod
     def from_body(cls, described: Mapping[str, Any]) -> StructType:
-        members = read_members(described, "a type 'struct'", required=("type", "fields"))
+        members = read_members(described, "a type 'struct'", DOC_9, required=("type", "fields"))
         fields: list[StructField] = []
-        for entry in read_list(members["fields"], "a struct's fields"):
+        for entry in read_list(members["fields"], "a struct's fields", DOC_9):
             fields.append(StructField.from_body(entry))
         return cls(fields=fields)
 
@@ -467,13 +509,13 @@ class RefType:
     of: str
 
     def __init__(self, of: str) -> None:
-        _is(of, str, "a reference type", "the name of a kind")
+        _is(of, str, "a reference type", "the name of a kind", DOC_9)
         self.of = of
 
     @classmethod
     def from_body(cls, described: Mapping[str, Any]) -> RefType:
-        members = read_members(described, "a type 'ref'", required=("type", "of"))
-        return cls(of=read_string(members["of"], "a reference type, of"))
+        members = read_members(described, "a type 'ref'", DOC_9, required=("type", "of"))
+        return cls(of=read_string(members["of"], "a reference type, of", DOC_9))
 
     def to_body(self) -> RefBody:
         return {"type": "ref", "of": self.of}
@@ -493,7 +535,7 @@ class EnumType:
     values: list[str]
 
     def __init__(self, values: Sequence[str]) -> None:
-        given = list_of(values, str, "an enumeration", "a string")
+        given = list_of(values, str, "an enumeration", "a string", DOC_9)
         self._check_typ_4(given)
         self.values = given
 
@@ -511,10 +553,10 @@ class EnumType:
 
     @classmethod
     def from_body(cls, described: Mapping[str, Any]) -> EnumType:
-        members = read_members(described, "a type 'enum'", required=("type", "values"))
+        members = read_members(described, "a type 'enum'", DOC_9, required=("type", "values"))
         values: list[str] = []
-        for entry in read_list(members["values"], "an enumeration's values"):
-            values.append(read_string(entry, "a value of an enumeration"))
+        for entry in read_list(members["values"], "an enumeration's values", DOC_9):
+            values.append(read_string(entry, "a value of an enumeration", DOC_9))
         return cls(values=values)
 
     def to_body(self) -> EnumBody:
@@ -530,10 +572,10 @@ STRING_TYPE = ScalarType(Scalar.STRING)
 def type_from_body(value: object) -> ParamType:
     """The parameter type that *value* describes, as a body writes one.  Its
     member ``type`` says which type it is."""
-    described = read_object(value, "a type")
+    described = read_object(value, "a type", DOC_9)
     if "type" not in described:
-        raise RuleBroken(FORM_RULE, "a type: the member 'type' is missing")
-    match read_string(described["type"], "a type, 'type'"):
+        raise RuleBroken(DOC_9, "a type: the member 'type' is missing")
+    match read_string(described["type"], "a type, 'type'", DOC_9):
         case "scalar":
             return ScalarType.from_body(described)
         case "optional":
@@ -547,7 +589,7 @@ def type_from_body(value: object) -> ParamType:
         case "enum":
             return EnumType.from_body(described)
         case unknown:
-            raise RuleBroken(FORM_RULE, f"a type: the 'type' '{unknown}' is not one a type has")
+            raise RuleBroken(DOC_9, f"a type: the 'type' '{unknown}' is not one a type has")
 
 
 def ref_types(t: ParamType) -> list[RefType]:
@@ -593,15 +635,15 @@ class RoleTypeDefinition:
 
     def __init__(self, name: str, extends: str = AGENT) -> None:
         check_name(name, "a role type")
-        _is(extends, str, f"Role type '{name}'", "the name of the type it extends")
+        _is(extends, str, f"Role type '{name}'", "the name of the type it extends", DOC_8)
         self.name = name
         self.extends = extends
 
     @classmethod
     def from_body(cls, entry: object) -> RoleTypeDefinition:
-        members = read_members(entry, "a role type", required=("name", "extends"))
-        name = read_string(members["name"], "a role type, name")
-        return cls(name=name, extends=read_string(members["extends"], f"role type '{name}', extends"))
+        members = read_members(entry, "a role type", DOC_8, required=("name", "extends"))
+        name = read_string(members["name"], "a role type, name", DOC_8)
+        return cls(name=name, extends=read_string(members["extends"], f"role type '{name}', extends", DOC_8))
 
     def to_body(self) -> RoleTypeBody:
         return {"name": self.name, "extends": self.extends}
@@ -618,9 +660,9 @@ class Adornment(StrEnum):
 
     @classmethod
     def from_body(cls, value: object, where: str) -> Adornment:
-        written = read_string(value, f"{where}, 'is'")
+        written = read_string(value, f"{where}, 'is'", DOC_8)
         if written not in ("in", "out", "nil"):
-            raise RuleBroken(FORM_RULE, f"{where}: 'is' is '{written}', not in, out or nil")
+            raise RuleBroken(DOC_8, f"{where}: 'is' is '{written}', not in, out or nil")
         return cls(written)
 
 
@@ -634,15 +676,15 @@ class RoleDefinition:
 
     def __init__(self, name: str, type: str = AGENT) -> None:
         check_name(name, "a role")
-        _is(type, str, f"Role '{name}'", "the name of a role type")
+        _is(type, str, f"Role '{name}'", "the name of a role type", DOC_8)
         self.name = name
         self.type = type
 
     @classmethod
     def from_body(cls, entry: object) -> RoleDefinition:
-        members = read_members(entry, "a role", required=("name", "type"))
-        name = read_string(members["name"], "a role, name")
-        return cls(name=name, type=read_string(members["type"], f"role '{name}', type"))
+        members = read_members(entry, "a role", DOC_8, required=("name", "type"))
+        name = read_string(members["name"], "a role, name", DOC_8)
+        return cls(name=name, type=read_string(members["type"], f"role '{name}', type", DOC_8))
 
     def to_body(self) -> RoleBody:
         return {"name": self.name, "type": self.type}
@@ -712,14 +754,14 @@ class ParameterDefinition:
     ) -> None:
         check_name(name, "a parameter")
         where = f"parameter '{name}'"
-        _is(external, bool, f"{where}, external", "true or false")
-        _is(key, bool, f"{where}, key", "true or false")
-        _is(private, bool, f"{where}, private", "true or false")
-        _is(nilable, bool, f"{where}, nilable", "true or false")
-        _is(personal, bool, f"{where}, personal", "true or false")
-        _is_type(type, where)
+        _is(external, bool, f"{where}, external", "true or false", DOC_8)
+        _is(key, bool, f"{where}, key", "true or false", DOC_8)
+        _is(private, bool, f"{where}, private", "true or false", DOC_8)
+        _is(nilable, bool, f"{where}, nilable", "true or false", DOC_8)
+        _is(personal, bool, f"{where}, personal", "true or false", DOC_8)
+        _is_type(type, where, DOC_8)
         if role is not None:
-            _is(role, str, f"{where}, role", "the name of a role")
+            _is(role, str, f"{where}, role", "the name of a role", DOC_8)
         # The rules of section 5 about one parameter alone, one check for
         # each, in the order of the specification.
         self._check_par_2(name, key, private)
@@ -784,32 +826,32 @@ class ParameterDefinition:
     @classmethod
     def from_body(cls, entry: object) -> ParameterDefinition:
         members = read_members(
-            entry, "a parameter", required=("name", "is", "key", "type"), optional=("role", "private", "nilable", "personal"),
+            entry, "a parameter", DOC_8, required=("name", "is", "key", "type"), optional=("role", "private", "nilable", "personal"),
         )
-        name = read_string(members["name"], "a parameter, name")
+        name = read_string(members["name"], "a parameter, name", DOC_8)
         try:
             declared = type_from_body(members["type"])
         except RuleBroken as broken:
             raise RuleBroken(broken.rules[0], f"parameter '{name}': {broken}", Subject(SubjectKind.PARAMETER, name)) from broken
         role = None
         if "role" in members:
-            role = read_string(members["role"], f"parameter '{name}', role")
+            role = read_string(members["role"], f"parameter '{name}', role", DOC_8)
         # A mark that is left out is false.
         marks = {"private": False, "nilable": False, "personal": False}
         for mark in ("private", "nilable", "personal"):
             if mark in members:
-                marks[mark] = read_boolean(members[mark], f"parameter '{name}', {mark}")
+                marks[mark] = read_boolean(members[mark], f"parameter '{name}', {mark}", DOC_8)
         written = Adornment.from_body(members["is"], f"parameter '{name}'")
         if written is Adornment.NIL:
             # nil is an adornment of a parameter in a message; a parameter of a
             # protocol is given from outside (in) or produced by a message (out)
             raise RuleBroken(
-                FORM_RULE, f"parameter '{name}': a parameter of a protocol is in or out, not nil", Subject(SubjectKind.PARAMETER, name),
+                DOC_8, f"parameter '{name}': a parameter of a protocol is in or out, not nil", Subject(SubjectKind.PARAMETER, name),
             )
         return cls(
             name=name,
             type=declared,
-            key=read_boolean(members["key"], f"parameter '{name}', key"),
+            key=read_boolean(members["key"], f"parameter '{name}', key", DOC_8),
             external=written is Adornment.IN,
             role=role,
             private=marks["private"],
@@ -845,8 +887,8 @@ class MessageParameter:
     adornment: Adornment
 
     def __init__(self, name: str, adornment: Adornment) -> None:
-        _is(name, str, "a message's parameter", "a name")
-        _is(adornment, Adornment, f"a message's parameter '{name}'", "in, out or nil")
+        _is(name, str, "a message's parameter", "a name", DOC_8)
+        _is(adornment, Adornment, f"a message's parameter '{name}'", "in, out or nil", DOC_8)
         self.name = name
         self.adornment = adornment
 
@@ -869,9 +911,9 @@ class MessageDefinition:
     def __init__(self, name: str, sender: str, receiver: str, parameters: Sequence[MessageParameter]) -> None:
         check_name(name, "a message")
         where = f"Message '{name}'"
-        _is(sender, str, f"{where}, sender", "the name of a role")
-        _is(receiver, str, f"{where}, receiver", "the name of a role")
-        given = list_of(parameters, MessageParameter, where, "a parameter")
+        _is(sender, str, f"{where}, sender", "the name of a role", DOC_8)
+        _is(receiver, str, f"{where}, receiver", "the name of a role", DOC_8)
+        given = list_of(parameters, MessageParameter, where, "a parameter", DOC_8)
         ordered: list[MessageParameter] = []
         for adornment in (Adornment.IN, Adornment.OUT, Adornment.NIL):
             carried: list[MessageParameter] = []
@@ -894,17 +936,17 @@ class MessageDefinition:
 
     @classmethod
     def from_body(cls, entry: object) -> MessageDefinition:
-        members = read_members(entry, "a message", required=("name", "sender", "receiver", "in", "out", "nil"))
-        name = read_string(members["name"], "a message, name")
+        members = read_members(entry, "a message", DOC_8, required=("name", "sender", "receiver", "in", "out", "nil"))
+        name = read_string(members["name"], "a message, name", DOC_8)
         parameters: list[MessageParameter] = []
         for adornment in (Adornment.IN, Adornment.OUT, Adornment.NIL):
-            for carried in read_list(members[adornment.value], f"message '{name}', '{adornment.value}'"):
+            for carried in read_list(members[adornment.value], f"message '{name}', '{adornment.value}'", DOC_8):
                 where = f"message '{name}', a parameter under '{adornment.value}'"
-                parameters.append(MessageParameter(name=read_string(carried, where), adornment=adornment))
+                parameters.append(MessageParameter(name=read_string(carried, where, DOC_8), adornment=adornment))
         return cls(
             name=name,
-            sender=read_string(members["sender"], f"message '{name}', sender"),
-            receiver=read_string(members["receiver"], f"message '{name}', receiver"),
+            sender=read_string(members["sender"], f"message '{name}', sender", DOC_8),
+            receiver=read_string(members["receiver"], f"message '{name}', receiver", DOC_8),
             parameters=parameters,
         )
 

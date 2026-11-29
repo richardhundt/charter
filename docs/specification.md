@@ -119,7 +119,7 @@ The member `rules` is a list of rule identifiers. The identifiers are in the ord
 
 Note: a loader does not have to find every rule that a document breaks. This document gives no order for the checks of a loader. A loader vector contains every rule that its document breaks. A loader passes the vector if the answer of the loader contains one or more of those rules and no other rule.
 
-Note: a document that breaks a rule of section 7 does not have the form of that section. The reference loader names CONF-1 for it; whether a loader names the rule of section 7 is not decided.
+Note: a document that breaks CONF-1 breaks one or more of the rules DOC-1 to DOC-17 of section 7. The answer of a loader contains those rules and does not contain CONF-1. A loader vector does not list CONF-1.
 
 Note: the answer contains no text. An implementation can give a text to a person in its own words.
 
@@ -453,7 +453,7 @@ Note: an engine compares values in their normal form. Thus two texts of one `Dat
 
 ## 7. The protocol document
 
-**Status of this section:** draft of 2026-11-29. The rules about the text (7.1) were decided before (2026-11-28). Richard has not reviewed the rest of the text.
+**Status of this section:** draft of 2026-11-29. The rules about the text (7.1) were decided before (2026-11-28). A loader names the rules of this section, by the decision of 2026-11-29. Richard has not reviewed the rest of the text.
 
 A protocol document is a JSON text that contains one protocol. It has a body and a head. The body is the protocol. The hash of the body is the identity of the protocol. The head contains what travels with the protocol and is not part of its identity.
 
@@ -463,7 +463,7 @@ A protocol document is a JSON text that contains one protocol. It has a body and
 
 **DOC-2.** An object in the text MUST NOT have two members with the same name. [RFC 8785, section 3.1; RFC 7493, section 2.3]
 
-**DOC-3.** The text MUST NOT contain `NaN`, `Infinity` or `-Infinity` as a value. [RFC 8259, section 6; RFC 8785, section 3.2.2.3]
+**DOC-3.** The text MUST NOT contain `NaN`, `Infinity` or `-Infinity` as a value. For each number in the text, a finite double MUST be nearest to it (section 6.1). [RFC 8259, section 6; RFC 8785, section 3.2.2.3; ours]
 
 **DOC-4.** A string in the text MUST NOT contain half of a surrogate pair that stands alone. The name of a member is a string. [RFC 8785, sections 3.1 and 3.2.2.2; RFC 7493, section 2.1]
 
@@ -491,7 +491,7 @@ Note: the names in a protocol have only letters, digits, `_` and `.` (PRO-4). Fo
 
 ### 7.4 The body
 
-**DOC-7.** The body MUST be an object. It MUST have the members `form`, `name`, `roles`, `parameters` and `messages`. It can have the members `roleTypes` and `kinds`. It MUST have no other member. [ours]
+**DOC-7.** The body MUST be an object. It MUST have the members `form`, `name`, `roles`, `parameters` and `messages`. It can have the members `roleTypes` and `kinds`. It MUST have no other member. Each member MUST have the content that the table gives. [ours]
 
 | Member | Content |
 |---|---|
@@ -601,6 +601,14 @@ Note: the head is not part of the hash. A change of an instruction, an entry of 
 Note: the engine and the verifier do not read the entries of a role type, the instructions or the annotations. A caller reads them.
 
 Note: an annotation with the value `null` is an annotation without an argument.
+
+### 7.7 The loader
+
+**DOC-18.** A loader MUST refuse a text that breaks one of the rules DOC-1 to DOC-17. [ours]
+
+Note: the answer of the loader contains the rule that the text breaks (CONF-7). A text that is not JSON has no document, so the loader names a rule of section 7.1 for it.
+
+Note: section 8 is not written. Until it is, a list that contains something that has not the form of a verdict breaks DOC-17.
 
 ## 9. The engine
 

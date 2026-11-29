@@ -22,6 +22,11 @@ holds the text as a string, under ``text``.  The two vectors about the depth
 of nesting hold a text too, so that the file of vectors is itself not
 nested deeper than a document may be.
 
+A document with a wrong form breaks a rule of the specification's section 7,
+``DOC-1`` to ``DOC-17``, and a vector lists that rule (Richard, 2026-11-29:
+"Yes, name DOC rules").  No vector lists ``CONF-1``, which asks for the
+form of section 7 as a whole.
+
 ``vectors/refusals.json`` holds the vectors for an implementation in another
 language.  Write it with ``python tests/wire/test_refusals.py --write``.
 """
@@ -171,10 +176,12 @@ BODY_CASES: list[tuple[str, Callable[[dict[str, Any]], Any], list[str]]] = [
     ("a key adorned nil", lambda b: _message(b, "Decide").update({"in": ["draft"], "nil": ["id"]}), ["MSG-5"]),
     ("an external key adorned out", lambda b: _parameter(b, "id").update({"is": "in"}), ["MSG-6"]),
     ("a parameter that no message adorns out", lambda b: _message(b, "Submit").update(out=["id"]), ["MSG-7"]),
-    # -- the form of the document: sections 6 and 7 are not written, so CONF-1 --
-    ("a body without its roles", lambda b: b.pop("roles"), ["CONF-1"]),
-    ("a body that is not in the order of names", lambda b: b["parameters"].reverse(), ["CONF-1"]),
-    ("a type written with kind", lambda b: _parameter(b, "verdict").update(type={"kind": "scalar", "name": "String"}), ["CONF-1"]),
+    # -- section 7.4: the form of the body --
+    ("a body with a member that the form does not have", lambda b: b.update(more=1), ["DOC-7"]),
+    ("a parameter whose key is the number 1", lambda b: _parameter(b, "verdict").update(key=1), ["DOC-8"]),
+    ("a type written with kind", lambda b: _parameter(b, "verdict").update(type={"kind": "scalar", "name": "String"}), ["DOC-9"]),
+    ("a body that is not in the order of names", lambda b: b["parameters"].reverse(), ["DOC-10"]),
+    ("a mark written as false", lambda b: _parameter(b, "verdict").update(private=False), ["DOC-11"]),
     # -- section 6.2: the types that a protocol declares --
     ("a scalar that is not one", lambda b: _parameter(b, "verdict").update(type={"type": "scalar", "name": "Text"}), ["TYP-1"]),
     ("a decimal whose scale is more than its precision",
@@ -212,6 +219,32 @@ def _head_case(change: Callable[[dict[str, Any]], Any]) -> dict[str, Any]:
     return document
 
 
+def _document_case(change: Callable[[dict[str, Any]], Any]) -> dict[str, Any]:
+    document = copy.deepcopy(_good())
+    change(document)
+    return document
+
+
+def _a_second_verdict_about_another_protocol(head: dict[str, Any]) -> None:
+    """The safe verdict stays, so the document still has one (CONF-4)."""
+    other = copy.deepcopy(head["verdicts"][0])
+    other["protocol"] = "sha256:" + "0" * 64
+    head["verdicts"].append(other)
+
+
+# Each case: its name, the change to the head, and every rule that the
+# changed document breaks.  The body is not changed, so the hash and the
+# safe verdict fit it.
+HEAD_CASES: list[tuple[str, Callable[[dict[str, Any]], Any], list[str]]] = [
+    ("a head whose hash is not that of the body", lambda h: h.update(hash="sha256:" + "0" * 64), ["DOC-13"]),
+    ("entries of a role type that the body does not declare", lambda h: h.update(roleTypes={"Ghost": {"interactive": True}}), ["DOC-14"]),
+    ("an instruction that is a number", lambda h: h.update(instructions={"Submit": 7}), ["DOC-15"]),
+    ("a parameter that is listed with no annotation", lambda h: h.update(annotations={"verdict": {}}), ["DOC-16"]),
+    ("a second verdict that is about another protocol", _a_second_verdict_about_another_protocol, ["DOC-17"]),
+    ("a head with no verdict", lambda h: h.pop("verdicts"), ["CONF-4"]),
+]
+
+
 def _verdict_is_one_of_red(body: dict[str, Any]) -> None:
     _parameter(body, "verdict")["type"] = {"type": "enum", "values": ["red"]}
 
@@ -236,24 +269,41 @@ def _document_of_depth(depth: int) -> dict[str, Any]:
     return document
 
 
-def _text_cases() -> list[tuple[str, str]]:
+def _text_cases() -> list[tuple[str, str, list[str], str]]:
     """Texts that are not the text of a protocol document, each the text of
     the good document with one change (the specification's ``DOC-1`` to
-    ``DOC-4``).  Each breaks ``CONF-1`` and nothing else."""
+    ``DOC-4``): its name, the text, every rule that it breaks, and the rule
+    that the reference names.
+
+    Three of the changes put a member ``more`` in the document, to have a
+    place for a number.  A document has no such member (``DOC-6``), so a
+    loader that reads the number and then counts the members names that
+    rule, and is right.  The words ``NaN`` and ``Infinity`` are not JSON
+    (RFC 8259, section 6), so their texts break ``DOC-1`` too."""
     good = json.dumps(_good())
     assert good.startswith('{"head": {') and good.count('"flint-reference/0.1"') == 1
     # A body with a string that is free text: the one value of an enumeration.
     with_value = json.dumps(_with_body(_verdict_is_one_of_red))
     assert with_value.count('"red"') == 1
     return [
-        ("a text with a member written twice", '{"head": {}, ' + good[1:]),
-        ("a text with a member written twice inside the body", good.replace('"form": ', '"form": "flint.protocol/1", "form": ', 1)),
-        ("a text with the word NaN", good[:-1] + ', "more": NaN}'),
-        ("a text with the word Infinity", good[:-1] + ', "more": Infinity}'),
-        ("a text with the word -Infinity", good[:-1] + ', "more": -Infinity}'),
+        ("a text that is not JSON", good[:-1], ["DOC-1"], "DOC-1"),
+        ("a text with a member written twice", '{"head": {}, ' + good[1:], ["DOC-2"], "DOC-2"),
+        ("a text with a member written twice inside the body", good.replace('"form": ', '"form": "flint.protocol/1", "form": ', 1),
+         ["DOC-2"], "DOC-2"),
+        ("a text with the word NaN", good[:-1] + ', "more": NaN}', ["DOC-1", "DOC-3", "DOC-6"], "DOC-3"),
+        ("a text with the word Infinity", good[:-1] + ', "more": Infinity}', ["DOC-1", "DOC-3", "DOC-6"], "DOC-3"),
+        ("a text with the word -Infinity", good[:-1] + ', "more": -Infinity}', ["DOC-1", "DOC-3", "DOC-6"], "DOC-3"),
+        # JSON, and no finite double is nearest to it (section 6.1).
+        ("a text with a number that no double holds", good[:-1] + ', "more": 1e400}', ["DOC-3", "DOC-6"], "DOC-3"),
         # The six characters \ud800 in the text: an escape for half of a pair.
-        ("a text with half of a surrogate pair in the head", good.replace('"flint-reference/0.1"', '"flint\\ud800-reference/0.1"')),
-        ("a text with half of a surrogate pair in the body", with_value.replace('"red"', '"r\\ud800ed"')),
+        ("a text with half of a surrogate pair in the head", good.replace('"flint-reference/0.1"', '"flint\\ud800-reference/0.1"'),
+         ["DOC-4"], "DOC-4"),
+        # A body with such a string has no canonical JSON, so it has no
+        # hash: the hash in the head is not the hash of the body (DOC-13),
+        # the verdict is not about it (DOC-17), and it has no safe verdict
+        # (CONF-4).
+        ("a text with half of a surrogate pair in the body", with_value.replace('"red"', '"r\\ud800ed"'),
+         ["CONF-4", "DOC-13", "DOC-17", "DOC-4"], "DOC-4"),
     ]
 
 
@@ -262,20 +312,17 @@ def build_vectors() -> dict[str, Any]:
     for name, change, breaks in BODY_CASES:
         vectors.append({"name": name, "document": _with_body(change), "answer": "refused", "breaks": breaks})
     vectors.append({
-        "name": "a head whose hash is not that of the body",
-        "document": _head_case(lambda h: h.update(hash="sha256:" + "0" * 64)),
-        "answer": "refused", "breaks": ["CONF-1"],
+        "name": "a document with a member that the form does not have",
+        "document": _document_case(lambda d: d.update(more=1)),
+        "answer": "refused", "breaks": ["DOC-6"],
     })
-    vectors.append({
-        "name": "a head with no verdict",
-        "document": _head_case(lambda h: h.pop("verdicts")),
-        "answer": "refused", "breaks": ["CONF-4"],
-    })
-    for name, text in _text_cases():
-        vectors.append({"name": name, "text": text, "answer": "refused", "breaks": ["CONF-1"]})
+    for name, change, breaks in HEAD_CASES:
+        vectors.append({"name": name, "document": _head_case(change), "answer": "refused", "breaks": breaks})
+    for name, text, breaks, _ in _text_cases():
+        vectors.append({"name": name, "text": text, "answer": "refused", "breaks": breaks})
     vectors.append({"name": "a text nested 64 deep", "text": json.dumps(_document_of_depth(64)), "answer": "accepted"})
     vectors.append({
-        "name": "a text nested 65 deep", "text": json.dumps(_document_of_depth(65)), "answer": "refused", "breaks": ["CONF-1"],
+        "name": "a text nested 65 deep", "text": json.dumps(_document_of_depth(65)), "answer": "refused", "breaks": ["DOC-5"],
     })
     return {
         "description": (
@@ -292,18 +339,30 @@ VECTORS = build_vectors()["vectors"]
 REFUSED = [v for v in VECTORS if v["answer"] == "refused" and "document" in v]
 REFUSED_TEXTS = [v for v in VECTORS if v["answer"] == "refused" and "text" in v]
 
+DOCUMENT_RULES = [
+    "DOC-1", "DOC-2", "DOC-3", "DOC-4", "DOC-5", "DOC-6", "DOC-7", "DOC-8", "DOC-9", "DOC-10", "DOC-11",
+    "DOC-13", "DOC-14", "DOC-15", "DOC-16", "DOC-17",
+]
+"""The rules of section 7 that a refusal can name.  ``DOC-12`` defines the
+hash, and ``DOC-18`` says that a loader refuses what breaks one of the
+others; neither has a check."""
+
 LOADER_RULES = [
-    "CONF-1", "CONF-4",
+    "CONF-4",
     "PRO-2", "PRO-3", "PRO-4",
     "ROL-1", "ROL-2", "ROL-3",
     "PAR-1", "PAR-2", "PAR-3", "PAR-4", "PAR-5", "PAR-6", "PAR-7", "PAR-8",
     "MSG-1", "MSG-2", "MSG-3", "MSG-4", "MSG-5", "MSG-6", "MSG-7",
     "TYP-1", "TYP-2", "TYP-3", "TYP-4", "TYP-5",
+    *DOCUMENT_RULES,
 ]
-"""Every rule that a refusal of a protocol document can name: ``CONF-1``,
-``CONF-4``, the rules of section 5 and the rules of section 6 about the
-types that a protocol declares.  ``PRO-1`` is not among them: it says
-that a loader refuses what breaks a rule of that section."""
+"""Every rule that a refusal of a protocol document can name: ``CONF-4``,
+the rules of section 5, the rules of section 6 about the types that a
+protocol declares, and the rules of section 7 about the form of a document.
+``PRO-1``, ``TYP-6`` and ``DOC-18`` are not among them: each says that a
+loader refuses what breaks a rule of its section.  ``CONF-1`` is not among
+them: a document that has not the form of section 7 breaks a rule of that
+section, and a refusal names that rule."""
 
 
 def test_the_vectors_file_is_what_the_cases_build() -> None:
@@ -339,18 +398,33 @@ def test_the_loader_raises_the_same_rules_with_a_sentence(vector: dict[str, Any]
 
 @pytest.mark.parametrize("vector", REFUSED_TEXTS, ids=[v["name"] for v in REFUSED_TEXTS])
 def test_a_text_that_is_not_the_text_of_a_document_is_refused(vector: dict[str, Any]) -> None:
-    """The specification's ``DOC-1`` to ``DOC-4``: no member twice, no ``NaN`` or
-    ``Infinity``, no half of a surrogate pair, in the head or in the body."""
-    assert check_text(vector["text"]) == {"document": "refused", "rules": ["CONF-1"]}
+    """The specification's ``DOC-1`` to ``DOC-5``: a JSON text, no member
+    twice, no ``NaN`` or ``Infinity`` and no number that no double holds, no
+    half of a surrogate pair, in the head or in the body, and a depth of 64
+    or less.  The loader names a rule that the text breaks."""
+    answer = check_text(vector["text"])
+    assert answer["document"] == "refused" and len(answer["rules"]) > 0
+    for rule in answer["rules"]:
+        assert rule in vector["breaks"]
     with pytest.raises(RuleBroken) as refused:
         load_text(vector["text"])
-    assert refused.value.rules == ["CONF-1"]
+    assert refused.value.rules == answer["rules"]
+
+
+def test_the_reference_names_the_rule_about_the_text_for_each_text_vector() -> None:
+    """Where a text breaks more than one rule, the reference names the one
+    about the text: its parser refuses the text before anything reads a
+    document."""
+    named = {name: rule for name, _, _, rule in _text_cases()} | {"a text nested 65 deep": "DOC-5"}
+    assert sorted(named) == sorted(vector["name"] for vector in REFUSED_TEXTS)
+    for vector in REFUSED_TEXTS:
+        assert check_text(vector["text"]) == {"document": "refused", "rules": [named[vector["name"]]]}, vector["name"]
 
 
 def test_each_text_vector_differs_from_the_good_text_and_only_there() -> None:
     good = json.dumps(_good())
     assert check_text(good) == {"document": "accepted"}
-    assert len(REFUSED_TEXTS) == 8
+    assert len(REFUSED_TEXTS) == 10
     for vector in REFUSED_TEXTS:
         assert vector["text"] != good
 
@@ -366,7 +440,7 @@ def test_a_document_nested_64_deep_is_accepted_and_one_nested_65_deep_is_refused
     assert check_text(at_the_limit["text"]) == {"document": "accepted"}
     assert check(_document_of_depth(64)) == {"document": "accepted"}
     assert load_text(at_the_limit["text"]).name == "Review"
-    assert check(_document_of_depth(65)) == {"document": "refused", "rules": ["CONF-1"]}
+    assert check(_document_of_depth(65)) == {"document": "refused", "rules": ["DOC-5"]}
     with pytest.raises(RuleBroken, match="the document: it is nested deeper than 64"):
         load(_document_of_depth(65))
 
@@ -391,7 +465,7 @@ def test_half_of_a_surrogate_pair_in_the_head_is_refused_as_data_too() -> None:
     accepted.  A whole pair is a character and is accepted."""
     document = _good()
     document["head"]["verdicts"][0]["verifier"] = "half \ud800 of a pair"
-    assert check(document) == {"document": "refused", "rules": ["CONF-1"]}
+    assert check(document) == {"document": "refused", "rules": ["DOC-4"]}
     document["head"]["verdicts"][0]["verifier"] = "a whole pair \U0001F600"
     assert check(document) == {"document": "accepted"}
     assert check_text(json.dumps(document)) == {"document": "accepted"}
@@ -401,9 +475,9 @@ def test_a_text_that_is_nested_too_deep_is_refused_and_is_no_error_of_the_host()
     """A text that the host's parser cannot read for depth is far deeper
     than a document may be, and the answer is a refusal."""
     deep = "[" * 100_000 + "]" * 100_000
-    assert check_text(deep) == {"document": "refused", "rules": ["CONF-1"]}
+    assert check_text(deep) == {"document": "refused", "rules": ["DOC-5"]}
     good = json.dumps(_good())
-    assert check_text(good[:-1] + ', "more": ' + deep + "}") == {"document": "refused", "rules": ["CONF-1"]}
+    assert check_text(good[:-1] + ', "more": ' + deep + "}") == {"document": "refused", "rules": ["DOC-5"]}
 
 
 def test_every_rule_a_loader_can_name_has_a_vector_where_it_is_named() -> None:
@@ -412,6 +486,8 @@ def test_every_rule_a_loader_can_name_has_a_vector_where_it_is_named() -> None:
     named: set[str] = set()
     for vector in REFUSED:
         named.update(check(vector["document"])["rules"])
+    for vector in REFUSED_TEXTS:
+        named.update(check_text(vector["text"])["rules"])
     assert sorted(named) == sorted(LOADER_RULES)
 
 
@@ -419,21 +495,49 @@ def test_every_rule_in_a_vector_is_a_rule_of_the_specification() -> None:
     written = set(re.findall(r"^\*\*([A-Z]+-[0-9]+)\.\*\*", SPECIFICATION.read_text(encoding="utf-8"), flags=re.MULTILINE))
     for rule in LOADER_RULES:
         assert rule in written
-    for vector in REFUSED:
+    for vector in REFUSED + REFUSED_TEXTS:
+        assert vector["breaks"] == sorted(vector["breaks"]), vector["name"]
         for rule in vector["breaks"]:
             assert rule in LOADER_RULES
 
 
-def test_text_that_is_not_a_json_document_is_refused_by_the_rule_of_the_form() -> None:
-    assert check_text("{not json") == {"document": "refused", "rules": ["CONF-1"]}
-    assert check_text('{"head": {}, "head": {}}') == {"document": "refused", "rules": ["CONF-1"]}
-    assert check([]) == {"document": "refused", "rules": ["CONF-1"]}
+def test_no_check_names_conf_1() -> None:
+    """``CONF-1`` asks for the form of section 7 as a whole.  A refusal
+    names the rule of that section that the document breaks (Richard,
+    2026-11-29: "Yes, name DOC rules")."""
+    for vector in REFUSED + REFUSED_TEXTS:
+        assert "CONF-1" not in vector["breaks"]
+    for path in sorted((ROOT / "src" / "flint").rglob("*.py")):
+        assert "CONF-1" not in path.read_text(encoding="utf-8"), path
+
+
+def test_text_that_is_not_a_json_document_is_refused_by_the_rule_that_it_breaks() -> None:
+    assert check_text("{not json") == {"document": "refused", "rules": ["DOC-1"]}
+    assert check_text("") == {"document": "refused", "rules": ["DOC-1"]}
+    assert check_text('{"head": {}, "head": {}}') == {"document": "refused", "rules": ["DOC-2"]}
+    assert check_text("[1e400]") == {"document": "refused", "rules": ["DOC-3"]}
+    assert check_text("[]") == {"document": "refused", "rules": ["DOC-6"]}
+    assert check([]) == {"document": "refused", "rules": ["DOC-6"]}
+    assert check({"head": None, "body": _good()["body"]}) == {"document": "refused", "rules": ["DOC-13"]}
+    assert check({"head": _good()["head"], "body": None}) == {"document": "refused", "rules": ["DOC-7"]}
+
+
+def test_a_verdict_that_has_not_the_form_of_one_is_refused_by_the_rule_of_the_verdicts() -> None:
+    """Section 8, which gives the form of a verdict, is not written.  Until
+    it is, a list with something that is not a verdict breaks ``DOC-17``,
+    which asks for a list of verdicts."""
+    document = _good()
+    document["head"]["verdicts"].append({"protocol": document["head"]["hash"]})
+    assert check(document) == {"document": "refused", "rules": ["DOC-17"]}
+    document = _good()
+    document["head"]["verdicts"].append(7)
+    assert check(document) == {"document": "refused", "rules": ["DOC-17"]}
 
 
 def test_a_body_with_half_a_surrogate_pair_has_no_hash_and_is_refused() -> None:
     document = _with_body(lambda b: None)
     document["body"]["parameters"][2]["type"] = {"type": "enum", "values": ["\ud800"]}
-    assert check(document) == {"document": "refused", "rules": ["CONF-1"]}
+    assert check(document) == {"document": "refused", "rules": ["DOC-4"]}
 
 
 def test_a_broken_rule_is_a_value_error_that_names_its_rule() -> None:
@@ -485,7 +589,7 @@ def test_each_rule_of_sections_5_and_6_has_one_check_named_by_its_identifier() -
     rules = set(re.findall(r"^\*\*([A-Z]+-[0-9]+)\.\*\*", sections, flags=re.MULTILINE))
     # PRO-1 and TYP-6 say that a loader refuses what breaks a rule of their
     # section; neither has a check of its own.
-    assert rules == set(LOADER_RULES) - {"CONF-1", "CONF-4"} | {"PRO-1", "TYP-6"}
+    assert rules == set(LOADER_RULES) - {"CONF-4"} - set(DOCUMENT_RULES) | {"PRO-1", "TYP-6"}
 
     raised = _rules_raised_by_each_function()
     for module, function, rule in raised:

@@ -224,7 +224,7 @@ def test_a_constructor_that_refuses_makes_no_value() -> None:
     nothing behind; and the checks are in the order they were in."""
     with pytest.raises(RuleBroken, match="one of the scalars is expected, not 'Text'") as refused:
         ScalarType("Text")  # type: ignore[arg-type]
-    assert refused.value.rules == ["CONF-1"]
+    assert refused.value.rules == ["DOC-9"]
     # A scalar and an enumeration check themselves: none with wrong digits,
     # and none with no value, exists.
     wrong = [
@@ -241,7 +241,7 @@ def test_a_constructor_that_refuses_makes_no_value() -> None:
     # Two faults: the kind of a member is checked before the rules about it.
     with pytest.raises(RuleBroken, match="true or false is expected") as refused:
         ParameterDefinition("id", key=True, private="yes")  # type: ignore[arg-type]
-    assert refused.value.rules == ["CONF-1"]
+    assert refused.value.rules == ["DOC-8"]
     with pytest.raises(RuleBroken, match="sender and receiver must differ") as refused:
         MessageDefinition("Say", "a", "a", [MessageParameter("id", Adornment.OUT)])
     assert refused.value.rules == ["MSG-1"]

@@ -25,7 +25,7 @@ import pytest
 from flint.ail import Charters
 from flint.document import ProtocolDocument
 from flint.engine import Engine
-from flint.model.models import StructType
+from flint.model.models import RuleBroken, StructType
 from flint.model.protocol import Protocol
 from flint.adapters.json_schema import message_schema
 
@@ -91,8 +91,9 @@ def test_the_three_forms_are_one_protocol_held_in_one_order() -> None:
 
 
 def test_a_document_with_its_lists_in_another_order_is_not_read() -> None:
-    with pytest.raises(ValueError, match="the body is not the canonical form of protocol 'Race'"):
+    with pytest.raises(RuleBroken, match="the list is not in the order of names") as refused:
         ProtocolDocument.from_json(_reversed_document(WRITTEN)).protocol
+    assert refused.value.rules == ["DOC-10"]
 
 
 def _transaction(message: str, keys: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:

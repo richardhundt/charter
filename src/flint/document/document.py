@@ -16,7 +16,17 @@ from flint.document.types import Document, Entry, Head, HeadContent, Verdict
 from flint.document.verdict import shows_safe, verdict_problem
 from flint.model.models import (
     BUILTIN_ANNOTATIONS,
-    FORM_RULE,
+    DOC_1,
+    DOC_2,
+    DOC_3,
+    DOC_4,
+    DOC_5,
+    DOC_6,
+    DOC_13,
+    DOC_14,
+    DOC_15,
+    DOC_16,
+    DOC_17,
     PART_FORM,
     RuleBroken,
     is_json_value,
@@ -29,6 +39,8 @@ from flint.model.names import first_name
 from flint.model.protocol import Protocol
 from flint.model.values import (
     HALF_OF_A_PAIR,
+    TextFault,
+    TextRefused,
     double_of,
     holds_half_of_a_pair,
     is_number,
@@ -64,15 +76,32 @@ object is at depth 1."""
 TOO_DEEP_FOR_A_DOCUMENT = f"the document: it is nested deeper than {MAX_DEPTH}"
 
 
+def _rule_of_the_text(fault: TextFault) -> str:
+    """The rule of the specification's section 7.1 that a text with *fault*
+    breaks."""
+    match fault:
+        case TextFault.NOT_JSON:
+            return DOC_1
+        case TextFault.MEMBER_TWICE:
+            return DOC_2
+        case TextFault.NO_NUMBER:
+            return DOC_3
+        case TextFault.HALF_OF_A_PAIR:
+            return DOC_4
+        case TextFault.TOO_DEEP:
+            return DOC_5
+
+
 def parse_document_text(text: str) -> object:
-    """The JSON value that *text* holds, or a refusal: text that is not
-    JSON, a member written twice in one object, a number that JSON does not
-    have, a string with half of a surrogate pair, or a text that is nested
-    too deep."""
+    """The JSON value that *text* holds, or a refusal that names the rule
+    the text breaks: text that is not JSON (``DOC-1``), a member written
+    twice in one object (``DOC-2``), a number that is not a finite double
+    (``DOC-3``), a string with half of a surrogate pair (``DOC-4``), or a
+    text that is nested deeper than the host's parser reads (``DOC-5``)."""
     try:
         return parse_json_text(text)
-    except ValueError as err:
-        raise RuleBroken(FORM_RULE, f"the document: {err}") from err
+    except TextRefused as refused:
+        raise RuleBroken(_rule_of_the_text(refused.fault), f"the document: {refused}") from refused
 
 
 class ProtocolDocument:
@@ -99,16 +128,16 @@ class ProtocolDocument:
     """What verifiers have said of the protocol."""
 
     def __init__(self, protocol: Protocol, head: HeadContent | None = None) -> None:
-        given = read_members({} if head is None else head, "the head", required=(), optional=HEAD_CONTENT)
+        given = read_members({} if head is None else head, "the head", DOC_13, required=(), optional=HEAD_CONTENT)
         if nests_deeper_than({"head": given, "body": protocol.to_body()}, MAX_DEPTH):
             # What a compiler makes is a protocol document too: a type or an
             # argument of an annotation that is nested too deep is refused
             # here, and not later by a loader.
-            raise RuleBroken(FORM_RULE, TOO_DEEP_FOR_A_DOCUMENT)
+            raise RuleBroken(DOC_5, TOO_DEEP_FOR_A_DOCUMENT)
         if holds_half_of_a_pair(given):
             # The body has no hash with such a string; the head is not
             # hashed, so it is looked at here.
-            raise RuleBroken(FORM_RULE, f"the head: {HALF_OF_A_PAIR}")
+            raise RuleBroken(DOC_4, f"the head: {HALF_OF_A_PAIR}")
         self.protocol = protocol
         self.role_types = self._read_role_types(given.get("roleTypes", {}))
         self.instructions = self._read_instructions(given.get("instructions", {}))
@@ -128,15 +157,15 @@ class ProtocolDocument:
         """
         if nests_deeper_than(document, MAX_DEPTH):
             # First of all: nothing below reads deeper than this.
-            raise RuleBroken(FORM_RULE, TOO_DEEP_FOR_A_DOCUMENT)
-        members = read_members(document, "the document", required=("head", "body"))
-        head = read_members(members["head"], "the head", required=("hash",), optional=HEAD_CONTENT)
+            raise RuleBroken(DOC_5, TOO_DEEP_FOR_A_DOCUMENT)
+        members = read_members(document, "the document", DOC_6, required=("head", "body"))
+        head = read_members(members["head"], "the head", DOC_13, required=("hash",), optional=HEAD_CONTENT)
         protocol = Protocol.from_body(members["body"])
         content = {name: value for name, value in head.items() if name != "hash"}
         read = cls(protocol, content)    # type: ignore[arg-type]  # the constructor checks it
         if head["hash"] != protocol.content_hash:
             raise RuleBroken(
-                FORM_RULE, f"the head: the hash {head['hash']!r} is not the hash of the body, {protocol.content_hash!r}"
+                DOC_13, f"the head: the hash {head['hash']!r} is not the hash of the body, {protocol.content_hash!r}"
             )
         return read
 
@@ -197,58 +226,58 @@ class ProtocolDocument:
         """The entries of role types.  A type that is named is one the
         protocol declares; the name of an entry is of one part, and its
         value is true, false, a finite number or a string."""
-        by_type = read_object(given, "the head, 'roleTypes'")
+        by_type = read_object(given, "the head, 'roleTypes'", DOC_14)
         for name, entries in by_type.items():
-            read_object(entries, f"the head, the role type '{name}'")
+            read_object(entries, f"the head, the role type '{name}'", DOC_14)
         declared = [t.name for t in self.protocol.role_types]
         for name in declared:
             for key, value in by_type.get(name, {}).items():
                 if not is_part(key):
-                    raise RuleBroken(FORM_RULE, f"Role type '{name}': the entry name {key!r} is not {PART_FORM}")
+                    raise RuleBroken(DOC_14, f"Role type '{name}': the entry name {key!r} is not {PART_FORM}")
                 if not isinstance(value, (bool, int, float, str)):
                     raise RuleBroken(
-                        FORM_RULE,
+                        DOC_14,
                         f"Role type '{name}': the entry '{key}' is {kind_of(value)}, not true, false, a number or a string",
                     )
                 if is_number(value) and double_of(value) is None:
-                    raise RuleBroken(FORM_RULE, f"Role type '{name}': the entry '{key}' is not a finite number")
+                    raise RuleBroken(DOC_14, f"Role type '{name}': the entry '{key}' is not a finite number")
         unknown = first_name(name for name in by_type if name not in declared)
         if unknown is not None:
-            raise RuleBroken(FORM_RULE, f"the head: the role type '{unknown}' is not one the body declares")
+            raise RuleBroken(DOC_14, f"the head: the role type '{unknown}' is not one the body declares")
         return {name: dict(entries) for name, entries in by_type.items()}
 
     def _read_instructions(self, given: object) -> dict[str, str]:
         """The instructions.  Each is a string, of a message the protocol
         has."""
-        by_message = read_object(given, "the head, 'instructions'")
+        by_message = read_object(given, "the head, 'instructions'", DOC_15)
         for name, text in by_message.items():
             if not isinstance(text, str):
-                raise RuleBroken(FORM_RULE, f"the head: the instruction of '{name}' is not a string")
+                raise RuleBroken(DOC_15, f"the head: the instruction of '{name}' is not a string")
         messages = [m.name for m in self.protocol.messages]
         unknown = first_name(name for name in by_message if name not in messages)
         if unknown is not None:
-            raise RuleBroken(FORM_RULE, f"the head: the message '{unknown}' is not one the body has")
+            raise RuleBroken(DOC_15, f"the head: the message '{unknown}' is not one the body has")
         return dict(by_message)
 
     def _read_annotations(self, given: object) -> dict[str, dict[str, Any]]:
         """The passed-through annotations.  Each is one
         (:func:`annotation_refusal`), of a parameter the protocol has, and a
         parameter that is listed carries at least one."""
-        by_parameter = read_object(given, "the head, 'annotations'")
+        by_parameter = read_object(given, "the head, 'annotations'", DOC_16)
         for name, carried in by_parameter.items():
-            read_object(carried, f"the head, the annotations of '{name}'")
+            read_object(carried, f"the head, the annotations of '{name}'", DOC_16)
         parameters = [p.name for p in self.protocol.parameters]
         for name in parameters:
             for annotation, argument in by_parameter.get(name, {}).items():
                 reason = annotation_refusal(annotation, argument)
                 if reason is not None:
-                    raise RuleBroken(FORM_RULE, f"parameter '{name}': {reason}")
+                    raise RuleBroken(DOC_16, f"parameter '{name}': {reason}")
         unknown = first_name(name for name in by_parameter if name not in parameters)
         if unknown is not None:
-            raise RuleBroken(FORM_RULE, f"the head: the parameter '{unknown}' is not one the body has")
+            raise RuleBroken(DOC_16, f"the head: the parameter '{unknown}' is not one the body has")
         empty = first_name(name for name in by_parameter if len(by_parameter[name]) == 0)
         if empty is not None:
-            raise RuleBroken(FORM_RULE, f"the head: '{empty}' is listed under 'annotations' and carries none")
+            raise RuleBroken(DOC_16, f"the head: '{empty}' is listed under 'annotations' and carries none")
         return {name: dict(carried) for name, carried in by_parameter.items()}
 
     def _read_verdicts(self, given: object) -> list[Verdict]:
@@ -256,13 +285,13 @@ class ProtocolDocument:
         and is about this protocol."""
         protocol_hash = self.protocol.content_hash
         verdicts: list[Verdict] = []
-        for verdict in read_list(given, "the head, 'verdicts'"):
+        for verdict in read_list(given, "the head, 'verdicts'", DOC_17):
             problem = verdict_problem(verdict)
             if problem is not None:
-                raise RuleBroken(FORM_RULE, f"the head: {problem}")
+                raise RuleBroken(DOC_17, f"the head: {problem}")
             if verdict["protocol"] != protocol_hash:
                 raise RuleBroken(
-                    FORM_RULE, f"the head: a verdict is about {verdict['protocol']!r}, not this protocol, {protocol_hash!r}"
+                    DOC_17, f"the head: a verdict is about {verdict['protocol']!r}, not this protocol, {protocol_hash!r}"
                 )
             read = dict(verdict)
             # The budget in the one form of a whole number, however it was written.

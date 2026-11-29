@@ -40,7 +40,7 @@ from flint.model.models import (
     AGENT,
     BUILTIN_ANNOTATIONS,
     DIGITS_ARGUMENTS,
-    FORM_RULE,
+    DOCUMENT_RULES,
     SCALAR_NAMES,
     Adornment,
     EnumType,
@@ -321,10 +321,10 @@ class _Compilation:
 
     def _refusal_of_the_model(self, broken: RuleBroken, decl: ProtocolDecl, flat: _Flat) -> CharterError:
         """The model's refusal as a refusal of the charter.  Where the model
-        names the rule of the form of a document, the charter is what is at
+        names a rule of the form of a document, the charter is what is at
         fault."""
         rule = broken.rules[0]
-        if rule == FORM_RULE:
+        if rule in DOCUMENT_RULES:
             rule = CHARTER_RULE
         return self._error(rule, str(broken), self._place_of(broken.subject, decl, flat))
 

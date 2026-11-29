@@ -6,13 +6,19 @@ review's M2).  A body is read by ``Protocol.from_body`` and the
 of the model, it checks that each member is of the JSON kind the form gives
 it: a string, ``true`` or ``false``, a whole number, a list, an object
 (the functions ``read_...`` of :mod:`flint.model.models`).  A member of
-another kind is refused there, in the words of JSON, and names ``CONF-1``.
-No constructor is handed one.
+another kind is refused there, in the words of JSON.  No constructor is
+handed one.
+
+The refusal names the rule of the specification's section 7 that gives the
+member its kind (Richard, 2026-11-29: "Yes, name DOC rules"): ``DOC-7`` for
+a member of the body, ``DOC-8`` for a role, a role type, a parameter or a
+message and for a member of one, ``DOC-9`` for a type and for a member of
+one.
 
 Before this, the reader checked some members and handed the others to the
 model unchecked.  Measured on the protocol below, each of the 145 members of
 its body changed to a wrong kind, one at a time: the reader refused 86 and
-the model 59.  All 145 named ``CONF-1`` then, as now.  The model's sentence
+the model 59.  All 145 named ``CONF-1`` then.  The model's sentence
 wrote the member as the host writes it (``not 7``, ``not 'yes'``).  A reader
 in a language with static types cannot hand an unchecked member to its model
 at all.
@@ -114,12 +120,28 @@ def _steps_of(refusal: BaseException) -> list[str]:
     return steps
 
 
+def _rule_of(at: tuple) -> str:
+    """The rule of section 7 that gives the member at *at* its kind."""
+    if at[0] == "parameters" and len(at) >= 3 and at[2] == "type":
+        return "DOC-9"      # the type of a parameter, and each member inside it
+    if len(at) == 1 or at[0] == "kinds":
+        return "DOC-7"      # a member of the body; the name of a kind
+    return "DOC-8"          # a role, a role type, a parameter, a message, and a member of one
+
+
+def test_each_of_the_three_rules_gives_some_member_its_kind() -> None:
+    counts: dict[str, int] = {}
+    for at, _ in PLACES:
+        counts[_rule_of(at)] = counts.get(_rule_of(at), 0) + 1
+    assert counts == {"DOC-7": 8, "DOC-8": 92, "DOC-9": 45}
+
+
 @pytest.mark.parametrize(("at", "value"), PLACES, ids=[".".join(str(step) for step in at) for at, _ in PLACES])
 def test_a_member_of_a_wrong_kind_is_refused_by_the_reader(at: tuple, value: Any) -> None:
     wrong = _of_a_wrong_kind(value)
     with pytest.raises(RuleBroken) as refused:
         Protocol.from_body(_changed(at, wrong))
-    assert refused.value.rules == ["CONF-1"]
+    assert refused.value.rules == [_rule_of(at)]
     steps = _steps_of(refused.value)
     assert "__init__" not in steps, "a constructor was handed a member of a wrong kind"
     assert steps[1] == "from_body"    # the first step is this test
@@ -166,7 +188,7 @@ def test_a_whole_number_is_a_json_number_with_no_fraction() -> None:
 def test_what_is_not_a_whole_number_is_refused(precision: Any, scale: Any, words: str) -> None:
     with pytest.raises(RuleBroken, match=words) as refused:
         Protocol.from_body(_with_digits(precision, scale))
-    assert refused.value.rules == ["CONF-1"]
+    assert refused.value.rules == ["DOC-9"]
 
 
 def test_a_whole_number_out_of_range_is_still_refused_by_the_rule_of_the_digits() -> None:
