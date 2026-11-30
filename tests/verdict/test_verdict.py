@@ -94,16 +94,18 @@ def test_a_verdict_names_its_protocol_its_verifier_and_what_it_found() -> None:
         "verifier": VERIFIER,
         "budget": BUDGET,
         "safe": {"shown": True, "by": ["transfer", "mutual visibility", "exposed pairs"]},
-        "completes": {"verdict": "proved", "by": ["transfer"]},
+        "completes": {"verdict": "proved", "by": ["one round"]},
     }
 
 
-def test_safety_shown_by_a_check_that_is_not_transfer_proves_no_completion() -> None:
-    """``EitherOpens`` is not safe under LoST, so nothing about completing
-    there carries over; mutual visibility shows it safe on one line."""
+def test_completion_is_decided_on_one_record_also_when_the_protocol_is_not_safe_under_lost() -> None:
+    """``EitherOpens`` is not safe under LoST; mutual visibility shows it
+    safe on one line.  Until 2026-11-30 the verdict on completion was carried
+    over from LoST, so there was none here.  It is decided on one record
+    now (:mod:`flint.verifier.completion`)."""
     record = verdict(EITHER_OPENS, max_states=BUDGET)
     assert record["safe"] == {"shown": True, "by": ["mutual visibility", "exposed pairs"]}
-    assert record["completes"] == {"verdict": "not established"}
+    assert record["completes"] == {"verdict": "proved", "by": ["one level"]}
 
 
 def test_a_verdict_that_does_not_show_safety_says_what_was_found() -> None:
@@ -111,11 +113,11 @@ def test_a_verdict_that_does_not_show_safety_says_what_was_found() -> None:
     assert record["safe"]["shown"] is False
     assert record["safe"]["exposed"] == [["Qa", "Qb", "q"]]
     assert isinstance(record["safe"]["under_lost"], str) and record["safe"]["under_lost"]
-    assert record["completes"] == {"verdict": "not established"}
+    assert record["completes"] == {"verdict": "proved", "by": ["one level"]}    # decided whether or not safety is shown
     assert sorted(record["safe"]) == ["exposed", "shown", "under_lost"]
 
 
-# -- completion: what carries from LoST to one line ---------------------------------------------
+# -- completion: decided on one record; and what is left of the conditions under LoST ------------
 
 
 def test_the_text_condition_names_what_a_role_receives_that_its_own_message_forbids() -> None:
@@ -125,10 +127,10 @@ def test_the_text_condition_names_what_a_role_receives_that_its_own_message_forb
     assert forbidden_receipts(RELAY) == [("A", "p", "B"), ("B", "q", "C")] and forbidden_receipts(RELAY, nil_only=True) == []
 
 
-def test_with_no_key_below_the_entry_keys_completion_carries_whatever_is_received() -> None:
-    """``Relay`` has one key and it is external: finitely many messages can
-    be sent, so completing under LoST is completing on one line."""
-    assert verdict(RELAY, max_states=BUDGET)["completes"] == {"verdict": "proved", "by": ["transfer"]}
+def test_a_protocol_with_one_level_of_keys_is_decided_by_its_sets_of_messages() -> None:
+    """``Relay`` has one key and it is external: each message is sent at
+    most once, and each set of sent messages leads to a done one."""
+    assert verdict(RELAY, max_states=BUDGET)["completes"] == {"verdict": "proved", "by": ["one level"]}
 
 
 def _reaches_done(protocol: Protocol, seed: dict[str, Any], transactions: list[dict[str, Any]], cap: int = 2_000) -> bool:
@@ -154,14 +156,15 @@ def _reaches_done(protocol: Protocol, seed: dict[str, Any], transactions: list[d
     return False
 
 
-def test_a_protocol_that_completes_under_lost_and_never_on_one_line_is_not_called_proved() -> None:
+def test_a_protocol_that_completes_under_lost_and_never_on_one_line_is_refuted() -> None:
     """``RetryCross``: safe and complete under LoST, where ``E`` and ``F`` of
     one round can cross.  On one line whichever is sent first blocks the
-    other, so ``Win`` never has both and no line is done.  The condition
-    fails, and the verdict does not claim completion."""
+    other, so ``Win`` never has both and no line is done.  The verdict says
+    ``refuted``, with the shortest run to a record from which no done record
+    is reached: the first record, so the run has no message."""
     found = verdict(RETRY_CROSS, max_states=BUDGET)
     assert found["safe"]["shown"] is True and "transfer" in found["safe"]["by"]
-    assert found["completes"] == {"verdict": "not established"}
+    assert found["completes"] == {"verdict": "refuted", "by": ["rounds"], "seed": {}, "run": []}
 
     H = RETRY_CROSS.content_hash
 
@@ -286,20 +289,22 @@ def test_a_fixture_loads_exactly_when_its_verdict_shows_it_safe(where: str, prot
     if record["safe"]["shown"]:
         assert load(document).content_hash == protocol.content_hash
     else:
-        assert record["completes"] == {"verdict": "not established"}
         with pytest.raises(ValueError, match="is not shown safe"):
             load(document)
 
 
 def test_what_the_fixtures_come_to() -> None:
     """The count behind the note in ``docs/founding.md``: how many fixtures
-    are shown safe, and for how many of those completion is proved.  There
+    are shown safe, and what the verdict on completion is for those.  There
     were 49 fixtures until 2026-11-29; the four that broke key integrity are
-    refused charters since (``MSG-8``), and none of them was shown safe."""
+    refused charters since (``MSG-8``), and none of them was shown safe.
+    Until 2026-11-30 completion was proved for 36 of the 44 and refuted for
+    none; it is decided on one record now."""
     records = [verdict(protocol, max_states=BUDGET) for _, protocol in CORPUS]
     shown = [r for r in records if r["safe"]["shown"]]
-    proved = [r for r in shown if r["completes"]["verdict"] == "proved"]
-    assert (len(records), len(shown), len(proved)) == (45, 44, 36)
+    words = [r["completes"]["verdict"] for r in shown]
+    assert (len(records), len(shown)) == (45, 44)
+    assert (words.count("proved"), words.count("refuted"), words.count("not established")) == (37, 5, 2)
 
 
 def test_a_budget_is_a_whole_number_however_it_is_written() -> None:

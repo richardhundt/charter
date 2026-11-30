@@ -80,7 +80,7 @@ def test_the_document_says_safe_and_completes():
     (record,) = document["head"]["verdicts"]
     assert record["protocol"] == document["head"]["hash"]
     assert record["safe"] == {"shown": True, "by": ["transfer", "exposed pairs"]}
-    assert record["completes"] == {"verdict": "proved", "by": ["transfer"]}
+    assert record["completes"] == {"verdict": "proved", "by": ["one level"]}
 
 
 def test_the_loader_refuses_the_document_without_its_verdict():

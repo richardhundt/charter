@@ -45,6 +45,7 @@ from flint.document import ProtocolDocument
 from flint.engine import Engine
 from flint.model.normal_form import normalize_value
 from flint.model.protocol import Protocol
+from flint.verifier.completion import shape
 from flint.verifier.rounds import Basis, Breach, rounds
 from flint.verifier.synthetic import synthetic_value
 from flint.verifier.verdict import verdict
@@ -442,15 +443,17 @@ def test_a_protocol_whose_completion_the_reference_verifier_proved_reaches_a_don
     assert judged > 20
 
 
-def test_a_safe_protocol_that_does_not_complete_is_not_called_proved() -> None:
+def test_a_safe_protocol_that_does_not_complete_is_refuted() -> None:
     """``RetryCross`` is safe by SAF-1.  No walked record reaches a done
-    record, and the walk is closed for the values that it tries."""
+    record, and the walk is closed for the values that it tries.  The
+    reference verifier says ``refuted`` (until 2026-11-30 it said ``not
+    established``)."""
     protocol = _one(EXAMPLES["RetryCross"])
     assert Reading83(_body(protocol)).saf_1_says_safe()
     walk = Walk(protocol)
     assert walk.closed and not walk.conflicts
     assert walk.reach_a_done_record() == set()
-    assert verdict(protocol, max_states=BUDGET)["completes"] == {"verdict": "not established"}
+    assert verdict(protocol, max_states=BUDGET)["completes"]["verdict"] == "refuted"
 
 
 # -- three claims of the proof question, run ------------------------------------------------------
@@ -709,7 +712,9 @@ def test_the_opening_message_that_makes_the_key_an_entry_key_is_a_path_of_its_ow
     record has ``Direct`` and not ``Ask``, and each other record reaches
     one.  In ``Quotes`` a message of the task produces ``item``, and each
     walked record reaches a done record.  The reference verifier says
-    ``not established`` of the two (Richard, 2026-11-30: "Yes, leave it").
+    ``not established`` of the two (Richard, 2026-11-30: "Yes, leave it";
+    a message of a round that mints an entry key is a shape that it does
+    not decide yet).
     A run inside the bounds of this file, with two values for each key; no
     proof that ``Quotes`` completes."""
     whole = Walk(_one(QUOTES))
@@ -722,7 +727,7 @@ def test_the_opening_message_that_makes_the_key_an_entry_key_is_a_path_of_its_ow
     assert {key for key, opening in opened_with.items() if opening == {"Direct"}} == set(stuck.records) - good
     assert len(good) > 0 and len(good) < len(stuck.records)
     for source in (QUOTES, QUOTES_ITEM_AT_OPENING):
-        assert verdict(_one(source), max_states=BUDGET)["completes"] == {"verdict": "not established"}
+        assert verdict(_one(source), max_states=BUDGET)["completes"]["verdict"] == "not established"
 
 
 def test_after_that_opening_message_no_engine_accepts_the_other_one() -> None:
@@ -749,15 +754,13 @@ def test_after_that_opening_message_no_engine_accepts_the_other_one() -> None:
 
 
 def test_the_reference_verifier_does_not_call_such_a_protocol_proved() -> None:
-    """Section 8.4 has a note: the proofs behind ``proved`` are for section 9
-    without OUT-11, and nobody has shown when ``proved`` is right for a
-    protocol in which a message of a round mints an entry key.  The
-    reference verifier writes ``not established`` for each one here, and for
-    the two charter fixtures that have such a message (which can never be
-    sent).  The reason that it gives: the key is minted under two sets of
-    keys, the empty set and the keys of the round, so its count of rounds
-    has no basis.  This is a run on five protocols; that a search with no
-    basis never ends in ``proved`` is not checked here."""
+    """Section 8.4 has a note: the reference verifier decides completion
+    for two shapes of protocol, and a protocol in which a message of a round
+    mints an entry key has neither.  It writes ``not established`` for each
+    one here, and for the two charter fixtures that have such a message
+    (which can never be sent), with the reason in ``why``.  (The count of
+    rounds of the searches under LoST has no basis for such a protocol
+    either: the key is minted under two sets of keys.)"""
     chains = (ROOT / "tests" / "wire" / "protocols" / "ping-pong-chain.charter").read_text(encoding="utf-8")
     protocols = [_one(source) for source in MINTS_AN_ENTRY_KEY_IN_A_ROUND.values()] + list(Charters().compile(chains).values())
     assert len(protocols) == 5
@@ -769,4 +772,7 @@ def test_the_reference_verifier_does_not_call_such_a_protocol_proved() -> None:
         assert such, protocol.name
         counted = rounds(protocol)
         assert counted.basis is Basis.NONE and [broken.breach for broken in counted.breaches] == [Breach.TWO_PARENTS], protocol.name
-        assert verdict(protocol, max_states=BUDGET)["completes"] == {"verdict": "not established"}, protocol.name
+        assert shape(protocol) is None, protocol.name
+        assert verdict(protocol, max_states=BUDGET)["completes"] == {
+            "verdict": "not established", "why": "the keys have a shape that is not decided",
+        }, protocol.name

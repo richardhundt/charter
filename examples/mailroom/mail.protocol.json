@@ -122,7 +122,7 @@
         "budget": 3000,
         "completes": {
           "by": [
-            "transfer"
+            "one level"
           ],
           "verdict": "proved"
         },

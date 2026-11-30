@@ -606,7 +606,7 @@ Example: a head.
  "verdicts": [{"protocol": "sha256:8ad5482c2e43c0d71c8bccb8a4bd5ffb15829b6f52e4d8baecf2901c2a425e2a",
                "verifier": "flint-reference/0.1", "budget": 3000,
                "safe": {"shown": true, "by": ["transfer", "exposed pairs"]},
-               "completes": {"verdict": "proved", "by": ["transfer"]}}]}
+               "completes": {"verdict": "proved", "by": ["one level"]}}]}
 ```
 
 Note: the head is not part of the hash. A change of an instruction, an entry of a role type, an annotation or a verdict does not change the identity of the protocol.
@@ -655,7 +655,7 @@ Example: a verdict.
 {"protocol": "sha256:8ad5482c2e43c0d71c8bccb8a4bd5ffb15829b6f52e4d8baecf2901c2a425e2a",
  "verifier": "flint-reference/0.1", "budget": 3000,
  "safe": {"shown": true, "by": ["transfer", "exposed pairs"]},
- "completes": {"verdict": "proved", "by": ["transfer"]}}
+ "completes": {"verdict": "proved", "by": ["one level"]}}
 ```
 
 Note: the strings in `by` of `safe` are the names of the checks that showed the protocol safe. The strings in `by` of `completes` are the names of the checks that proved that the protocol completes. The verifier chooses the names. A loader does not compare them with a list.
@@ -763,15 +763,30 @@ Note: the reference verifier has the name `flint-reference/0.1`. It writes three
 | `transfer` | A search found no second value for a parameter when each role decides with its own history, and a message can arrive late (LoST III-A). | `docs/theory/forked_line_proofs.md`, section 1. The proof uses a rule of the platform whose proof is not in this repository. For the functions of section 9: `docs/theory/safe_and_completes_proofs.md`, sections 5 and 6. |
 | `exposed pairs` | For each two messages that have the same output and are not mutually visible, a search found no run in which the two give a second value. | `docs/theory/one_line_safety_proofs.md`, sections 2 and 3. Claude did not check the part about the search. For the functions of section 9: `docs/theory/safe_and_completes_proofs.md`, sections 5 and 6. |
 
-Note: the reference verifier writes `proved` in `completes`, with `"by": ["transfer"]`, when the protocol is safe and completes with the histories of LoST, and one of three conditions on its declarations is true (`docs/theory/forked_line_proofs.md`, section 2). For the functions of section 9, two of the three conditions are sufficient only when the run that completes with the histories of LoST keeps the values of the entry keys (`docs/theory/safe_and_completes_proofs.md`, section 7). The searches of the reference verifier are written for one enactment, with one value for each entry key. Claude read that in the description of the searches and did not check the code against it. The reference verifier does not write `refuted`.
+Note: the reference verifier decides completion on one record, for two shapes of protocol. It writes one name in `by` of `completes`: the way that decided. The table gives each way. Each proof is a proof by hand, by the proof reader, and no machine checked it (`docs/theory/one_record_solver_proofs.md` and `docs/theory/one_line_walk_proofs.md`, 2026-11-30). Claude followed the proofs for `one level`, `rounds` and `every value` against the text of section 9, and read the proof for `one round`.
 
-Note: those proofs are for section 9 without OUT-11. For a protocol in which no message mints an entry key and has a key that is not an entry key, OUT-11 changes no outcome on a reached record, and the proofs apply as they are (`docs/theory/mint_once_proofs.md`, sections 3 and 4: proofs by hand, by the proof reader, 2026-11-30, that no machine checked). For a protocol that has such a message, the three conditions do not show that it completes: the first and the third are never true of it, and the second is true of a protocol that does not complete (the same section 4, `HeldEntryStamp`). OUT-11 changes which protocols complete, in the two directions: the same section has a protocol that completes only without OUT-11, and one that completes only with it.
+| Name | The protocol | What the verifier examined |
+|---|---|---|
+| `one level` | Each message has each key of the protocol. No message has a key as an input and another key as an output. | Each set of messages that an engine can accept, one after the other. The record before the first message is one of them. Each set leads to a set whose record is done. |
+| `one round` | The keys are the entry keys and one more key, the key of a round. Each message has each entry key. No message that has the key of a round mints an entry key. A check on the declarations finds no message of a round that can change what a message without that key can send. | The same, with one round. |
+| `rounds` | The same shape. The check finds such a message, and the key of a round has a type of infinitely many values. | *D* is the count of pairs of a parameter and a role: a message of a round has the parameter as an input and the role as its receiver, and the parameter is not external and is an entry key or has a home of entry keys only. Each set with *c* rounds, for *c* up to 1 + *D*, leads to a done set that has max(1, *c*) + *D* rounds or fewer. |
+| `every value` | The same shape. The check finds such a message, and the key of a round has a type of 32 values or fewer. | The same as for `one level`, with one round for each value of the type. |
 
-Note: the reference verifier does not write `proved` for a protocol that has such a message. The entry key is minted under two sets of keys: no key, and the keys of the other message. For that, the count of rounds of the verifier has no basis, and without that basis its search does not say that the protocol completes with the histories of LoST, which `proved` needs. Claude read this in the code of the verifier, 2026-11-30 (`rounds.py`, `search.py`, `constraints/machine.py`, `verdict.py`). run: `tests/verdict/test_section_8_safety.py`, on five such protocols.
+Note: with `refuted`, the reference verifier also writes `by`, and a run to a record from which no done record is reached. The member `seed` is the seed of a first record. The member `run` is a list of transactions, in the order in which an engine accepts them, each without its member `protocol`. The verifier makes the run with an engine before it writes it.
+
+Note: the reference verifier writes `not established`, with a sentence in the member `why`, in three cases. The protocol has neither shape: for example, a message of a round mints an entry key, or two keys are not entry keys. Or the key of a round has a type of finitely many values, more than 32, and the check of `one round` finds a message. Or the verifier would examine more sets than `budget`.
+
+Note: a type has finitely many values in the sense of section 6.3. `Integer`, `Float`, `Date`, `DateTime`, `UUID` and a `Decimal` with digits have finitely many values. `String` has infinitely many.
+
+Note: a protocol in which a message of a round mints an entry key has neither shape. OUT-11 changes which such protocols complete, in the two directions: `docs/theory/mint_once_proofs.md`, section 4, has one that completes only without OUT-11 and one that completes only with it.
+
+Note: the verdict on completion is not made from a search with the histories of LoST. A protocol can complete there and not on one record (`RetryCross` of `docs/theory/forked_line_proofs.md`, section 2). Until 2026-11-30 the reference verifier took that verdict over under three conditions; for two protocols it wrote `proved` and the protocol does not complete (`docs/theory/one_record_solver_proofs.md`, sections 2 and 4).
+
+run: `tests/verdict/test_completion.py`. For 57 protocols, at each set that an engine reaches with two rounds: a step of the reference verifier is a transaction that the engine accepts, and no other, and the two agree on "done". Each run of a `refuted` is accepted by the engine.
 
 Note: each search of the reference verifier examines at most `budget` states. A search that stops at that limit shows nothing.
 
-Note: the same test walks the records of each protocol that the reference verifier shows safe, and of each protocol whose completion it proved. No walked record gives `conflict`, and each walked record reaches a done record. That is the basis "run", inside the same bounds.
+Note: `tests/verdict/test_section_8_safety.py` walks the records of each protocol that the reference verifier shows safe, and of each protocol whose completion it proved. No walked record gives `conflict`, and each walked record reaches a done record. That is the basis "run", inside the same bounds.
 
 ## 9. The engine
 
