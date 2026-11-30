@@ -600,6 +600,32 @@ LATER_MINT = """protocol LaterMint {
 }"""
 """The proof reader's second example (the same section 8)."""
 
+QUOTES = """protocol Quotes {
+  roles { buyer: Agent; seller: Agent; }
+  bindings { rfq: String @key; quote: String @key; order: String @key;
+             item: String; price: String; paid: String; shipped: String; }
+  messages {
+    buyer  -> seller.Ask      { out rfq; }
+    buyer  -> seller.Direct   { out rfq; out order; }
+    buyer  -> seller.Describe { in rfq; out item; }
+    seller -> buyer.Quote     { in rfq; in item; out quote; out price; }
+    buyer  -> seller.Accept   { in rfq; in quote; in price; out order; }
+    buyer  -> seller.Pay      { in rfq; in order; out paid; }
+    seller -> buyer.Ship      { in rfq; in order; in paid; out shipped; }
+  }
+}"""
+"""One quote of many is accepted.  ``Accept`` is a message of a quote and
+mints the entry key ``order``.  ``Direct`` has no key among its inputs,
+which makes ``order`` an entry key, and it is a second way to open: a buyer
+can send it first.  ``Describe`` can follow each of the two openings."""
+
+QUOTES_ITEM_AT_OPENING = QUOTES.replace("protocol Quotes", "protocol QuotesItemAtOpening").replace(
+    "Ask      { out rfq; }", "Ask      { out rfq; out item; }"
+).replace("    buyer  -> seller.Describe { in rfq; out item; }\n", "")
+"""The same with the item in the opening message ``Ask``, and no
+``Describe``.  After ``Direct`` no engine accepts ``Ask``, and no other
+message produces the required ``item``."""
+
 MINTS_AN_ENTRY_KEY_IN_A_ROUND = {"ChosenRound": CHOSEN_ROUND, "HeldEntryStamp": HELD_ENTRY_STAMP, "LaterMint": LATER_MINT}
 """Each has a message that mints an entry key and that has a key that is not
 an entry key.  No charter fixture has such a message that can be sent."""
@@ -673,6 +699,53 @@ def test_one_round_of_many_is_chosen_and_the_protocol_completes_on_the_walk() ->
     assert walk.reach_a_done_record() == set(walk.records)
     picks = [sum(slot["message"] == "Pick" for slot in record["slots"]) for record in walk.records.values()]
     assert max(picks) == 1
+
+
+def test_the_opening_message_that_makes_the_key_an_entry_key_is_a_path_of_its_own() -> None:
+    """The second note of OUT-11.  The message with no key among its inputs
+    that mints the key (``Direct``) can be the first message of an
+    enactment.  In ``QuotesItemAtOpening`` the other opening message
+    produces the required ``item``: each walked record that reaches no done
+    record has ``Direct`` and not ``Ask``, and each other record reaches
+    one.  In ``Quotes`` a message of the task produces ``item``, and each
+    walked record reaches a done record.  The reference verifier says
+    ``not established`` of the two (Richard, 2026-11-30: "Yes, leave it").
+    A run inside the bounds of this file, with two values for each key; no
+    proof that ``Quotes`` completes."""
+    whole = Walk(_one(QUOTES))
+    assert whole.closed and not whole.conflicts
+    assert whole.reach_a_done_record() == set(whole.records)
+    stuck = Walk(_one(QUOTES_ITEM_AT_OPENING))
+    assert stuck.closed and not stuck.conflicts
+    good = stuck.reach_a_done_record()
+    opened_with = {key: {slot["message"] for slot in record["slots"]} & {"Ask", "Direct"} for key, record in stuck.records.items()}
+    assert {key for key, opening in opened_with.items() if opening == {"Direct"}} == set(stuck.records) - good
+    assert len(good) > 0 and len(good) < len(stuck.records)
+    for source in (QUOTES, QUOTES_ITEM_AT_OPENING):
+        assert verdict(_one(source), max_states=BUDGET)["completes"] == {"verdict": "not established"}
+
+
+def test_after_that_opening_message_no_engine_accepts_the_other_one() -> None:
+    """Why ``QuotesItemAtOpening`` sticks after ``Direct``: ``Ask`` mints
+    ``rfq``, which the record has.  With the value of the record the buyer
+    knows it already (OUT-8); with another value the transaction is of
+    another enactment (OUT-7).  The engine offers the buyer ``Pay`` and
+    nothing that produces ``item``."""
+    engine = Engine(_one(QUOTES_ITEM_AT_OPENING))
+    record = engine.initial_record({})
+    direct = {"protocol": record["protocol"], "message": "Direct", "keys": {}, "out": {"rfq": "R-1", "order": "O-1"}}
+    record = Engine.apply(record, engine.decide(record, direct))
+    reasons = {}
+    for rfq in ("R-1", "R-2"):
+        ask = {"protocol": record["protocol"], "message": "Ask", "keys": {}, "out": {"rfq": rfq, "item": "a chair"}}
+        reasons[rfq] = engine.decide(record, ask)
+    assert reasons == {
+        "R-1": {"outcome": "refused", "reasons": [{"parameter": "rfq", "reason": "already known"}]},
+        "R-2": {"outcome": "refused", "reasons": [{"parameter": "rfq", "reason": "another enactment"}]},
+    }
+    assert [template["message"] for template in engine.enabled(record, "buyer")] == ["Pay"]
+    assert engine.enabled(record, "seller") == []
+    assert not engine.done(record)
 
 
 def test_the_reference_verifier_does_not_call_such_a_protocol_proved() -> None:

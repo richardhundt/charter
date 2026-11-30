@@ -170,6 +170,7 @@ Checked on 2026-11-24 with this repository's own `_venv`:
 | `REC-11` covers every entry key: a record has one value for each (Richard, 2026-11-30: "Yes, every entry key"); the check makes one pass over the slots; one more engine vector (64), for a key that a message mints | 5,240 passed (2 more) | all 34 rerun without error, each with the output of the run before; the seven slow tests pass | 15,104 |
 | `DON-1` is written for one task (Richard, 2026-11-30: "Yes, one task"); the engine's "done" makes no list of tasks; a fourth vector protocol `TwoOpenings` and two vectors for the condition "the record has a task" (66) | 5,242 passed (2 more) | all 34 rerun without error, each with the output of the run before; the seven slow tests pass | 15,094 |
 | the specification says who is responsible for a verdict: the party that loads the document (sections 3.2 and 8.2; Richard, 2026-11-30: "Yes, say that"); text only, no rule and no code changed | 5,242 passed (the same) | not run again: no script and no source file changed | 15,094 |
+| no special check in the reference verifier for a protocol in which a message of a round mints an entry key (Richard, 2026-11-30: "Yes, leave it"); a second note under `OUT-11`: the helper opening message is a path of its own; two tests that hold `Quotes` and `QuotesItemAtOpening`; the example head of section 7 has `by` as a list | 5,244 passed (2 more) | not run again: no script and no source file changed | 15,094 |
 
 What the YAML cut changed in the tests, with no expected result changed:
 

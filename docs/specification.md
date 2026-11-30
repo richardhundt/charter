@@ -603,7 +603,7 @@ Example: a head.
  "verdicts": [{"protocol": "sha256:8ad5482c2e43c0d71c8bccb8a4bd5ffb15829b6f52e4d8baecf2901c2a425e2a",
                "verifier": "flint-reference/0.1", "budget": 3000,
                "safe": {"shown": true, "by": ["transfer", "exposed pairs"]},
-               "completes": {"verdict": "proved", "by": "transfer"}}]}
+               "completes": {"verdict": "proved", "by": ["transfer"]}}]}
 ```
 
 Note: the head is not part of the hash. A change of an instruction, an entry of a role type, an annotation or a verdict does not change the identity of the protocol.
@@ -1014,6 +1014,8 @@ Note: a record mints an entry key once. OUT-11 applies when no rule before it gi
 | Each other case. | `refused`, with `already minted` (OUT-11) |
 
 Note: the message that mints an entry key can be a message of a round. Then one round gives the enactment its value for that key, and no engine accepts the same message in another round. A protocol can say in this way that one of many rounds is chosen.
+
+Note: the key of such a protocol is an entry key because a second message mints it, and that message has no key among its inputs. A role can send the second message as the first message of an enactment. Then the enactment has a value for the key and it has no round. The record after that message is a reached record, and the protocol completes only if a done record is reached from it also (section 8.3). Example: the opening message `Ask` mints `rfq` and produces the required parameter `item`. The second message, `Direct`, mints `rfq` and the entry key `order`. After `Direct`, no engine accepts `Ask`, and no other message produces `item`. Thus no record after `Direct` is done, and the protocol does not complete. When a message that has `rfq` as an input produces `item`, a done record is reached after each of the two messages. run: `tests/verdict/test_section_8_safety.py`, on the walked records of the two protocols, with two values for each key.
 
 Note: an engine has a message template for each transaction that it accepts: the template has the message and the input keys of the transaction. The template is the only one with that message and those keys, and its `in` is the `in` of the outcome. Basis: proved: a proof by hand, by the proof reader, 2026-11-30 (`docs/theory/mint_once_proofs.md`, section 2). No machine checked the proof. A transaction with the outcome `conflict` can have no template. run: `tests/verdict/test_section_8_safety.py`, on the walked records of each protocol of that file.
 
