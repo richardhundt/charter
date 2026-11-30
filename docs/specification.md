@@ -127,7 +127,9 @@ Note: the answer contains no text. An implementation can give a text to a person
 
 There is no conformance class for a verifier. There is one reference verifier. A verdict contains the name of the verifier that made it and the hash of the protocol that it applies to.
 
-Note: a verdict has no signature. The caller decides whether to trust the source of a protocol document.
+A party that loads a protocol document for use is responsible for its verdict. The party runs a verifier on the body of the document, or it trusts the party that did. A verdict in the head is the record of such a run.
+
+Note: a verdict has no signature, and the name of a verifier is a string that each writer of a document can write. A loader cannot tell the run of its own party from the statement of another party.
 
 ### 3.3 What is outside
 
@@ -684,7 +686,7 @@ Note: one safe verdict is sufficient. The other verdicts in the list can say tha
 
 Note: a loader reads the member `completes` only for its form (VER-5). It accepts a document whose protocol is not shown to complete.
 
-Note: a loader does not make a verdict, and it does not examine the protocol for safety. It reads what a verifier wrote. The caller decides whether to trust the source of the document (section 3.2).
+Note: a loader does not make a verdict, and it does not examine the protocol for safety. It reads what a verdict says. Thus CONF-4 finds a document for which no verifier was run. It does not show that a verdict is true. The party that loads the document is responsible for the verdict (section 3.2).
 
 Note: each verdict in the head is about the body of the document (DOC-17). An engine does not read a verdict.
 
