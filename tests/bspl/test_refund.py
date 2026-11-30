@@ -5,16 +5,16 @@ page: five roles, nine messages, two exclusive choices and a gate (Payments
 cannot be asked to pay before the Carrier has confirmed receipt).  These tests
 pin the behaviour the page shows:
 
-* ``refund.bspl.yaml`` verifies clean.  It is written the BSPL way: the
+* ``refund.charter`` is shown safe and completes.  It is written the BSPL way: the
   public parameters are what every enactment ends by binding (``decision``
   from Approve or Reject, ``settlement`` from Reject or, at the end,
   Refunded); what one branch alone binds is private.
-* ``refund_unsafe.bspl.yaml`` (the earlier, all-public contract, except
-  ``Refunded`` binds ``amount`` as ``out``) is rejected: it is safe by
-  knowledge (Payments only learns a ``returnId`` through a message that also
-  carries ``amount``, so ``Refunded`` is never enabled) but not live, because
-  ``transactionId`` can then never be produced.  The verifier reports the
-  stranded outputs as errors.
+* ``refund_unsafe.charter`` (the earlier, all-public contract, except
+  ``Refunded`` binds ``amount`` as ``out``) is shown safe (Payments only
+  learns a ``returnId`` through a message that also carries ``amount``, so
+  ``Refunded`` is never enabled) and does not complete, because
+  ``transactionId`` can then never be produced: the verdict on completion is
+  ``refuted``, from the start.
 """
 
 from pathlib import Path
@@ -23,7 +23,7 @@ import pytest
 
 from flint.ail import Charters
 from flint.model.protocol import Protocol
-from flint.verifier.verify import Severity, verify
+from flint.verifier.verdict import verdict
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"
 ROLES = ["carrier", "customer", "finance", "payments", "support"]
@@ -38,6 +38,19 @@ def refund() -> Protocol:
 @pytest.fixture
 def refund_unsafe() -> Protocol:
     return Charters().read_file(PROTOCOLS_DIR / "refund_unsafe.charter")
+
+
+class TestRefundVerdict:
+    def test_refund_is_shown_safe_and_completes(self, refund: Protocol):
+        said = verdict(refund, max_states=3_000)
+        assert said["safe"]["shown"] is True
+        assert said["completes"]["verdict"] == "proved"
+
+    def test_unsafe_refund_is_shown_safe_and_does_not_complete(self, refund_unsafe: Protocol):
+        said = verdict(refund_unsafe, max_states=3_000)
+        assert said["safe"] == {"shown": True, "by": ["transfer", "exposed pairs"]}
+        assert said["completes"]["verdict"] == "refuted"
+        assert said["completes"]["run"] == []       # no done record is reached from the start
 
 
 class TestRefundShape:
@@ -67,28 +80,3 @@ class TestRefundShape:
         assert good["Refunded"]["amount"].value == "in"
         assert bad["Refunded"]["amount"].value == "out"
 
-
-class TestRefundVerification:
-    def test_refund_verifies_clean(self, refund: Protocol):
-        assert verify(refund) == []
-
-    def test_unsafe_refund_is_safe_by_knowledge_but_not_live(self, refund_unsafe: Protocol):
-        violations = verify(refund_unsafe)
-        errors = [v for v in violations if v.severity == Severity.ERROR]
-        warnings = [v for v in violations if v.severity == Severity.WARNING]
-        assert errors, "the unsafe contract must be refused"
-
-        assert warnings == []
-
-        # The real defect is liveness: Refunded is a third branch of the
-        # Refund/Escalate choice on amount, so transactionId is stranded
-        # whichever branch support takes.  Every parameter of this contract
-        # is public, and a nil binds nothing, so each branch also leaves the
-        # other's outputs unbound.
-        guarded = [v for v in errors if v.check == "liveness:guarded_choice_completion"]
-        assert {v.context["message"]: v.context["missing_outputs"] for v in guarded} == {
-            "Refund": ["authorization", "escalation", "transactionId"],
-            "Escalate": ["transactionId"],
-            "Refunded": ["authorization", "escalation"],
-        }
-        assert len(guarded) == len(errors)

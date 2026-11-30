@@ -28,7 +28,7 @@ from flint.verifier.history import History, is_complete, unbound_parameters
 from flint.ail import CharterError, Charters
 from flint.ail.printer import Printer
 from flint.model.protocol import Protocol
-from flint.verifier.verify import verify
+from flint.verifier.verdict import completes
 
 ROOT = Path(__file__).parents[2]
 VECTORS_PATH = Path(__file__).parent / "vectors" / "nilable.json"
@@ -185,7 +185,7 @@ def _observe(case: dict[str, Any]) -> dict[str, Any]:
     observed: dict[str, Any] = {"refused": None, "parameters": _parameters(protocol), "hash": protocol.content_hash}
     if "initial" in case:
         observed["incomplete"] = unbound_parameters(protocol, {"buyer": History(initial=case["initial"])}, LINE)
-        observed["verify"] = sorted({v.check for v in verify(protocol)})
+        observed["completes"] = completes(protocol, max_states=3_000)["verdict"]
     return observed
 
 
@@ -233,9 +233,9 @@ def test_the_vectors_say_what_the_rules_say() -> None:
     assert by_id["cart-with-nilable"]["hash"] != by_id["cart-without-nilable"]["hash"]
     assert by_id["cart-with-nilable"]["incomplete"] == []
     assert by_id["cart-without-nilable"]["incomplete"] == ["qty"]
-    # The verifier's guarded-choice report skips a nilable parameter (the note after R-9.11-7).
-    assert by_id["cart-with-nilable"]["verify"] == []
-    assert by_id["cart-without-nilable"]["verify"] == ["liveness:guarded_choice_completion"]
+    # The verdict on completion skips a nilable parameter: done does not ask for it (DON-1).
+    assert by_id["cart-with-nilable"]["completes"] == "proved"
+    assert by_id["cart-without-nilable"]["completes"] == "refuted"
 
 
 def test_the_printer_writes_it_back() -> None:

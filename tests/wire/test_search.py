@@ -131,7 +131,7 @@ def test_the_search_reads_the_rules_from_history() -> None:
     ]
 
 
-SEARCHED = ("search.json", "safety.json", "liveness.json", "report.json", "rounds.json", "history.json")
+SEARCHED = ("search.json", "safety.json", "liveness.json", "safety_text.json", "rounds.json", "history.json")
 """The vectors whose protocols :func:`test_every_send_is_enabled` searches."""
 
 

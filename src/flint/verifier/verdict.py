@@ -42,7 +42,7 @@ from flint.verifier.line_safety import line_safety
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import round_keys
 from flint.verifier.search import safety_under_lost
-from flint.verifier.verify import safety_text
+from flint.verifier.safety_text import safety_text
 
 VERIFIER = "flint-reference/0.1"
 """What a verdict made here names as its verifier."""

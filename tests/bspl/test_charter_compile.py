@@ -9,7 +9,7 @@ from flint.verifier.history import History, Instance, insert
 from flint.ail import Charters
 from flint.model.models import Adornment, Scalar, ScalarType
 from flint.model.protocol import Protocol
-from flint.verifier.verify import verify
+from flint.verifier.verdict import verdict
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"
 
@@ -56,9 +56,6 @@ class TestRefund:
     def refund(self) -> Protocol:
         return Charters().compile_file(PROTOCOLS_DIR / "refund.charter")
 
-    def test_compiles_and_verifies_clean(self, refund: Protocol):
-        assert verify(refund) == []
-
     def test_types_are_the_declared_types(self, refund: Protocol):
         assert refund.parameter("shippedAt").type == ScalarType(name=Scalar.DATETIME)
         assert refund.parameter("amount").type == ScalarType(name=Scalar.DECIMAL)
@@ -80,16 +77,16 @@ class TestCanonicalExamples:
     def protocols(self) -> dict[str, Protocol]:
         return Charters().compile((PROTOCOLS_DIR / "canonical.charter").read_text())
 
-    def test_five_verify_clean(self, protocols: dict[str, Protocol]):
+    def test_the_six_compile(self, protocols: dict[str, Protocol]):
         assert set(protocols) == {"PingPong", "Purchase", "Review", "Approval", "Fulfilment", "BuyerOrSellerOffer"}
-        for name in ("PingPong", "Purchase", "Review", "Approval", "Fulfilment"):
-            assert verify(protocols[name]) == [], name
 
     def test_offer_is_safe_by_knowledge(self, protocols: dict[str, Protocol]):
         """Section 30.5 is safe by knowledge: after RfqWithBid the seller
         knows ``price`` and QuoteGenerated (``out price``) is never enabled.
-        The occurrence check explores reachable states, so it sees that."""
-        assert verify(protocols["BuyerOrSellerOffer"]) == []
+        The search under LoST sees that, and the verdict shows the protocol
+        safe by transfer."""
+        said = verdict(protocols["BuyerOrSellerOffer"], max_states=3_000)
+        assert said["safe"]["shown"] is True and "transfer" in said["safe"]["by"]
 
     def test_type_aliases_resolve_to_builtins(self, protocols: dict[str, Protocol]):
         ping = protocols["PingPong"]
@@ -139,9 +136,6 @@ class TestComposition:
         assert _role(composite, "reviewer").type == "Reviewer"
         assert composite.role_type_chain("Reviewer") == ["Reviewer", "User", "Agent"]
 
-    def test_composite_verifies_clean(self, composite: Protocol):
-        assert verify(composite) == []
-
     def test_aliasing_does_not_disclose(self, composite: Protocol):
         """Appendix A vector 8: composition unifies meaning, not knowledge.
         The collector, who receives the decision, knows it; the source, who
@@ -173,7 +167,6 @@ class TestComposition:
         """)["Aligned"]
         assert [r.name for r in aligned.roles] == ["collect.collector", "collect.source", "review.reviewer"]
         assert [p.name for p in aligned.key_parameters()] == ["collect.itemId"]
-        assert verify(aligned) == []
 
     def test_incompatible_binding_types_are_refused(self, source: str):
         library = Charters(source)

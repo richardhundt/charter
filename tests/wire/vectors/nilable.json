@@ -521,7 +521,7 @@
       ],
       "hash": "sha256:ee90ceaecef725c5abe63962c5bdc3675fa7714371f85ab4b7eb72958c823217",
       "incomplete": [],
-      "verify": []
+      "completes": "proved"
     },
     {
       "id": "cart-without-nilable",
@@ -616,9 +616,7 @@
       "incomplete": [
         "qty"
       ],
-      "verify": [
-        "liveness:guarded_choice_completion"
-      ]
+      "completes": "refuted"
     }
   ]
 }

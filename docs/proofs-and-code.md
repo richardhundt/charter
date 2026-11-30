@@ -46,6 +46,7 @@ The code for the liveness verdict under LoST was removed (Richard: "Commit and t
 | in `verify.py` | the liveness member of the report and its text |
 | `forbidden_receipts` in `verdict.py`; two liveness numbers in `rounds.py`; two types in `runs.py`; the machine's replay of a run to a failing state | each was read by the removed code alone |
 | three test files (liveness, liveness of a chain, one child of each parent); the liveness parts of nine others and of their two helper modules | the cases of three vector files; the liveness member of three others; two numbers in a fourth |
+| the report borrowed from the platform (`verify.py`, `analysis.py`), in a second cut the same day (Richard: "Yes, cut it") | eight structural findings and what "apply" did with them. The words of a safety verdict stay, in `safety_text.py`. Given up: the sentence that a message can never be sent. The code is at commit `62e4247` |
 
 | Stayed | Why |
 |---|---|
@@ -54,7 +55,6 @@ The code for the liveness verdict under LoST was removed (Richard: "Commit and t
 | In `history.py`: LoST's "complete" and "done", `agrees`, `give` | no code of the verifier reads them now; tests and experiments compare the engine with them. The module says so |
 | The three vector files `liveness.json`, `chain_liveness.json`, `one_child.json`, with their protocols only | the vectors and tests of safety name protocols in them |
 | Seventeen experiment scripts, unchanged, in `experiments/at_d3a0d5e/`; four in `experiments/one_record_solver/` | they need the removed code, or import a script that does; they run at commit `d3a0d5e`. The experiments' index lists them |
-| The borrowed report of structural checks (`verify.report`, `verify.verify`, `analysis.py`) | not part of this removal. No verdict uses it but for the text of a safety verdict; a candidate for a later cut |
 
 ## Where the thinking is
 

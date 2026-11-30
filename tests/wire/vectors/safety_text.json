@@ -1,0 +1,503 @@
+{
+ "spec": "The words of a safety verdict under LoST (flint.verifier.safety_text). Each case names a protocol and the state limit of each search, and gives the safety verdict as [verdict, reason] and its text, null for safe. A run is its steps joined by ' > ', each step its move, its message and its key binding, each value its canonical JSON. 'round_keys' are the protocol's keys other than its entry keys, in its order of keys; every number of rounds of the verdict is a count for each of them. 'words' gives a list of counts with its round keys and the words for it (rounds_text): none, one round key, and more. 'protocols' also holds protocols that no case names: other tests read them here.",
+ "protocols": {
+  "ChainedRace": {
+   "vector": "search.json"
+  },
+  "KnowledgeSpans": {
+   "vector": "history.json"
+  },
+  "Claim": {
+   "fixture": "tests/conformance/fixtures/stuck.charter",
+   "name": "Claim"
+  },
+  "Negotiation": {
+   "vector": "rounds.json"
+  },
+  "BoundedDevelopment": {
+   "vector": "rounds.json"
+  },
+  "PingPongChain": {
+   "fixture": "tests/wire/protocols/ping-pong-chain.charter",
+   "name": "PingPongChain"
+  },
+  "Development": {
+   "vector": "rounds.json"
+  },
+  "Cart": {
+   "fixture": "tests/wire/fixtures/cart.charter",
+   "name": "Cart"
+  },
+  "Purchase": {
+   "fixture": "tests/wire/fixtures/purchase.charter",
+   "name": "Purchase"
+  },
+  "Refund": {
+   "fixture": "tests/bspl/protocols/refund.charter",
+   "name": "Refund"
+  },
+  "JoinByMint": {
+   "vector": "safety.json"
+  },
+  "JoinByMintX": {
+   "vector": "safety.json"
+  },
+  "TwoStarts": {
+   "vector": "search.json"
+  },
+  "NegotiationRewritten": {
+   "fixture": "tests/bspl/protocols/negotiation.charter",
+   "name": "Negotiation"
+  },
+  "BoundedDevelopmentRewritten": {
+   "fixture": "specs/bounded-dev.charter",
+   "name": "BoundedDevelopment"
+  },
+  "LateRace": {
+   "vector": "safety.json"
+  },
+  "NullableKey": {
+   "vector": "liveness.json"
+  },
+  "Commerce": {
+   "fixture": "tests/wire/fixtures/commerce.charter",
+   "name": "Commerce"
+  },
+  "Joint": {
+   "vector": "liveness.json"
+  },
+  "StopOther": {
+   "vector": "rounds.json"
+  },
+  "ThreeLevels": {
+   "vector": "rounds.json"
+  },
+  "TwoEntries": {
+   "vector": "rounds.json"
+  },
+  "SiblingKeys": {
+   "vector": "history.json"
+  },
+  "KindWithRounds": {
+   "vector": "liveness.json"
+  },
+  "ThreeKinds": {
+   "vector": "chain_safety.json"
+  },
+  "Listing14": {
+   "vector": "chains.json"
+  },
+  "RowBlocks": {
+   "vector": "chain_liveness.json"
+  },
+  "DoneStuck": {
+   "vector": "liveness.json"
+  },
+  "NestedFinite": {
+   "vector": "safety.json"
+  },
+  "NewPrefix": {
+   "vector": "chains.json"
+  },
+  "HiddenBad": {
+   "vector": "chains.json"
+  },
+  "FiniteUnderTwo": {
+   "vector": "chains.json"
+  },
+  "OutOfOrder": {
+   "vector": "chain_safety.json"
+  },
+  "ByBound": {
+   "vector": "one_child.json"
+  },
+  "Exact": {
+   "vector": "one_child.json"
+  },
+  "Mixed": {
+   "vector": "one_child.json"
+  },
+  "BothFinite": {
+   "vector": "one_child.json"
+  },
+  "KillDeep": {
+   "vector": "chain_liveness.json"
+  },
+  "DeepStop": {
+   "vector": "one_child.json"
+  },
+  "FirstOnly": {
+   "vector": "one_child.json"
+  },
+  "KillDeepReordered": {
+   "vector": "liveness.json"
+  },
+  "HandedOver": {
+   "vector": "liveness.json"
+  },
+  "Stranded": {
+   "vector": "safety.json"
+  }
+ },
+ "words": [
+  {
+   "counts": [],
+   "keys": [],
+   "text": "the one enactment"
+  },
+  {
+   "counts": [
+    0
+   ],
+   "keys": [
+    "r"
+   ],
+   "text": "0 rounds"
+  },
+  {
+   "counts": [
+    1
+   ],
+   "keys": [
+    "r"
+   ],
+   "text": "1 round"
+  },
+  {
+   "counts": [
+    2
+   ],
+   "keys": [
+    "r"
+   ],
+   "text": "2 rounds"
+  },
+  {
+   "counts": [
+    2,
+    3
+   ],
+   "keys": [
+    "r",
+    "q"
+   ],
+   "text": "2 of r and 3 of q under each parent"
+  },
+  {
+   "counts": [
+    1,
+    2,
+    3
+   ],
+   "keys": [
+    "a",
+    "b",
+    "c"
+   ],
+   "text": "1 of a, 2 of b and 3 of c under each parent"
+  }
+ ],
+ "cases": [
+  {
+   "name": "ChainedRace",
+   "protocol": "ChainedRace",
+   "max_states": 20000,
+   "why": "Unsafe under LoST: the text has the run.",
+   "expect": {
+    "round_keys": [],
+    "safety": [
+     "unsafe",
+     null
+    ],
+    "text": "Safety: unsafe: Y sends a second value of 'p' under (id=\"id_0\"), where X carries the first; the run: send Open(id=\"id_0\") > send X(id=\"id_0\") > receive X(id=\"id_0\") > send Tell(id=\"id_0\") > receive Tell(id=\"id_0\") > send Y(id=\"id_0\")"
+   }
+  },
+  {
+   "name": "KnowledgeSpans",
+   "protocol": "KnowledgeSpans",
+   "max_states": 20000,
+   "why": "Unsafe under LoST: the text has the run.",
+   "expect": {
+    "round_keys": [
+     "r"
+    ],
+    "safety": [
+     "unsafe",
+     null
+    ],
+    "text": "Safety: unsafe: Use sends a second value of 'u' under (id=\"id_0\", r=\"r_0\"), where Other carries the first; the run: send Open(id=\"id_0\") > receive Open(id=\"id_0\") > send Start(id=\"id_0\", r=\"r_0\") > receive Start(id=\"id_0\", r=\"r_0\") > send Other(id=\"id_0\", r=\"r_0\") > send Tell(id=\"id_0\", r=\"r_0\") > receive Tell(id=\"id_0\", r=\"r_0\") > send Use(id=\"id_0\", r=\"r_0\")"
+   }
+  },
+  {
+   "name": "Claim",
+   "protocol": "Claim",
+   "max_states": 20000,
+   "why": "Safe under LoST: no text.",
+   "expect": {
+    "round_keys": [],
+    "safety": [
+     "safe",
+     null
+    ],
+    "text": null
+   }
+  },
+  {
+   "name": "PingPongChain",
+   "protocol": "PingPongChain",
+   "max_states": 20000,
+   "why": "No number for its keys: bounded, and the text names the breach.",
+   "expect": {
+    "round_keys": [
+     "pingId",
+     "pongId"
+    ],
+    "safety": [
+     "bounded",
+     "no number"
+    ],
+    "text": "Safety: bounded (no number): the study gives no number of rounds for these keys: key minted under more than one set of keys (pingId); nothing found in 2 of pingId and 2 of pongId under each parent"
+   }
+  },
+  {
+   "name": "Budget",
+   "protocol": "Refund",
+   "max_states": 10,
+   "why": "The budget at its smallest: safety by the constraints stops at it: bounded, budget.",
+   "expect": {
+    "round_keys": [],
+    "safety": [
+     "bounded",
+     "budget"
+    ],
+    "text": "Safety: bounded (budget): the constraints of the one enactment stopped at their budget of 10 candidate supports"
+   }
+  },
+  {
+   "name": "JoinByMint",
+   "protocol": "JoinByMint",
+   "max_states": 20000,
+   "why": "Two roles mint r under one binding of t (record 0018): unsafe, with the run to the second mint.",
+   "expect": {
+    "round_keys": [
+     "r"
+    ],
+    "safety": [
+     "unsafe",
+     null
+    ],
+    "text": "Safety: unsafe: Y mints 'r' under (t=\"t_0\"), where X of another role has minted it and c has not seen that value, so both may pick the same; the run: send Open(t=\"t_0\") > receive Open(t=\"t_0\") > send X(r=\"r_0\", t=\"t_0\") > send Y(r=\"r_0\", t=\"t_0\")"
+   }
+  },
+  {
+   "name": "JoinByMintX",
+   "protocol": "JoinByMintX",
+   "max_states": 20000,
+   "why": "JoinByMint with out x on both: the mint conflict on r is met first.",
+   "expect": {
+    "round_keys": [
+     "r"
+    ],
+    "safety": [
+     "unsafe",
+     null
+    ],
+    "text": "Safety: unsafe: Y mints 'r' under (t=\"t_0\"), where X of another role has minted it and c has not seen that value, so both may pick the same; the run: send Open(t=\"t_0\") > receive Open(t=\"t_0\") > send X(r=\"r_0\", t=\"t_0\") > send Y(r=\"r_0\", t=\"t_0\")"
+   }
+  },
+  {
+   "name": "TwoStarts",
+   "protocol": "TwoStarts",
+   "max_states": 20000,
+   "why": "Two entry messages of different roles mint id (record 0018): unsafe, with the run.",
+   "expect": {
+    "round_keys": [],
+    "safety": [
+     "unsafe",
+     null
+    ],
+    "text": "Safety: unsafe: OpenB mints 'id' under (), where OpenA of another role has minted it and b has not seen that value, so both may pick the same; the run: send OpenA(id=\"id_0\") > send OpenB(id=\"id_0\")"
+   }
+  },
+  {
+   "name": "NegotiationRewritten",
+   "protocol": "NegotiationRewritten",
+   "max_states": 20000,
+   "why": "Negotiation as its file has it: safe, no text.",
+   "expect": {
+    "round_keys": [
+     "round"
+    ],
+    "safety": [
+     "safe",
+     null
+    ],
+    "text": null
+   }
+  },
+  {
+   "name": "BoundedDevelopmentRewritten",
+   "protocol": "BoundedDevelopmentRewritten",
+   "max_states": 20000,
+   "why": "BoundedDevelopment as its file has it: safe, no text.",
+   "expect": {
+    "round_keys": [
+     "round"
+    ],
+    "safety": [
+     "safe",
+     null
+    ],
+    "text": null
+   }
+  },
+  {
+   "name": "LateRace",
+   "protocol": "LateRace",
+   "max_states": 20000,
+   "why": "No conflict at one round, a conflict at two: unsafe, with the run.",
+   "expect": {
+    "round_keys": [
+     "r"
+    ],
+    "safety": [
+     "unsafe",
+     null
+    ],
+    "text": "Safety: unsafe: ActD sends a second value of 'g' under (id=\"id_0\"), where ActC carries the first; the run: send Open(id=\"id_0\") > send Start(id=\"id_0\", r=\"r_0\") > receive Start(id=\"id_0\", r=\"r_0\") > send TellC(id=\"id_0\", r=\"r_0\") > receive TellC(id=\"id_0\", r=\"r_0\") > send Start(id=\"id_0\", r=\"r_1\") > receive Start(id=\"id_0\", r=\"r_1\") > send TellD(id=\"id_0\", r=\"r_1\") > receive TellD(id=\"id_0\", r=\"r_1\") > send ActC(id=\"id_0\") > send ActD(id=\"id_0\")"
+   }
+  },
+  {
+   "name": "NullableKey",
+   "protocol": "NullableKey",
+   "max_states": 20000,
+   "why": "A round key of a struct type whose one field is optional has two values (R-6.3-1): safe, no text.",
+   "expect": {
+    "round_keys": [
+     "r"
+    ],
+    "safety": [
+     "safe",
+     null
+    ],
+    "text": null
+   }
+  },
+  {
+   "name": "OneEnactmentBudget",
+   "protocol": "Commerce",
+   "max_states": 10,
+   "why": "Safe by the constraints within a budget of 10: no text.",
+   "expect": {
+    "round_keys": [],
+    "safety": [
+     "safe",
+     null
+    ],
+    "text": null
+   }
+  },
+  {
+   "name": "Joint",
+   "protocol": "Joint",
+   "max_states": 20000,
+   "why": "Safe: no text.",
+   "expect": {
+    "round_keys": [
+     "r"
+    ],
+    "safety": [
+     "safe",
+     null
+    ],
+    "text": null
+   }
+  },
+  {
+   "name": "SearchBudget",
+   "protocol": "KindWithRounds",
+   "max_states": 50,
+   "why": "Not covered (a key minted under a round of one of two kinds under the task, a shape left argued), so the search decides, and stops at its budget: bounded, budget, in the search's words.",
+   "expect": {
+    "round_keys": [
+     "q",
+     "r",
+     "s"
+    ],
+    "safety": [
+     "bounded",
+     "budget"
+    ],
+    "text": "Safety: bounded (budget): the search of 2 of q, 2 of r and 2 of s under each parent stopped at its budget of 50 states, with 1 of q, 1 of r and 1 of s under each parent searched to the end"
+   }
+  },
+  {
+   "name": "NoTask",
+   "protocol": "TwoEntries",
+   "max_states": 20000,
+   "why": "No message carries the entry keys id and other together, and they are not @external: a shape of keys with no number: bounded, no number.",
+   "expect": {
+    "round_keys": [
+     "r"
+    ],
+    "safety": [
+     "bounded",
+     "no number"
+    ],
+    "text": "Safety: bounded (no number): the study gives no number of rounds for these keys: a shape of keys the study does not list; nothing found in 2 rounds"
+   }
+  },
+  {
+   "name": "ArguedNumber",
+   "protocol": "ThreeKinds",
+   "max_states": 20000,
+   "why": "Three kinds of round under one task, neither a chain nor two kinds: the basis stays argued: bounded, argued number.",
+   "expect": {
+    "round_keys": [
+     "q",
+     "r",
+     "s"
+    ],
+    "safety": [
+     "bounded",
+     "argued number"
+    ],
+    "text": "Safety: bounded (argued number): nothing found in 2 of q, 2 of r and 2 of s under each parent, a number the study argues and does not prove"
+   }
+  },
+  {
+   "name": "ThreeLevels",
+   "protocol": "ThreeLevels",
+   "max_states": 20000,
+   "why": "A chain (record 0024), covered: unsafe from one round with two steps, with the run.",
+   "expect": {
+    "round_keys": [
+     "q",
+     "r"
+    ],
+    "safety": [
+     "unsafe",
+     null
+    ],
+    "text": "Safety: unsafe: ActD sends a second value of 'g' under (id=\"id_0\", r=\"r_0\"), where ActC carries the first; the run: send Open(id=\"id_0\") > send Round(id=\"id_0\", r=\"r_0\") > send Step(id=\"id_0\", q=\"q_0\", r=\"r_0\") > receive Step(id=\"id_0\", q=\"q_0\", r=\"r_0\") > send TellC(id=\"id_0\", q=\"q_0\", r=\"r_0\") > receive TellC(id=\"id_0\", q=\"q_0\", r=\"r_0\") > send Step(id=\"id_0\", q=\"q_1\", r=\"r_0\") > receive Step(id=\"id_0\", q=\"q_1\", r=\"r_0\") > send TellD(id=\"id_0\", q=\"q_1\", r=\"r_0\") > receive TellD(id=\"id_0\", q=\"q_1\", r=\"r_0\") > send ActC(id=\"id_0\", r=\"r_0\") > send ActD(id=\"id_0\", r=\"r_0\")"
+   }
+  },
+  {
+   "name": "ThreeLevelsBudget",
+   "protocol": "ThreeLevels",
+   "max_states": 100,
+   "why": "The safety series of a chain stops at its budget at its first point: bounded, budget.",
+   "expect": {
+    "round_keys": [
+     "q",
+     "r"
+    ],
+    "safety": [
+     "bounded",
+     "budget"
+    ],
+    "text": "Safety: bounded (budget): the constraints of 1 of q and 1 of r under each parent stopped at their budget of 100 candidate supports, with 0 of q and 0 of r under each parent decided to the end"
+   }
+  }
+ ]
+}

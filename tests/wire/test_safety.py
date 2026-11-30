@@ -196,7 +196,7 @@ def test_first_conflict_at(name: str, rounds: int) -> None:
 
 ORACLE_LIMIT = 50_000
 """The states the search, the oracle, holds at each round limit."""
-SEARCHED = ("search.json", "safety.json", "liveness.json", "report.json", "rounds.json", "history.json")
+SEARCHED = ("search.json", "safety.json", "liveness.json", "safety_text.json", "rounds.json", "history.json")
 """The vectors whose covered protocols the constraints are compared on."""
 
 
