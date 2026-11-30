@@ -1,0 +1,9 @@
+protocol MoreWork {
+ roles { a: Agent; b: Agent; }
+ bindings { t: String @key @external; r: String @key; q: String; stop: String @nilable; }
+ messages {
+   a -> b.Start  { in t; out r; }
+   a -> b.Finish { in t; in r; nil stop; out q; }
+   a -> b.Stop   { in t; out stop; }
+ }
+}

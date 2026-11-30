@@ -1,0 +1,9 @@
+protocol RoundOnly {
+  roles { a: Agent; b: Agent; }
+  bindings { id: String @key @external; r: String @key; q: String; w: String; }
+  messages {
+    a -> b.Start { in id; out r; }
+    a -> b.Tag   { in r; out q; }
+    b -> a.Seen  { in id; in r; in q; out w; }
+  }
+}

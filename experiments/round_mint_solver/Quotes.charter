@@ -1,0 +1,14 @@
+protocol Quotes {
+  roles { buyer: Agent; seller: Agent; }
+  bindings { rfq: String @key; quote: String @key; order: String @key;
+             item: String; price: String; paid: String; shipped: String; }
+  messages {
+    buyer  -> seller.Ask      { out rfq; }
+    buyer  -> seller.Direct   { out rfq; out order; }
+    buyer  -> seller.Describe { in rfq; out item; }
+    seller -> buyer.Quote     { in rfq; in item; out quote; out price; }
+    buyer  -> seller.Accept   { in rfq; in quote; in price; out order; }
+    buyer  -> seller.Pay      { in rfq; in order; out paid; }
+    seller -> buyer.Ship      { in rfq; in order; in paid; out shipped; }
+  }
+}

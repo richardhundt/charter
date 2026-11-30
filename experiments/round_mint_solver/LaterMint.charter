@@ -1,0 +1,10 @@
+protocol LaterMint {
+  roles { a: Agent; b: Agent; c: Agent; }
+  bindings { u: String @key @external; r: String @key; t: String @key; p: String; z: String @nilable; }
+  messages {
+    a -> b.Round { in u; out r; }
+    a -> b.Make  { in u; in r; out t; out p; }
+    a -> b.Root  { out t; in z; }
+    b -> c.Z     { in t; out z; }
+  }
+}

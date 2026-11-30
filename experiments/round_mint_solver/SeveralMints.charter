@@ -1,0 +1,11 @@
+protocol SeveralMints {
+  roles { a: Agent; b: Agent; c: Agent; }
+  bindings { t: String @external @key; k: String @key; j: String @key; r: String @key; }
+  messages {
+    a -> b.K     { out k; }
+    c -> a.Both  { out k; out j; }
+    a -> b.Start { in t; out r; }
+    a -> b.Take  { in t; in r; out k; out j; }
+    a -> b.Next  { in k; out j; }
+  }
+}

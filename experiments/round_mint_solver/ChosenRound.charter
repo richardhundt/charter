@@ -1,0 +1,11 @@
+protocol ChosenRound {
+      roles { a: Agent; b: Agent; }
+      bindings { id: String @key; r: String @key; pick: String @key; result: String; }
+      messages {
+        a -> b.Open  { out id; }
+        a -> b.Whole { out id; out pick; }
+        a -> b.Round { in id; out r; }
+        b -> a.Pick  { in id; in r; out pick; }
+        a -> b.Close { in id; in pick; out result; }
+      }
+    }
