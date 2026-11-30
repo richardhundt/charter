@@ -299,12 +299,12 @@ def test_what_the_fixtures_come_to() -> None:
     were 49 fixtures until 2026-11-29; the four that broke key integrity are
     refused charters since (``MSG-8``), and none of them was shown safe.
     Until 2026-11-30 completion was proved for 36 of the 44 and refuted for
-    none; it is decided on one record now."""
+    none; it is decided on one record now, for each of them."""
     records = [verdict(protocol, max_states=BUDGET) for _, protocol in CORPUS]
     shown = [r for r in records if r["safe"]["shown"]]
     words = [r["completes"]["verdict"] for r in shown]
     assert (len(records), len(shown)) == (45, 44)
-    assert (words.count("proved"), words.count("refuted"), words.count("not established")) == (37, 5, 2)
+    assert (words.count("proved"), words.count("refuted"), words.count("not established")) == (39, 5, 0)
 
 
 def test_a_budget_is_a_whole_number_however_it_is_written() -> None:

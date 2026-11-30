@@ -1,26 +1,32 @@
 """Whether a protocol completes on one record (the specification's section 8.3).
 
 A protocol completes when each reached record can still reach a record that
-is done.  This module decides that for two shapes of protocol, on the
+is done.  This module decides that for three shapes of protocol, on the
 compiled machine of the solver (:class:`flint.verifier.constraints.machine.Machine`),
 with every message received at the moment it is sent.  It does not call the
 engine while it searches.
 
-What it rests on: ``docs/theory/one_record_solver_proofs.md`` (the proof
-reader's ninth answer, 2026-11-30) and, for the numbers of rounds,
-``docs/theory/one_line_walk_proofs.md`` (the eighth).  The proofs are by
-hand; no machine checked them.  ``tests/verdict/test_completion.py``
-compares each step and each answer of this module with the engine.
+What it rests on: the proof reader's answers of 2026-11-30.  The ninth
+(``docs/theory/one_record_solver_proofs.md``) is for the first two shapes,
+the tenth (``docs/theory/round_mint_solver_proofs.md``) for the third, and
+the eighth (``docs/theory/one_line_walk_proofs.md``) for the numbers of
+rounds.  The proofs are by hand; no machine checked them.
+``tests/verdict/test_completion.py`` compares each step and each answer of
+this module with the engine.
 
-**The two shapes** (:func:`shape`).
+**The three shapes** (:func:`shape`), the first that fits.
 
 * *One level*: each message has each key of the protocol, and no message
   has a key as an input and another key as an output.
 * *A task and its rounds*: the keys are the entry keys and one more key,
   the *round key*; each message has each entry key; no message that has
   the round key mints an entry key.
+* *One round key*: exactly one key is not an entry key, the round key.  A
+  message can have some of the entry keys, and a message that has the
+  round key can mint an entry key.
 
-A protocol of another shape gets no answer here.
+A protocol of another shape gets no answer here: it has two or more keys
+that are not entry keys, or it has none and is not of one level.
 
 **A cell** is a message of the task, or a message of a round at one round:
 a slot of the machine.  A set of cells stands for a record.  Two sets that
@@ -29,11 +35,13 @@ differ by the names of the rounds are one set (:meth:`Cells.canonical`).
 **A step** adds one cell to a set (:meth:`Cells.steps`).  The cell is not in
 the set and is not impossible; no cell of the set excludes it (two mints of
 one key at one place); each of its inputs has a teacher in the set; no cell
-of the set gives a forbidden observation for it; and no cell of the set at
-the same place produces a parameter that it produces.  The first five are
-the machine's masks.  The last is not in the machine: with it a step is
-exactly a transaction that the engine accepts, also for a protocol that is
-not safe (the ninth answer, section 1).
+of the set gives a forbidden observation for it.  Those are the machine's
+masks.  Two more tests are not in the machine.  No cell of the set at the
+same place produces a non-key that the cell produces (the ninth answer,
+section 1).  And no cell of the set, at any place, mints an entry key that
+the cell mints: a record mints an entry key once (``OUT-11``; the tenth
+answer, section 1).  With the two, a step is exactly a transaction that the
+engine accepts, also for a protocol that is not safe.
 
 A step is tested before the set that it leads to is recorded.  A set that
 was recorded when a step to it failed could not be reached again by a step
@@ -42,10 +50,14 @@ that succeeds (``SeenTrap`` of the ninth answer).
 **Done** (:meth:`Cells.done`) is DON-1 for the record of a set, read from
 the set.  One level: the record has a task when a cell is in the set, or
 when every key is external; each required parameter that is not external
-has a cell that produces it.  Rounds: one round or more has a cell; each
-required parameter of the task has a cell of the task that produces it;
-each required parameter of a round has such a cell in each round that has
-a cell.
+has a cell that produces it.  With a round key (the tenth answer, section
+2), all of these: a cell has each entry key, or each entry key is
+external; one round or more has a cell; each required parameter of the
+task has a cell of the task that produces it; for each round that has a
+cell, the external keys, the keys of the cells of the task, and the keys
+of the cells of that round that have an entry key are all the keys; and
+each required parameter of a round has a cell that produces it in each
+round that has a cell.
 
 **The decision** (:func:`completion`), by the way that is named in the
 verdict (:class:`By`).  *Least* is, for a set, the least count of rounds of
@@ -61,9 +73,29 @@ a done set that steps lead to from it.
   ``D`` the count of :func:`pairs`, every reached set with ``c`` rounds,
   ``c`` up to ``1 + D``, has a least of ``max(1, c) + D`` or less, in the
   machine with ``1 + 2·D`` rounds.
+* ``round messages``, for the third shape: the round key has a type of
+  infinitely many values.  With ``S`` the count of messages that have the
+  round key (:func:`round_messages`), every reached set with ``c`` rounds,
+  ``c`` up to ``S``, has a least of ``c + S - u`` or less, where ``u`` is
+  how many of those messages have a cell in the set, in the machine with
+  ``max(S, 2·S - 1)`` rounds (the tenth answer, section 4).
 * ``every value``: the round key has a type of ``n`` values, ``n`` no more
   than :data:`ROUNDS_WALKED_IN_FULL`.  Every reached set of the machine
   with ``n`` rounds leads to a done set.
+
+* ``chosen round``, for the third shape, whatever the type of the round
+  key (the tenth answer, section 5 (c)).  One message starts a round, and
+  it mints no entry key.  Each other message of a round mints an entry
+  key, and each two of them mint one in common, so a record has at most one
+  of them (``OUT-11``): one round is chosen.  And at each done set of the
+  machine with one round, a second round that has only its start is whole
+  and has each required parameter of a round (:func:`_a_bare_round_is_done`).
+  Then one round decides: every reached set of the machine with one round
+  leads to a done set.
+
+The check behind ``one round`` is made for the second shape only.  For the
+third it is wrong in the two directions (the tenth answer, section 5), and
+``chosen round`` is the check that is made there.
 
 A round key of finitely many values, more than that, with no certificate,
 gets no answer: its values cannot all be walked, and no smaller number is
@@ -104,10 +136,11 @@ NEVER = 1 << 62
 
 
 class Shape(StrEnum):
-    """The two shapes that this module decides (the module's doc)."""
+    """The three shapes that this module decides (the module's doc)."""
 
     ONE_LEVEL = "one level"
     ROUNDS = "rounds"
+    ROUND_KEY = "one round key"
 
 
 class By(StrEnum):
@@ -116,6 +149,8 @@ class By(StrEnum):
     ONE_LEVEL = "one level"
     ONE_ROUND = "one round"
     ROUNDS = "rounds"
+    ROUND_MESSAGES = "round messages"
+    CHOSEN_ROUND = "chosen round"
     EVERY_VALUE = "every value"
 
 
@@ -174,8 +209,8 @@ def _adorned(message: MessageDefinition, names: frozenset[str], adornment: Adorn
 
 
 def shape(protocol: Protocol) -> tuple[Shape, str | None] | None:
-    """The shape of *protocol* and, for rounds, its round key; none when it
-    has neither shape (the module's doc)."""
+    """The shape of *protocol* and its round key, if it has one; none when
+    it has none of the three shapes (the module's doc)."""
     keys = frozenset(p.name for p in protocol.key_parameters())
     entry = frozenset(protocol.entry_keys())
     messages = protocol.messages
@@ -190,10 +225,15 @@ def shape(protocol: Protocol) -> tuple[Shape, str | None] | None:
     for m in messages:
         carried = _carried(m, keys)
         if not entry <= carried:
-            return None
+            return Shape.ROUND_KEY, inner
         if inner in carried and _adorned(m, entry, Adornment.OUT):
-            return None
+            return Shape.ROUND_KEY, inner
     return Shape.ROUNDS, inner
+
+
+def round_messages(protocol: Protocol, inner: str) -> int:
+    """``S``: how many messages have the round key *inner*."""
+    return sum(1 for m in protocol.messages if any(mp.name == inner for mp in m.parameters))
 
 
 def pairs(protocol: Protocol, inner: str) -> int:
@@ -237,7 +277,9 @@ class Cells:
         self.machine = Machine(protocol, inner, rounds if inner is not None else 1)
         self._every = (1 << len(self.machine.slots)) - 1
         self._rival = self._rivals()
+        self._once = self._minted_once(frozenset(protocol.entry_keys()))
         self._seed_is_whole = all(p.external for p in protocol.key_parameters())
+        self._set_keys(protocol)
         self._task_needs: list[int] = []
         self._round_needs: list[int] = []
         for p in protocol.parameters:
@@ -257,6 +299,31 @@ class Cells:
                     mask |= 1 << j
             found.append(mask)
         return tuple(found)
+
+    def _minted_once(self, entry: frozenset[str]) -> tuple[int, ...]:
+        """For each cell, the other cells, at any place, that mint an entry
+        key that it mints."""
+        minted = [slot.outs & entry for slot in self.machine.slots]
+        found = []
+        for i, mine in enumerate(minted):
+            mask = 0
+            for j, other in enumerate(minted):
+                if j != i and other & mine:
+                    mask |= 1 << j
+            found.append(mask)
+        return tuple(found)
+
+    def _set_keys(self, protocol: Protocol) -> None:
+        """What "done" reads of the keys: each key is one bit."""
+        m = self.machine
+        bit = {p.name: 1 << n for n, p in enumerate(protocol.key_parameters())}
+        entry = sum(bit[name] for name in protocol.entry_keys())
+        self._every_key = sum(bit.values())
+        self._external_keys = sum(bit[p.name] for p in protocol.key_parameters() if p.external)
+        self._carried = tuple(sum(bit[name] for name in (slot.ins | slot.outs) & m.keys) for slot in m.slots)
+        self._has_an_entry_key = sum(1 << i for i, carried in enumerate(self._carried) if carried & entry)
+        self._has_each_entry_key = sum(1 << i for i, carried in enumerate(self._carried) if carried & entry == entry)
+        self._seed_has_each_entry_key = self._external_keys & entry == entry
 
     def _add_need(self, name: str) -> None:
         """The cells that produce the required parameter *name*: of the
@@ -293,10 +360,34 @@ class Cells:
             return False
         if self.inner is None:
             return self._seed_is_whole or sent != 0
-        occupied = [profile for profile in self.profiles(sent) if profile]
-        if not occupied:
+        if not (self._seed_has_each_entry_key or sent & self._has_each_entry_key):
             return False
-        return all(need & profile for profile in occupied for need in self._round_needs)
+        m = self.machine
+        task_keys = self._keys_of(sent & m.task) | self._external_keys
+        occupied = 0
+        for c, profile in enumerate(self.profiles(sent)):
+            if not profile:
+                continue
+            occupied += 1
+            if task_keys | self._keys_of(sent & m.copy(c) & self._has_an_entry_key) != self._every_key:
+                return False
+            if any(not need & profile for need in self._round_needs):
+                return False
+        return occupied > 0
+
+    def _keys_of(self, cells: int) -> int:
+        """The keys that the cells of *cells* have, as bits."""
+        found = 0
+        for i in indices(cells):
+            found |= self._carried[i]
+        return found
+
+    def present(self, sent: int) -> int:
+        """How many messages of a round have a cell in *sent*, in whichever round."""
+        union = 0
+        for profile in self.profiles(sent):
+            union |= profile
+        return union.bit_count()
 
     # -- the steps ------------------------------------------------------------------------
 
@@ -321,7 +412,7 @@ class Cells:
         allowed = self._every if every_round or self.inner is None else self._open(sent)
         found = []
         for i in indices(allowed & ~sent & ~m.impossible):
-            if m.exclusive[i] & sent or self._rival[i] & sent or m.forbid[i] & seen:
+            if (m.exclusive[i] | self._rival[i] | self._once[i]) & sent or m.forbid[i] & seen:
                 continue
             if all(teachers & seen for teachers in m.need[i]):
                 found.append(i)
@@ -450,19 +541,21 @@ def _failing(by: By, cells: Cells, after: dict[int, tuple[int, ...]], least: dic
     match by:
         case By.ROUNDS:
             return [s for s in after if cells.width(s) <= 1 + count and least[s] > max(1, cells.width(s)) + count]
-        case By.ONE_LEVEL | By.ONE_ROUND | By.EVERY_VALUE:
+        case By.ROUND_MESSAGES:
+            return [s for s in after if cells.width(s) <= count and least[s] > cells.width(s) + count - cells.present(s)]
+        case By.ONE_LEVEL | By.ONE_ROUND | By.CHOSEN_ROUND | By.EVERY_VALUE:
             return [s for s in after if least[s] == NEVER]
         case other:
             raise ValueError(f"{other!r} is not a way to decide")
 
 
-def _decide(protocol: Protocol, inner: str | None, rounds: int, by: By, count: int, budget: int) -> Completion:
-    """The decision by *by* on the machine with *rounds* rounds."""
-    cells = Cells(protocol, inner, rounds)
-    try:
-        after = cells.walk(budget)
-    except Spent:
-        return Completion(NOT_ESTABLISHED, None, None, f"more than the budget of {budget} sets, with {rounds} rounds", budget)
+def _past_the_budget(budget: int, rounds: int) -> Completion:
+    return Completion(NOT_ESTABLISHED, None, None, f"more than the budget of {budget} sets, with {rounds} rounds", budget)
+
+
+def _judged(protocol: Protocol, cells: Cells, after: dict[int, tuple[int, ...]], by: By, count: int) -> Completion:
+    """``proved``, or ``refuted`` with the run to the least failing set,
+    for the reached sets *after* of *cells*."""
     failing = _failing(by, cells, after, cells.least(after), count)
     if not failing:
         return Completion(PROVED, by, None, None, len(after))
@@ -470,6 +563,17 @@ def _decide(protocol: Protocol, inner: str | None, rounds: int, by: By, count: i
     run = witness.run(witness.order(min(failing, key=_cells_then_number)))
     witness.replay(run)
     return Completion(REFUTED, by, run, None, len(after))
+
+
+def _decide(protocol: Protocol, inner: str | None, rounds: int, by: By, count: int, budget: int) -> Completion:
+    """The decision by *by* on the machine with *rounds* rounds; *count*
+    is ``D`` for ``rounds`` and ``S`` for ``round messages``."""
+    cells = Cells(protocol, inner, rounds)
+    try:
+        after = cells.walk(budget)
+    except Spent:
+        return _past_the_budget(budget, rounds)
+    return _judged(protocol, cells, after, by, count)
 
 
 def _with_rounds(protocol: Protocol, inner: str, budget: int) -> Completion:
@@ -487,6 +591,74 @@ def _with_rounds(protocol: Protocol, inner: str, budget: int) -> Completion:
     return _decide(protocol, inner, len(values.values), By.EVERY_VALUE, 0, budget)
 
 
+def _one_round_is_chosen(protocol: Protocol, inner: str) -> str | None:
+    """The message that starts a round, when the declarations say that a
+    record has at most one other message of a round (the module's doc,
+    ``chosen round``); none when they do not."""
+    entry = frozenset(protocol.entry_keys())
+    keys = frozenset(p.name for p in protocol.key_parameters())
+    of_a_round = [m for m in protocol.messages if inner in _carried(m, keys)]
+    starts = [m for m in of_a_round if inner in _adorned(m, keys, Adornment.OUT)]
+    if len(starts) != 1 or _adorned(starts[0], entry, Adornment.OUT):
+        return None
+    minted = [_adorned(m, entry, Adornment.OUT) for m in of_a_round if m is not starts[0]]
+    if not minted or any(not first & second for first in minted for second in minted):
+        return None
+    return starts[0].name
+
+
+def _a_bare_round_is_done(protocol: Protocol, inner: str, start: str, done: list[int]) -> bool:
+    """Whether each set of *done*, which are done sets of the machine with
+    one round, is still done with a second round that has only the cell of
+    the message *start*.  The cells of the task and of the first round have
+    the same numbers in the machine with two rounds."""
+    two = Cells(protocol, inner, 2)
+    [bare] = [1 << i for i, slot in enumerate(two.machine.slots) if slot.copy == 1 and slot.message.name == start]
+    return all(two.done(sent | bare) for sent in done)
+
+
+def _by_a_chosen_round(protocol: Protocol, inner: str, budget: int) -> Completion | None:
+    """The decision by ``chosen round``; none when the check does not
+    certify the protocol (the module's doc)."""
+    start = _one_round_is_chosen(protocol, inner)
+    if start is None:
+        return None
+    cells = Cells(protocol, inner, 1)
+    try:
+        after = cells.walk(budget)
+    except Spent:
+        return _past_the_budget(budget, 1)
+    if not _a_bare_round_is_done(protocol, inner, start, [sent for sent in after if cells.done(sent)]):
+        return None
+    return _judged(protocol, cells, after, By.CHOSEN_ROUND, 0)
+
+
+def _with_a_round_key(protocol: Protocol, inner: str, budget: int) -> Completion:
+    """The decision for the third shape (the module's doc)."""
+    [parameter] = [p for p in protocol.parameters if p.name == inner]
+    values = domain(parameter.type, ROUNDS_WALKED_IN_FULL)
+    if values.values is not None and len(values.values) == 1:
+        return _decide(protocol, inner, 1, By.EVERY_VALUE, 0, budget)
+    chosen = _by_a_chosen_round(protocol, inner, budget)
+    if chosen is not None:
+        return chosen
+    if values.infinite:
+        count = round_messages(protocol, inner)
+        return _decide(protocol, inner, max(count, 2 * count - 1), By.ROUND_MESSAGES, count, budget)
+    if values.values is None:
+        why = f"the key '{inner}' has finitely many values, more than {ROUNDS_WALKED_IN_FULL}"
+        return Completion(NOT_ESTABLISHED, None, None, why, 0)
+    return _decide(protocol, inner, len(values.values), By.EVERY_VALUE, 0, budget)
+
+
+def _why_no_shape(protocol: Protocol) -> str:
+    """Why *protocol* has none of the three shapes, in a sentence."""
+    lower = len(protocol.key_parameters()) - len(protocol.entry_keys())
+    if lower > 1:
+        return f"{lower} keys are not entry keys"
+    return "each key is an entry key, and the messages do not all have each key"
+
+
 def completion(protocol: Protocol, *, max_states: int) -> Completion:
     """Whether *protocol* completes on one record, holding at most
     *max_states* sets (the module's doc)."""
@@ -495,13 +667,15 @@ def completion(protocol: Protocol, *, max_states: int) -> Completion:
             return _decide(protocol, None, 0, By.ONE_LEVEL, 0, max_states)
         case (Shape.ROUNDS, str() as inner):
             return _with_rounds(protocol, inner, max_states)
+        case (Shape.ROUND_KEY, str() as inner):
+            return _with_a_round_key(protocol, inner, max_states)
         case None:
-            return Completion(NOT_ESTABLISHED, None, None, "the keys have a shape that is not decided", 0)
+            return Completion(NOT_ESTABLISHED, None, None, _why_no_shape(protocol), 0)
         case other:
             raise ValueError(f"{other!r} is not a shape")
 
 
 __all__ = [
     "By", "Cells", "Completion", "ROUNDS_WALKED_IN_FULL", "Run", "Sent", "Shape", "Spent", "Witness", "WitnessRefused",
-    "completion", "pairs", "shape",
+    "completion", "pairs", "round_messages", "shape",
 ]
