@@ -7,9 +7,8 @@ for a chain, sections 2.2 and 2.4 of ``docs/theory/key_shapes_proofs.md``,
 "part 2"; for two kinds, its sections 2.4 and 4.1).
 
 Section names are those of ``docs/theory/verifying_by_constraints_proofs.md``
-("the proofs").  The Rust plane has the same module
-(``flint_wire::constraints::safety``), and both read
-``tests/wire/vectors/safety.json`` and ``tests/wire/vectors/chain_safety.json``.
+("the proofs").  The vectors are ``tests/wire/vectors/safety.json`` and
+``tests/wire/vectors/chain_safety.json``.
 
 The machine is :class:`~flint.verifier.constraints.machine.Machine`: a limit of
 rounds of the round key and, for a chain, the capacity of each level below
@@ -114,7 +113,7 @@ reports the first point that admits a conflict, not a shortest run.
 support the search takes from its stack that it has not tried before for the
 same pair counts one, refused or not, over all pairs of one limit.  When one
 more would pass the budget, the search stops: not finished.  The count is
-the same on both planes for the same protocol.  Nothing else is counted and
+the same in every run for the same protocol.  Nothing else is counted and
 no clock is read.
 """
 

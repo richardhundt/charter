@@ -29,7 +29,7 @@ Mechanical changes only:
 - In the tests, the path `packages/flint-wire/src/flint/wire/` became `src/spall/`.
 - In the experiment scripts: the imports, the repository root (`parents[2]` became `parents[1]`), and `experiments/key_shapes` became `experiments`.
 
-No runtime string in the package mentioned Flint. What still does, to be dealt with when the code is cut: docstrings cite Flint's decision records, the rule numbers of Flint's specification (`R-…`) and its Rust twin (`flint_wire::…`).
+No runtime string in the package mentioned Flint. What still does, to be dealt with when the code is cut: docstrings cite Flint's decision records, the rule numbers of Flint's specification (`R-…`) and its issues. They also named its Rust twin (`flint_wire::…`) until 2026-11-30, when those sentences were removed.
 
 ## Dependencies the copy brings
 
@@ -179,6 +179,7 @@ Checked on 2026-11-24 with this repository's own `_venv`:
 | principle 7 reworded and a reason for each difference in Appendix A (Richard, 2026-11-30: "Yes, both"); text only | the ten test files that read the specification: 604 passed; the whole suite not run | after the commit of the eighth answer: 34 of 34 rerun without error, `census.out` changed by the new charters; the seven slow tests pass | 15,094 |
 | the code for the liveness verdict under LoST removed (Richard, 2026-11-30: "Commit and then remove"): `verifier/constraints/sets.py`, `histories.py`, `answers.py`; the liveness half of `search.py` (its main function is now `safety_under_lost`) and of `verify.py`; three test files and the cases of three vector files. The safety verdict under LoST is the same before and after on 602 protocols at two budgets | 4,520 passed (949 fewer); the first run had one failure, a test that pins the imports of `rounds.py`, corrected | 17 of the 34 flat scripts need the removed code and are in `experiments/at_d3a0d5e/`, unchanged; the other 17 rerun without error, each with the output of the run before; the four slow tests pass (three went) | 13,551 |
 | the report borrowed from the platform cut (Richard, 2026-11-30: "Yes, cut it"): `verifier/verify.py` and `analysis.py` go, the words of a safety verdict move to `verifier/safety_text.py`; three tests ask the verdict where they asked the report | 4,476 passed (44 fewer); the first run had one failure, in a test written for this cut, corrected | the 17 scripts in `experiments/` rerun without error, each with the output of the run before; the four slow tests pass | 12,929 |
+| the sentences about a Rust twin removed from the source, the tests and the descriptions of seven vector files; text only | 4,476 passed (the same) | not rerun: no code changed | 12,918 |
 
 What the YAML cut changed in the tests, with no expected result changed:
 

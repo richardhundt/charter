@@ -2,8 +2,7 @@
 replay of its runs (records 0021 and 0024; the proofs' A1 and A2).
 
 Section numbers are those of ``docs/theory/verifying_by_constraints_proofs.md``
-("the proofs"); rule numbers those of the 0.4 draft.  The Rust plane has the
-same module (``flint_wire::constraints::machine``).
+("the proofs"); rule numbers those of the 0.4 draft.
 
 **Covered** (:func:`coverage`), read from the protocol alone.  Every
 protocol has key integrity (record 0013; the model's rule ``MSG-8``).  A
@@ -155,8 +154,7 @@ class ReplayError(ValueError):
     :mod:`flint.verifier.history`: a defect of the verifier, never a verdict.
     It names the protocol and the step.  A ``ValueError``, as
     :class:`~flint.verifier.search.NoVerdict` is, so a protocol being applied is
-    refused with its text.  Rust:
-    ``flint_wire::constraints::machine::ReplayError``, with the same text."""
+    refused with its text."""
 
     protocol: str
 

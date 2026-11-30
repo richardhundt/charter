@@ -2,9 +2,7 @@
 103, step 2), over the shared vectors.
 
 ``vectors/search.json`` holds one case per protocol: the round limit, the
-state limit, and the whole outcome, the number of states included.  The Rust
-plane reads the same file (``crates/flint-wire/tests/search.rs``), so both
-planes reach the same states by the same runs.
+state limit, and the whole outcome, the number of states included.
 """
 
 from __future__ import annotations

@@ -6,8 +6,7 @@ shared vectors.
 text, or a fixture), the instances in each role's history with its initial
 knowledge, a question for :mod:`flint.verifier.history`, and the answer the 0.4
 draft gives.  The answers are written from the draft, not computed, so this
-file only reads them.  The Rust plane reads the same file
-(``crates/flint-wire/tests/history.rs``).
+file only reads them.
 """
 
 from __future__ import annotations

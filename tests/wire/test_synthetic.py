@@ -1,6 +1,5 @@
 """The values the verifier's searches make (:mod:`flint.verifier.synthetic`)
-satisfy every declared type.  The Rust plane has the same tests in
-``crates/flint-wire/src/synthetic.rs``.
+satisfy every declared type.
 """
 
 from __future__ import annotations
@@ -101,8 +100,7 @@ OPTIONALS: list[tuple[ParamType, int | None, list[Any]]] = [
     (OptionalType(inner=ScalarType(name=Scalar.STRING)), None, ["x_0", "x_1", "x_2"]),
 ]
 """An optional type, its size and its first values: a finite ``T?`` has one
-value more than ``T``, null, made last (R-6.3-1).  Rust: ``synthetic.rs``,
-``optional_widens_a_finite_type_by_null``."""
+value more than ``T``, null, made last (R-6.3-1)."""
 
 
 @pytest.mark.parametrize(("t", "size", "values"), OPTIONALS, ids=['("v")?', "Boolean?", "Boolean??", '{ flag: ("v")?; }', "String?"])

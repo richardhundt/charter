@@ -8,8 +8,7 @@ named, and the nearest well-formed protocol is accepted.
 A protocol with an ``@external`` parameter and no ``@external`` key is
 refused in every form (record 0042).
 Then every refusal of the compiler that is a rule about a protocol, not
-about its text, is refused by the model too.  The Rust plane has the same
-tests (``crates/flint-wire/tests/protocol_rules.rs``).
+about its text, is refused by the model too.
 """
 
 from __future__ import annotations

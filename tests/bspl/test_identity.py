@@ -1,7 +1,7 @@
 """Content identity of protocols (spec v0.3 appendix C).
 
 The vectors in ``vectors/content_hash.json`` are the conformance target for
-every other implementation of the canonical form (the Rust engine first).
+every other implementation of the canonical form.
 Regenerate them after a deliberate change of the form with::
 
     python tests/bspl/test_identity.py --write

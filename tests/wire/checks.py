@@ -6,15 +6,13 @@ module with no tests of its own.
 For a chain of keys (record 0024, issue 114 step 1), the graph of the
 machine with nested rounds at fixed capacities (:func:`machine_graph`), and
 the same graph by the rules as code (:func:`rules_graph`), read by
-``test_chains.py``; the Rust plane keeps the machine's twin in
-``crates/flint-wire/tests/chains.rs``.  ``python -m tests.wire.checks``
+``test_chains.py``.  ``python -m tests.wire.checks``
 writes ``vectors/chains.json`` (:func:`write_chains`).
 
 For the safety of a chain (issue 114 step 2), the whole result of
 :func:`flint.verifier.constraints.safety.series` as ``vectors/chain_safety.json``
-holds it (:func:`series_result`), read by ``test_chain_safety.py`` and
-``crates/flint-wire/tests/chain_safety.rs``; ``python -m tests.wire.checks
-safety`` writes the file (:func:`write_chain_safety`).  The same for two
+holds it (:func:`series_result`), read by ``test_chain_safety.py``;
+``python -m tests.wire.checks safety`` writes the file (:func:`write_chain_safety`).  The same for two
 kinds of round under one task (record 0025, issue 135 step 2), and the
 result of :func:`flint.verifier.constraints.safety.safety` at fixed capacities of
 two kinds (:func:`safety_result`).
@@ -197,8 +195,7 @@ ORACLE_LAST: dict[str, int] = {
 }
 """For each protocol of the vectors on which the search, the oracle, does not
 finish within 50,000 states at every round limit a comparison asks of it,
-the last round limit at which it does (measured for issue 118; the same on
-the Rust plane, ``tests/safety.rs`` and ``tests/liveness.rs``).  The
+the last round limit at which it does (measured for issue 118).  The
 comparisons against the search run through this limit and no further: the
 search at the next one runs into its limit, and nothing is compared with a
 search that does not finish.  Within it the search must finish."""

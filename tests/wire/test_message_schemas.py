@@ -4,8 +4,8 @@ Validity is the message schema: a payload is accepted when a compliant JSON
 Schema validator accepts it against the schema of its message, and on no
 other rule.  ``vectors/message_schemas.json`` holds that schema document
 for every message of four protocols, and a table of payloads with the
-verdict a compliant validator gives each, so that every implementation (the
-Rust port first) derives the same document and accepts the same payloads:
+verdict a compliant validator gives each, so that every implementation
+derives the same document and accepts the same payloads:
 
 - the conformance ``refund.charter`` and ``render.charter``
   (tests/conformance/fixtures);
@@ -22,7 +22,7 @@ reason.  Regenerate after a deliberate change with::
     python tests/wire/test_message_schemas.py --write
 
 and review the diff: a changed schema for an unchanged protocol is a
-change to what every plane accepts.
+change to what every implementation accepts.
 """
 
 from __future__ import annotations
@@ -393,7 +393,7 @@ def _subschemas(schema: dict[str, Any]) -> list[dict[str, Any]]:
 
 def test_x_type_names_the_charter_scalar():
     """Each scalar the JSON type does not name carries its charter name, an
-    optional one too, so a form keys on it (as the Studio does)."""
+    optional one too, so a form can key on it."""
     vectors = _vectors()
     types = next(p for p in vectors["protocols"] if p["name"] == "Types")
     scalars = next(m for m in types["messages"] if m["name"] == "Scalars")["schema"]["properties"]

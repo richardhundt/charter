@@ -36,7 +36,7 @@ value :func:`~flint.verifier.synthetic.synthetic_value` makes first for its type
   history is unchanged (R-13.4-4).
 
 A history lists its instances in the order the search first made them, so
-``enabled_candidates`` answers in the same order on both planes.  A message
+``enabled_candidates`` answers in the same order in every run.  A message
 with no ``out`` parameter stays enabled after it is sent, but an instance
 already in its sender's history is not a step: the sender's insertion is a
 duplicate, so nothing is forwarded (LoST Algorithm 3 lines 17 to 20,
@@ -717,7 +717,7 @@ def _in_order(chain: Sequence[str], counts: Sequence[int], keys: Sequence[str]) 
     """*counts*, one for each key of *chain* in the chain's order, by depth,
     given in the order of *keys*, the protocol's round keys
     (:func:`~flint.verifier.rounds.round_keys`): the one place a chain's lists
-    are mapped by key name.  Rust: ``flint_wire::search::in_order``."""
+    are mapped by key name."""
     if sorted(chain) != sorted(keys):
         raise AssertionError(f"the chain {tuple(chain)} is not of the round keys {tuple(keys)}")
     by_key = dict(zip(chain, counts, strict=True))
@@ -730,9 +730,9 @@ def _in_order(chain: Sequence[str], counts: Sequence[int], keys: Sequence[str]) 
 MAX_STATES = 50_000
 """The budget of states each search of a deployment holds, and of candidate
 supports the constraints try at each round limit (record 0021): every caller
-in a deployment passes it, on both planes.  Step 4 of issue 103 measured
-35,962 states for ``Development`` at its four rounds, the largest proved
-protocol in the repository.  Rust: ``flint_wire::search::MAX_STATES``."""
+in a deployment passes it.  Step 4 of issue 103 measured 35,962 states for
+``Development`` at its four rounds, the largest proved protocol in the
+repository."""
 
 
 class NoVerdict(ValueError):
@@ -740,8 +740,7 @@ class NoVerdict(ValueError):
     a safe protocol never has (the paragraphs after R-13.3-1 and R-13.4-5):
     no verdict was reached.  It names the protocol and the refusal, with the
     run to it.  A ``ValueError``, so a protocol being applied is refused
-    with its text.  Rust: ``flint_wire::search::NoVerdict``,
-    with the same text."""
+    with its text."""
 
     protocol: str
     refused: RefusedStep
@@ -977,18 +976,15 @@ class _Verdicts:
 
 def bindings_text(values: Mapping[str, Any]) -> str:
     """A binding as the verifier's texts give it: ``k=v, …`` by name, each
-    value its canonical JSON (RFC 8785).  Rust:
-    ``flint_wire::search::bindings_text``."""
+    value its canonical JSON (RFC 8785)."""
     return ", ".join(f"{k}={canonical_json(values[k]).decode()}" for k in sorted(values))
 
 
 def step_text(step: Step) -> str:
-    """A step as the verifier's texts give it: ``send Offer(id="id_0")``.
-    Rust: ``flint_wire::search::step_text``."""
+    """A step as the verifier's texts give it: ``send Offer(id="id_0")``."""
     return f"{step.move} {step.message}({bindings_text(step.keys)})"
 
 
 def run_text(run: Sequence[Step]) -> str:
-    """A run as the verifier's texts give it: its steps joined by `` > ``.
-    Rust: ``flint_wire::search::run_text``."""
+    """A run as the verifier's texts give it: its steps joined by `` > ``."""
     return " > ".join(step_text(s) for s in run)

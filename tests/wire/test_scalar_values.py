@@ -4,8 +4,7 @@
 ``URI``, ``UUID`` and ``Bytes``, the schema a type lowers to, values it
 accepts with the normalised form each is bound in, and values it refuses.
 Every value a pattern accepts has a normalised form the pattern accepts too
-(record 0031).  The Rust plane reads the same file
-(``crates/flint-wire/tests/scalar_values.rs``).  The pattern is the whole of
+(record 0031).  The pattern is the whole of
 a type's validity: these tests ask the compliant validator, never a parser.
 """
 

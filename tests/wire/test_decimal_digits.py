@@ -5,8 +5,7 @@ Decimal(12, 2)`` in charter and as a document, its hash beside the same
 protocol with a plain ``Decimal``, the message schema of ``Decimal(12, 2)``,
 values accepted (with the value bound) and refused, the patterns of other
 digits, the declarations at the largest precision (record 0032) with their
-schemas, and declarations refused with their texts.  The Rust plane reads the
-same file (``crates/flint-wire/tests/decimal_digits.rs``).
+schemas, and declarations refused with their texts.
 """
 
 from __future__ import annotations

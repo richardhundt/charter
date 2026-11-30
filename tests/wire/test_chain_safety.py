@@ -10,8 +10,7 @@ drawn from ``vectors/chains.json``'s seeds and the protocols of two kinds
 drawn from its sibling seeds the whole result of
 :func:`flint.verifier.constraints.safety.series`; and the result of
 :func:`flint.verifier.constraints.safety.safety` at fixed capacities of two
-kinds.  The Rust plane reads the same file
-(``crates/flint-wire/tests/chain_safety.rs``).  Here each count of a chain
+kinds.  Here each count of a chain
 is also checked against section 2.1's definition of ``D_i``
 (``docs/theory/key_shapes_proofs.md``), read by depth, and each count of a
 kind against section 4.1's ``d_j``; every run reported replays; for a task

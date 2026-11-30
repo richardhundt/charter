@@ -6,8 +6,7 @@ At fixed capacities, a capacity for each round key at every parent, the
 machine's graph (:func:`tests.wire.checks.machine_graph`) and the graph the
 rules give (:func:`tests.wire.checks.rules_graph`) hold the same states, the
 same states with a conflict, the same done states and the same states that
-can reach a done one, as sets; and their numbers are the file's, to which the
-Rust plane's machine is held (``crates/flint-wire/tests/chains.rs``).  The
+can reach a done one, as sets; and their numbers are the file's.  The
 chains: the vectors' ``ThreeLevels`` and ``DoneStuck``; the proofs'
 ``NewPrefix`` and ``HiddenBad`` (part 2, section 2.5); ``FiniteUnderTwo``, a
 finite key under two parents; three tasks with rounds, a chain of depth one;

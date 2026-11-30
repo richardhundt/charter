@@ -6,8 +6,7 @@ messages, as LoST's adapter keeps them (LoST III-E, Algorithms 1 and 3).  This
 module writes those rules once, as pure functions of a protocol and histories,
 in the numbering of the 0.4 draft (``docs/agent-protocol-language-spec-v0.4-
 draft.md``).  It holds no store, no transport, no signing and no clock
-(record 0010).  The Rust plane has the same module (``flint_wire::history``),
-and both read ``tests/wire/vectors/history.json``.
+(record 0010).  The vector is ``tests/wire/vectors/history.json``.
 
 * An :class:`Instance` is a message with a value for each ``in`` and ``out``
   parameter; a ``nil`` parameter carries no value (R-4.4-2, R-10.4-1).
@@ -492,8 +491,7 @@ class _Task:
 
 def _tasks(protocol: Protocol, histories: Mapping[str, History]) -> list[_Task]:
     """Every task of the vector, with what is begun in it and its
-    enactments (record 0022).  Roles are read in the order of their names,
-    as the Rust plane keeps them."""
+    enactments (record 0022).  Roles are read in the order of their names."""
     keys, entry = _keys(protocol), frozenset(protocol.entry_keys())
     carried = [c for role in sorted(histories) for c in _carried(histories[role])]
     bindings: list[dict[str, Any]] = []

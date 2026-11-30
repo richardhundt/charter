@@ -7,8 +7,7 @@ section 2.5 of ``docs/theory/key_shapes_proofs.md``, "Autonomy and one child
 at every level").
 
 Section names are those of ``docs/theory/verifying_by_constraints_proofs.md``
-("the proofs").  The Rust plane has the same module
-(``flint_wire::constraints::autonomy``).
+("the proofs").
 
 The check is read from a covered protocol with a round key, before anything
 is searched, and certifies, by an overestimate, that no round can change

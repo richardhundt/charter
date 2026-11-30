@@ -3,8 +3,7 @@ treated as one state under renaming (issue 103, step 4), over the shared
 vectors.
 
 ``vectors/safety.json`` holds one case per protocol: the state limit and the
-whole verdict, with the states of each search and the run of a conflict.  The
-Rust plane reads the same file (``crates/flint-wire/tests/safety.rs``).
+whole verdict, with the states of each search and the run of a conflict.
 Beside the vector, every reduced search of a protocol with an inner key (the
 only kind on which ``reduced`` changes the search) is checked against the
 plain search through the last round limit at which both finish
@@ -44,9 +43,8 @@ PLAIN_LIMIT = 25_000
 PLAIN_LAST: dict[str, int] = {"Development": 2, "SlowA": 3, "SlowB": 2, "StopOther": 3}
 """For each case on which the plain search (within :data:`PLAIN_LIMIT`) or
 the reduced one (within the case's limit) does not finish at every round
-limit of the verdict, the last at which both do (measured for issue 118; the
-same on the Rust plane, ``tests/safety.rs``).  The comparison runs through
-it and no further; within it both must finish."""
+limit of the verdict, the last at which both do (measured for issue 118).
+The comparison runs through it and no further; within it both must finish."""
 
 
 @cache
@@ -228,8 +226,8 @@ COVERED = _covered()
 
 
 def test_the_covered_protocols_of_the_vectors() -> None:
-    """As many as the Rust plane finds (``tests/safety.rs``), as many
-    cases with a search with an inner key too."""
+    """How many covered protocols the vectors hold, and how many cases with
+    a search with an inner key."""
     assert len(COVERED) == 78
     assert len(REDUCED) == 33
     assert set(ORACLE_LAST) <= {name for name, _, _ in COVERED}

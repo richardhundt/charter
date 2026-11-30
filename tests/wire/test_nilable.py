@@ -8,8 +8,7 @@ Under composition an aliased parameter is nilable only when every member of
 its class is.  The canonical form carries ``"nilable": true`` only when it is
 set, so a protocol without it keeps its hash.
 
-``vectors/nilable.json`` holds the cases; the Rust plane reads the same file
-(``crates/flint-wire/tests/nilable.rs``).  Regenerate with::
+``vectors/nilable.json`` holds the cases.  Regenerate with::
 
     python tests/wire/test_nilable.py --write
 """

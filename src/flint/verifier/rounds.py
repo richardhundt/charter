@@ -4,8 +4,7 @@ protocol's text with no search.
 The rules are the study's, ``docs/theory/how_many_siblings_are_enough.md``
 ("the study"), whose reference script is the function ``structure`` it names;
 this module adds none.  Section numbers are the 0.4 draft's
-(``docs/agent-protocol-language-spec-v0.4-draft.md``).  The Rust plane has
-the same module (``flint_wire::rounds``), and both read
+(``docs/agent-protocol-language-spec-v0.4-draft.md``).  The vector is
 ``tests/wire/vectors/rounds.json``.
 
 **The key tree.**  The keys a message carries are its key, whatever their
