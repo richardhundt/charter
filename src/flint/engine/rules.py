@@ -22,6 +22,14 @@ def has_all(given: Iterable[str], names: Iterable[str]) -> bool:
     return True
 
 
+def has_any(given: Iterable[str], names: Iterable[str]) -> bool:
+    """Whether one or more of *names* is among *given*."""
+    for name in names:
+        if name in given:
+            return True
+    return False
+
+
 class MessageRules:
     """What the rules read of one message: who sends and receives it, and
     its parameters by what the message does with each.
@@ -113,4 +121,4 @@ class Rules:
         self.entry = set(protocol.entry_keys())
 
 
-__all__ = ["MessageRules", "Rules", "has_all"]
+__all__ = ["MessageRules", "Rules", "has_all", "has_any"]

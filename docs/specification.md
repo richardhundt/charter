@@ -1067,20 +1067,21 @@ These terms are definitions. Each is about one record.
 
 | Term | Definition | Source |
 |---|---|---|
-| task | A set of values, one for each entry key, that one row of the record has. Two rows that have equal values for the entry keys give one task. | ours |
-| row of a task | A row of the record that has a value for one or more entry keys, and that has the value of the task for each entry key that it has. | ours |
-| binding of a task | The values that one row of the task has for the keys of the protocol. | ours |
-| joined bindings of a task | The smallest set that has each binding of the task, and that has the union of each two of its members that are equal on each key that both have. | ours |
+| task | A record has a task when one row of the record has a value for each entry key. | ours |
+| binding | The values that one row of the record has for the keys of the protocol, for a row that has a value for one or more entry keys. | ours |
+| joined bindings | The smallest set that has each binding, and that has the union of each two of its members that are equal on each key that both have. | ours |
 | whole binding | A joined binding that has a value for each key of the protocol. | BSPL §2, "Uniqueness" |
 | bound | A required parameter is bound in a whole binding in one of two cases. The parameter is external: the seed has its value. Or a row of the record has a value for the parameter, and that row has, for each key of the home of the parameter, the value of the whole binding. | LoST III-C |
 
-**DON-1.** The function MUST return `true` when the record has one or more task and the three statements that follow are true for each task. In every other case the function MUST return `false`. [LoST III-C; ours]
+**DON-1.** The function MUST return `true` when the record has a task and the three statements that follow are true. In every other case the function MUST return `false`. [LoST III-C; ours]
 
-1. The task has one or more whole binding.
-2. Each required parameter is bound in each whole binding of the task.
-3. For each binding of the task, a whole binding of the task has an equal value for each key of the binding.
+1. The record has one or more whole binding.
+2. Each required parameter is bound in each whole binding.
+3. For each binding, a whole binding has an equal value for each key of the binding.
 
-Note: a record has one value for each entry key (REC-11). Thus a record has one task at most, and each slot that has an external key has the value of the seed for it. For this reason an external parameter is bound in each whole binding: the value in the seed is the value for the task of the record.
+Note: a record has one value for each entry key (REC-11). Thus a record is about one task: each row that has an entry key has the same value for it. For the same reason an external parameter is bound in each whole binding: each slot that has an external key has the value of the seed for it.
+
+Note: the record has a task only when one row has each entry key. Two rows that have no key in common can give a whole binding when no row has each entry key; the answer for such a record is `false`.
 
 Note: statement 2 is the completeness of LoST III-C: each parameter that is not nilable gets a value. Statement 3 says that nothing is left half made: each set of keys that a message started is part of a whole binding.
 

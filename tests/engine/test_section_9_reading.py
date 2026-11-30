@@ -240,23 +240,16 @@ class Reading9:
     # -- 9.7 ---------------------------------------------------------------------
     def done(self, record):
         rows = self.rows(record)
-        tasks = []
-        for row in rows:
-            if all(k in row for k in self.entry):
-                task = {k: row[k] for k in self.entry}
-                if not among(task, tasks):
-                    tasks.append(task)
-        if not tasks:
+        # the record has a task: one row has a value for each entry key
+        if not any(all(k in row for k in self.entry) for row in rows):
             return False
-        return all(self.task_is_done(record, rows, task) for task in tasks)
-
-    def task_is_done(self, record, rows, task):
-        of_task = [row for row in rows if any(k in row for k in self.entry) and all(same_value(row[k], task[k]) for k in self.entry if k in row)]
+        # a binding: the values that one row has for the keys, for a row that has a value for one or more entry keys
         bindings = []
-        for row in of_task:
-            binding = {k: row[k] for k in self.keys if k in row}
-            if not among(binding, bindings):
-                bindings.append(binding)
+        for row in rows:
+            if any(k in row for k in self.entry):
+                binding = {k: row[k] for k in self.keys if k in row}
+                if not among(binding, bindings):
+                    bindings.append(binding)
         # the joined bindings: the smallest set with each binding and the union of each two members that are equal on the keys both have
         joined = list(bindings)
         grew = True

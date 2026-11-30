@@ -10,11 +10,13 @@ tests.  The answer is what the reference engine gives; the file holds it, so
 a change of the engine that changes an answer fails here until the file is
 written again on purpose.  Every rule of section 9 has one or more vectors.
 
-The three protocols are made for the vectors.  ``Race`` has no safe verdict:
+The four protocols are made for the vectors.  ``Race`` has no safe verdict:
 two roles can each produce the same value, which is what a ``conflict`` needs.
 An engine reads a protocol and asks for no verdict; a loader does that.
 ``OneRoundWins`` has an entry key that a message of a round mints, which is
 what ``OUT-11`` needs (Richard, 2026-11-30: "Yes, build it").
+``TwoOpenings`` has two entry keys that two opening messages mint, so that a
+record can have a whole binding and no task (``DON-1``).
 """
 
 from __future__ import annotations
@@ -93,6 +95,19 @@ protocol OneRoundWins {
     a -> b.Close { in id; in pick; out result; }
   }
 }
+
+protocol TwoOpenings {
+  roles { a: Agent; b: Agent; }
+  bindings {
+    x: String @key;
+    r: String @key;
+  }
+  messages {
+    a -> b.Open { out x; }
+    a -> b.Ticket { out r; }
+    a -> b.Join { in x; in r; }
+  }
+}
 """
 
 OUTCOME, NEXT_RECORD, TEMPLATES, DONE = "outcome", "next record", "templates", "done"
@@ -104,10 +119,12 @@ def _protocol(name: str) -> Protocol:
     return Compiler([]).compile_one(parse_charter(CHARTERS), name, CHARTERS)
 
 
-PROTOCOLS = {"Race": _protocol("Race"), "Chain": _protocol("Chain"), "OneRoundWins": _protocol("OneRoundWins")}
+PROTOCOLS = {"Race": _protocol("Race"), "Chain": _protocol("Chain"), "OneRoundWins": _protocol("OneRoundWins"),
+             "TwoOpenings": _protocol("TwoOpenings")}
 ENGINES = {name: Engine(protocol) for name, protocol in PROTOCOLS.items()}
 RACE, CHAIN = PROTOCOLS["Race"].content_hash, PROTOCOLS["Chain"].content_hash
 ONE_ROUND_WINS = PROTOCOLS["OneRoundWins"].content_hash
+TWO_OPENINGS = PROTOCOLS["TwoOpenings"].content_hash
 
 
 def _race(message: str, keys: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
@@ -120,6 +137,10 @@ def _chain(message: str, keys: dict[str, Any], out: dict[str, Any]) -> dict[str,
 
 def _wins(message: str, keys: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
     return {"protocol": ONE_ROUND_WINS, "message": message, "keys": keys, "out": out}
+
+
+def _two(message: str, keys: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
+    return {"protocol": TWO_OPENINGS, "message": message, "keys": keys, "out": out}
 
 
 def _after(protocol: str, seed: dict[str, Any], *transactions: dict[str, Any]) -> dict[str, Any]:
@@ -185,6 +206,8 @@ def _cases() -> list[dict[str, Any]]:
     two_wins_rounds = _after("OneRoundWins", {}, OPEN, WINS_ROUND_1, WINS_ROUND_2)
     picked = _after("OneRoundWins", {}, OPEN, WINS_ROUND_1, WINS_ROUND_2, PICK_2)
     picked_and_closed = _after("OneRoundWins", {}, OPEN, WINS_ROUND_1, WINS_ROUND_2, PICK_2, WINS_CLOSE)
+    two_openings = _after("TwoOpenings", {}, _two("Open", {}, {"x": "1"}), _two("Ticket", {}, {"r": "1"}))
+    joined = _after("TwoOpenings", {}, _two("Open", {}, {"x": "1"}), _two("Ticket", {}, {"r": "1"}), _two("Join", {"x": "1", "r": "1"}, {}))
     accepted_round = ENGINES["Race"].decide(counted, ROUND_1)
     conflict = ENGINES["Race"].decide(left, RIGHT)
 
@@ -331,6 +354,10 @@ def _cases() -> list[dict[str, Any]]:
          "record": second_quote},
         {"name": "a record that is not done, one message before it is", "rules": ["DON-1"], "protocol": "Chain", "function": DONE,
          "record": quoted},
+        {"name": "two rows give a whole binding, and no row has each entry key: no task", "rules": ["DON-1"],
+         "protocol": "TwoOpenings", "function": DONE, "record": two_openings},
+        {"name": "a row that has each entry key gives the task", "rules": ["DON-1"], "protocol": "TwoOpenings", "function": DONE,
+         "record": joined},
     ]
 
 

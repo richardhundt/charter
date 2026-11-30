@@ -11,7 +11,7 @@ from typing import Any
 
 from flint.engine.errors import InvalidOutcome, InvalidSeed, InvalidTemplate, InvalidValues, UnknownRole
 from flint.engine.reading import Reading, Row, same_at
-from flint.engine.rules import MessageRules, Rules, has_all
+from flint.engine.rules import MessageRules, Rules, has_all, has_any
 from flint.engine.types import (
     ACCEPTED,
     ALREADY_KNOWN,
@@ -376,65 +376,47 @@ class Engine:
     # -- whether an enactment is done ---------------------------------------------------
 
     def done(self, record: object) -> bool:
-        """Whether the enactment is done as of *record*: there is at least
-        one binding of the whole key in the record; under each, every
-        required parameter (public, not nilable) has a value; and every
-        binding of keys begun in the record is carried through to a whole
-        one.  A level: it can be true, then false after another message is
-        accepted, then true again."""
+        """Whether the enactment is done as of *record* (``DON-1``): the
+        record has a task; it has one or more whole binding; in each whole
+        binding, every required parameter (public, not nilable) is bound;
+        and each binding is part of a whole one.  A level: it can be true,
+        then false after another message is accepted, then true again."""
         rows = Reading(self.rules, record).rows()
-        tasks = self._tasks(rows)
-        if len(tasks) == 0:
+        if not self._has_task(rows):
             return False
-        for task in tasks:
-            if not self._task_is_done(rows, task):
-                return False
-        return True
-
-    def _tasks(self, rows: list[Row]) -> list[Values]:
-        """The tasks: each binding of the entry keys that a row carries
-        whole, each once."""
-        tasks: list[Values] = []
-        for row in rows:
-            if has_all(row, self.rules.entry):
-                task = {key: row[key] for key in self.rules.entry}
-                if not among(task, tasks):
-                    tasks.append(task)
-        return tasks
-
-    def _task_is_done(self, rows: list[Row], task: Values) -> bool:
-        rules = self.rules
-        # The bindings of keys begun under this task, each once.
-        begun: list[Values] = []
-        for row in rows:
-            if self._is_of(row, task):
-                binding = {key: row[key] for key in rules.keys if key in row}
-                if not among(binding, begun):
-                    begun.append(binding)
-        # The whole bindings: those that have a value for every key.
-        whole = [binding for binding in _joins(begun) if has_all(binding, rules.keys)]
+        bindings = self._bindings(rows)
+        whole = [binding for binding in _joins(bindings) if has_all(binding, self.rules.keys)]
         if len(whole) == 0:
             return False
         for enactment in whole:
-            for parameter in rules.required:
+            for parameter in self.rules.required:
                 if not self._bound(rows, parameter, enactment):
                     return False
-        for binding in begun:
+        for binding in bindings:
             if not _carried_through(binding, whole):
                 return False
         return True
 
-    def _is_of(self, row: Row, task: Values) -> bool:
-        """Whether *row* is of the enactment whose entry keys are *task*: it
-        carries an entry key, and for every entry key it carries it has the
-        task's value."""
-        carries_one = False
-        for key in self.rules.entry:
-            if key in row:
-                carries_one = True
-                if not same_value(row[key], task[key]):
-                    return False
-        return carries_one
+    def _has_task(self, rows: list[Row]) -> bool:
+        """Whether the record has a task: one row has a value for each entry
+        key.  A record has one value for each entry key (``REC-11``), so
+        it is about one task."""
+        for row in rows:
+            if has_all(row, self.rules.entry):
+                return True
+        return False
+
+    def _bindings(self, rows: list[Row]) -> list[Values]:
+        """The bindings of the record, each once: the values that a row has
+        for the keys, for each row that has a value for one or more entry
+        key."""
+        bindings: list[Values] = []
+        for row in rows:
+            if has_any(row, self.rules.entry):
+                binding = {key: row[key] for key in self.rules.keys if key in row}
+                if not among(binding, bindings):
+                    bindings.append(binding)
+        return bindings
 
     def _bound(self, rows: list[Row], parameter: str, enactment: Values) -> bool:
         """Whether *parameter* has a value under *enactment*, a binding of

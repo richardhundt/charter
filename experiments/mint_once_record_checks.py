@@ -97,9 +97,15 @@ def chosen_rows():
     assert unopened == {"outcome":"refused","reasons":[{"parameter":"r","reason":"unknown"}]}
     s = accept(e,s,"Close",i|p,{"result":"R"})
     rows = Reading(e.rules,s).rows()
-    tasks = e._tasks(rows)
-    assert tasks == [i|p]
-    begun = [{key:row[key] for key in e.rules.keys if key in row} for row in rows if e._is_of(row,tasks[0])]
+    # Changed on 30 November 2026: a record has one value for each entry
+    # key (REC-11), DON-1 is written for one task, and the engine no longer
+    # has `_tasks` and `_is_of`.  Before, the three lines were:
+    #   tasks = e._tasks(rows)
+    #   assert tasks == [i|p]
+    #   begun = [{key:row[key] for key in e.rules.keys if key in row} for row in rows if e._is_of(row,tasks[0])]
+    assert e._has_task(rows)
+    assert [{key:row[key] for key in e.rules.entry} for row in rows if all(key in row for key in e.rules.entry)][0] == i|p
+    begun = e._bindings(rows)
     assert begun == [i,i|r1,i|r2,i|r2|p,i|p]
     whole = [b for b in _joins(begun) if set(b) == set(e.rules.keys)]
     assert len(whole) == 2 and i|r1|p in whole and i|r2|p in whole
