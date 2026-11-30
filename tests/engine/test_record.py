@@ -157,7 +157,7 @@ def test_section_9_has_these_rules() -> None:
     written = re.findall(r"^\*\*([A-Z]+-[0-9]+)\.\*\*", section, flags=re.MULTILINE)
     assert len(written) == len(set(written))
     expected = (
-        [f"REC-{n}" for n in range(1, 11)] + [f"TRN-{n}" for n in range(1, 7)] + [f"OUT-{n}" for n in range(1, 11)]
+        [f"REC-{n}" for n in range(1, 11)] + [f"TRN-{n}" for n in range(1, 7)] + [f"OUT-{n}" for n in range(1, 12)]
         + ["ENG-1", "ENG-2"] + ["TPL-1", "TPL-2", "TPL-3"] + ["DON-1"] + [f"ORD-{n}" for n in range(1, 6)]
     )
     assert sorted(written) == sorted(expected)

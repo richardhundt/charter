@@ -99,8 +99,9 @@ class Rules:
     """The parameters that a done enactment has a value for: every one that
     is not a key, private or nilable."""
     entry: set[str]
-    """The entry keys: the external keys, and the keys minted by a message
-    that takes no key.  A record holds one value of each."""
+    """The entry keys, as the model works them out
+    (:meth:`~flint.model.protocol.Protocol.entry_keys`).  A record holds one
+    value of each, and mints each once."""
 
     def __init__(self, protocol: Protocol) -> None:
         self.protocol = protocol
@@ -114,15 +115,7 @@ class Rules:
         self.home = integrity.homes
         self.place = integrity.places
         self.required = [p.name for p in protocol.parameters if not (p.key or p.private or p.nilable)]
-        self.entry = self._entry_keys()
-
-    def _entry_keys(self) -> set[str]:
-        entry = {key for key in self.keys if key in self.external}
-        for message in self.messages.values():
-            takes_no_key = len(message.taken) == 0
-            if takes_no_key:
-                entry |= set(message.minted)
-        return entry
+        self.entry = set(protocol.entry_keys())
 
 
 __all__ = ["MessageRules", "Rules", "has_all"]

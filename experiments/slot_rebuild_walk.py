@@ -18,7 +18,6 @@ from flint.verifier.history import (
     Refused,
     blockers,
     enactments,
-    entry_keys,
     insert,
     is_complete,
     is_done,
@@ -72,7 +71,7 @@ class Trial:
         self.home = {p.name: frozenset(self.p.key_integrity().places[p.name]) for p in self.p.parameters if not p.key and not p.external}
         self.domains = {}
         for p in self.p.parameters:
-            size = (1 if p.name in entry_keys(self.p) else width) if p.key else 2
+            size = (1 if p.name in self.p.entry_keys() else width) if p.key else 2
             values = [synthetic_value(p.type, p.name, i) for i in range(size)]
             if self.p.name == 'CarryOnly' and p.name == 'p':
                 values[0] = None
@@ -284,7 +283,7 @@ if __name__ == '__main__':
                    charter('history.json', 'SiblingKeys'), PROJECT, SAME_BINDINGS,
                    (ROOT / 'tests/bspl/protocols/refund.charter').read_text()):
         p, = Charters().compile(source).values()
-        for width in ((1, 2) if len(p.key_parameters()) > len(entry_keys(p)) else (1,)):
+        for width in ((1, 2) if len(p.key_parameters()) > len(p.entry_keys()) else (1,)):
             counts = walk(Trial(source, width))
             total.update(counts)
             print(p.name, width, *(counts[k] for k in names), sep=' | ', flush=True)

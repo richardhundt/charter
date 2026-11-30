@@ -110,11 +110,16 @@ def stamp():
         record = accepted(e, record, x)
     assert not e.done(record)
     assert (stamps[1]['message'], stamps[1]['keys']) not in templates(e, record, 'a')
-    assert e.done(accepted(e, record, stamps[1]))
+    # Changed by Claude, 2026-11-30.  The proof reader's script asserted here that the engine
+    # accepts this Stamp and that the next record is done: her counterexample to claim 8, at
+    # 9fc5280.  Since OUT-11 the engine refuses it: a record mints an entry key once.
+    assert e.decide(record, stamps[1]) == {'outcome': 'refused', 'reasons': [{'parameter': 'k', 'reason': 'already minted'}]}
     inputs = [seed, both, *starts, *stamps]
     full, completable = check_all_stamps(e, initial, inputs, False)
     by_template, template_completable = check_all_stamps(e, initial, inputs, True)
-    assert full == completable and by_template > template_completable
+    # At 9fc5280 this was: full == completable and by_template > template_completable, and the
+    # line printed 25/25 and 11/19.  Since OUT-11 the two walks are one walk.
+    assert full == by_template and completable == template_completable and full > completable
     print(f'HeldEntryStamp: {len(completable)}/{len(full)} unrestricted records can reach done; '
           f'{len(template_completable)}/{len(by_template)} template-reached records can reach done by templates.')
 

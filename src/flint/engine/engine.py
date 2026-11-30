@@ -15,6 +15,7 @@ from flint.engine.rules import MessageRules, Rules, has_all
 from flint.engine.types import (
     ACCEPTED,
     ALREADY_KNOWN,
+    ALREADY_MINTED,
     ANOTHER_ENACTMENT,
     ANOTHER_PROTOCOL,
     CONFLICT,
@@ -117,18 +118,20 @@ class Engine:
         for name in self.rules.message_names:
             if self.rules.messages[name].sender != role:
                 continue
-            if self._mints_an_entry_key_that_is_held(name, keys_held):
+            if len(self._entry_keys_minted_again(name, keys_held)) > 0:
                 continue
             templates.extend(self._templates_of(reading, view, name))
         return templates
 
-    def _mints_an_entry_key_that_is_held(self, message: str, keys_held: set[str]) -> bool:
-        """One enactment in a record: a message that would mint an entry key
-        that the record has already is not offered."""
+    def _entry_keys_minted_again(self, message: str, keys_held: set[str]) -> list[str]:
+        """A record mints an entry key once: the entry keys that *message*
+        mints and that the record has a value for already, by name.  Such a
+        message is not offered (``TPL-3``) and not accepted (``OUT-11``)."""
+        again: list[str] = []
         for key in self.rules.messages[message].minted:
             if key in self.rules.entry and key in keys_held:
-                return True
-        return False
+                again.append(key)
+        return again
 
     def _templates_of(self, reading: Reading, view: list[Row], name: str) -> list[Template]:
         """The templates of the message *name* for the role whose *view*
@@ -205,6 +208,10 @@ class Engine:
         collisions = self._collisions(reading, name, keys)
         if len(collisions) > 0:
             return {"outcome": CONFLICT, "collisions": collisions}
+
+        reasons = self._of_a_second_mint(reading, name)
+        if len(reasons) > 0:
+            return {"outcome": REFUSED, "reasons": reasons}
 
         return {"outcome": ACCEPTED, "message": name, "keys": keys, "in": read, "out": out}
 
@@ -297,6 +304,17 @@ class Engine:
                 held = reading.held(key)
                 if held.found and not same_value(held.value, keys[key]):
                     reasons.append({"parameter": key, "reason": ANOTHER_ENACTMENT})
+        return reasons
+
+    def _of_a_second_mint(self, reading: Reading, message: str) -> list[Reason]:
+        """A record mints an entry key once (``OUT-11``): a reason for each
+        entry key that *message* mints and that the record has a value for.
+        It is asked after every other rule, so a transaction that is a
+        duplicate, that its sender may not send, or that collides keeps
+        that outcome."""
+        reasons: list[Reason] = []
+        for key in self._entry_keys_minted_again(message, reading.keys_held()):
+            reasons.append({"parameter": key, "reason": ALREADY_MINTED})
         return reasons
 
     def _reasons(self, view: list[Row], message: MessageRules, candidate: Row) -> list[Reason]:

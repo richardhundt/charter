@@ -63,7 +63,13 @@ else in it can be read against this protocol.
   the non-key values it produced.  In every form of the engine, ``message``
   is the name of a message.
 * ``duplicate``: exactly this is already in the record.
-* ``refused``: the sender may not send it now, with every reason.
+* ``refused``: the sender may not send it now, with every reason.  The
+  five reasons are ``unknown``, ``already known``, ``must be unknown``,
+  ``another enactment`` and ``already minted``.  A record mints an entry key
+  once (``OUT-11``): a message that mints an entry key that the record has a
+  value for is refused, when no rule before gives another outcome.  So the
+  transactions that are accepted are the ones that a message template
+  offers.
 * ``malformed``: the transaction's own form is wrong, with every problem.
   A problem is data: ``{"problem": ..., "at": [...]}``: which problem it is, and
   the place in the transaction where it is.  The place is a list of steps from
@@ -164,6 +170,7 @@ from flint.engine.errors import (
 from flint.engine.types import (
     ACCEPTED,
     ALREADY_KNOWN,
+    ALREADY_MINTED,
     ANOTHER_ENACTMENT,
     ANOTHER_PROTOCOL,
     CONFLICT,
@@ -182,7 +189,7 @@ from flint.engine.types import (
 )
 
 __all__ = [
-    "ACCEPTED", "ALREADY_KNOWN", "ANOTHER_ENACTMENT", "ANOTHER_PROTOCOL", "CONFLICT", "DUPLICATE", "MALFORMED", "MISSING",
+    "ACCEPTED", "ALREADY_KNOWN", "ALREADY_MINTED", "ANOTHER_ENACTMENT", "ANOTHER_PROTOCOL", "CONFLICT", "DUPLICATE", "MALFORMED", "MISSING",
     "MUST_BE_UNKNOWN", "NOT_EXPECTED", "OUTCOMES", "PROBLEMS", "REASONS", "REFUSED", "UNKNOWN", "UNKNOWN_MESSAGE", "WRONG_TYPE",
     "Engine", "EngineError", "InvalidOutcome", "InvalidRecord", "InvalidSeed", "InvalidTemplate", "InvalidValues", "UnknownRole",
 ]

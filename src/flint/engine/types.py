@@ -26,7 +26,7 @@ MALFORMED = "malformed"
 CONFLICT = "conflict"
 OUTCOMES = (ACCEPTED, DUPLICATE, REFUSED, MALFORMED, CONFLICT)
 
-# The four reasons a message is refused.  A closed set: ``REASONS`` lists it.
+# The five reasons a message is refused.  A closed set: ``REASONS`` lists it.
 UNKNOWN = "unknown"
 """Why an ``in`` parameter refuses a message: the sender does not know it."""
 ALREADY_KNOWN = "already known"
@@ -35,7 +35,10 @@ MUST_BE_UNKNOWN = "must be unknown"
 """Why a ``nil`` parameter refuses a message: the sender knows it."""
 ANOTHER_ENACTMENT = "another enactment"
 """Why an entry key refuses a message: the record holds another value of it."""
-REASONS = (UNKNOWN, ALREADY_KNOWN, MUST_BE_UNKNOWN, ANOTHER_ENACTMENT)
+ALREADY_MINTED = "already minted"
+"""Why an entry key that a message mints refuses the message: the record
+holds a value of it (``OUT-11``)."""
+REASONS = (UNKNOWN, ALREADY_KNOWN, MUST_BE_UNKNOWN, ANOTHER_ENACTMENT, ALREADY_MINTED)
 
 # The five problems of a ``malformed`` outcome.  A closed set:
 # ``PROBLEMS`` lists it.  The first three are the model's, since the check
@@ -173,7 +176,7 @@ class Step(TypedDict):
 
 
 __all__ = [
-    "ACCEPTED", "ALREADY_KNOWN", "ANOTHER_ENACTMENT", "ANOTHER_PROTOCOL", "CONFLICT", "DUPLICATE", "MALFORMED", "MISSING",
+    "ACCEPTED", "ALREADY_KNOWN", "ALREADY_MINTED", "ANOTHER_ENACTMENT", "ANOTHER_PROTOCOL", "CONFLICT", "DUPLICATE", "MALFORMED", "MISSING",
     "MUST_BE_UNKNOWN", "NOT_EXPECTED", "OUTCOMES", "PROBLEMS", "REASONS", "REFUSED", "UNKNOWN", "UNKNOWN_MESSAGE", "WRONG_TYPE",
     "Accepted", "Collision", "Conflict", "Duplicate", "Malformed", "Outcome", "Problem", "Reason", "Record", "RecordRefused",
     "Refused", "RoleRefused",

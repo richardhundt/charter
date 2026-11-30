@@ -1,11 +1,12 @@
 """The specification's section 9, read literally, gives what the engine gives.
 
-``Reading9`` is the text of sections 9.3, 9.4 (OUT-5, OUT-7, OUT-8, OUT-10),
-9.6 and 9.7 of ``docs/specification.md`` written out as it reads, from the
-protocol model alone.  It imports nothing of ``flint.engine``.  The test
-walks records of every charter fixture, and of five small protocols that
-are not safe or that have a required external parameter, with the reference
-engine, and compares at each record: the message templates of each role, the
+``Reading9`` is the text of sections 9.3, 9.4 (OUT-5, OUT-7, OUT-8, OUT-10,
+OUT-11), 9.6 and 9.7 of ``docs/specification.md`` written out as it reads,
+from the protocol model alone.  It imports nothing of ``flint.engine``.  The
+test walks records of every charter fixture, and of seven small protocols
+that are not safe, that have a required external parameter, or in which a
+message of a round mints an entry key, with the reference engine, and
+compares at each record: the message templates of each role, the
 outcome of many transactions, and whether the record is done.
 
 So a change of the engine that the text does not have, or a change of the
@@ -136,7 +137,7 @@ class Reading9:
         given = {**transaction["keys"], **transaction["out"]}
         keys = {k: normalize_value(given[k], self.types[k]) for k in self.keys_of(name)}
         out = {p: normalize_value(given[p], self.types[p]) for p in self.of(name, Adornment.OUT, False)}
-        # OUT-8: another enactment
+        # OUT-7: another enactment
         reasons = []
         for key in self.keys_of(name):
             if key in self.entry:
@@ -149,7 +150,7 @@ class Reading9:
         for slot in record["slots"]:
             if slot["message"] == name and same_value(slot["keys"], keys) and same_value(slot["out"], out):
                 return {"outcome": "duplicate"}
-        # OUT-9: what the sender knows
+        # OUT-8: what the sender knows
         read = {}
         for parameter in self.of(name, Adornment.IN, False):
             found, value = self.value_at(record, parameter, keys)
@@ -172,6 +173,13 @@ class Reading9:
                 collisions.append({"parameter": parameter, "message": slot["message"], "keys": dict(slot["keys"])})
         if collisions:
             return {"outcome": "conflict", "collisions": collisions}
+        # OUT-11: an entry key is minted once
+        has_a_value = set(record["seed"])
+        for slot in record["slots"]:
+            has_a_value |= set(slot["keys"])
+        reasons = [{"parameter": k, "reason": "already minted"} for k in minted if k in self.entry and k in has_a_value]
+        if reasons:
+            return {"outcome": "refused", "reasons": reasons}
         return {"outcome": "accepted", "message": name, "keys": keys, "in": read, "out": out}
 
     # -- 9.6 ---------------------------------------------------------------------
@@ -286,12 +294,25 @@ protocol Opens {
   bindings { id: String @key; r: String @key; x: String; y: String; given: String; }
   messages { a -> c.A { out id; out x; } b -> c.B { out id; out y; } c -> a.Round { in id; out r; out given; } }
 }
+protocol HeldEntryStamp {
+  roles { a: Agent; b: Agent; }
+  bindings { t: String @key; k: String @key; r: String @key; }
+  messages { a -> b.Seed { out t; } a -> b.Both { out t; out k; } a -> b.Start { in t; out r; } a -> b.Stamp { in t; in r; out k; } }
+}
+protocol OneRoundWins {
+  roles { a: Agent; b: Agent; c: Agent; }
+  bindings { id: String @key; r: String @key; pick: String @key; result: String; }
+  messages {
+    a -> b.Open { out id; } c -> b.Whole { out id; out pick; } a -> b.Round { in id; out r; }
+    b -> a.Pick { in id; in r; out pick; } a -> b.Close { in id; in pick; out result; }
+  }
+}
 """
 
 
 def protocols():
     from flint.ail import Compiler, parse_charter
-    for name in ("Race", "TwoMints", "Given", "GivenMint", "Opens"):
+    for name in ("Race", "TwoMints", "Given", "GivenMint", "Opens", "HeldEntryStamp", "OneRoundWins"):
         yield f"inline:{name}", Compiler([]).compile_one(parse_charter(UNSAFE), name, UNSAFE)
     for folder in ("tests", "examples", "specs"):
         for path in sorted((ROOT / folder).rglob("*.charter")):
@@ -305,6 +326,7 @@ def protocols():
 
 count: dict[str, int] = {}
 outcomes: dict[str, int] = {}
+reasons_given: dict[str, int] = {}
 differences: list[list[Any]] = []
 _started = [0.0]
 
@@ -356,6 +378,11 @@ def walk(where, protocol):
                 for n in (0, 1, len(record["slots"]) + 2):
                     out = {mp.name: synthetic_value(protocol.parameter(mp.name).type, mp.name, n) for mp in m.parameters if mp.adornment is Adornment.OUT}
                     candidates.append({"protocol": record["protocol"], "message": m.name, "keys": dict(zip(taken, chosen)), "out": out})
+                # a key that the message mints, with the value that the record has for it (OUT-11)
+                again = {mp.name: values_of[mp.name][0] for mp in m.parameters if mp.adornment is Adornment.OUT and mp.name in values_of}
+                if again:
+                    out = {mp.name: synthetic_value(protocol.parameter(mp.name).type, mp.name, 0) for mp in m.parameters if mp.adornment is Adornment.OUT}
+                    candidates.append({"protocol": record["protocol"], "message": m.name, "keys": dict(zip(taken, chosen)), "out": {**out, **again}})
         for transaction in candidates:
             if tried >= TRANSACTIONS or time.time() > _deadline():
                 break
@@ -365,6 +392,8 @@ def walk(where, protocol):
                 continue
             count["transactions compared"] = count.get("transactions compared", 0) + 1
             outcomes[theirs["outcome"]] = outcomes.get(theirs["outcome"], 0) + 1
+            for reason in theirs.get("reasons", []):
+                reasons_given[reason["reason"]] = reasons_given.get(reason["reason"], 0) + 1
             ours = reading.outcome(record, transaction)
             if ours != theirs:
                 note("outcome", f"{where} {transaction['message']}", ours, theirs)
@@ -379,6 +408,7 @@ def walk(where, protocol):
 def test_the_text_of_section_9_read_literally_gives_what_the_engine_gives() -> None:
     count.clear()
     outcomes.clear()
+    reasons_given.clear()
     differences.clear()
     _started[0] = time.time()
     for where, protocol in protocols():
@@ -392,3 +422,45 @@ def test_the_text_of_section_9_read_literally_gives_what_the_engine_gives() -> N
     assert count.get("protocols with a required external parameter", 0) >= 3
     for outcome in ("accepted", "refused", "duplicate", "conflict"):
         assert outcomes.get(outcome, 0) >= 30, (outcome, outcomes)
+    for reason in ("unknown", "already known", "must be unknown", "another enactment"):
+        assert reasons_given.get(reason, 0) >= 5, (reason, reasons_given)
+
+
+def _transaction(protocol, message, keys, out):
+    return {"protocol": protocol.content_hash, "message": message, "keys": keys, "out": out}
+
+
+def test_the_text_of_out_11_read_literally_gives_what_the_engine_gives() -> None:
+    """The walk above gives a new value to each key that a message mints, so
+    inside its bounds it does not meet the reason ``already minted``.  Here
+    are the rows of the table in the note of OUT-11, each one compared: a
+    message of a second round that mints the entry key ``pick`` again."""
+    from flint.ail import Compiler, parse_charter
+    protocol = Compiler([]).compile_one(parse_charter(UNSAFE), "OneRoundWins", UNSAFE)
+    engine, reading = Engine(protocol), Reading9(protocol)
+    record = engine.initial_record({})
+    opening = [("Open", {}, {"id": "I"}), ("Round", {"id": "I"}, {"r": "1"}), ("Round", {"id": "I"}, {"r": "2"}),
+               ("Pick", {"id": "I", "r": "2"}, {"pick": "P"})]
+    for message, keys, out in opening:
+        outcome = engine.decide(record, _transaction(protocol, message, keys, out))
+        assert outcome["outcome"] == "accepted" and reading.outcome(record, _transaction(protocol, message, keys, out)) == outcome
+        record = engine.apply(record, outcome)
+    rows = [
+        (("Pick", {"id": "I", "r": "1"}, {"pick": "Q"}), "refused", "another enactment"),
+        (("Pick", {"id": "I", "r": "2"}, {"pick": "P"}), "duplicate", None),
+        (("Whole", {}, {"id": "I", "pick": "P"}), "conflict", None),
+        (("Pick", {"id": "I", "r": "1"}, {"pick": "P"}), "refused", "already minted"),
+        (("Pick", {"id": "I", "r": "3"}, {"pick": "P"}), "refused", "unknown"),
+    ]
+    closed = engine.apply(record, engine.decide(record, _transaction(protocol, "Close", {"id": "I", "pick": "P"}, {"result": "ok"})))
+    assert len(closed["slots"]) == 5
+    for (message, keys, out), word, reason in rows:
+        ours = reading.outcome(record, _transaction(protocol, message, keys, out))
+        assert ours == engine.decide(record, _transaction(protocol, message, keys, out))
+        assert ours["outcome"] == word and [r["reason"] for r in ours.get("reasons", [])] == ([reason] if reason else [])
+    known = reading.outcome(closed, _transaction(protocol, "Pick", {"id": "I", "r": "1"}, {"pick": "P"}))
+    assert known == engine.decide(closed, _transaction(protocol, "Pick", {"id": "I", "r": "1"}, {"pick": "P"}))
+    assert known == {"outcome": "refused", "reasons": [{"parameter": "pick", "reason": "already known"}]}
+    for role in ("a", "b", "c"):
+        assert reading.templates(record, role) == engine.enabled(record, role)
+    assert reading.templates(record, "b") == [] and reading.done(closed) and engine.done(closed)

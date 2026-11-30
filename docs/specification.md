@@ -721,7 +721,7 @@ Note: a protocol can be safe and not complete. A loader accepts a document whose
 
 Note: "completes" says that a done record can be reached. It does not say that the agents reach one. Each agent decides which message it sends.
 
-Note: the message templates of a role (section 9.6) do not have every transaction that an engine accepts. TPL-3 leaves out a message that mints an entry key that the record has a value for. OUT-7 accepts that message when it has the same value. Thus "completes" does not say that a done record can be reached with transactions that are made from message templates only. This is an open point of this draft.
+Note: each transaction that an engine accepts is made from a message template of its sender (section 9.6; the note of OUT-11 gives the basis). Thus, when a protocol completes, a done record can be reached with transactions that are made from message templates only.
 
 ### 8.4 A property of safe protocols
 
@@ -740,6 +740,8 @@ SAF-1 is a property (section 1.5). It is not a rule. The table gives its basis.
 | The statement, for one sequence of messages in which each sender decides with the messages that it sent or received. | proved: a proof by hand, by the proof reader, 2026-11-24 (`docs/theory/one_line_safety_proofs.md`, section 1). No machine checked the proof. Claude followed the proof against the code of those rules. |
 | The statement, for the functions of section 9. | proved: a proof by hand, by the proof reader, 2026-11-29 (`docs/theory/safe_and_completes_proofs.md`, sections 1, 2 and 4). No machine checked the proof. Claude followed those sections against the text of section 9. run: `tests/verdict/test_section_8_safety.py`: 41 protocols, 948 records, and no outcome `conflict`. The bounds: one first record for each protocol, two values for each key, one value for each other parameter, and at most 400 records for a protocol. |
 
+Note: the proof of 2026-11-29 is for section 9 without OUT-11. OUT-11 changes one outcome from `accepted` to `refused`, and it changes no other outcome. Thus each record that is reached with OUT-11 is reached without it, and no outcome becomes `conflict`: a protocol that is safe without OUT-11 is safe with it, and SAF-1 is true with OUT-11. Basis: proved: a proof by hand, by the proof reader, 2026-11-30 (`docs/theory/mint_once_proofs.md`, section 1). No machine checked the proof. Claude followed it against the text of section 9. run: the same test, with the same figures before and after OUT-11. The reverse is not true: a protocol can be safe with OUT-11 and not safe without it (the same section, `ExclusiveMint`).
+
 Note: a key that a message mints is an output of the message (section 5.5). SAF-1 applies to keys also.
 
 Note: the proof of SAF-1 uses key integrity. Each protocol has key integrity (MSG-8).
@@ -755,6 +757,10 @@ Note: the reference verifier has the name `flint-reference/0.1`. It writes three
 | `exposed pairs` | For each two messages that have the same output and are not mutually visible, a search found no run in which the two give a second value. | `docs/theory/one_line_safety_proofs.md`, sections 2 and 3. Claude did not check the part about the search. For the functions of section 9: `docs/theory/safe_and_completes_proofs.md`, sections 5 and 6. |
 
 Note: the reference verifier writes `proved` in `completes`, with `"by": "transfer"`, when the protocol is safe and completes with the histories of LoST, and one of three conditions on its declarations is true (`docs/theory/forked_line_proofs.md`, section 2). For the functions of section 9, two of the three conditions are sufficient only when the run that completes with the histories of LoST keeps the values of the entry keys (`docs/theory/safe_and_completes_proofs.md`, section 7). The searches of the reference verifier are written for one enactment, with one value for each entry key. Claude read that in the description of the searches and did not check the code against it. The reference verifier does not write `refuted`.
+
+Note: those proofs are for section 9 without OUT-11. For a protocol in which no message mints an entry key and has a key that is not an entry key, OUT-11 changes no outcome on a reached record, and the proofs apply as they are (`docs/theory/mint_once_proofs.md`, sections 3 and 4: proofs by hand, by the proof reader, 2026-11-30, that no machine checked). For a protocol that has such a message, the three conditions do not show that it completes: the first and the third are never true of it, and the second is true of a protocol that does not complete (the same section 4, `HeldEntryStamp`). OUT-11 changes which protocols complete, in the two directions: the same section has a protocol that completes only without OUT-11, and one that completes only with it.
+
+Note: the reference verifier does not write `proved` for a protocol that has such a message. The entry key is minted under two sets of keys: no key, and the keys of the other message. For that, the count of rounds of the verifier has no basis, and without that basis its search does not say that the protocol completes with the histories of LoST, which `proved` needs. Claude read this in the code of the verifier, 2026-11-30 (`rounds.py`, `search.py`, `constraints/machine.py`, `verdict.py`). run: `tests/verdict/test_section_8_safety.py`, on five such protocols.
 
 Note: each search of the reference verifier examines at most `budget` states. A search that stops at that limit shows nothing.
 
@@ -850,7 +856,7 @@ Note: a transaction that breaks a rule of this section is not an error. Its outc
 
 ### 9.3 What a role knows
 
-The terms of this section are definitions. They are not rules. The rules OUT-7, OUT-8 and OUT-10 (section 9.4), TPL-3 (section 9.6) and DON-1 (section 9.7) use them. Each term is about one record.
+The terms of this section are definitions. They are not rules. The rules OUT-7, OUT-8, OUT-10 and OUT-11 (section 9.4), TPL-3 (section 9.6) and DON-1 (section 9.7) use them. Each term is about one record.
 
 | Term | Definition | Source |
 |---|---|---|
@@ -881,7 +887,7 @@ The first function of an engine takes a record and a transaction. It returns an 
 | `malformed` | The transaction breaks a rule of section 9.2. | `problems` |
 | `conflict` | The sender can send the message now, but the message produces a value that the record already has. | `collisions` |
 
-**OUT-2.** The outcome MUST be the first of these that applies: `malformed` (OUT-4); `refused` because of another enactment (OUT-7); `duplicate` (OUT-5); `refused` because of what the sender knows (OUT-8); `conflict` (OUT-10); `accepted`. [ours]
+**OUT-2.** The outcome MUST be the first of these that applies: `malformed` (OUT-4); `refused` because of another enactment (OUT-7); `duplicate` (OUT-5); `refused` because of what the sender knows (OUT-8); `conflict` (OUT-10); `refused` because an entry key is minted again (OUT-11); `accepted`. [ours]
 
 **OUT-3.** In an `accepted` outcome, `message` MUST be the name of the message. `keys` MUST have the value of each key of the message. `in` MUST have the value of each input that is not a key, as the record has it. `out` MUST have the value of each output that is not a key. Each value MUST be in its normal form (section 6). [ours]
 
@@ -929,7 +935,7 @@ Note: a sender that does not know whether the engine received a transaction can 
 
 #### Refused
 
-**OUT-6.** In a `refused` outcome, the member `reasons` MUST be a list of one or more reasons. A reason MUST be an object with exactly two members: `parameter`, which is the name of a parameter of the message, and `reason`, which is one of the four words in the table. [ours]
+**OUT-6.** In a `refused` outcome, the member `reasons` MUST be a list of one or more reasons. A reason MUST be an object with exactly two members: `parameter`, which is the name of a parameter of the message, and `reason`, which is one of the five words in the table. [ours]
 
 | `reason` | Meaning | Source |
 |---|---|---|
@@ -937,6 +943,7 @@ Note: a sender that does not know whether the engine received a transaction can 
 | `already known` | The parameter is an output, and the sender already knows a value. | LoST III-A |
 | `must be unknown` | The parameter is adorned `nil`, and the sender knows a value. | LoST III-A |
 | `another enactment` | The parameter is an entry key, and the record has another value for it. | ours |
+| `already minted` | The parameter is an entry key that the message mints, and the record has a value for it. | ours |
 
 **OUT-7.** For each entry key of the message of the transaction: if the record has a value for that key, and the value is not equal to the value in the transaction, the outcome MUST have a reason with that key and the word `another enactment`. The value that the record has for a key is the value in the seed, or else the value in `keys` of the first slot that has the key. If there is one or more such reason, the outcome MUST be `refused`, and `reasons` MUST have these reasons and no other. [ours]
 
@@ -968,6 +975,31 @@ Note: LoST III-A says that an enactment computes at most one value for a paramet
 Note: a collision does not contain the values that the slot produced. The sender of the transaction has not seen them.
 
 Note: a protocol is safe when no reached record gives the outcome `conflict` (section 8.3). The outcome `conflict` protects the record for every protocol that the engine is given, with a safe verdict or without one.
+
+#### An entry key is minted once
+
+**OUT-11.** For each entry key that the message of the transaction mints: if the record has a value for that key, the outcome MUST have a reason with that key and the word `already minted`. The record has a value for a key when the seed, or `keys` of a slot, has a member with the name of the key. If there is one or more such reason, the outcome MUST be `refused`, and `reasons` MUST have these reasons and no other. [ours]
+
+Example: the record has the value `K` for the entry key `k`. A message of a second round mints `k` with the same value.
+
+```json
+{"outcome": "refused", "reasons": [{"parameter": "k", "reason": "already minted"}]}
+```
+
+Note: a record mints an entry key once. OUT-11 applies when no rule before it gives an outcome (OUT-2). The table gives the outcome of a transaction that mints an entry key that the record has a value for. The first row that is true of the transaction gives the outcome.
+
+| The transaction | Outcome |
+|---|---|
+| It breaks a rule of section 9.2. | `malformed` (OUT-4) |
+| It has a value for an entry key that is not equal to the value that the record has. | `refused`, with `another enactment` (OUT-7) |
+| The record has a slot that is equal to it. | `duplicate` (OUT-5) |
+| One or more parameter gives a reason. Examples: the sender knows the minted key for the candidate (`already known`); the sender does not know an input (`unknown`). | `refused`, with those reasons (OUT-8) |
+| A slot collides with it. | `conflict` (OUT-10) |
+| Each other case. | `refused`, with `already minted` (OUT-11) |
+
+Note: the message that mints an entry key can be a message of a round. Then one round gives the enactment its value for that key, and no engine accepts the same message in another round. A protocol can say in this way that one of many rounds is chosen.
+
+Note: an engine has a message template for each transaction that it accepts: the template has the message and the input keys of the transaction. The template is the only one with that message and those keys, and its `in` is the `in` of the outcome. Basis: proved: a proof by hand, by the proof reader, 2026-11-30 (`docs/theory/mint_once_proofs.md`, section 2). No machine checked the proof. A transaction with the outcome `conflict` can have no template. run: `tests/verdict/test_section_8_safety.py`, on the walked records of each protocol of that file.
 
 ### 9.5 The next record
 

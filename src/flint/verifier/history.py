@@ -20,7 +20,8 @@ and both read ``tests/wire/vectors/history.json``.
   R-14.3-1 and R-14.4-1; :func:`insert` R-13.4-2 items 1, 2 and 5 and
   R-13.4-3, and :func:`give` the same for a row of initial knowledge (record
   0041); :func:`unbound_parameters` and :func:`is_complete` R-9.10-1 and
-  R-9.10-2 with ``@nilable`` (R-9.11-1); :func:`entry_keys`, :func:`tasks` R-4.7-3 and
+  R-9.10-2 with ``@nilable`` (R-9.11-1); :func:`tasks` R-4.7-3, over the
+  entry keys that the model works out (``Protocol.entry_keys``), and
   :func:`enactments` R-4.7-1, as record 0022 reads them; :func:`is_done` and
   :func:`unextended` R-9.10-4 over those; :func:`never_together` says when
   no task can exist (record 0022).
@@ -471,7 +472,7 @@ def never_together(protocol: Protocol) -> tuple[str, ...]:
     """The entry keys of *protocol*, in its order of keys, when no task can
     ever exist in it (record 0022): they are not all ``@external`` and no
     message carries them all.  Empty otherwise."""
-    entry = entry_keys(protocol)
+    entry = frozenset(protocol.entry_keys())
     external = {p.name for p in protocol.parameters if p.external}
     if entry <= external or any(entry <= _bound(m) for m in protocol.messages):
         return ()
@@ -488,28 +489,11 @@ class _Task:
     """Its enactments."""
 
 
-def entry_keys(protocol: Protocol) -> frozenset[str]:
-    """The entry keys (R-4.7-3): the ``@external`` keys and the keys minted
-    by a message that takes no key.  One binding of them is one enactment
-    (the platform's record 0041), so each binding of the ``@external`` keys is its
-    own enactment.  How a caller names an enactment is not specified."""
-    keys = _keys(protocol)
-    external = {p.name for p in protocol.key_parameters() if p.external}
-    minted = {
-        mp.name
-        for m in protocol.messages
-        if not any(mp.name in keys and mp.adornment is Adornment.IN for mp in m.parameters)
-        for mp in m.parameters
-        if mp.name in keys and mp.adornment is Adornment.OUT
-    }
-    return frozenset(external | minted)
-
-
 def _tasks(protocol: Protocol, histories: Mapping[str, History]) -> list[_Task]:
     """Every task of the vector, with what is begun in it and its
     enactments (record 0022).  Roles are read in the order of their names,
     as the Rust plane keeps them."""
-    keys, entry = _keys(protocol), entry_keys(protocol)
+    keys, entry = _keys(protocol), frozenset(protocol.entry_keys())
     carried = [c for role in sorted(histories) for c in _carried(histories[role])]
     bindings: list[dict[str, Any]] = []
     for c in carried:

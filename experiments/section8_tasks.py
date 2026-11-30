@@ -162,8 +162,11 @@ def later_mint():
         assert not engine.done(cut)
         assert all(t["message"] != "Make" for t in engine.enabled(cut, "a"))
         result = engine.step(cut, tx(p, "Make", seed | {"r": "R1"}, {"t": "T", "p": "P"}))
-        assert result["outcome"]["outcome"] == "accepted" and engine.done(result["record"])
-    print("LaterMint: template-reached prefix, Make(R1,T) accepted and done, no Make template, with/without Z.")
+        # Changed by Claude, 2026-11-30.  The proof reader's script asserted here that the engine
+        # accepts this Make and that the next record is done (at 9fc5280).  Since OUT-11 the
+        # engine refuses it: a record mints an entry key once.
+        assert result["outcome"] == {"outcome": "refused", "reasons": [{"parameter": "t", "reason": "already minted"}]}
+    print("LaterMint: template-reached prefix, Make(R1,T) refused (already minted), no Make template, with/without Z.")
 
 
 HELP = """protocol HelpAcross {

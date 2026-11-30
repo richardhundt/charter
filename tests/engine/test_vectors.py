@@ -10,9 +10,11 @@ tests.  The answer is what the reference engine gives; the file holds it, so
 a change of the engine that changes an answer fails here until the file is
 written again on purpose.  Every rule of section 9 has one or more vectors.
 
-The two protocols are made for the vectors.  ``Race`` has no safe verdict:
+The three protocols are made for the vectors.  ``Race`` has no safe verdict:
 two roles can each produce the same value, which is what a ``conflict`` needs.
 An engine reads a protocol and asks for no verdict; a loader does that.
+``OneRoundWins`` has an entry key that a message of a round mints, which is
+what ``OUT-11`` needs (Richard, 2026-11-30: "Yes, build it").
 """
 
 from __future__ import annotations
@@ -74,6 +76,23 @@ protocol Chain {
     a -> b.Take { in id; in r; in price; out s; out step; }
   }
 }
+
+protocol OneRoundWins {
+  roles { a: Agent; b: Agent; c: Agent; }
+  bindings {
+    id: String @key;
+    r: String @key;
+    pick: String @key;
+    result: String;
+  }
+  messages {
+    a -> b.Open { out id; }
+    c -> b.Whole { out id; out pick; }
+    a -> b.Round { in id; out r; }
+    b -> a.Pick { in id; in r; out pick; }
+    a -> b.Close { in id; in pick; out result; }
+  }
+}
 """
 
 OUTCOME, NEXT_RECORD, TEMPLATES, DONE = "outcome", "next record", "templates", "done"
@@ -85,9 +104,10 @@ def _protocol(name: str) -> Protocol:
     return Compiler([]).compile_one(parse_charter(CHARTERS), name, CHARTERS)
 
 
-PROTOCOLS = {"Race": _protocol("Race"), "Chain": _protocol("Chain")}
+PROTOCOLS = {"Race": _protocol("Race"), "Chain": _protocol("Chain"), "OneRoundWins": _protocol("OneRoundWins")}
 ENGINES = {name: Engine(protocol) for name, protocol in PROTOCOLS.items()}
 RACE, CHAIN = PROTOCOLS["Race"].content_hash, PROTOCOLS["Chain"].content_hash
+ONE_ROUND_WINS = PROTOCOLS["OneRoundWins"].content_hash
 
 
 def _race(message: str, keys: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
@@ -96,6 +116,10 @@ def _race(message: str, keys: dict[str, Any], out: dict[str, Any]) -> dict[str, 
 
 def _chain(message: str, keys: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
     return {"protocol": CHAIN, "message": message, "keys": keys, "out": out}
+
+
+def _wins(message: str, keys: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
+    return {"protocol": ONE_ROUND_WINS, "message": message, "keys": keys, "out": out}
 
 
 def _after(protocol: str, seed: dict[str, Any], *transactions: dict[str, Any]) -> dict[str, Any]:
@@ -125,6 +149,14 @@ QUOTE_1 = _chain("Quote", {"id": "C-1"}, {"r": "1", "price": "2.5"})
 QUOTE_2 = _chain("Quote", {"id": "C-1"}, {"r": "2", "price": "3"})
 TAKE_1 = _chain("Take", {"id": "C-1", "r": "1"}, {"s": "1", "step": "packed"})
 
+OPEN = _wins("Open", {}, {"id": "W-1"})
+WINS_ROUND_1 = _wins("Round", {"id": "W-1"}, {"r": "1"})
+WINS_ROUND_2 = _wins("Round", {"id": "W-1"}, {"r": "2"})
+PICK_2 = _wins("Pick", {"id": "W-1", "r": "2"}, {"pick": "P"})
+PICK_1_SAME = _wins("Pick", {"id": "W-1", "r": "1"}, {"pick": "P"})
+PICK_1_OTHER = _wins("Pick", {"id": "W-1", "r": "1"}, {"pick": "Q"})
+WINS_CLOSE = _wins("Close", {"id": "W-1", "pick": "P"}, {"result": "ok"})
+
 
 def _changed(record: dict[str, Any], change: Any) -> dict[str, Any]:
     changed = copy.deepcopy(record)
@@ -150,6 +182,9 @@ def _cases() -> list[dict[str, Any]]:
     quoted = _after("Chain", {}, ASK, QUOTE_1)
     taken = _after("Chain", {}, ASK, QUOTE_1, TAKE_1)
     second_quote = _after("Chain", {}, ASK, QUOTE_1, TAKE_1, QUOTE_2)
+    two_wins_rounds = _after("OneRoundWins", {}, OPEN, WINS_ROUND_1, WINS_ROUND_2)
+    picked = _after("OneRoundWins", {}, OPEN, WINS_ROUND_1, WINS_ROUND_2, PICK_2)
+    picked_and_closed = _after("OneRoundWins", {}, OPEN, WINS_ROUND_1, WINS_ROUND_2, PICK_2, WINS_CLOSE)
     accepted_round = ENGINES["Race"].decide(counted, ROUND_1)
     conflict = ENGINES["Race"].decide(left, RIGHT)
 
@@ -230,6 +265,22 @@ def _cases() -> list[dict[str, Any]]:
         {"name": "accepted: the same message mints another value of the key", "rules": ["OUT-10", "OUT-3"], "protocol": "Race",
          "function": OUTCOME, "record": one_round, "transaction": ROUND_2},
 
+        {"name": "accepted: a message of a round mints an entry key that the record has no value for", "rules": ["OUT-11", "OUT-3"],
+         "protocol": "OneRoundWins", "function": OUTCOME, "record": two_wins_rounds, "transaction": PICK_2},
+        {"name": "refused: a message of another round mints the entry key again", "rules": ["OUT-11", "OUT-6", "OUT-2"],
+         "protocol": "OneRoundWins", "function": OUTCOME, "record": picked, "transaction": PICK_1_SAME},
+        {"name": "another enactment comes before already minted", "rules": ["OUT-7", "OUT-2"], "protocol": "OneRoundWins",
+         "function": OUTCOME, "record": picked, "transaction": PICK_1_OTHER},
+        {"name": "duplicate comes before already minted", "rules": ["OUT-5", "OUT-2"], "protocol": "OneRoundWins",
+         "function": OUTCOME, "record": picked, "transaction": PICK_2},
+        {"name": "already known comes before already minted", "rules": ["OUT-8", "OUT-2"], "protocol": "OneRoundWins",
+         "function": OUTCOME, "record": picked_and_closed, "transaction": PICK_1_SAME},
+        {"name": "an input that the sender does not know comes before already minted", "rules": ["OUT-8", "OUT-2"],
+         "protocol": "OneRoundWins", "function": OUTCOME, "record": picked,
+         "transaction": _wins("Pick", {"id": "W-1", "r": "3"}, {"pick": "P"})},
+        {"name": "conflict comes before already minted", "rules": ["OUT-10", "OUT-2", "ORD-3"], "protocol": "OneRoundWins",
+         "function": OUTCOME, "record": picked, "transaction": _wins("Whole", {}, {"id": "W-1", "pick": "P"})},
+
         # -- 9.5: the next record ------------------------------------------------------------------
         {"name": "an accepted outcome adds a slot at the end", "rules": ["ENG-2", "ORD-4", "REC-9"], "protocol": "Race",
          "function": NEXT_RECORD, "record": counted, "outcome": accepted_round},
@@ -254,7 +305,14 @@ def _cases() -> list[dict[str, Any]]:
         {"name": "a message that mints an entry key is not offered once the record has one", "rules": ["TPL-3"],
          "protocol": "Chain", "function": TEMPLATES, "record": asked, "role": "a"},
 
+        {"name": "a message of a round that mints an entry key, before the record has a value for the key", "rules": ["TPL-3"],
+         "protocol": "OneRoundWins", "function": TEMPLATES, "record": two_wins_rounds, "role": "b"},
+        {"name": "a message of a round that mints an entry key is not offered once the record has a value for the key",
+         "rules": ["TPL-3", "OUT-11"], "protocol": "OneRoundWins", "function": TEMPLATES, "record": picked, "role": "b"},
+
         # -- 9.7: whether a record is done -------------------------------------------------------------
+        {"name": "one round gave the enactment its entry key, and the other round is not half made", "rules": ["DON-1"],
+         "protocol": "OneRoundWins", "function": DONE, "record": picked_and_closed},
         {"name": "no whole binding yet", "rules": ["DON-1"], "protocol": "Race", "function": DONE, "record": counted},
         {"name": "each required parameter has a value", "rules": ["DON-1"], "protocol": "Race", "function": DONE, "record": closed},
         {"name": "a second round leaves a required parameter without a value", "rules": ["DON-1"], "protocol": "Race",
@@ -368,7 +426,7 @@ def _rules_of_section_9() -> list[str]:
 def test_every_rule_of_section_9_has_a_vector() -> None:
     tested = {rule for vector in VECTORS for rule in vector["rules"]}
     rules = _rules_of_section_9()
-    assert len(rules) == 37
+    assert len(rules) == 38
     assert sorted(tested) == sorted(rules)
 
 
@@ -376,7 +434,7 @@ def test_each_of_the_five_outcomes_and_each_reason_and_problem_is_an_answer_of_a
     outcomes = {v["answer"]["outcome"] for v in VECTORS if v["function"] == OUTCOME and v["answer"] != REFUSED}
     assert outcomes == {"accepted", "duplicate", "refused", "malformed", "conflict"}
     reasons = {r["reason"] for v in VECTORS if v["function"] == OUTCOME and v["answer"] != REFUSED for r in v["answer"].get("reasons", [])}
-    assert reasons == {"unknown", "already known", "must be unknown", "another enactment"}
+    assert reasons == {"unknown", "already known", "must be unknown", "another enactment", "already minted"}
     problems = {p["problem"] for v in VECTORS if v["function"] == OUTCOME and v["answer"] != REFUSED for p in v["answer"].get("problems", [])}
     assert problems == {"missing", "not expected", "wrong type", "another protocol", "unknown message"}
     assert {v["answer"] for v in VECTORS if v["function"] == DONE and v["answer"] != REFUSED} == {True, False}

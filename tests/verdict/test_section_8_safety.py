@@ -19,8 +19,11 @@ The last part of the file runs three claims of the proof question
 ``docs/theory/safe-and-completes-proof-question.md`` on the same walks: a
 reached record has no second production, the row of a slot does not change,
 and each transaction that a sender can send has a message template.  The
-answer proves the first two.  The third is true of these protocols and false
-in general: the last test has the proof reader's counterexample.
+answer proves the first two.  The third was false in general when the answer
+came: the proof reader's counterexample was a transaction that the engine
+accepted and that no template offered.  Since ``OUT-11`` (2026-11-30) the
+engine refuses that transaction, and the last part of the file holds that
+each accepted transaction has a template.
 
 Two records that have the same slots in another order are walked once.  No
 rule that accepts or refuses a message reads the order of the slots
@@ -42,6 +45,7 @@ from flint.document import ProtocolDocument
 from flint.engine import Engine
 from flint.model.normal_form import normalize_value
 from flint.model.protocol import Protocol
+from flint.verifier.rounds import Basis, Breach, rounds
 from flint.verifier.synthetic import synthetic_value
 from flint.verifier.verdict import verdict
 
@@ -534,9 +538,9 @@ def test_a_transaction_that_its_sender_can_send_has_a_message_template(where: st
     """Claim 8, on the protocols of this file: when the outcome is
     ``accepted`` or ``conflict``, the list of message templates of the
     sender has one with the message and the keys of the transaction, and
-    with the ``in`` of an accepted outcome.  The claim is false in general
-    (the next test); none of these protocols mints an entry key that the
-    record already has."""
+    with the ``in`` of an accepted outcome.  For ``conflict`` the claim is
+    false in general (the proof reader's ``RivalRoot``); none of these
+    protocols mints an entry key that the record already has."""
     senders = {m["name"]: m["sender"] for m in _body(protocol)["messages"]}
     engine = Engine(protocol)
     met = 0
@@ -567,13 +571,47 @@ HELD_ENTRY_STAMP = """protocol HeldEntryStamp {
 a record on which ``Both`` was never sent."""
 
 
-def test_an_accepted_transaction_can_have_no_message_template() -> None:
-    """An open point of the draft, as it stands (section 8.3 has a note).
-    After ``Stamp`` of round 0 the record has a value for the entry key
-    ``k``.  TPL-3, statement 2, then leaves out ``Stamp``, which mints
-    ``k``.  OUT-7 accepts ``Stamp`` of round 1 with the same value, no slot
-    collides with it, and the next record is done.  So an agent that sends
-    only what its templates offer cannot reach the done record."""
+CHOSEN_ROUND = """protocol ChosenRound {
+  roles { a: Agent; b: Agent; }
+  bindings { id: String @key; r: String @key; pick: String @key; result: String; }
+  messages {
+    a -> b.Open  { out id; }
+    a -> b.Whole { out id; out pick; }
+    a -> b.Round { in id; out r; }
+    b -> a.Pick  { in id; in r; out pick; }
+    a -> b.Close { in id; in pick; out result; }
+  }
+}"""
+"""A message of a round mints the entry key ``pick``: one round gives the
+enactment its value, and ``Close`` follows once.  ``Whole`` has no key among
+its inputs, which makes ``pick`` an entry key.  (``OneRoundWins`` of the
+engine's vectors is this protocol with a third role that sends ``Whole``, so
+that a vector has a conflict; that one is not safe.)"""
+
+LATER_MINT = """protocol LaterMint {
+  roles { a: Agent; b: Agent; c: Agent; }
+  bindings { u: String @key @external; r: String @key; t: String @key; p: String; z: String @nilable; }
+  messages {
+    a -> b.Round { in u; out r; }
+    a -> b.Make  { in u; in r; out t; out p; }
+    a -> b.Root  { out t; in z; }
+    b -> c.Z     { in t; out z; }
+  }
+}"""
+"""The proof reader's second example (the same section 8)."""
+
+MINTS_AN_ENTRY_KEY_IN_A_ROUND = {"ChosenRound": CHOSEN_ROUND, "HeldEntryStamp": HELD_ENTRY_STAMP, "LaterMint": LATER_MINT}
+"""Each has a message that mints an entry key and that has a key that is not
+an entry key.  No charter fixture has such a message that can be sent."""
+
+
+def test_a_record_mints_an_entry_key_once() -> None:
+    """``OUT-11`` (Richard, 2026-11-30: "Yes, build it").  After ``Stamp``
+    of round 0 the record has a value for the entry key ``k``.  TPL-3,
+    statement 2, then leaves out ``Stamp``, which mints ``k``, and OUT-11
+    refuses ``Stamp`` of round 1 with the same value.  Until that day the
+    engine accepted it: the proof reader's counterexample to claim 8.  The
+    protocol is safe and it does not complete: round 1 stays half made."""
     protocol = _one(HELD_ENTRY_STAMP)
     assert Reading83(_body(protocol)).saf_1_says_safe()
     engine = Engine(protocol)
@@ -594,6 +632,68 @@ def test_an_accepted_transaction_can_have_no_message_template() -> None:
     assert all(template["message"] != "Stamp" for template in engine.enabled(record, "a"))
     assert engine.enabled(record, "b") == []
     last = {"protocol": record["protocol"], "message": "Stamp", "keys": {"t": "T", "r": "1"}, "out": {"k": "K"}}
-    outcome = engine.decide(record, last)
-    assert outcome["outcome"] == "accepted"
-    assert engine.done(Engine.apply(record, outcome))
+    assert engine.decide(record, last) == {"outcome": "refused", "reasons": [{"parameter": "k", "reason": "already minted"}]}
+    walk = Walk(protocol)
+    assert walk.closed and not walk.conflicts
+    here = Walk._slots_as_a_set(record)
+    assert here in walk.records and here not in walk.reach_a_done_record()
+
+
+@pytest.mark.parametrize("name", sorted(MINTS_AN_ENTRY_KEY_IN_A_ROUND))
+def test_each_accepted_transaction_has_a_message_template(name: str) -> None:
+    """The note of OUT-11, on three protocols in which a message of a round
+    mints an entry key: the walk meets the reason ``already minted``, and
+    each transaction with the outcome ``accepted`` is made from a message
+    template of its sender.  Each is safe by SAF-1, and no walked record
+    gets a conflict."""
+    protocol = _one(MINTS_AN_ENTRY_KEY_IN_A_ROUND[name])
+    assert Reading83(_body(protocol)).saf_1_says_safe()
+    senders = {m["name"]: m["sender"] for m in _body(protocol)["messages"]}
+    engine = Engine(protocol)
+    walk = Walk(protocol)
+    assert walk.closed and not walk.conflicts
+    accepted, minted_again = 0, 0
+    for record, transaction, outcome in walk.tried:
+        minted_again += any(reason["reason"] == "already minted" for reason in outcome.get("reasons", []))
+        if outcome["outcome"] != "accepted":
+            continue
+        accepted += 1
+        templates = engine.enabled(record, senders[transaction["message"]])
+        same = [t for t in templates if t["message"] == transaction["message"] and t["keys"] == transaction["keys"]]
+        assert len(same) == 1 and same[0]["in"] == outcome["in"], (name, transaction)
+    assert accepted > 0 and minted_again > 0, name
+
+
+def test_one_round_of_many_is_chosen_and_the_protocol_completes_on_the_walk() -> None:
+    """What OUT-11 lets a protocol say (its note): the first ``Pick`` gives
+    the enactment its ``pick``, no record has a second one, and each walked
+    record reaches a done record."""
+    walk = Walk(_one(CHOSEN_ROUND))
+    assert walk.closed and not walk.conflicts
+    assert walk.reach_a_done_record() == set(walk.records)
+    picks = [sum(slot["message"] == "Pick" for slot in record["slots"]) for record in walk.records.values()]
+    assert max(picks) == 1
+
+
+def test_the_reference_verifier_does_not_call_such_a_protocol_proved() -> None:
+    """Section 8.4 has a note: the proofs behind ``proved`` are for section 9
+    without OUT-11, and nobody has shown when ``proved`` is right for a
+    protocol in which a message of a round mints an entry key.  The
+    reference verifier writes ``not established`` for each one here, and for
+    the two charter fixtures that have such a message (which can never be
+    sent).  The reason that it gives: the key is minted under two sets of
+    keys, the empty set and the keys of the round, so its count of rounds
+    has no basis.  This is a run on five protocols; that a search with no
+    basis never ends in ``proved`` is not checked here."""
+    chains = (ROOT / "tests" / "wire" / "protocols" / "ping-pong-chain.charter").read_text(encoding="utf-8")
+    protocols = [_one(source) for source in MINTS_AN_ENTRY_KEY_IN_A_ROUND.values()] + list(Charters().compile(chains).values())
+    assert len(protocols) == 5
+    for protocol in protocols:
+        entry = set(protocol.entry_keys())
+        keys = {p["name"] for p in _body(protocol)["parameters"] if p["key"]}
+        such = [m["name"] for m in _body(protocol)["messages"]
+                if entry.intersection(m["out"]) and not keys.intersection([*m["in"], *m["out"]]) <= entry]
+        assert such, protocol.name
+        counted = rounds(protocol)
+        assert counted.basis is Basis.NONE and [broken.breach for broken in counted.breaches] == [Breach.TWO_PARENTS], protocol.name
+        assert verdict(protocol, max_states=BUDGET)["completes"] == {"verdict": "not established"}, protocol.name

@@ -19,6 +19,7 @@ Three kinds of test:
 
 from __future__ import annotations
 
+import ast
 import json
 from functools import reduce
 from itertools import product
@@ -387,6 +388,75 @@ def test_a_line_holds_one_enactment() -> None:
     }
 
 
+ONE_ROUND_WINS = """protocol OneRoundWins {
+  roles { a: Agent; b: Agent; c: Agent; }
+  bindings { id: String @key; r: String @key; pick: String @key; result: String; }
+  messages {
+    a -> b.Open  { out id; }
+    c -> b.Whole { out id; out pick; }
+    a -> b.Round { in id; out r; }
+    b -> a.Pick  { in id; in r; out pick; }
+    a -> b.Close { in id; in pick; out result; }
+  }
+}"""
+"""``Whole`` has no key among its inputs, so ``pick`` is an entry key.
+``Pick`` is a message of a round, and it mints ``pick``."""
+
+
+def _refused(parameter: str, reason: str) -> dict[str, Any]:
+    return {"outcome": "refused", "reasons": [{"parameter": parameter, "reason": reason}]}
+
+
+def test_a_record_mints_an_entry_key_once() -> None:
+    """``OUT-11`` (Richard, 2026-11-30: "Yes, build it").  One round gives
+    the enactment its ``pick``; the same message in another round is
+    refused, and it is not offered.  The rules before ``OUT-11`` keep their
+    outcomes: the table of the note of ``OUT-11``, row by row."""
+    protocol = _one(ONE_ROUND_WINS)
+    engine = Engine(protocol)
+    record = engine.initial_record({})
+    for message, keys, out in (("Open", {}, {"id": "I"}), ("Round", {"id": "I"}, {"r": "1"}), ("Round", {"id": "I"}, {"r": "2"})):
+        record = engine.step(record, _t(protocol, message, keys, out))["record"]
+    offered = [(template["message"], template["keys"]) for template in engine.enabled(record, "b")]
+    assert offered == [("Pick", {"id": "I", "r": "1"}), ("Pick", {"id": "I", "r": "2"})]
+
+    picked = engine.step(record, _t(protocol, "Pick", {"id": "I", "r": "2"}, {"pick": "P"}))["record"]
+    assert len(picked["slots"]) == 4
+    assert engine.enabled(picked, "b") == []
+    in_round_1 = {"id": "I", "r": "1"}
+    assert engine.decide(picked, _t(protocol, "Pick", in_round_1, {"pick": "Q"})) == _refused("pick", "another enactment")
+    assert engine.decide(picked, _t(protocol, "Pick", {"id": "I", "r": "2"}, {"pick": "P"})) == {"outcome": "duplicate"}
+    assert engine.decide(picked, _t(protocol, "Pick", in_round_1, {"pick": "P"})) == _refused("pick", "already minted")
+    # a round that was never opened: what the sender knows comes first (the proof reader, 2026-11-30)
+    assert engine.decide(picked, _t(protocol, "Pick", {"id": "I", "r": "3"}, {"pick": "P"})) == _refused("r", "unknown")
+    # c has seen nothing: its Whole collides with the slots that minted id and pick
+    rival = engine.decide(picked, _t(protocol, "Whole", {}, {"id": "I", "pick": "P"}))
+    assert rival == {"outcome": "conflict", "collisions": [
+        {"parameter": "id", "message": "Open", "keys": {"id": "I"}},
+        {"parameter": "pick", "message": "Pick", "keys": {"id": "I", "pick": "P", "r": "2"}},
+    ]}
+
+    closed = engine.step(picked, _t(protocol, "Close", {"id": "I", "pick": "P"}, {"result": "ok"}))["record"]
+    assert len(closed["slots"]) == 5 and engine.done(closed)
+    # b received Close, a row with id and pick and no round: now b knows pick for a candidate of round 1
+    assert engine.decide(closed, _t(protocol, "Pick", in_round_1, {"pick": "P"})) == _refused("pick", "already known")
+
+
+def test_the_entry_keys_are_what_the_model_says_and_nothing_else_works_them_out() -> None:
+    """One definition, in the model: an external key, or a key that is an
+    output of a message with no key among its inputs.  The engine and the
+    verifier read it from the protocol."""
+    assert _one(ONE_ROUND_WINS).entry_keys() == ["id", "pick"]
+    assert REVIEW.entry_keys() == ["id"]
+    assert Engine(REVIEW).rules.entry == {"id"}
+    defined: list[str] = []
+    for path in sorted((ROOT / "src" / "flint").rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.FunctionDef) and "entry_keys" in node.name and node.name != "_entry_keys_minted_again":
+                defined.append(f"{path.name}:{node.name}")
+    assert defined == ["protocol.py:entry_keys"]
+
+
 def test_true_and_1_are_two_values_and_1_and_1_point_0_are_one() -> None:
     keyed = _one("""protocol Keyed {
       roles { a: Agent; b: Agent; }
@@ -710,4 +780,4 @@ def test_the_outcomes_and_the_reasons_are_two_closed_sets() -> None:
     from flint.engine import Engine, OUTCOMES, REASONS
 
     assert OUTCOMES == ("accepted", "duplicate", "refused", "malformed", "conflict")
-    assert REASONS == ("unknown", "already known", "must be unknown", "another enactment")
+    assert REASONS == ("unknown", "already known", "must be unknown", "another enactment", "already minted")

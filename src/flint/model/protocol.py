@@ -485,6 +485,20 @@ class Protocol:
         violation: a protocol that has one is not made (``MSG-8``)."""
         return KeyIntegrity(self.parameters, self.messages)
 
+    def entry_keys(self) -> list[str]:
+        """The entry keys of this protocol, by name (the specification's
+        section 4): each key that is external, and each key that is an
+        output of a message that has no key among its inputs.  A record has
+        one value for each entry key, and a record mints it once."""
+        keys = {parameter.name for parameter in self.parameters if parameter.key}
+        entry = {parameter.name for parameter in self.parameters if parameter.key and parameter.external}
+        for message in self.messages:
+            inputs = [carried.name for carried in message.parameters if carried.adornment is Adornment.IN]
+            outputs = [carried.name for carried in message.parameters if carried.adornment is Adornment.OUT]
+            if not keys.intersection(inputs):
+                entry |= keys.intersection(outputs)
+        return sorted_names(entry)
+
     def role_type_chain(self, name: str) -> list[str]:
         """``[name, the type it extends, ..., "Agent"]`` for a role type of
         this protocol."""

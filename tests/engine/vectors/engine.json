@@ -311,6 +311,123 @@
           "nil": []
         }
       ]
+    },
+    "OneRoundWins": {
+      "form": "flint.protocol/1",
+      "name": "OneRoundWins",
+      "roles": [
+        {
+          "name": "a",
+          "type": "Agent"
+        },
+        {
+          "name": "b",
+          "type": "Agent"
+        },
+        {
+          "name": "c",
+          "type": "Agent"
+        }
+      ],
+      "parameters": [
+        {
+          "name": "id",
+          "is": "out",
+          "key": true,
+          "type": {
+            "type": "scalar",
+            "name": "String"
+          }
+        },
+        {
+          "name": "pick",
+          "is": "out",
+          "key": true,
+          "type": {
+            "type": "scalar",
+            "name": "String"
+          }
+        },
+        {
+          "name": "r",
+          "is": "out",
+          "key": true,
+          "type": {
+            "type": "scalar",
+            "name": "String"
+          }
+        },
+        {
+          "name": "result",
+          "is": "out",
+          "key": false,
+          "type": {
+            "type": "scalar",
+            "name": "String"
+          }
+        }
+      ],
+      "messages": [
+        {
+          "name": "Close",
+          "sender": "a",
+          "receiver": "b",
+          "in": [
+            "id",
+            "pick"
+          ],
+          "out": [
+            "result"
+          ],
+          "nil": []
+        },
+        {
+          "name": "Open",
+          "sender": "a",
+          "receiver": "b",
+          "in": [],
+          "out": [
+            "id"
+          ],
+          "nil": []
+        },
+        {
+          "name": "Pick",
+          "sender": "b",
+          "receiver": "a",
+          "in": [
+            "id",
+            "r"
+          ],
+          "out": [
+            "pick"
+          ],
+          "nil": []
+        },
+        {
+          "name": "Round",
+          "sender": "a",
+          "receiver": "b",
+          "in": [
+            "id"
+          ],
+          "out": [
+            "r"
+          ],
+          "nil": []
+        },
+        {
+          "name": "Whole",
+          "sender": "c",
+          "receiver": "b",
+          "in": [],
+          "out": [
+            "id",
+            "pick"
+          ],
+          "nil": []
+        }
+      ]
     }
   },
   "vectors": [
@@ -1959,6 +2076,484 @@
       }
     },
     {
+      "name": "accepted: a message of a round mints an entry key that the record has no value for",
+      "rules": [
+        "OUT-11",
+        "OUT-3"
+      ],
+      "protocol": "OneRoundWins",
+      "function": "outcome",
+      "record": {
+        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
+        "seed": {},
+        "slots": [
+          {
+            "message": "Open",
+            "keys": {
+              "id": "W-1"
+            },
+            "out": {}
+          },
+          {
+            "message": "Round",
+            "keys": {
+              "id": "W-1",
+              "r": "1"
+            },
+            "out": {}
+          },
+          {
+            "message": "Round",
+            "keys": {
+              "id": "W-1",
+              "r": "2"
+            },
+            "out": {}
+          }
+        ]
+      },
+      "transaction": {
+        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
+        "message": "Pick",
+        "keys": {
+          "id": "W-1",
+          "r": "2"
+        },
+        "out": {
+          "pick": "P"
+        }
+      },
+      "answer": {
+        "outcome": "accepted",
+        "message": "Pick",
+        "keys": {
+          "id": "W-1",
+          "pick": "P",
+          "r": "2"
+        },
+        "in": {},
+        "out": {}
+      }
+    },
+    {
+      "name": "refused: a message of another round mints the entry key again",
+      "rules": [
+        "OUT-11",
+        "OUT-6",
+        "OUT-2"
+      ],
+      "protocol": "OneRoundWins",
+      "function": "outcome",
+      "record": {
+        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
+        "seed": {},
+        "slots": [
+          {
+            "message": "Open",
+            "keys": {
+              "id": "W-1"
+            },
+            "out": {}
+          },
+          {
+            "message": "Round",
+            "keys": {
+              "id": "W-1",
+              "r": "1"
+            },
+            "out": {}
+          },
+          {
+            "message": "Round",
+            "keys": {
+              "id": "W-1",
+              "r": "2"
+            },
+            "out": {}
+          },
+          {
+            "message": "Pick",
+            "keys": {
+              "id": "W-1",
+              "pick": "P",
+              "r": "2"
+            },
+            "out": {}
+          }
+        ]
+      },
+      "transaction": {
+        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
+        "message": "Pick",
+        "keys": {
+          "id": "W-1",
+          "r": "1"
+        },
+        "out": {
+          "pick": "P"
+        }
+      },
+      "answer": {
+        "outcome": "refused",
+        "reasons": [
+          {
+            "parameter": "pick",
+            "reason": "already minted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "another enactment comes before already minted",
+      "rules": [
+        "OUT-7",
+        "OUT-2"
+      ],
+      "protocol": "OneRoundWins",
+      "function": "outcome",
+      "record": {
+        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
+        "seed": {},
+        "slots": [
+          {
+            "message": "Open",
+            "keys": {
+              "id": "W-1"
+            },
+            "out": {}
+          },
+          {
+            "message": "Round",
+            "keys": {
+              "id": "W-1",
+              "r": "1"
+            },
+            "out": {}
+          },
+          {
+            "message": "Round",
+            "keys": {
+              "id": "W-1",
+              "r": "2"
+            },
+            "out": {}
+          },
+          {
+            "message": "Pick",
+            "keys": {
+              "id": "W-1",
+              "pick": "P",
+              "r": "2"
+            },
+            "out": {}
+          }
+        ]
+      },
+      "transaction": {
+        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
+        "message": "Pick",
+        "keys": {
+          "id": "W-1",
+          "r": "1"
+        },
+        "out": {
+          "pick": "Q"
+        }
+      },
+      "answer": {
+        "outcome": "refused",
+        "reasons": [
+          {
+            "parameter": "pick",
+            "reason": "another enactment"
+          }
+        ]
+      }
+    },
+    {
+      "name": "duplicate comes before already minted",
+      "rules": [
+        "OUT-5",
+        "OUT-2"
+      ],
+      "protocol": "OneRoundWins",
+      "function": "outcome",
+      "record": {
+        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
+        "seed": {},
+        "slots": [
+          {
+            "message": "Open",
+            "keys": {
+              "id": "W-1"
+            },
+            "out": {}
+          },
+          {
+            "message": "Round",
+            "keys": {
+              "id": "W-1",
+              "r": "1"
+            },
+            "out": {}
+          },
+          {
+            "message": "Round",
+            "keys": {
+              "id": "W-1",
+              "r": "2"
+            },
+            "out": {}
+          },
+          {
+            "message": "Pick",
+            "keys": {
+              "id": "W-1",
+              "pick": "P",
+              "r": "2"
+            },
+            "out": {}
+          }
+        ]
+      },
+      "transaction": {
+        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
+        "message": "Pick",
+        "keys": {
+          "id": "W-1",
+          "r": "2"
+        },
+        "out": {
+          "pick": "P"
+        }
+      },
+      "answer": {
+        "outcome": "duplicate"
+      }
+    },
+    {
+      "name": "already known comes before already minted",
+      "rules": [
+        "OUT-8",
+        "OUT-2"
+      ],
+      "protocol": "OneRoundWins",
+      "function": "outcome",
+      "record": {
+        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
+        "seed": {},
+        "slots": [
+          {
+            "message": "Open",
+            "keys": {
+              "id": "W-1"
+            },
+            "out": {}
+          },
+          {
+            "message": "Round",
+            "keys": {
+              "id": "W-1",
+              "r": "1"
+            },
+            "out": {}
+          },
+          {
+            "message": "Round",
+            "keys": {
+              "id": "W-1",
+              "r": "2"
+            },
+            "out": {}
+          },
+          {
+            "message": "Pick",
+            "keys": {
+              "id": "W-1",
+              "pick": "P",
+              "r": "2"
+            },
+            "out": {}
+          },
+          {
+            "message": "Close",
+            "keys": {
+              "id": "W-1",
+              "pick": "P"
+            },
+            "out": {
+              "result": "ok"
+            }
+          }
+        ]
+      },
+      "transaction": {
+        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
+        "message": "Pick",
+        "keys": {
+          "id": "W-1",
+          "r": "1"
+        },
+        "out": {
+          "pick": "P"
+        }
+      },
+      "answer": {
+        "outcome": "refused",
+        "reasons": [
+          {
+            "parameter": "pick",
+            "reason": "already known"
+          }
+        ]
+      }
+    },
+    {
+      "name": "an input that the sender does not know comes before already minted",
+      "rules": [
+        "OUT-8",
+        "OUT-2"
+      ],
+      "protocol": "OneRoundWins",
+      "function": "outcome",
+      "record": {
+        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
+        "seed": {},
+        "slots": [
+          {
+            "message": "Open",
+            "keys": {
+              "id": "W-1"
+            },
+            "out": {}
+          },
+          {
+            "message": "Round",
+            "keys": {
+              "id": "W-1",
+              "r": "1"
+            },
+            "out": {}
+          },
+          {
+            "message": "Round",
+            "keys": {
+              "id": "W-1",
+              "r": "2"
+            },
+            "out": {}
+          },
+          {
+            "message": "Pick",
+            "keys": {
+              "id": "W-1",
+              "pick": "P",
+              "r": "2"
+            },
+            "out": {}
+          }
+        ]
+      },
+      "transaction": {
+        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
+        "message": "Pick",
+        "keys": {
+          "id": "W-1",
+          "r": "3"
+        },
+        "out": {
+          "pick": "P"
+        }
+      },
+      "answer": {
+        "outcome": "refused",
+        "reasons": [
+          {
+            "parameter": "r",
+            "reason": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "conflict comes before already minted",
+      "rules": [
+        "OUT-10",
+        "OUT-2",
+        "ORD-3"
+      ],
+      "protocol": "OneRoundWins",
+      "function": "outcome",
+      "record": {
+        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
+        "seed": {},
+        "slots": [
+          {
+            "message": "Open",
+            "keys": {
+              "id": "W-1"
+            },
+            "out": {}
+          },
+          {
+            "message": "Round",
+            "keys": {
+              "id": "W-1",
+              "r": "1"
+            },
+            "out": {}
+          },
+          {
+            "message": "Round",
+            "keys": {
+              "id": "W-1",
+              "r": "2"
+            },
+            "out": {}
+          },
+          {
+            "message": "Pick",
+            "keys": {
+              "id": "W-1",
+              "pick": "P",
+              "r": "2"
+            },
+            "out": {}
+          }
+        ]
+      },
+      "transaction": {
+        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
+        "message": "Whole",
+        "keys": {},
+        "out": {
+          "id": "W-1",
+          "pick": "P"
+        }
+      },
+      "answer": {
+        "outcome": "conflict",
+        "collisions": [
+          {
+            "parameter": "id",
+            "message": "Open",
+            "keys": {
+              "id": "W-1"
+            }
+          },
+          {
+            "parameter": "pick",
+            "message": "Pick",
+            "keys": {
+              "id": "W-1",
+              "pick": "P",
+              "r": "2"
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "an accepted outcome adds a slot at the end",
       "rules": [
         "ENG-2",
@@ -2427,6 +3022,176 @@
       },
       "role": "a",
       "answer": []
+    },
+    {
+      "name": "a message of a round that mints an entry key, before the record has a value for the key",
+      "rules": [
+        "TPL-3"
+      ],
+      "protocol": "OneRoundWins",
+      "function": "templates",
+      "record": {
+        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
+        "seed": {},
+        "slots": [
+          {
+            "message": "Open",
+            "keys": {
+              "id": "W-1"
+            },
+            "out": {}
+          },
+          {
+            "message": "Round",
+            "keys": {
+              "id": "W-1",
+              "r": "1"
+            },
+            "out": {}
+          },
+          {
+            "message": "Round",
+            "keys": {
+              "id": "W-1",
+              "r": "2"
+            },
+            "out": {}
+          }
+        ]
+      },
+      "role": "b",
+      "answer": [
+        {
+          "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
+          "message": "Pick",
+          "keys": {
+            "id": "W-1",
+            "r": "1"
+          },
+          "in": {},
+          "supply": [
+            "pick"
+          ]
+        },
+        {
+          "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
+          "message": "Pick",
+          "keys": {
+            "id": "W-1",
+            "r": "2"
+          },
+          "in": {},
+          "supply": [
+            "pick"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a message of a round that mints an entry key is not offered once the record has a value for the key",
+      "rules": [
+        "TPL-3",
+        "OUT-11"
+      ],
+      "protocol": "OneRoundWins",
+      "function": "templates",
+      "record": {
+        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
+        "seed": {},
+        "slots": [
+          {
+            "message": "Open",
+            "keys": {
+              "id": "W-1"
+            },
+            "out": {}
+          },
+          {
+            "message": "Round",
+            "keys": {
+              "id": "W-1",
+              "r": "1"
+            },
+            "out": {}
+          },
+          {
+            "message": "Round",
+            "keys": {
+              "id": "W-1",
+              "r": "2"
+            },
+            "out": {}
+          },
+          {
+            "message": "Pick",
+            "keys": {
+              "id": "W-1",
+              "pick": "P",
+              "r": "2"
+            },
+            "out": {}
+          }
+        ]
+      },
+      "role": "b",
+      "answer": []
+    },
+    {
+      "name": "one round gave the enactment its entry key, and the other round is not half made",
+      "rules": [
+        "DON-1"
+      ],
+      "protocol": "OneRoundWins",
+      "function": "done",
+      "record": {
+        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
+        "seed": {},
+        "slots": [
+          {
+            "message": "Open",
+            "keys": {
+              "id": "W-1"
+            },
+            "out": {}
+          },
+          {
+            "message": "Round",
+            "keys": {
+              "id": "W-1",
+              "r": "1"
+            },
+            "out": {}
+          },
+          {
+            "message": "Round",
+            "keys": {
+              "id": "W-1",
+              "r": "2"
+            },
+            "out": {}
+          },
+          {
+            "message": "Pick",
+            "keys": {
+              "id": "W-1",
+              "pick": "P",
+              "r": "2"
+            },
+            "out": {}
+          },
+          {
+            "message": "Close",
+            "keys": {
+              "id": "W-1",
+              "pick": "P"
+            },
+            "out": {
+              "result": "ok"
+            }
+          }
+        ]
+      },
+      "answer": true
     },
     {
       "name": "no whole binding yet",

@@ -16,7 +16,6 @@ from flint.verifier.history import (
     Instance,
     blockers,
     enactments,
-    entry_keys,
     insert,
     is_complete,
     is_done,
@@ -157,7 +156,7 @@ def walk(source, width):
     assert not protocol.key_integrity().violations
     roles = [r.name for r in protocol.roles]
     keys = {p.name for p in protocol.key_parameters()}
-    entry = entry_keys(protocol)
+    entry = frozenset(protocol.entry_keys())
     external = {p.name for p in protocol.parameters if p.external}
     seed = {p: p + '0' for p in external}
     required = {p.name: frozenset(protocol.key_integrity().places[p.name]) for p in protocol.parameters if not (p.key or p.private or p.nilable)}
@@ -305,7 +304,7 @@ def main():
     print('protocol inner-width states role-probes bool-diff blocker-list-diff nonrepeat-carrier-excess enabled-excess')
     for source in sources:
         protocol, = Charters().compile(source).values()
-        for width in ((1, 2) if len(protocol.key_parameters()) > len(entry_keys(protocol)) else (1,)):
+        for width in ((1, 2) if len(protocol.key_parameters()) > len(frozenset(protocol.entry_keys())) else (1,)):
             print(protocol.name, width, *walk(source, width))
 
 
