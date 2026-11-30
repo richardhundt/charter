@@ -35,6 +35,6 @@ The links of `one_line_walk_proofs.md` to its scripts and charters do not resolv
 
 The links of `mint_once_proofs.md` to its scripts do not resolve here either: the scripts are `../../experiments/mint_once_safety.py`, `mint_once_record_checks.py`, `mint_once_reverse_completion.py`, `mint_once_completion.py` and `mint_once_selection.py`.
 
-The links of `safe_and_completes_proofs.md` to its scripts do not resolve here: the scripts are `../../experiments/section8_record_invariants.py`, `section8_tasks.py`, `section8_completion.py` and `section8_templates.py`.
+The links of `safe_and_completes_proofs.md` to its scripts do not resolve here: the scripts are `../../experiments/section8_record_invariants.py`, `section8_tasks.py` and `section8_templates.py`, and `../../experiments/at_d3a0d5e/section8_completion.py`, which runs at commit `d3a0d5e` and not after it (see the experiments' index).
 
 The first five answer files (not `sealed_values_proofs.md` and not `safe_and_completes_proofs.md`) were written inside the Flint platform checkout. Their relative links (`../../packages/…`, `../decisions/…`, `lost_paper.md`, `key_shapes_proofs.md`) point into that checkout, at `/Users/richard/Projects/flint-platform`, and do not resolve here yet.

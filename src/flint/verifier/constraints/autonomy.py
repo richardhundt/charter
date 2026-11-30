@@ -14,8 +14,8 @@ The check is read from a covered protocol with a round key, before anything
 is searched, and certifies, by an overestimate, that no round can change
 whether a message of the task (one that does not carry the round key) is
 enabled; or it names a message and a parameter for which it cannot tell.
-Where it certifies, liveness is decided from one round
-(:func:`.sets.one_round`); it is used only after safety is shown.
+Where it certifies, completion on one record is decided from one round
+(:mod:`flint.verifier.completion`, the way ``one round``).
 
 **What it tests**, on the machine of one round, whose round slots stand for
 the same slots of every round (the union of all copies; the order within a

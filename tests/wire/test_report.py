@@ -2,13 +2,15 @@
 step 6), over the shared vectors.
 
 ``vectors/report.json`` holds one case per protocol: the state limit and what
-:func:`~flint.verifier.verify.report` gives, the two verdicts and the texts of
-what refuses apply and of what it warns about.  The texts are made in
-``flint-wire`` and are the same on both planes: the Rust plane reads the same
-file (``crates/flint-wire/tests/report.rs``).  Regenerate after a deliberate
-change::
+:func:`~flint.verifier.verify.report` gives, the safety verdict and the texts
+of what refuses apply and of what it warns about.  Regenerate after a
+deliberate change::
 
     python tests/wire/test_report.py --write
+
+Until 2026-11-30 the report also gave the liveness verdict under LoST, and
+many cases were written for its texts.  Each case stays, for the safety
+verdict and the texts that remain.
 """
 
 from __future__ import annotations
@@ -81,23 +83,21 @@ CASES: list[dict[str, Any]] = [
     {"name": "KnowledgeSpans", "protocol": "KnowledgeSpans", "max_states": 20_000,
      "why": "Unsafe under LoST: refused with its run."},
     {"name": "Claim", "protocol": "Claim", "max_states": 20_000,
-     "why": "An exact liveness failure: refused with its run, and by the guarded-choice check."},
+     "why": "Safe under LoST; refused by the guarded-choice check."},
     {"name": "Negotiation", "protocol": "Negotiation", "max_states": 20_000,
-     "why": "Not live, by the bound (record 0019): refused with its run."},
+     "why": "Safe under LoST: nothing refused, nothing warned."},
     {"name": "BoundedDevelopment", "protocol": "BoundedDevelopment", "max_states": 20_000,
-     "why": "Not live, by the bound, at a state with a round: refused with its run and what the round lacks."},
+     "why": "Safe under LoST: nothing refused, nothing warned."},
     {"name": "PingPongChain", "protocol": "PingPongChain", "max_states": 20_000,
-     "why": "No number for its keys: both verdicts bounded, accepted with two warnings."},
+     "why": "No number for its keys: safety bounded, accepted with a warning."},
     {"name": "Development", "protocol": "Development", "max_states": 5_000,
-     "why": "Safe by the constraints; Close is sent by the Reviewer, who learns the task only through a round, so "
-            "one round does not decide liveness and the walk stops at its budget: accepted with one warning."},
+     "why": "Safe by the constraints within 5,000 candidate supports: nothing refused, nothing warned."},
     {"name": "Cart", "protocol": "Cart", "max_states": 20_000,
-     "why": "Safe, and live by the bound on rounds (record 0019): nothing refused, nothing warned."},
+     "why": "Safe: nothing refused, nothing warned."},
     {"name": "Purchase", "protocol": "Purchase", "max_states": 20_000,
-     "why": "Safe and live: nothing refused, nothing warned."},
+     "why": "Safe: nothing refused, nothing warned."},
     {"name": "Budget", "protocol": "Refund", "max_states": 10,
-     "why": "The budget at its smallest: safety by the constraints stops at it, so liveness is not asked: both "
-            "bounded."},
+     "why": "The budget at its smallest: safety by the constraints stops at it: bounded, accepted with a warning."},
     {"name": "JoinByMint", "protocol": "JoinByMint", "max_states": 20_000,
      "why": "Two roles mint r under one binding of t (record 0018): refused with the run to the second mint."},
     {"name": "JoinByMintX", "protocol": "JoinByMintX", "max_states": 20_000,
@@ -105,93 +105,82 @@ CASES: list[dict[str, Any]] = [
     {"name": "TwoStarts", "protocol": "TwoStarts", "max_states": 20_000,
      "why": "Two entry messages of different roles mint id (record 0018): refused with the run."},
     {"name": "NegotiationRewritten", "protocol": "NegotiationRewritten", "max_states": 20_000,
-     "why": "Negotiation as its file has it: Accept and Counter share outcome, so a round can complete: live."},
+     "why": "Negotiation as its file has it: safe, nothing refused, nothing warned."},
     {"name": "BoundedDevelopmentRewritten", "protocol": "BoundedDevelopmentRewritten", "max_states": 20_000,
-     "why": "BoundedDevelopment as its file has it: issue and revision are nilable, so a round accepted directly "
-            "is complete: live."},
+     "why": "BoundedDevelopment as its file has it: safe, nothing refused, nothing warned."},
     {"name": "LateRace", "protocol": "LateRace", "max_states": 20_000,
-     "why": "A dead end at one round, a conflict at two: unsafe, and liveness bounded, not safe. Refused by the "
-            "safety text; no liveness text is among them."},
+     "why": "No conflict at one round, a conflict at two: unsafe, refused by the safety text."},
     {"name": "NullableKey", "protocol": "NullableKey", "max_states": 20_000,
-     "why": "A round key of a struct type whose one field is optional has two values (R-6.3-1): the null round's "
-            "Finish is blocked for good. Not live, exact: refused with its run."},
+     "why": "A round key of a struct type whose one field is optional has two values (R-6.3-1): safe, nothing "
+            "refused, nothing warned."},
     {"name": "OneEnactmentBudget", "protocol": "Commerce", "max_states": 10,
-     "why": "The sets of the one enactment stop at their budget: accepted with their budget warning."},
+     "why": "Safe by the constraints within a budget of 10: nothing refused, nothing warned."},
     {"name": "Joint", "protocol": "Joint", "max_states": 20_000,
-     "why": "No round can change what the task may send, so one round decides (record 0021): not live, by the bound, "
-            "refused with its run and the reason the one round is enough."},
+     "why": "Safe: nothing refused, nothing warned."},
     {"name": "StopOther", "protocol": "StopOther", "max_states": 1_000,
-     "why": "A round can change what the task may send, so the walk over histories decides (record 0021): not live, "
-            "by the bound, refused with its run of two rounds (record 0019's confirmation)."},
+     "why": "Safe by the constraints within a budget of 1,000: nothing refused, nothing warned."},
     {"name": "WalkBudget", "protocol": "StopOther", "max_states": 500,
-     "why": "The walk over histories stops at its budget: accepted with its budget warning."},
+     "why": "Safe by the constraints within a budget of 500: nothing refused, nothing warned."},
     {"name": "SearchBudget", "protocol": "KindWithRounds", "max_states": 50,
-     "why": "Not covered (a key minted under a round of one of two kinds under the task, a shape left argued), so "
-            "the search decides both verdicts, and stops at its budget: accepted with the search's budget warnings."},
+     "why": "Not covered (a key minted under a round of one of two kinds under the task, a shape left argued), so the "
+            "search decides, and stops at its budget: accepted with the search's budget warning."},
     {"name": "OneRoundBudget", "protocol": "Cart", "max_states": 60,
-     "why": "The sets of one round stop at their budget: accepted with their budget warning."},
+     "why": "Safe by the constraints within a budget of 60: nothing refused, nothing warned."},
     {"name": "NoTask", "protocol": "TwoEntries", "max_states": 20_000,
-     "why": "No message carries the entry keys id and other together, and they are not @external: no task can "
-            "exist (record 0022). Not live, exact, with the empty run: refused."},
+     "why": "No message carries the entry keys id and other together, and they are not @external: a shape of keys "
+            "with no number, so safety is bounded: accepted with a warning."},
     {"name": "SiblingKeys", "protocol": "SiblingKeys", "max_states": 20_000,
-     "why": "The shape of BSPL's Listing 14: no message carries the whole key, and the joins inside the task are its "
-            "enactments (record 0022). Two kinds of round, covered (record 0025): safe and live, nothing refused, "
-            "nothing warned."},
+     "why": "The shape of BSPL's Listing 14: no message carries the whole key. Two kinds of round, covered (record "
+            "0025): safe, nothing refused, nothing warned."},
     {"name": "Listing14", "protocol": "Listing14", "max_states": 20_000,
-     "why": "BSPL's Listing 14 with its id supplied (record 0025): counts of zero, decided from one quote and one "
-            "accept; safe and live, nothing refused, nothing warned."},
+     "why": "BSPL's Listing 14 with its id supplied (record 0025): safe, nothing refused, nothing warned."},
     {"name": "RowBlocks", "protocol": "RowBlocks", "max_states": 20_000,
-     "why": "Two kinds of round, one able to block the other for good (record 0025): not live by the bound, decided "
-            "by the series, refused with its run and each kind's count."},
+     "why": "Two kinds of round (record 0025): safe, nothing refused, nothing warned."},
     {"name": "ArguedNumber", "protocol": "ThreeKinds", "max_states": 20_000,
      "why": "Three kinds of round under one task, neither a chain nor two kinds: the basis stays argued, so the "
-            "search's verdicts are bounded, argued number."},
+            "search's verdict is bounded, argued number."},
     {"name": "ThreeLevels", "protocol": "ThreeLevels", "max_states": 20_000,
-     "why": "A chain (record 0024), covered: unsafe from one round with two steps, refused with its run; liveness not "
-            "asked."},
+     "why": "A chain (record 0024), covered: unsafe from one round with two steps, refused with its run."},
     {"name": "ThreeLevelsBudget", "protocol": "ThreeLevels", "max_states": 100,
-     "why": "The safety series of a chain stops at its budget at its first point: accepted with two budget warnings."},
+     "why": "The safety series of a chain stops at its budget at its first point: accepted with a budget warning."},
     {"name": "DoneStuck", "protocol": "DoneStuck", "max_states": 50_000,
-     "why": "A chain decided from one child of each parent: not live, exact, refused with its run."},
+     "why": "A chain: safe, nothing refused, nothing warned."},
     {"name": "NestedFinite", "protocol": "NestedFinite", "max_states": 50_000,
-     "why": "A Boolean key under two parents: safe; not live by the bound, decided by the series, refused with its "
-            "run and each level's count."},
+     "why": "A Boolean key under two parents: safe, nothing refused, nothing warned."},
     {"name": "NewPrefix", "protocol": "NewPrefix", "max_states": 50_000,
-     "why": "A chain live from one child of each parent: nothing refused, nothing warned."},
+     "why": "A chain: safe, nothing refused, nothing warned."},
     {"name": "HiddenBad", "protocol": "HiddenBad", "max_states": 50_000,
-     "why": "Not live by the bound from one child of each parent: refused with its run."},
+     "why": "A chain: safe, nothing refused, nothing warned."},
     {"name": "FiniteUnderTwo", "protocol": "FiniteUnderTwo", "max_states": 50_000,
-     "why": "A finite key under two parents, live: nothing refused, nothing warned."},
+     "why": "A finite key under two parents: safe, nothing refused, nothing warned."},
     {"name": "OutOfOrder", "protocol": "OutOfOrder", "max_states": 50_000,
-     "why": "A chain declared out of depth order, safe and live: nothing refused, nothing warned."},
+     "why": "A chain declared out of depth order: safe, nothing refused, nothing warned."},
     {"name": "ByBound", "protocol": "ByBound", "max_states": 50_000,
-     "why": "Not live by the bound from one child of each parent, at a state with no round: refused with its run."},
+     "why": "A chain: safe, nothing refused, nothing warned."},
     {"name": "Exact", "protocol": "Exact", "max_states": 50_000,
-     "why": "Not live, exact, at the rows' exhaustion: refused with its run."},
+     "why": "A chain: safe, nothing refused, nothing warned."},
     {"name": "Mixed", "protocol": "Mixed", "max_states": 50_000,
-     "why": "Not live, exact, the six-send terminal: refused with its run."},
+     "why": "A chain: safe, nothing refused, nothing warned."},
     {"name": "BothFinite", "protocol": "BothFinite", "max_states": 50_000,
-     "why": "Not live, exact, both Boolean levels exhausted: refused with its run."},
+     "why": "A chain with two Boolean levels: safe, nothing refused, nothing warned."},
     {"name": "KillDeep", "protocol": "KillDeep", "max_states": 50_000,
-     "why": "One child of the task fails, so the series decides: not live by the bound, refused with its run and "
-            "each level's count."},
+     "why": "A chain: safe, nothing refused, nothing warned."},
     {"name": "DeepStop", "protocol": "DeepStop", "max_states": 50_000,
-     "why": "No level certified, the series decides: not live by the bound, refused with its run."},
+     "why": "A chain: safe, nothing refused, nothing warned."},
     {"name": "FirstOnly", "protocol": "FirstOnly", "max_states": 50_000,
-     "why": "Live from one child of the task and the full numbers below it: nothing refused, nothing warned."},
+     "why": "A chain: safe, nothing refused, nothing warned."},
     {"name": "ChainBudget", "protocol": "DeepStop", "max_states": 1_000,
-     "why": "The series of a chain stops at its budget of sets: accepted with its liveness budget warning."},
+     "why": "The safety series of a chain within a budget of 1,000: safe, nothing refused, nothing warned."},
     {"name": "KindsBudget", "protocol": "SiblingKeys", "max_states": 20,
-     "why": "The series of two kinds of round (record 0025) stops at its budget of sets: accepted with its liveness "
-            "budget warning, which names each kind's count."},
+     "why": "The safety series of two kinds of round (record 0025) within a budget of 20: safe, nothing refused, "
+            "nothing warned."},
     {"name": "KillDeepReordered", "protocol": "KillDeepReordered", "max_states": 50_000,
-     "why": "KillDeep with its keys declared q, r, t: the text names each count with its key, q before r."},
+     "why": "KillDeep with its keys declared q, r, t: safe, nothing refused, nothing warned."},
     {"name": "HandedOver", "protocol": "HandedOver", "max_states": 50_000,
-     "why": "The series decides at a point below the walk handed over from one child of the task: the text names "
-            "the point that decided, 1 of r and 2 of q, and not the most of each level, 1 and 3."},
+     "why": "A chain: safe; refused by the structural findings on T4, T5 and M20."},
     {"name": "Stranded", "protocol": "Stranded", "max_states": 20_000,
      "why": "An @external key and an @external value read inside a round (record 0042): every role holds the value "
-            "from the creation, so safe and live: nothing refused, nothing warned."},
+            "from the creation, so safe: nothing refused, nothing warned."},
 ]
 
 
@@ -219,11 +208,6 @@ def _expect(r: Report) -> dict[str, Any]:
     return {
         "round_keys": list(r.round_keys),
         "safety": [str(r.safety.verdict), None if r.safety.reason is None else str(r.safety.reason)],
-        "liveness": [
-            str(r.liveness.verdict),
-            None if r.liveness.rests is None else str(r.liveness.rests),
-            None if r.liveness.reason is None else str(r.liveness.reason),
-        ],
         "refusals": list(r.refusals),
         "warnings": list(r.warnings),
     }
@@ -232,15 +216,13 @@ def _expect(r: Report) -> dict[str, Any]:
 def build_vectors() -> dict[str, Any]:
     return {
         "spec": (
-            "The verifier's report (record 0017; issue 103, step 6), read by flint.verifier.verify.report and "
-            "flint_wire::verify::report. Each case names a protocol and the state limit of each search, and gives "
-            "the safety verdict as [verdict, reason], the liveness verdict as [verdict, rests, reason], what refuses "
-            "apply (the structural error findings, an unsafe verdict, a not live verdict, whichever it rests on) and what "
-            "apply accepts with a warning (a bounded verdict), each as the text both planes give. A run is "
-            "its steps joined by ' > ', each step its move, its message and its key binding, each value its "
-            "canonical JSON. 'round_keys' are the protocol's keys other than its entry keys, in its order of keys; "
-            "every number of rounds of a verdict is a count for each of them. 'words' gives a list of counts with "
-            "its round keys and the words for it, the same on both planes, in the CLI and in the Studio "
+            "The verifier's report (record 0017; issue 103, step 6), read by flint.verifier.verify.report. Each case "
+            "names a protocol and the state limit of each search, and gives the safety verdict as [verdict, reason], "
+            "what refuses apply (the structural error findings, an unsafe verdict) and what apply accepts with a "
+            "warning (a bounded verdict), each as its text. A run is its steps joined by ' > ', each step its move, "
+            "its message and its key binding, each value its canonical JSON. 'round_keys' are the protocol's keys "
+            "other than its entry keys, in its order of keys; every number of rounds of the verdict is a count for "
+            "each of them. 'words' gives a list of counts with its round keys and the words for it "
             "(flint.verifier.verify.rounds_text): none, one round key, and more."
         ),
         "protocols": PROTOCOLS,

@@ -88,9 +88,7 @@ send, first the test of two roles that mint one key (R-17A-8), against every
 earlier send in the order sent; then the second value (R-17A-1).  The first
 conflict ends the run, also before the send the query aimed at.  A run of a
 conflict that does not replay, or that ends with no conflict, raises
-:class:`ReplayError`: a defect of the verifier, never a verdict.  So does a
-run to a state that fails liveness (:mod:`.sets`) that does not replay,
-meets a conflict, or leaves a message in flight.
+:class:`ReplayError`: a defect of the verifier, never a verdict.
 
 **The run is reduced** before it is returned, so that no step can be left
 out.  Going from the last step before the conflicting send back to the
@@ -457,19 +455,6 @@ class Machine:
             ):
                 events, reached = shorter, again
         return reached.conflict
-
-    def run(self, order: Sequence[int]) -> tuple[tuple[Step, ...], dict[str, History]]:
-        """Replay *order*, which reaches no conflict and leaves nothing in
-        flight, through the rules: its run, and every role's history at its
-        end, by role name in sorted order.  Raises :class:`ReplayError`."""
-        reached = self._play(order)
-        if isinstance(reached, _Failed):
-            raise ReplayError(self.protocol.name, reached.step, reached.why)
-        if isinstance(reached, _Reached):
-            raise ReplayError(self.protocol.name, reached.used, f"the run meets a conflict on '{reached.conflict.parameter}'")
-        if reached.flight:
-            raise ReplayError(self.protocol.name, len(order), "a message is still in flight at its end")
-        return reached.run, dict(sorted(reached.histories.items()))
 
     def _play(self, order: Sequence[int]) -> _Reached | _Failed | _Ended:
         """Replay *order* up to its first conflict, or say where it fails."""

@@ -102,7 +102,7 @@ every level is at its bound: ``(1, 1), (1, 2), …, (1, b2), (2, b2), …``.
 Each point is decided by :func:`safety`, with its own budget; the series
 ends at the first conflict, which is the verdict's run, or at the first point
 that does not finish; every point before a conflict was decided with none.
-With one round key it is the series of :func:`flint.verifier.search.verdicts`:
+With one round key it is the series of :func:`flint.verifier.search.safety_under_lost`:
 rounds 1 up to the number.  For two kinds of round
 (:attr:`~flint.verifier.rounds.Rounds.kinds`) the bound of each kind is
 ``min(n_j, 1 + d_j)`` children of the task, ``d_j`` section 4.1's count

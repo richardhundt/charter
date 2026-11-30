@@ -38,10 +38,11 @@ What a seed draws must not change: every check made with a seed rests on it.
 
 ``python tests/wire/generated.py`` writes ``vectors/generated.json`` for
 :data:`SEEDS` and ``vectors/generated_outside.json`` for
-:data:`OUTSIDE_SEEDS`: each seed's protocol and the verdicts
-:func:`flint.verifier.search.verdicts` gives it at :data:`BUDGET`.  The Python
-plane checks the files in ``test_generated.py``, the Rust plane in
-``crates/flint-wire/tests/safety.rs`` and ``liveness.rs``.
+:data:`OUTSIDE_SEEDS`: each seed's protocol and the safety verdict
+:func:`flint.verifier.search.safety_under_lost` gives it at :data:`BUDGET`.
+``test_generated.py`` checks the files.  Until 2026-11-30 the files also
+held the liveness verdict under LoST, and the seeds were chosen to give each
+of its outcomes; the seeds are kept as they were.
 """
 
 from __future__ import annotations
@@ -53,12 +54,12 @@ from pathlib import Path
 from typing import Any
 
 from flint.ail import Charters
-from flint.verifier.search import verdicts
+from flint.verifier.search import safety_under_lost
 
 VECTOR = Path(__file__).parent / "vectors" / "generated.json"
 ROLES = "abcd"
 BUDGET = 20_000
-"""The budget :func:`verdicts` is given for every seed."""
+"""The budget :func:`safety_under_lost` is given for every seed."""
 
 SEEDS: tuple[int, ...] = (
     1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 27, 28, 29,
@@ -480,37 +481,33 @@ def siblings(seed: int) -> str:
 
 def expect(seed: int, draw: Callable[[int], str] = charter) -> dict[str, Any]:
     """The vector's case for *seed*: its protocol, as *draw* draws it, and the
-    verdicts :func:`verdicts` gives it at :data:`BUDGET`."""
+    safety verdict :func:`safety_under_lost` gives it at :data:`BUDGET`."""
     text = draw(seed)
-    safety, liveness = verdicts(Charters().compile(text)["G"], max_states=BUDGET)
+    safety = safety_under_lost(Charters().compile(text)["G"], max_states=BUDGET)
     return {
         "seed": seed,
         "protocol": {"charter": text.splitlines()},
         "safety": {"verdict": str(safety.verdict), "by": str(safety.by)},
-        "liveness": {
-            "verdict": str(liveness.verdict),
-            "rests": None if liveness.rests is None else str(liveness.rests),
-            "reason": None if liveness.reason is None else str(liveness.reason),
-            "by": str(liveness.by),
-        },
     }
 
 
 SPEC = (
-    "Covered protocols drawn by tests/wire/generated.py, one per seed, and the verdicts "
-    "flint.verifier.search.verdicts gives each at the budget (record 0021, issue 109 step 5). "
+    "Covered protocols drawn by tests/wire/generated.py, one per seed, and the safety verdict "
+    "flint.verifier.search.safety_under_lost gives each at the budget (record 0021, issue 109 step 5). "
     "Written by `python tests/wire/generated.py`, never by hand. The seeds are the smallest of 1 to "
-    "3,000 whose protocol compiles, is covered, and stays within the budget, that give every way "
-    "and outcome at least four times where the generator gives that many."
+    "3,000 whose protocol compiles, is covered, and stays within the budget, that gave every way "
+    "and outcome at least four times where the generator gives that many, when the file also held the "
+    "liveness verdict under LoST (until 2026-11-30)."
 )
 
 
 OUTSIDE_SPEC = (
     "Protocols of record 0023's shape drawn by tests/wire/generated.py's outside, one per seed, and the "
-    "verdicts flint.verifier.search.verdicts gives each at the budget. Written by `python tests/wire/generated.py`, "
-    "never by hand. The seeds are the smallest of 1 to 1,000 that give each outcome (safe and live, safe and not "
-    "live by the bound, safe and not live exact, unsafe), with an unlimited and with a finite round key, six times "
-    "where the generator gives that many; not live exact comes only with a finite key."
+    "safety verdict flint.verifier.search.safety_under_lost gives each at the budget. Written by "
+    "`python tests/wire/generated.py`, never by hand. The seeds are the smallest of 1 to 1,000 that gave each "
+    "outcome (safe and live, safe and not live by the bound, safe and not live exact, unsafe), with an unlimited "
+    "and with a finite round key, six times where the generator gives that many, when the file also held the "
+    "liveness verdict under LoST (until 2026-11-30)."
 )
 
 
@@ -952,266 +949,6 @@ CHAIN_SAFETY_FIXED: tuple[tuple[str, tuple[int, int], int, str], ...] = (
 protocol, the capacities of its two kinds, budget, why.  ``RelayRows`` at
 (1, 3) to (1, 5) does not decide within 200,000 supports and is no case; the
 series does not visit those points."""
-
-CHAIN_LIVENESS_VECTOR = Path(__file__).parent / "vectors" / "chain_liveness.json"
-CHAIN_LIVENESS_BUDGET = 50_000
-"""The sets each point of a chain's liveness may examine in
-``vectors/chain_liveness.json``: a deployment's
-(:data:`flint.verifier.search.MAX_STATES`)."""
-
-CHAIN_LIVENESS_PROTOCOLS: dict[str, dict[str, Any]] = {
-    "DoneStuck": {"vector": "history.json"},
-    "NewPrefix": {"vector": "chains.json"},
-    "HiddenBad": {"vector": "chains.json"},
-    "FiniteUnderTwo": {"vector": "chains.json"},
-    "OutOfOrder": {"vector": "chain_safety.json"},
-    "GivenDeepValue": {"vector": "chain_safety.json"},
-    "KillDeep": {
-        "charter": [
-            "protocol KillDeep {",
-            "  roles { a: Agent; b: Agent; c: Agent; }",
-            "  bindings { t: String @key @external; r: String @key; q: String @key; f: String; k: String @nilable; }",
-            "  messages {",
-            "    b -> a.Round { in t; out r; }",
-            "    a -> b.Step { in t; in r; out q; }",
-            "    a -> c.Last { in t; in r; in q; nil k; out f; }",
-            "    c -> a.Kill { in t; in r; out k; }",
-            "  }",
-            "}",
-        ]
-    },
-    "Development": {"vector": "rounds.json"},
-    "StopOther": {"vector": "rounds.json"},
-    "SiblingKeys": {"vector": "history.json"},
-    "Listing14": {"vector": "chains.json"},
-    "SiblingGate": {"vector": "chains.json"},
-    "RelayStop": {"vector": "chain_safety.json"},
-    "RowBlocks": {
-        "charter": [
-            "protocol RowBlocks {",
-            "  roles { a: Agent; b: Agent; c: Agent; }",
-            "  bindings { t: String @key; r: String @key; s: String @key; lock: String @nilable; }",
-            "  messages {",
-            "    a -> b.Open { out t; }",
-            "    a -> c.Lock { in t; out lock; }",
-            "    c -> b.Quote { in t; in lock; out r; }",
-            "    b -> a.Accept { in t; out s; nil lock; }",
-            "  }",
-            "}",
-        ]
-    },
-}
-"""The protocols of ``vectors/chain_liveness.json``: the named chains of
-issue 114 step 3, ``KillDeep`` (the second reader's chain whose failing state
-needs two steps under one round: one to teach ``c`` the round, one that
-``Kill`` then blocks), and two tasks with rounds, a chain of depth one.  Then
-the protocols of two kinds of round under one task of record 0025 (issue 135
-step 3): ``SiblingKeys``, BSPL's Listing 14 with its ``id`` supplied,
-``SiblingGate`` (a task-level ``Close`` blocks every column), ``RelayStop`` of
-section 4.1 of ``docs/theory/key_shapes_proofs.md``, and ``RowBlocks``, in
-which one kind of round blocks the other for good, the record's confirmation:
-the row's mint ``Quote`` relays the task-level ``lock`` to ``b``, whose column
-mint ``Accept`` has ``nil lock``, so once a row reaches ``b`` no column can
-begin, and the task, which needs one of each (record 0022), never completes."""
-
-CHAIN_LIVENESS_CASES: tuple[tuple[str, str, int, str], ...] = (
-    ("DoneStuck", "DoneStuck", CHAIN_LIVENESS_BUDGET, "not live, exact"),
-    ("NewPrefix", "NewPrefix", CHAIN_LIVENESS_BUDGET, "live: a done set is not cut (part 2, section 2.5)"),
-    ("HiddenBad", "HiddenBad", CHAIN_LIVENESS_BUDGET, "not live by the bound: a leaf Bad never completes"),
-    ("FiniteUnderTwo", "FiniteUnderTwo", CHAIN_LIVENESS_BUDGET, "a finite key under two parents"),
-    ("OutOfOrder", "OutOfOrder", CHAIN_LIVENESS_BUDGET, "live, with counts of 1 and 2"),
-    ("GivenDeepValue", "GivenDeepValue", CHAIN_LIVENESS_BUDGET, "live, as OutOfOrder, its task and e given"),
-    ("KillDeep", "KillDeep", CHAIN_LIVENESS_BUDGET, "not live by the bound, the failing state two steps under one round"),
-    ("HiddenBad at a small budget", "HiddenBad", 100, "the budget stops the series: not finished"),
-    ("Development", "Development", CHAIN_LIVENESS_BUDGET, "depth one"),
-    ("StopOther", "StopOther", CHAIN_LIVENESS_BUDGET, "depth one"),
-    ("SiblingKeys", "SiblingKeys", CHAIN_LIVENESS_BUDGET, "two kinds: live through its search degrees (5, 5)"),
-    ("Listing14", "Listing14", CHAIN_LIVENESS_BUDGET, "two kinds: live at its one point (1, 1), its id supplied"),
-    ("SiblingGate", "SiblingGate", CHAIN_LIVENESS_BUDGET, "two kinds: not live, the task-level Close blocks every column"),
-    ("RowBlocks", "RowBlocks", CHAIN_LIVENESS_BUDGET, "two kinds: not live, a row blocks every column for good"),
-)
-"""The named cases of ``vectors/chain_liveness.json``: name, protocol, budget, why."""
-
-CHAIN_LIVENESS_JUDGEMENTS: tuple[tuple[str, tuple[int, ...], tuple[int, ...]], ...] = (
-    ("DoneStuck", (1, 1), (1, 1)),
-    ("DoneStuck", (2, 1), (3, 1)),
-    ("NewPrefix", (1, 1), (2, 2)),
-    ("NewPrefix", (2, 2), (2, 3)),
-    ("HiddenBad", (1, 1), (1, 2)),
-    ("HiddenBad", (1, 2), (2, 3)),
-    ("FiniteUnderTwo", (1, 1), (2, 2)),
-    ("FiniteUnderTwo", (1, 2), (3, 2)),
-    ("KillDeep", (1, 1), (1, 1)),
-    ("KillDeep", (1, 2), (1, 2)),
-    ("KillDeep", (1, 2), (1, 3)),
-    ("RelayStop", (1, 2), (1, 2)),
-    ("RelayStop", (2, 2), (2, 2)),
-)
-"""The judgements at explicit capacities of ``vectors/chain_liveness.json``:
-protocol, report capacities, search capacities.  ``RelayStop`` has no failing
-state with one row, at (1, 2), and one with two rows, at (2, 2) (section 4.1)."""
-
-CHAIN_LIVENESS_DRAWN_BUDGET = 5_000
-"""The sets each point may examine for a drawn chain of
-``vectors/chain_liveness.json``, so that the Python plane computes them all
-within its time; the measurements at a deployment's budget are made apart."""
-
-CHAIN_LIVENESS_SPEC = (
-    "The liveness of a chain of keys by the sets (record 0024, issue 114 step 3), read by "
-    "tests/wire/test_chain_liveness.py and crates/flint-wire/tests/chain_liveness.rs. Each case, and each safe "
-    "chain drawn from the seeds of chains.json ('generated', at 'generated_budget' sets a point), gives the whole "
-    "result of flint.verifier.constraints.sets.chain_liveness: the chain, the count D of each level, the report and the "
-    "search degrees, every point as [report, search, sets examined, finished], the witness with its replayed run, "
-    "whether the failure is exact, and the capacities its run is named in. 'judgements' give "
-    "flint.verifier.constraints.sets.chain_judgement at explicit report and search capacities. The results were "
-    "computed by the Python plane and must come out the same on both. Cases of two kinds of round under one task "
-    "(record 0025, issue 135 step 3) name 'kinds' in place of 'chain', with the count d_j of each kind of section 4.1 "
-    "of docs/theory/key_shapes_proofs.md, senders included, and the degrees of each kind: SiblingKeys, Listing14 "
-    "(BSPL's Listing 14 with its id supplied), SiblingGate, and RowBlocks, in which one kind of round blocks the "
-    "other for good; RelayStop is judged at explicit capacities. 'siblings' are the protocols of two kinds drawn "
-    "from the sibling seeds of chains.json that chain_safety.json finds safe, at 'generated_budget' sets. Written "
-    "by `python -m tests.wire.checks liveness`, never by hand."
-)
-
-
-ONE_CHILD_VECTOR = Path(__file__).parent / "vectors" / "one_child.json"
-ONE_CHILD_BUDGET = 50_000
-"""The sets a named case, or a protocol with a round key, of
-``vectors/one_child.json`` may examine over whatever is run: a deployment's
-(:data:`flint.verifier.search.MAX_STATES`)."""
-ONE_CHILD_DRAWN_BUDGET = CHAIN_LIVENESS_DRAWN_BUDGET
-"""The sets a drawn chain may examine, as in ``vectors/chain_liveness.json``,
-so that the series is compared at the same budget."""
-
-
-def _grounds(name: str, leaf_guard: str, step_type: str = "String") -> dict[str, list[str]]:
-    """The author's pair of chains for the ground of a failure (issue 114
-    step 4): copied as text from her controls."""
-    return {
-        "charter": [
-            f"protocol {name} {{",
-            "  roles { a: Agent; b: Agent; }",
-            f"  bindings {{ t: String @key; r: Boolean @key; s: {step_type} @key; lock: String; z: String; }}",
-            "  messages {",
-            "    a -> b.Open { out t; out lock; }",
-            "    a -> b.Row { in t; out r; }",
-            f"    a -> b.Leaf {{ in t; in r; {leaf_guard}out s; }}",
-            "    a -> b.Finish { in t; in r; in s; nil lock; out z; }",
-            "  }",
-            "}",
-        ]
-    }
-
-
-ONE_CHILD_PROTOCOLS: dict[str, dict[str, Any]] = {
-    "DoneStuck": {"vector": "history.json"},
-    "NewPrefix": {"vector": "chains.json"},
-    "HiddenBad": {"vector": "chains.json"},
-    "FiniteUnderTwo": {"vector": "chains.json"},
-    "OutOfOrder": {"vector": "chain_safety.json"},
-    "GivenDeepValue": {"vector": "chain_safety.json"},
-    "KillDeep": {"vector": "chain_liveness.json"},
-    "DeepStop": {
-        "charter": [
-            "protocol DeepStop {",
-            "  roles { a: Agent; b: Agent; c: Agent; }",
-            '  bindings { t: String @key; r: "only" @key; s: String @key;',
-            "             p1: String; p2: String; z: String; k: String @nilable; v: String; }",
-            "  messages {",
-            "    a -> c.Open { out t; out p1; out p2; }",
-            "    a -> b.Round { in t; out r; }",
-            "    a -> b.Step { in t; in r; out s; }",
-            "    a -> b.U1 { in t; in r; in s; in p1; out z; }",
-            "    a -> b.U2 { in t; in r; in s; in p2; out z; }",
-            "    b -> a.Stop { in t; in p1; in p2; out k; }",
-            "    a -> b.Fin { in t; nil k; out v; }",
-            "  }",
-            "}",
-        ]
-    },
-    "Mixed": {
-        "charter": [
-            "protocol Mixed {",
-            "  roles { a: Agent; b: Agent; }",
-            '  bindings { t: String @key; r: Boolean @key; s: "only" @key;',
-            "             v: String; u: String @nilable; }",
-            "  messages {",
-            "    a -> b.Open { out t; }",
-            "    a -> b.Bad { in t; out r; }",
-            "    a -> b.Good { in t; out r; out v; }",
-            "    a -> b.Cleanup { in t; in r; nil v; out u; }",
-            "    a -> b.Leaf { in t; in r; out s; }",
-            "  }",
-            "}",
-        ]
-    },
-    "Exact": _grounds("Exact", "nil lock; "),
-    "ByBound": _grounds("ByBound", ""),
-    "BothFinite": _grounds("BothFinite", "", "Boolean"),
-    "FirstOnly": {
-        "charter": [
-            "protocol FirstOnly {",
-            "  roles { a: Agent; b: Agent; c: Agent; }",
-            "  bindings { t: String @key @external; r: String @key; q: String @key; f: String; g: String; }",
-            "  messages {",
-            "    b -> a.Round { in t; out r; }",
-            "    a -> b.Step { in t; in r; out q; }",
-            "    a -> c.Last { in t; in r; in q; out f; }",
-            "    c -> a.Close { in t; in r; out g; }",
-            "  }",
-            "}",
-        ]
-    },
-    "Development": {"vector": "rounds.json"},
-    "StopOther": {"vector": "rounds.json"},
-}
-"""The protocols of ``vectors/one_child.json``: the named chains of issue 114
-step 3; the proofs' author's controls for step 4, copied from her
-``experiments/key_shapes/chain_one_child.py`` as text (``DeepStop``,
-``Mixed``, and her pair ``Exact`` and ``ByBound`` with ``BothFinite``);
-``FirstOnly``, a chain certified at its first level only that one child of
-the task decides; and two tasks with rounds, a chain of depth one."""
-
-ONE_CHILD_CASES: tuple[tuple[str, str, int, str], ...] = (
-    ("DoneStuck", "DoneStuck", ONE_CHILD_BUDGET, "every level certified; not live, exact, one child of each parent"),
-    ("NewPrefix", "NewPrefix", ONE_CHILD_BUDGET, "every level certified and live"),
-    ("HiddenBad", "HiddenBad", ONE_CHILD_BUDGET, "every level certified; not live by the bound, at (3, 3)"),
-    ("FiniteUnderTwo", "FiniteUnderTwo", ONE_CHILD_BUDGET, "every level certified and live, a finite key"),
-    ("OutOfOrder", "OutOfOrder", ONE_CHILD_BUDGET, "every level certified and live"),
-    ("GivenDeepValue", "GivenDeepValue", ONE_CHILD_BUDGET, "every level certified and live, as OutOfOrder"),
-    ("KillDeep", "KillDeep", ONE_CHILD_BUDGET,
-     "the first level certified, refused at Kill on its input r; one child of the task fails, the series decides"),
-    ("DeepStop", "DeepStop", ONE_CHILD_BUDGET, "no level certified: the certificate stops at the task, on Stop"),
-    ("Mixed", "Mixed", ONE_CHILD_BUDGET,
-     "every level certified; not live, exact at (2, 1), the state shown the bad path cloned, not the series'"),
-    ("Exact", "Exact", ONE_CHILD_BUDGET, "every level certified; not live, exact at (2, 2)"),
-    ("ByBound", "ByBound", ONE_CHILD_BUDGET, "every level certified; not live by the bound, at (2, 3)"),
-    ("BothFinite", "BothFinite", ONE_CHILD_BUDGET, "every level certified, both keys finite; not live, exact at (2, 2)"),
-    ("FirstOnly", "FirstOnly", ONE_CHILD_BUDGET, "the first level certified, refused at Close on r; live by one child of the task"),
-    ("Development", "Development", ONE_CHILD_BUDGET,
-     "depth one, not certified (Close, sent by the Reviewer, who learns taskId only through a round): the series, which does not finish"),
-    ("StopOther", "StopOther", ONE_CHILD_BUDGET, "depth one, not certified: the series"),
-    ("KillDeep at a small budget", "KillDeep", 20, "the budget stops one child of the task: not finished"),
-    ("Mixed at a small budget", "Mixed", 5, "the budget stops one path: not finished"),
-)
-"""The named cases of ``vectors/one_child.json``: name, protocol, budget, why."""
-
-ONE_CHILD_SPEC = (
-    "The liveness of a chain of keys, the certificate first (record 0024, issue 114 step 4; part 2, section 2.5 of "
-    "docs/theory/key_shapes_proofs.md, 'Autonomy and one child'), read by tests/wire/test_one_child.py and "
-    "crates/flint-wire/tests/one_child.rs. Each case, each safe chain drawn from the seeds of chains.json "
-    "('generated', at 'generated_budget' sets), and each covered protocol with a round key of liveness.json, "
-    "generated.json and generated_outside.json ('depth_one', at 'depth_one_budget' sets) gives the whole result of "
-    "flint.verifier.constraints.sets.one_child: the certificate (the levels tested, the levels certified from the top, "
-    "and the message and parameter where it stops), the way that decided ('one path', 'one child of the task' or "
-    "'series'), and what it found in the form of chain_liveness.json: the chain, the count D of each level, the "
-    "report and search degrees, every walk as [capacities, within, sets examined, finished], the witness with its "
-    "replayed run, whether the failure is exact, and the deciding capacities. A protocol with a round key gives its "
-    "certificate, and the whole result where it certifies and is safe, otherwise null. The results were computed "
-    "by the Python plane and must come out the same on both. Written by `python -m tests.wire.checks one-child`, "
-    "never by hand."
-)
-
 
 CHAIN_SAFETY_SPEC = (
     "The safety of a chain of keys by constraints (record 0024, issue 114 step 2), read by "

@@ -22,7 +22,7 @@ from flint.engine import Engine
 from flint.model.models import RuleBroken
 from flint.model.protocol import Protocol
 from flint.document.verdict import check_verdict
-from flint.verifier.verdict import VERIFIER, forbidden_receipts, verdict
+from flint.verifier.verdict import VERIFIER, verdict
 
 ROOT = Path(__file__).parents[2]
 BUDGET = 3_000
@@ -117,14 +117,7 @@ def test_a_verdict_that_does_not_show_safety_says_what_was_found() -> None:
     assert sorted(record["safe"]) == ["exposed", "shown", "under_lost"]
 
 
-# -- completion: decided on one record; and what is left of the conditions under LoST ------------
-
-
-def test_the_text_condition_names_what_a_role_receives_that_its_own_message_forbids() -> None:
-    assert forbidden_receipts(REVIEW) == [("Submit", "code", "Review"), ("Submit", "r", "Review")]
-    assert forbidden_receipts(REVIEW, nil_only=True) == []
-    assert forbidden_receipts(RETRY_CROSS, nil_only=True) == [("E", "q", "F"), ("F", "p", "E")]
-    assert forbidden_receipts(RELAY) == [("A", "p", "B"), ("B", "q", "C")] and forbidden_receipts(RELAY, nil_only=True) == []
+# -- completion: decided on one record ----------------------------------------------------------
 
 
 def test_a_protocol_with_one_level_of_keys_is_decided_by_its_sets_of_messages() -> None:

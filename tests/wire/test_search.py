@@ -121,14 +121,13 @@ def test_the_search_reads_the_rules_from_history() -> None:
     """No engine, tuple space or verifier: the rules are ``history``'s, the
     number ``rounds``'s; key integrity is the model's rule; ``identity`` writes
     a value in the texts of a run, whose words are ``runs``'s; for a covered
-    protocol both verdicts are the ``constraints``' (record 0021)."""
+    protocol the safety verdict is the ``constraints``' (record 0021)."""
     source = (ROOT / "src/flint/verifier/search.py").read_text()
     imports = [line.split()[1] for line in source.splitlines() if line.startswith(("from flint", "import flint", "from ."))]
     assert imports == [
         "flint.verifier.history", "flint.model.identity", "flint.model.models", "flint.model.protocol",
-        "flint.verifier.rounds", "flint.verifier.rounds", "flint.verifier.runs", "flint.verifier.constraints.autonomy",
-        "flint.verifier.constraints.histories", "flint.verifier.constraints.machine", "flint.verifier.constraints.safety",
-        "flint.verifier.constraints.sets", "flint.verifier.synthetic",
+        "flint.verifier.rounds", "flint.verifier.rounds", "flint.verifier.runs",
+        "flint.verifier.constraints.machine", "flint.verifier.constraints.safety", "flint.verifier.synthetic",
     ]
 
 
@@ -164,7 +163,7 @@ def test_every_send_is_enabled(name: str, protocol: Protocol, rounds: int) -> No
     (R-14.3-1): a minted key's value is new to its sender.  Each state the
     search holds, up to 2,000, is expanded again with the search's own
     values."""
-    s = _Search(protocol, rounds, 2_000, True, False)
+    s = _Search(protocol, rounds, 2_000, True)
     s.run()
     sender = {m.name: m.sender for m in protocol.messages}
     for held, _ in s.order:

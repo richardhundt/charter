@@ -1,6 +1,6 @@
 # Proofs and code: what is built, and what is on the shelf
 
-Status: 2026-11-30. Written on Richard's word that day: "it matters to me that we can snapshot our thinking and get back to it at a later date."
+Status: 2026-11-30, after the removal of the code for liveness under LoST. Written on Richard's word that day: "it matters to me that we can snapshot our thinking and get back to it at a later date."
 
 This note puts each result of the proof reader about the reference verifier beside the code that uses it and the test that holds the code. The second table is the shelf: results that are proved and that no code uses. Nothing on the shelf is needed for version 0.1 (see "The finish line" in [founding.md](founding.md)).
 
@@ -31,17 +31,30 @@ The verdict on safety is older and is not changed by this work: `transfer`, `mut
 | 2 | A simpler check behind `one round`, which certifies more | ninth answer, section 5 ("A simpler synchronous certificate") | read | a protocol such as `PairedLesson` is decided from one round | about 40 lines in the place of, or beside, the inherited check; `experiments/one_record_solver/autonomy.py` tries it |
 | 3 | Pairs that can be left out of the count `D`, in three ways, the third stronger on one record | ninth answer, section 6 | read | nothing new is decided; the walks of `rounds` are smaller | small |
 | 4 | For each protocol the least of the proved numbers; and a count by the declarations (`1 + m + d`) for a protocol with round mints | tenth answer, section 4 | read | nothing new is decided unless a walk passed its budget; `ThreePicks` needs 5 rounds in the place of 7 | small to medium; more tests than code |
-| 5 | Numbers for a chain of keys, for sibling keys that no message has together, and for finite keys beside independent infinite keys | eighth answer, sections 5–6 (the table of "Results for a verifier") | read | a protocol with rounds inside rounds, or with two kinds of round, gets an answer. Today that is `not established` | long. The numbers are proved against the engine. That a step of the machine is a transaction that the engine accepts is proved only for one key below the entry keys, so a proof question comes first, and then a build of the size of stages A and B. The inherited machine for nested rounds (`src/flint/verifier/constraints/sets.py`) is the starting point |
+| 5 | Numbers for a chain of keys, for sibling keys that no message has together, and for finite keys beside independent infinite keys | eighth answer, sections 5–6 (the table of "Results for a verifier") | read | a protocol with rounds inside rounds, or with two kinds of round, gets an answer. Today that is `not established` | long. The numbers are proved against the engine. That a step of the machine is a transaction that the engine accepts is proved only for one key below the entry keys, so a proof question comes first, and then a build of the size of stages A and B. The inherited machine for nested rounds is the starting point; it was removed on 2026-11-30 and is at commit `d3a0d5e` (`src/flint/verifier/constraints/sets.py`) |
 | 6 | For two keys of infinite type that one message has together, no program computes the numbers | eighth answer, sections 5–6 ("Why neither A nor B is computable") | read; the cited theorem not read | nothing to build: the verdict stays `not established` | nothing |
 | 7 | `MixedPairs` is safe on one line, by an exact formulation of support | second answer (`theory/one_line_safety_proofs.md`), section 3 | not followed | the verifier shows such a protocol safe (backlog item 1 of the founding note) | medium; the proof has to be followed against the solver first |
 
-## Postponed removals
+## Removed on 2026-11-30, and what stayed
 
-| What | Why it waits | Record |
-|---|---|---|
-| The code for completion under LoST (`constraints/sets.py`, `histories.py`, `answers.py`, parts of `search.py` and `verify.py`), with about 940 tests and three vector files | no verdict uses it; five scripts of the proof reader use its verdict; item 5 of the shelf starts from it; the cut goes through code that safety shares | founding note, "the code for completion under LoST stays", 2026-11-30 |
-| The older helper for the count of values of a type (`synthetic.domain_size`), which is wrong for several finite scalars | only the searches under LoST use it; correcting it changes the numbers of rounds of safety's searches, which is a change of its own | founding note, stage A |
-| `forbidden_receipts` in `verifier/verdict.py` | no verdict uses it; `experiments/section8_completion.py` calls it | founding note, stage A |
+The code for the liveness verdict under LoST was removed (Richard: "Commit and then remove"). No verdict of Flint used it after completion was decided on one record. Commit `d3a0d5e` is the last that has it. The founding note has the record and the checks.
+
+| Went | |
+|---|---|
+| `constraints/sets.py`, `histories.py`, `answers.py` | the three modules that decided liveness under LoST by sets and by histories |
+| in `search.py` | the graph that the simulator kept for liveness, and the liveness half of the main function. The function is now `safety_under_lost` and gives one verdict |
+| in `verify.py` | the liveness member of the report and its text |
+| `forbidden_receipts` in `verdict.py`; two liveness numbers in `rounds.py`; two types in `runs.py`; the machine's replay of a run to a failing state | each was read by the removed code alone |
+| three test files (liveness, liveness of a chain, one child of each parent); the liveness parts of nine others and of their two helper modules | the cases of three vector files; the liveness member of three others; two numbers in a fourth |
+
+| Stayed | Why |
+|---|---|
+| The safety verdict under LoST, whole | the verdict uses it (`transfer`). On 602 protocols it is the same before and after, at two budgets |
+| The older helper for the count of values of a type (`synthetic.domain_size`), which is wrong for several finite scalars | safety's searches under LoST read it; to correct it changes their numbers of rounds, which is a change of its own |
+| In `history.py`: LoST's "complete" and "done", `agrees`, `give` | no code of the verifier reads them now; tests and experiments compare the engine with them. The module says so |
+| The three vector files `liveness.json`, `chain_liveness.json`, `one_child.json`, with their protocols only | the vectors and tests of safety name protocols in them |
+| Seventeen experiment scripts, unchanged, in `experiments/at_d3a0d5e/`; four in `experiments/one_record_solver/` | they need the removed code, or import a script that does; they run at commit `d3a0d5e`. The experiments' index lists them |
+| The borrowed report of structural checks (`verify.report`, `verify.verify`, `analysis.py`) | not part of this removal. No verdict uses it but for the text of a safety verdict; a candidate for a later cut |
 
 ## Where the thinking is
 

@@ -32,7 +32,7 @@ from flint.verifier.history import Instance
 from flint.ail import Charters
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import Basis, round_keys, rounds
-from flint.verifier.search import Safety, Step, search, verdicts
+from flint.verifier.search import Safety, Step, safety_under_lost, search
 from tests.wire.checks import ORACLE_LAST, SLOW_ORACLE, conflict_replays, limits, marked, points, safety_top
 
 ROOT = Path(__file__).parents[2]
@@ -62,7 +62,7 @@ def _protocol(name: str) -> Protocol:
 @cache
 def _safety(name: str) -> Safety:
     case = next(c for c in CASES if c["name"] == name)
-    return verdicts(_protocol(case["protocol"]), max_states=case["max_states"])[0]
+    return safety_under_lost(_protocol(case["protocol"]), max_states=case["max_states"])
 
 
 def _instance(t: Instance) -> list[Any]:
@@ -261,6 +261,6 @@ def test_the_constraints_against_the_search(name: str, protocol: Protocol, cover
 
 def test_max_states_must_be_given() -> None:
     with pytest.raises(ValueError, match="at least 1"):
-        verdicts(_protocol("Purchase"), max_states=0)
+        safety_under_lost(_protocol("Purchase"), max_states=0)
     with pytest.raises(TypeError):
-        verdicts(_protocol("Purchase"))  # type: ignore[call-arg]
+        safety_under_lost(_protocol("Purchase"))  # type: ignore[call-arg]

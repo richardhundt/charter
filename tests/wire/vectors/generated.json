@@ -1,5 +1,5 @@
 {
- "spec": "Covered protocols drawn by tests/wire/generated.py, one per seed, and the verdicts flint.verifier.search.verdicts gives each at the budget (record 0021, issue 109 step 5). Written by `python tests/wire/generated.py`, never by hand. The seeds are the smallest of 1 to 3,000 whose protocol compiles, is covered, and stays within the budget, that give every way and outcome at least four times where the generator gives that many.",
+ "spec": "Covered protocols drawn by tests/wire/generated.py, one per seed, and the safety verdict flint.verifier.search.safety_under_lost gives each at the budget (record 0021, issue 109 step 5). Written by `python tests/wire/generated.py`, never by hand. The seeds are the smallest of 1 to 3,000 whose protocol compiles, is covered, and stays within the budget, that gave every way and outcome at least four times where the generator gives that many, when the file also held the liveness verdict under LoST (until 2026-11-30).",
  "budget": 20000,
  "cases": [
   {
@@ -23,12 +23,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "histories"
    }
   },
   {
@@ -52,12 +46,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -83,12 +71,6 @@
    "safety": {
     "verdict": "unsafe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "bounded",
-    "rests": null,
-    "reason": "not safe",
-    "by": "one enactment"
    }
   },
   {
@@ -112,12 +94,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -141,12 +117,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -171,12 +141,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -197,12 +161,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -229,12 +187,6 @@
    "safety": {
     "verdict": "unsafe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "bounded",
-    "rests": null,
-    "reason": "not safe",
-    "by": "histories"
    }
   },
   {
@@ -257,12 +209,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -288,12 +234,6 @@
    "safety": {
     "verdict": "unsafe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "bounded",
-    "rests": null,
-    "reason": "not safe",
-    "by": "histories"
    }
   },
   {
@@ -318,12 +258,6 @@
    "safety": {
     "verdict": "unsafe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "bounded",
-    "rests": null,
-    "reason": "not safe",
-    "by": "one round"
    }
   },
   {
@@ -351,12 +285,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -380,12 +308,6 @@
    "safety": {
     "verdict": "unsafe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "bounded",
-    "rests": null,
-    "reason": "not safe",
-    "by": "histories"
    }
   },
   {
@@ -413,12 +335,6 @@
    "safety": {
     "verdict": "unsafe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "bounded",
-    "rests": null,
-    "reason": "not safe",
-    "by": "one round"
    }
   },
   {
@@ -440,12 +356,6 @@
    "safety": {
     "verdict": "unsafe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "bounded",
-    "rests": null,
-    "reason": "not safe",
-    "by": "one round"
    }
   },
   {
@@ -469,12 +379,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -502,12 +406,6 @@
    "safety": {
     "verdict": "unsafe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "bounded",
-    "rests": null,
-    "reason": "not safe",
-    "by": "histories"
    }
   },
   {
@@ -530,12 +428,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -560,12 +452,6 @@
    "safety": {
     "verdict": "unsafe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "bounded",
-    "rests": null,
-    "reason": "not safe",
-    "by": "histories"
    }
   },
   {
@@ -586,12 +472,6 @@
    "safety": {
     "verdict": "unsafe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "bounded",
-    "rests": null,
-    "reason": "not safe",
-    "by": "one round"
    }
   },
   {
@@ -614,12 +494,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -641,12 +515,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "not live",
-    "rests": "exact",
-    "reason": null,
-    "by": "one enactment"
    }
   },
   {
@@ -674,12 +542,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one enactment"
    }
   },
   {
@@ -702,12 +564,6 @@
    "safety": {
     "verdict": "unsafe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "bounded",
-    "rests": null,
-    "reason": "not safe",
-    "by": "histories"
    }
   },
   {
@@ -729,12 +585,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -757,12 +607,6 @@
    "safety": {
     "verdict": "unsafe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "bounded",
-    "rests": null,
-    "reason": "not safe",
-    "by": "one round"
    }
   },
   {
@@ -788,12 +632,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "not live",
-    "rests": "exact",
-    "reason": null,
-    "by": "histories"
    }
   },
   {
@@ -816,12 +654,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -844,12 +676,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one enactment"
    }
   },
   {
@@ -874,12 +700,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one enactment"
    }
   },
   {
@@ -905,12 +725,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -933,12 +747,6 @@
    "safety": {
     "verdict": "unsafe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "bounded",
-    "rests": null,
-    "reason": "not safe",
-    "by": "one enactment"
    }
   },
   {
@@ -961,12 +769,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "not live",
-    "rests": "by the bound",
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -988,12 +790,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -1014,12 +810,6 @@
    "safety": {
     "verdict": "unsafe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "bounded",
-    "rests": null,
-    "reason": "not safe",
-    "by": "one round"
    }
   },
   {
@@ -1044,12 +834,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "not live",
-    "rests": "exact",
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -1074,12 +858,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "not live",
-    "rests": "exact",
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -1100,12 +878,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -1126,12 +898,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "histories"
    }
   },
   {
@@ -1157,12 +923,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "not live",
-    "rests": "exact",
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -1183,12 +943,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "not live",
-    "rests": "exact",
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -1209,12 +963,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -1237,12 +985,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "histories"
    }
   },
   {
@@ -1267,12 +1009,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "not live",
-    "rests": "exact",
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -1296,12 +1032,6 @@
    "safety": {
     "verdict": "unsafe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "bounded",
-    "rests": null,
-    "reason": "not safe",
-    "by": "one round"
    }
   },
   {
@@ -1324,12 +1054,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -1355,12 +1079,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "not live",
-    "rests": "exact",
-    "reason": null,
-    "by": "one enactment"
    }
   },
   {
@@ -1383,12 +1101,6 @@
    "safety": {
     "verdict": "unsafe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "bounded",
-    "rests": null,
-    "reason": "not safe",
-    "by": "one round"
    }
   },
   {
@@ -1409,12 +1121,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -1437,12 +1143,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -1463,12 +1163,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -1491,12 +1185,6 @@
    "safety": {
     "verdict": "unsafe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "bounded",
-    "rests": null,
-    "reason": "not safe",
-    "by": "one enactment"
    }
   },
   {
@@ -1521,12 +1209,6 @@
    "safety": {
     "verdict": "unsafe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "bounded",
-    "rests": null,
-    "reason": "not safe",
-    "by": "one round"
    }
   },
   {
@@ -1552,12 +1234,6 @@
    "safety": {
     "verdict": "unsafe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "bounded",
-    "rests": null,
-    "reason": "not safe",
-    "by": "one round"
    }
   },
   {
@@ -1578,12 +1254,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -1605,12 +1275,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -1635,12 +1299,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -1662,12 +1320,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "histories"
    }
   },
   {
@@ -1693,12 +1345,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -1723,12 +1369,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one enactment"
    }
   },
   {
@@ -1750,12 +1390,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -1782,12 +1416,6 @@
    "safety": {
     "verdict": "unsafe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "bounded",
-    "rests": null,
-    "reason": "not safe",
-    "by": "histories"
    }
   },
   {
@@ -1813,12 +1441,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -1840,12 +1462,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one enactment"
    }
   },
   {
@@ -1871,12 +1487,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -1898,12 +1508,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "not live",
-    "rests": "by the bound",
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -1924,12 +1528,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "not live",
-    "rests": "exact",
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -1953,12 +1551,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "not live",
-    "rests": "exact",
-    "reason": null,
-    "by": "histories"
    }
   },
   {
@@ -1983,12 +1575,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "live",
-    "rests": null,
-    "reason": null,
-    "by": "histories"
    }
   },
   {
@@ -2011,12 +1597,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "not live",
-    "rests": "by the bound",
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -2043,12 +1623,6 @@
    "safety": {
     "verdict": "unsafe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "bounded",
-    "rests": null,
-    "reason": "not safe",
-    "by": "one enactment"
    }
   },
   {
@@ -2073,12 +1647,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "not live",
-    "rests": "exact",
-    "reason": null,
-    "by": "histories"
    }
   },
   {
@@ -2104,12 +1672,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "not live",
-    "rests": "by the bound",
-    "reason": null,
-    "by": "one round"
    }
   },
   {
@@ -2137,12 +1699,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "not live",
-    "rests": "exact",
-    "reason": null,
-    "by": "histories"
    }
   },
   {
@@ -2165,12 +1721,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "not live",
-    "rests": "by the bound",
-    "reason": null,
-    "by": "histories"
    }
   },
   {
@@ -2196,12 +1746,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "not live",
-    "rests": "exact",
-    "reason": null,
-    "by": "one enactment"
    }
   },
   {
@@ -2224,12 +1768,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "not live",
-    "rests": "exact",
-    "reason": null,
-    "by": "one enactment"
    }
   },
   {
@@ -2252,12 +1790,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "not live",
-    "rests": "by the bound",
-    "reason": null,
-    "by": "histories"
    }
   },
   {
@@ -2283,12 +1815,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "not live",
-    "rests": "by the bound",
-    "reason": null,
-    "by": "histories"
    }
   },
   {
@@ -2314,12 +1840,6 @@
    "safety": {
     "verdict": "safe",
     "by": "constraints"
-   },
-   "liveness": {
-    "verdict": "not live",
-    "rests": "by the bound",
-    "reason": null,
-    "by": "histories"
    }
   }
  ]

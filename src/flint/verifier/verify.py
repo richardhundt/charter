@@ -16,20 +16,16 @@ from flint.verifier.analysis import ProtocolAnalysis, analyze_protocol, role_bin
 from flint.verifier.history import INITIAL
 from flint.model.models import Adornment
 from flint.model.protocol import Protocol
-from flint.verifier.rounds import Basis, Broken, round_keys
+from flint.verifier.rounds import Broken, round_keys
 from flint.verifier.search import (
-    Life,
-    Liveness,
-    LivenessBy,
     Reason,
-    Rests,
     Safety,
     SafetyBy,
     Searched,
     Verdict,
     bindings_text,
     run_text,
-    verdicts,
+    safety_under_lost,
 )
 
 
@@ -50,8 +46,8 @@ class Violation:
 
 
 def verify(protocol: Protocol) -> list[Violation]:
-    """Run the structural checks on a protocol.  The verdicts under LoST
-    are :func:`report`'s.
+    """Run the structural checks on a protocol.  The safety verdict under
+    LoST is :func:`report`'s.
 
     Returns:
         List of violations (empty = protocol is well-formed).
@@ -453,30 +449,28 @@ def _closure_with_available_messages(
 
 
 # ---------------------------------------------------------------------------
-# The report: the structural findings, the verdicts under LoST, and what they mean
-# at apply (record 0017)
+# The report: the structural findings, the safety verdict under LoST, and what
+# they mean at apply (record 0017)
 # ---------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
 class Report:
     """What the verifier says of a protocol, and what apply does with it
-    (record 0017).  Rust: ``flint_wire::verify::Report``."""
+    (record 0017).  Until 2026-11-30 it also had the liveness verdict under
+    LoST, which no verdict of Flint used."""
 
     findings: list[Violation]
     """The structural findings: :func:`verify`'s list."""
     round_keys: tuple[str, ...]
     """The protocol's round keys (:func:`~flint.verifier.rounds.round_keys`):
-    each number of rounds of the two verdicts is a count for each, in this
+    each number of rounds of the verdict is a count for each, in this
     order."""
     safety: Safety
     """The safety verdict under LoST."""
-    liveness: Liveness
-    """The liveness verdict under LoST."""
     refusals: tuple[str, ...]
     """What refuses apply: each error finding's message, then the text of an
-    unsafe verdict and of a *not live* one, whichever it rests on (records
-    0017 and 0019)."""
+    unsafe verdict (record 0017)."""
     warnings: tuple[str, ...]
     """What apply accepts and says: the text of a bounded verdict."""
 
@@ -484,20 +478,17 @@ class Report:
 def report(protocol: Protocol, *, max_states: int) -> Report:
     """The report of *protocol*, each search under LoST holding at most
     *max_states* (:data:`~flint.verifier.search.MAX_STATES` in a deployment).
-    Raises :class:`~flint.verifier.search.NoVerdict` when either search meets
-    a refusal: no verdict was reached.  Rust: ``flint_wire::verify::report``."""
+    Raises :class:`~flint.verifier.search.NoVerdict` when a search meets
+    a refusal: no verdict was reached."""
     findings = verify(protocol)
-    safety, liveness = verdicts(protocol, max_states=max_states)
+    safety = safety_under_lost(protocol, max_states=max_states)
     keys = round_keys(protocol)
     refusals = [v.message for v in findings if v.severity is Severity.ERROR]
     warnings: list[str] = []
     text = safety_text(safety, keys, max_states=max_states)
     if text is not None:
         (refusals if safety.verdict is Verdict.UNSAFE else warnings).append(text)
-    text = liveness_text(liveness, keys, max_states=max_states)
-    if text is not None:
-        (refusals if liveness.verdict is Life.NOT_LIVE else warnings).append(text)
-    return Report(findings, keys, safety, liveness, tuple(refusals), tuple(warnings))
+    return Report(findings, keys, safety, tuple(refusals), tuple(warnings))
 
 
 def rounds_text(counts: Sequence[int], keys: Sequence[str]) -> str:
@@ -515,22 +506,6 @@ def rounds_text(counts: Sequence[int], keys: Sequence[str]) -> str:
     return f"{', '.join(each[:-1])} and {each[-1]} under each parent"
 
 
-def _count_text(counts: Sequence[int], keys: Sequence[str]) -> str:
-    """The count ``D`` of each round key in words, the same on both planes:
-    one, "the count is 4"; more, each count with its key in order, "the
-    count is 1 for r and 2 for q".  Rust: ``flint_wire::verify::count_text``."""
-    if len(counts) != len(keys) or not counts:
-        raise ValueError(f"{len(counts)} counts for the {len(keys)} round keys {', '.join(keys)}")
-    if len(counts) == 1:
-        return f"the count is {counts[0]}"
-    each = [f"{n} for {k}" for n, k in zip(counts, keys, strict=True)]
-    return f"the count is {', '.join(each[:-1])} and {each[-1]}"
-
-
-_CHAIN = (LivenessBy.ONE_PATH, LivenessBy.ONE_CHILD_OF_THE_TASK, LivenessBy.SERIES)
-"""The ways that decide the liveness of a chain (record 0024)."""
-
-
 def _breaches_text(breaches: tuple[Broken, ...]) -> str:
     return ", ".join(f"{b.breach} ({b.subject})" if b.subject else str(b.breach) for b in breaches)
 
@@ -541,21 +516,17 @@ def _bounded_text(
     searched: tuple[int, ...],
     keys: tuple[str, ...],
     max_states: int,
-    by: SafetyBy | LivenessBy,
+    by: SafetyBy,
 ) -> str:
-    """Why a verdict is bounded, in words, for every reason but "no number",
-    which each verdict words itself, in the words of the way that decided it
-    (*by*).  For one key level, what was decided to the end is said by the
-    verdict and its reason, so the texts do not say it."""
+    """Why the verdict is bounded, in words, for every reason but "no
+    number", which the verdict words itself, in the words of the way that
+    decided it (*by*).  For one key level, what was decided to the end is
+    said by the verdict and its reason, so the texts do not say it."""
     if reason is Reason.BUDGET:
         return _budget_text(searches, searched, keys, max_states, by)
     if reason is Reason.ARGUED_NUMBER:
         return f"nothing found in {rounds_text(searched, keys)}, a number the study argues and does not prove"
-    if reason is Reason.NOT_SAFE and isinstance(by, LivenessBy) and by is not LivenessBy.SEARCH:
-        return "safety found a conflict, so liveness was not asked"
-    if reason is Reason.NOT_SAFE:
-        return "a search met a conflict, past which it does not explore, so nothing was judged"
-    raise AssertionError('each verdict words "no number" itself')
+    raise AssertionError('the verdict words "no number" itself')
 
 
 def _budget_text(
@@ -563,26 +534,15 @@ def _budget_text(
     searched: tuple[int, ...],
     keys: tuple[str, ...],
     max_states: int,
-    by: SafetyBy | LivenessBy,
+    by: SafetyBy,
 ) -> str:
-    """Why a verdict is bounded by the budget, in the words of the way that
+    """Why the verdict is bounded by the budget, in the words of the way that
     decided it."""
     last = rounds_text(searches[-1].rounds if searches else tuple(0 for _ in keys), keys)
     if by is SafetyBy.CONSTRAINTS:
         return (
             f"the constraints of {last} stopped at their budget of {max_states} candidate "
             f"supports{_to_the_end('decided', searched, keys)}"
-        )
-    if isinstance(by, LivenessBy) and by is not LivenessBy.SEARCH and not searches:
-        return "safety stopped at its budget, so liveness was not asked"
-    if by is LivenessBy.ONE_ENACTMENT or by is LivenessBy.ONE_ROUND:
-        return f"the sets of {by} stopped at their budget of {max_states} sets"
-    if by in _CHAIN:
-        return f"the sets of {last} stopped at their budget of {max_states} sets{_to_the_end('walked', searched, keys)}"
-    if by is LivenessBy.HISTORIES:
-        return (
-            f"the walk over send and receive histories of {last} stopped at its budget of "
-            f"{max_states} histories and sets{_to_the_end('walked', searched, keys)}"
         )
     return f"the search of {last} stopped at its budget of {max_states} states{_to_the_end('searched', searched, keys)}"
 
@@ -624,56 +584,3 @@ def safety_text(safety: Safety, keys: tuple[str, ...], *, max_states: int) -> st
     else:
         why = _bounded_text(reason, safety.searches, safety.searched, keys, max_states, safety.by)
     return f"Safety: bounded ({reason}): {why}"
-
-
-def liveness_text(liveness: Liveness, keys: tuple[str, ...], *, max_states: int) -> str | None:
-    """The text of a liveness verdict, the same on both planes: none for
-    *live*.  *keys* are the protocol's round keys
-    (:func:`~flint.verifier.rounds.round_keys`).  Rust:
-    ``flint_wire::verify::liveness_text``."""
-    if liveness.verdict is Life.LIVE:
-        return None
-    if liveness.verdict is Life.NOT_LIVE:
-        w = liveness.witness
-        assert w is not None, "a not-live verdict has its witness"
-        if not w.run:
-            [entry] = w.unbound
-            return (
-                f"Liveness: not live, exact: no message carries the entry keys {', '.join(entry.parameters)} together, "
-                "so no task can ever begin (record 0022)"
-            )
-        lacking = " and ".join(f"({bindings_text(u.enactment)}) lacks {', '.join(u.parameters)}" for u in w.unbound)
-        lacking = f": {lacking}" if lacking else ""
-        if liveness.rests is Rests.EXACT:
-            return (
-                f"Liveness: not live, exact: after the run {run_text(w.run)} nothing more can happen "
-                f"and it is not done{lacking}"
-            )
-        assert liveness.rests is Rests.BY_THE_BOUND and w.rounds is not None and liveness.count is not None
-        if liveness.by is LivenessBy.ONE_ROUND:
-            return (
-                f"Liveness: not live, by the bound: the run {run_text(w.run)} reaches a state with "
-                f"{rounds_text(w.rounds, keys)} from which no done state can be reached with one round, and no round can "
-                f"change what the task may send, so none can with any number{lacking}"
-            )
-        if liveness.by is LivenessBy.ONE_PATH:
-            return (
-                f"Liveness: not live, by the bound: the run {run_text(w.run)} reaches a state with "
-                f"{rounds_text(w.rounds, keys)} from which no done state can be reached with one child of each parent, "
-                f"and no child can change what its parent may send, so none can with any number{lacking}"
-            )
-        return (
-            f"Liveness: not live, by the bound: the run {run_text(w.run)} reaches a state with "
-            f"{rounds_text(w.rounds, keys)} from which no done state can be reached within "
-            f"{rounds_text(liveness.searched, keys)}, and by the bound on rounds ({_count_text(liveness.count, keys)}) "
-            f"none can with any number{lacking}"
-        )
-    reason = liveness.reason
-    assert reason is not None, "a bounded verdict has its reason"
-    if reason is Reason.NO_NUMBER and liveness.basis is Basis.NONE:
-        why = "the study gives no number of rounds for these keys, so nothing was searched"
-    elif reason is Reason.NO_NUMBER:
-        why = "nothing failed in one enactment, and a send the round limit kept back leaves the rest unexplored"
-    else:
-        why = _bounded_text(reason, liveness.searches, liveness.searched, keys, max_states, liveness.by)
-    return f"Liveness: bounded ({reason}): {why}"

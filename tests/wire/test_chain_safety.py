@@ -446,7 +446,7 @@ def _depth_one() -> list[dict[str, Any]]:
 @pytest.mark.parametrize("case", _depth_one(), ids=lambda c: c["name"])
 def test_depth_one_is_todays_safety(case: dict[str, Any]) -> None:
     """For a task with rounds, the series is the safety series of
-    :func:`flint.verifier.search.verdicts`, as ``safety.json`` pinned it before
+    :func:`flint.verifier.search.safety_under_lost`, as ``safety.json`` pinned it before
     this step: the same round limits, candidate supports and conflict."""
     found = series_result(vector_protocol(case["protocol"], SAFETY["protocols"][case["protocol"]]), case["max_states"])
     expect = case["expect"]

@@ -1,5 +1,5 @@
 {
- "spec": "The verifier's report (record 0017; issue 103, step 6), read by flint.verifier.verify.report and flint_wire::verify::report. Each case names a protocol and the state limit of each search, and gives the safety verdict as [verdict, reason], the liveness verdict as [verdict, rests, reason], what refuses apply (the structural error findings, an unsafe verdict, a not live verdict, whichever it rests on) and what apply accepts with a warning (a bounded verdict), each as the text both planes give. A run is its steps joined by ' > ', each step its move, its message and its key binding, each value its canonical JSON. 'round_keys' are the protocol's keys other than its entry keys, in its order of keys; every number of rounds of a verdict is a count for each of them. 'words' gives a list of counts with its round keys and the words for it, the same on both planes, in the CLI and in the Studio (flint.verifier.verify.rounds_text): none, one round key, and more.",
+ "spec": "The verifier's report (record 0017; issue 103, step 6), read by flint.verifier.verify.report. Each case names a protocol and the state limit of each search, and gives the safety verdict as [verdict, reason], what refuses apply (the structural error findings, an unsafe verdict) and what apply accepts with a warning (a bounded verdict), each as its text. A run is its steps joined by ' > ', each step its move, its message and its key binding, each value its canonical JSON. 'round_keys' are the protocol's keys other than its entry keys, in its order of keys; every number of rounds of the verdict is a count for each of them. 'words' gives a list of counts with its round keys and the words for it (flint.verifier.verify.rounds_text): none, one round key, and more.",
  "protocols": {
   "ChainedRace": {
    "vector": "search.json"
@@ -209,17 +209,10 @@
      "unsafe",
      null
     ],
-    "liveness": [
-     "bounded",
-     null,
-     "not safe"
-    ],
     "refusals": [
      "Safety: unsafe: Y sends a second value of 'p' under (id=\"id_0\"), where X carries the first; the run: send Open(id=\"id_0\") > send X(id=\"id_0\") > receive X(id=\"id_0\") > send Tell(id=\"id_0\") > receive Tell(id=\"id_0\") > send Y(id=\"id_0\")"
     ],
-    "warnings": [
-     "Liveness: bounded (not safe): safety found a conflict, so liveness was not asked"
-    ]
+    "warnings": []
    }
   },
   {
@@ -235,38 +228,25 @@
      "unsafe",
      null
     ],
-    "liveness": [
-     "bounded",
-     null,
-     "not safe"
-    ],
     "refusals": [
      "Safety: unsafe: Use sends a second value of 'u' under (id=\"id_0\", r=\"r_0\"), where Other carries the first; the run: send Open(id=\"id_0\") > receive Open(id=\"id_0\") > send Start(id=\"id_0\", r=\"r_0\") > receive Start(id=\"id_0\", r=\"r_0\") > send Other(id=\"id_0\", r=\"r_0\") > send Tell(id=\"id_0\", r=\"r_0\") > receive Tell(id=\"id_0\", r=\"r_0\") > send Use(id=\"id_0\", r=\"r_0\")"
     ],
-    "warnings": [
-     "Liveness: bounded (not safe): safety found a conflict, so liveness was not asked"
-    ]
+    "warnings": []
    }
   },
   {
    "name": "Claim",
    "protocol": "Claim",
    "max_states": 20000,
-   "why": "An exact liveness failure: refused with its run, and by the guarded-choice check.",
+   "why": "Safe under LoST; refused by the guarded-choice check.",
    "expect": {
     "round_keys": [],
     "safety": [
      "safe",
      null
     ],
-    "liveness": [
-     "not live",
-     "exact",
-     null
-    ],
     "refusals": [
-     "Message 'Decline' is a guarded-choice branch on ['decision', 'note'] that can leave required protocol outputs unavailable: ['payout']",
-     "Liveness: not live, exact: after the run send File(claimId=\"claimId_0\") > receive File(claimId=\"claimId_0\") > send Decline(claimId=\"claimId_0\") > receive Decline(claimId=\"claimId_0\") nothing more can happen and it is not done: (claimId=\"claimId_0\") lacks payout"
+     "Message 'Decline' is a guarded-choice branch on ['decision', 'note'] that can leave required protocol outputs unavailable: ['payout']"
     ],
     "warnings": []
    }
@@ -275,7 +255,7 @@
    "name": "Negotiation",
    "protocol": "Negotiation",
    "max_states": 20000,
-   "why": "Not live, by the bound (record 0019): refused with its run.",
+   "why": "Safe under LoST: nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "round"
@@ -284,14 +264,7 @@
      "safe",
      null
     ],
-    "liveness": [
-     "not live",
-     "by the bound",
-     null
-    ],
-    "refusals": [
-     "Liveness: not live, by the bound: the run send Propose(ID=\"00000000-0000-0000-0000-000000000000\") > receive Propose(ID=\"00000000-0000-0000-0000-000000000000\") reaches a state with 0 rounds from which no done state can be reached with one round, and no round can change what the task may send, so none can with any number"
-    ],
+    "refusals": [],
     "warnings": []
    }
   },
@@ -299,7 +272,7 @@
    "name": "BoundedDevelopment",
    "protocol": "BoundedDevelopment",
    "max_states": 20000,
-   "why": "Not live, by the bound, at a state with a round: refused with its run and what the round lacks.",
+   "why": "Safe under LoST: nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "round"
@@ -308,14 +281,7 @@
      "safe",
      null
     ],
-    "liveness": [
-     "not live",
-     "by the bound",
-     null
-    ],
-    "refusals": [
-     "Liveness: not live, by the bound: the run send AssignOwnership(taskId=\"00000000-0000-0000-0000-000000000000\") > receive AssignOwnership(taskId=\"00000000-0000-0000-0000-000000000000\") > send RequestChange(taskId=\"00000000-0000-0000-0000-000000000000\") > receive RequestChange(taskId=\"00000000-0000-0000-0000-000000000000\") > send DeliverContract(round=1, taskId=\"00000000-0000-0000-0000-000000000000\") > receive DeliverContract(round=1, taskId=\"00000000-0000-0000-0000-000000000000\") > send AcceptContract(round=1, taskId=\"00000000-0000-0000-0000-000000000000\") > receive AcceptContract(round=1, taskId=\"00000000-0000-0000-0000-000000000000\") reaches a state with 1 round from which no done state can be reached with one round, and no round can change what the task may send, so none can with any number: (round=1, taskId=\"00000000-0000-0000-0000-000000000000\") lacks issue, revision"
-    ],
+    "refusals": [],
     "warnings": []
    }
   },
@@ -323,7 +289,7 @@
    "name": "PingPongChain",
    "protocol": "PingPongChain",
    "max_states": 20000,
-   "why": "No number for its keys: both verdicts bounded, accepted with two warnings.",
+   "why": "No number for its keys: safety bounded, accepted with a warning.",
    "expect": {
     "round_keys": [
      "pingId",
@@ -333,15 +299,9 @@
      "bounded",
      "no number"
     ],
-    "liveness": [
-     "bounded",
-     null,
-     "no number"
-    ],
     "refusals": [],
     "warnings": [
-     "Safety: bounded (no number): the study gives no number of rounds for these keys: key minted under more than one set of keys (pingId); nothing found in 2 of pingId and 2 of pongId under each parent",
-     "Liveness: bounded (no number): the study gives no number of rounds for these keys, so nothing was searched"
+     "Safety: bounded (no number): the study gives no number of rounds for these keys: key minted under more than one set of keys (pingId); nothing found in 2 of pingId and 2 of pongId under each parent"
     ]
    }
   },
@@ -349,7 +309,7 @@
    "name": "Development",
    "protocol": "Development",
    "max_states": 5000,
-   "why": "Safe by the constraints; Close is sent by the Reviewer, who learns the task only through a round, so one round does not decide liveness and the walk stops at its budget: accepted with one warning.",
+   "why": "Safe by the constraints within 5,000 candidate supports: nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "round"
@@ -358,33 +318,21 @@
      "safe",
      null
     ],
-    "liveness": [
-     "bounded",
-     null,
-     "budget"
-    ],
     "refusals": [],
-    "warnings": [
-     "Liveness: bounded (budget): the walk over send and receive histories of 5 rounds stopped at its budget of 5000 histories and sets, with 4 rounds walked to the end"
-    ]
+    "warnings": []
    }
   },
   {
    "name": "Cart",
    "protocol": "Cart",
    "max_states": 20000,
-   "why": "Safe, and live by the bound on rounds (record 0019): nothing refused, nothing warned.",
+   "why": "Safe: nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "lineID"
     ],
     "safety": [
      "safe",
-     null
-    ],
-    "liveness": [
-     "live",
-     null,
      null
     ],
     "refusals": [],
@@ -395,16 +343,11 @@
    "name": "Purchase",
    "protocol": "Purchase",
    "max_states": 20000,
-   "why": "Safe and live: nothing refused, nothing warned.",
+   "why": "Safe: nothing refused, nothing warned.",
    "expect": {
     "round_keys": [],
     "safety": [
      "safe",
-     null
-    ],
-    "liveness": [
-     "live",
-     null,
      null
     ],
     "refusals": [],
@@ -415,22 +358,16 @@
    "name": "Budget",
    "protocol": "Refund",
    "max_states": 10,
-   "why": "The budget at its smallest: safety by the constraints stops at it, so liveness is not asked: both bounded.",
+   "why": "The budget at its smallest: safety by the constraints stops at it: bounded, accepted with a warning.",
    "expect": {
     "round_keys": [],
     "safety": [
      "bounded",
      "budget"
     ],
-    "liveness": [
-     "bounded",
-     null,
-     "budget"
-    ],
     "refusals": [],
     "warnings": [
-     "Safety: bounded (budget): the constraints of the one enactment stopped at their budget of 10 candidate supports",
-     "Liveness: bounded (budget): safety stopped at its budget, so liveness was not asked"
+     "Safety: bounded (budget): the constraints of the one enactment stopped at their budget of 10 candidate supports"
     ]
    }
   },
@@ -447,17 +384,10 @@
      "unsafe",
      null
     ],
-    "liveness": [
-     "bounded",
-     null,
-     "not safe"
-    ],
     "refusals": [
      "Safety: unsafe: Y mints 'r' under (t=\"t_0\"), where X of another role has minted it and c has not seen that value, so both may pick the same; the run: send Open(t=\"t_0\") > receive Open(t=\"t_0\") > send X(r=\"r_0\", t=\"t_0\") > send Y(r=\"r_0\", t=\"t_0\")"
     ],
-    "warnings": [
-     "Liveness: bounded (not safe): safety found a conflict, so liveness was not asked"
-    ]
+    "warnings": []
    }
   },
   {
@@ -473,17 +403,10 @@
      "unsafe",
      null
     ],
-    "liveness": [
-     "bounded",
-     null,
-     "not safe"
-    ],
     "refusals": [
      "Safety: unsafe: Y mints 'r' under (t=\"t_0\"), where X of another role has minted it and c has not seen that value, so both may pick the same; the run: send Open(t=\"t_0\") > receive Open(t=\"t_0\") > send X(r=\"r_0\", t=\"t_0\") > send Y(r=\"r_0\", t=\"t_0\")"
     ],
-    "warnings": [
-     "Liveness: bounded (not safe): safety found a conflict, so liveness was not asked"
-    ]
+    "warnings": []
    }
   },
   {
@@ -497,35 +420,23 @@
      "unsafe",
      null
     ],
-    "liveness": [
-     "bounded",
-     null,
-     "not safe"
-    ],
     "refusals": [
      "Safety: unsafe: OpenB mints 'id' under (), where OpenA of another role has minted it and b has not seen that value, so both may pick the same; the run: send OpenA(id=\"id_0\") > send OpenB(id=\"id_0\")"
     ],
-    "warnings": [
-     "Liveness: bounded (not safe): safety found a conflict, so liveness was not asked"
-    ]
+    "warnings": []
    }
   },
   {
    "name": "NegotiationRewritten",
    "protocol": "NegotiationRewritten",
    "max_states": 20000,
-   "why": "Negotiation as its file has it: Accept and Counter share outcome, so a round can complete: live.",
+   "why": "Negotiation as its file has it: safe, nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "round"
     ],
     "safety": [
      "safe",
-     null
-    ],
-    "liveness": [
-     "live",
-     null,
      null
     ],
     "refusals": [],
@@ -536,18 +447,13 @@
    "name": "BoundedDevelopmentRewritten",
    "protocol": "BoundedDevelopmentRewritten",
    "max_states": 20000,
-   "why": "BoundedDevelopment as its file has it: issue and revision are nilable, so a round accepted directly is complete: live.",
+   "why": "BoundedDevelopment as its file has it: safe, nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "round"
     ],
     "safety": [
      "safe",
-     null
-    ],
-    "liveness": [
-     "live",
-     null,
      null
     ],
     "refusals": [],
@@ -558,7 +464,7 @@
    "name": "LateRace",
    "protocol": "LateRace",
    "max_states": 20000,
-   "why": "A dead end at one round, a conflict at two: unsafe, and liveness bounded, not safe. Refused by the safety text; no liveness text is among them.",
+   "why": "No conflict at one round, a conflict at two: unsafe, refused by the safety text.",
    "expect": {
     "round_keys": [
      "r"
@@ -567,24 +473,17 @@
      "unsafe",
      null
     ],
-    "liveness": [
-     "bounded",
-     null,
-     "not safe"
-    ],
     "refusals": [
      "Safety: unsafe: ActD sends a second value of 'g' under (id=\"id_0\"), where ActC carries the first; the run: send Open(id=\"id_0\") > send Start(id=\"id_0\", r=\"r_0\") > receive Start(id=\"id_0\", r=\"r_0\") > send TellC(id=\"id_0\", r=\"r_0\") > receive TellC(id=\"id_0\", r=\"r_0\") > send Start(id=\"id_0\", r=\"r_1\") > receive Start(id=\"id_0\", r=\"r_1\") > send TellD(id=\"id_0\", r=\"r_1\") > receive TellD(id=\"id_0\", r=\"r_1\") > send ActC(id=\"id_0\") > send ActD(id=\"id_0\")"
     ],
-    "warnings": [
-     "Liveness: bounded (not safe): safety found a conflict, so liveness was not asked"
-    ]
+    "warnings": []
    }
   },
   {
    "name": "NullableKey",
    "protocol": "NullableKey",
    "max_states": 20000,
-   "why": "A round key of a struct type whose one field is optional has two values (R-6.3-1): the null round's Finish is blocked for good. Not live, exact: refused with its run.",
+   "why": "A round key of a struct type whose one field is optional has two values (R-6.3-1): safe, nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "r"
@@ -593,14 +492,7 @@
      "safe",
      null
     ],
-    "liveness": [
-     "not live",
-     "exact",
-     null
-    ],
-    "refusals": [
-     "Liveness: not live, exact: after the run send Open(t=\"t_0\") > receive Open(t=\"t_0\") > send Start(r={\"flag\":\"v\"}, t=\"t_0\") > receive Start(r={\"flag\":\"v\"}, t=\"t_0\") > send Start(r={\"flag\":null}, t=\"t_0\") > receive Start(r={\"flag\":null}, t=\"t_0\") > send Finish(r={\"flag\":\"v\"}, t=\"t_0\") > receive Finish(r={\"flag\":\"v\"}, t=\"t_0\") > send Close(t=\"t_0\") > receive Close(t=\"t_0\") nothing more can happen and it is not done: (r={\"flag\":null}, t=\"t_0\") lacks done"
-    ],
+    "refusals": [],
     "warnings": []
    }
   },
@@ -608,29 +500,22 @@
    "name": "OneEnactmentBudget",
    "protocol": "Commerce",
    "max_states": 10,
-   "why": "The sets of the one enactment stop at their budget: accepted with their budget warning.",
+   "why": "Safe by the constraints within a budget of 10: nothing refused, nothing warned.",
    "expect": {
     "round_keys": [],
     "safety": [
      "safe",
      null
     ],
-    "liveness": [
-     "bounded",
-     null,
-     "budget"
-    ],
     "refusals": [],
-    "warnings": [
-     "Liveness: bounded (budget): the sets of one enactment stopped at their budget of 10 sets"
-    ]
+    "warnings": []
    }
   },
   {
    "name": "Joint",
    "protocol": "Joint",
    "max_states": 20000,
-   "why": "No round can change what the task may send, so one round decides (record 0021): not live, by the bound, refused with its run and the reason the one round is enough.",
+   "why": "Safe: nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "r"
@@ -639,14 +524,7 @@
      "safe",
      null
     ],
-    "liveness": [
-     "not live",
-     "by the bound",
-     null
-    ],
-    "refusals": [
-     "Liveness: not live, by the bound: the run send SetW(t=\"t_0\") > receive SetW(t=\"t_0\") reaches a state with 0 rounds from which no done state can be reached with one round, and no round can change what the task may send, so none can with any number"
-    ],
+    "refusals": [],
     "warnings": []
    }
   },
@@ -654,7 +532,7 @@
    "name": "StopOther",
    "protocol": "StopOther",
    "max_states": 1000,
-   "why": "A round can change what the task may send, so the walk over histories decides (record 0021): not live, by the bound, refused with its run of two rounds (record 0019's confirmation).",
+   "why": "Safe by the constraints within a budget of 1,000: nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "r"
@@ -663,14 +541,7 @@
      "safe",
      null
     ],
-    "liveness": [
-     "not live",
-     "by the bound",
-     null
-    ],
-    "refusals": [
-     "Liveness: not live, by the bound: the run send Open(id=\"id_0\") > receive Open(id=\"id_0\") > send Start(id=\"id_0\", r=\"r_0\") > receive Start(id=\"id_0\", r=\"r_0\") > send Start(id=\"id_0\", r=\"r_1\") > receive Start(id=\"id_0\", r=\"r_1\") > send Tell2(id=\"id_0\", r=\"r_0\") > receive Tell2(id=\"id_0\", r=\"r_0\") > send Tell1(id=\"id_0\", r=\"r_1\") > receive Tell1(id=\"id_0\", r=\"r_1\") > send Finish(id=\"id_0\", r=\"r_1\") > receive Finish(id=\"id_0\", r=\"r_1\") > send Close(id=\"id_0\") > receive Close(id=\"id_0\") reaches a state with 2 rounds from which no done state can be reached within 6 rounds, and by the bound on rounds (the count is 4) none can with any number: (id=\"id_0\", r=\"r_0\") lacks done"
-    ],
+    "refusals": [],
     "warnings": []
    }
   },
@@ -678,7 +549,7 @@
    "name": "WalkBudget",
    "protocol": "StopOther",
    "max_states": 500,
-   "why": "The walk over histories stops at its budget: accepted with its budget warning.",
+   "why": "Safe by the constraints within a budget of 500: nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "r"
@@ -687,22 +558,15 @@
      "safe",
      null
     ],
-    "liveness": [
-     "bounded",
-     null,
-     "budget"
-    ],
     "refusals": [],
-    "warnings": [
-     "Liveness: bounded (budget): the walk over send and receive histories of 6 rounds stopped at its budget of 500 histories and sets, with 5 rounds walked to the end"
-    ]
+    "warnings": []
    }
   },
   {
    "name": "SearchBudget",
    "protocol": "KindWithRounds",
    "max_states": 50,
-   "why": "Not covered (a key minted under a round of one of two kinds under the task, a shape left argued), so the search decides both verdicts, and stops at its budget: accepted with the search's budget warnings.",
+   "why": "Not covered (a key minted under a round of one of two kinds under the task, a shape left argued), so the search decides, and stops at its budget: accepted with the search's budget warning.",
    "expect": {
     "round_keys": [
      "q",
@@ -713,15 +577,9 @@
      "bounded",
      "budget"
     ],
-    "liveness": [
-     "bounded",
-     null,
-     "budget"
-    ],
     "refusals": [],
     "warnings": [
-     "Safety: bounded (budget): the search of 2 of q, 2 of r and 2 of s under each parent stopped at its budget of 50 states, with 1 of q, 1 of r and 1 of s under each parent searched to the end",
-     "Liveness: bounded (budget): the search of 2 of q, 2 of r and 2 of s under each parent stopped at its budget of 50 states, with 1 of q, 1 of r and 1 of s under each parent searched to the end"
+     "Safety: bounded (budget): the search of 2 of q, 2 of r and 2 of s under each parent stopped at its budget of 50 states, with 1 of q, 1 of r and 1 of s under each parent searched to the end"
     ]
    }
   },
@@ -729,7 +587,7 @@
    "name": "OneRoundBudget",
    "protocol": "Cart",
    "max_states": 60,
-   "why": "The sets of one round stop at their budget: accepted with their budget warning.",
+   "why": "Safe by the constraints within a budget of 60: nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "lineID"
@@ -738,22 +596,15 @@
      "safe",
      null
     ],
-    "liveness": [
-     "bounded",
-     null,
-     "budget"
-    ],
     "refusals": [],
-    "warnings": [
-     "Liveness: bounded (budget): the sets of one round stopped at their budget of 60 sets"
-    ]
+    "warnings": []
    }
   },
   {
    "name": "NoTask",
    "protocol": "TwoEntries",
    "max_states": 20000,
-   "why": "No message carries the entry keys id and other together, and they are not @external: no task can exist (record 0022). Not live, exact, with the empty run: refused.",
+   "why": "No message carries the entry keys id and other together, and they are not @external: a shape of keys with no number, so safety is bounded: accepted with a warning.",
    "expect": {
     "round_keys": [
      "r"
@@ -762,14 +613,7 @@
      "bounded",
      "no number"
     ],
-    "liveness": [
-     "not live",
-     "exact",
-     null
-    ],
-    "refusals": [
-     "Liveness: not live, exact: no message carries the entry keys id, other together, so no task can ever begin (record 0022)"
-    ],
+    "refusals": [],
     "warnings": [
      "Safety: bounded (no number): the study gives no number of rounds for these keys: a shape of keys the study does not list; nothing found in 2 rounds"
     ]
@@ -779,7 +623,7 @@
    "name": "SiblingKeys",
    "protocol": "SiblingKeys",
    "max_states": 20000,
-   "why": "The shape of BSPL's Listing 14: no message carries the whole key, and the joins inside the task are its enactments (record 0022). Two kinds of round, covered (record 0025): safe and live, nothing refused, nothing warned.",
+   "why": "The shape of BSPL's Listing 14: no message carries the whole key. Two kinds of round, covered (record 0025): safe, nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "aID",
@@ -787,11 +631,6 @@
     ],
     "safety": [
      "safe",
-     null
-    ],
-    "liveness": [
-     "live",
-     null,
      null
     ],
     "refusals": [],
@@ -802,7 +641,7 @@
    "name": "Listing14",
    "protocol": "Listing14",
    "max_states": 20000,
-   "why": "BSPL's Listing 14 with its id supplied (record 0025): counts of zero, decided from one quote and one accept; safe and live, nothing refused, nothing warned.",
+   "why": "BSPL's Listing 14 with its id supplied (record 0025): safe, nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "aID",
@@ -810,11 +649,6 @@
     ],
     "safety": [
      "safe",
-     null
-    ],
-    "liveness": [
-     "live",
-     null,
      null
     ],
     "refusals": [],
@@ -825,7 +659,7 @@
    "name": "RowBlocks",
    "protocol": "RowBlocks",
    "max_states": 20000,
-   "why": "Two kinds of round, one able to block the other for good (record 0025): not live by the bound, decided by the series, refused with its run and each kind's count.",
+   "why": "Two kinds of round (record 0025): safe, nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "r",
@@ -835,14 +669,7 @@
      "safe",
      null
     ],
-    "liveness": [
-     "not live",
-     "by the bound",
-     null
-    ],
-    "refusals": [
-     "Liveness: not live, by the bound: the run send Open(t=\"t_0\") > receive Open(t=\"t_0\") > send Lock(t=\"t_0\") > receive Lock(t=\"t_0\") > send Quote(r=\"r_0\", t=\"t_0\") > receive Quote(r=\"r_0\", t=\"t_0\") reaches a state with 1 of r and 0 of s under each parent from which no done state can be reached within 5 of r and 5 of s under each parent, and by the bound on rounds (the count is 4 for r and 2 for s) none can with any number"
-    ],
+    "refusals": [],
     "warnings": []
    }
   },
@@ -850,7 +677,7 @@
    "name": "ArguedNumber",
    "protocol": "ThreeKinds",
    "max_states": 20000,
-   "why": "Three kinds of round under one task, neither a chain nor two kinds: the basis stays argued, so the search's verdicts are bounded, argued number.",
+   "why": "Three kinds of round under one task, neither a chain nor two kinds: the basis stays argued, so the search's verdict is bounded, argued number.",
    "expect": {
     "round_keys": [
      "q",
@@ -861,15 +688,9 @@
      "bounded",
      "argued number"
     ],
-    "liveness": [
-     "bounded",
-     null,
-     "argued number"
-    ],
     "refusals": [],
     "warnings": [
-     "Safety: bounded (argued number): nothing found in 2 of q, 2 of r and 2 of s under each parent, a number the study argues and does not prove",
-     "Liveness: bounded (argued number): nothing found in 3 of q, 3 of r and 3 of s under each parent, a number the study argues and does not prove"
+     "Safety: bounded (argued number): nothing found in 2 of q, 2 of r and 2 of s under each parent, a number the study argues and does not prove"
     ]
    }
   },
@@ -877,7 +698,7 @@
    "name": "ThreeLevels",
    "protocol": "ThreeLevels",
    "max_states": 20000,
-   "why": "A chain (record 0024), covered: unsafe from one round with two steps, refused with its run; liveness not asked.",
+   "why": "A chain (record 0024), covered: unsafe from one round with two steps, refused with its run.",
    "expect": {
     "round_keys": [
      "q",
@@ -887,24 +708,17 @@
      "unsafe",
      null
     ],
-    "liveness": [
-     "bounded",
-     null,
-     "not safe"
-    ],
     "refusals": [
      "Safety: unsafe: ActD sends a second value of 'g' under (id=\"id_0\", r=\"r_0\"), where ActC carries the first; the run: send Open(id=\"id_0\") > send Round(id=\"id_0\", r=\"r_0\") > send Step(id=\"id_0\", q=\"q_0\", r=\"r_0\") > receive Step(id=\"id_0\", q=\"q_0\", r=\"r_0\") > send TellC(id=\"id_0\", q=\"q_0\", r=\"r_0\") > receive TellC(id=\"id_0\", q=\"q_0\", r=\"r_0\") > send Step(id=\"id_0\", q=\"q_1\", r=\"r_0\") > receive Step(id=\"id_0\", q=\"q_1\", r=\"r_0\") > send TellD(id=\"id_0\", q=\"q_1\", r=\"r_0\") > receive TellD(id=\"id_0\", q=\"q_1\", r=\"r_0\") > send ActC(id=\"id_0\", r=\"r_0\") > send ActD(id=\"id_0\", r=\"r_0\")"
     ],
-    "warnings": [
-     "Liveness: bounded (not safe): safety found a conflict, so liveness was not asked"
-    ]
+    "warnings": []
    }
   },
   {
    "name": "ThreeLevelsBudget",
    "protocol": "ThreeLevels",
    "max_states": 100,
-   "why": "The safety series of a chain stops at its budget at its first point: accepted with two budget warnings.",
+   "why": "The safety series of a chain stops at its budget at its first point: accepted with a budget warning.",
    "expect": {
     "round_keys": [
      "q",
@@ -914,15 +728,9 @@
      "bounded",
      "budget"
     ],
-    "liveness": [
-     "bounded",
-     null,
-     "budget"
-    ],
     "refusals": [],
     "warnings": [
-     "Safety: bounded (budget): the constraints of 1 of q and 1 of r under each parent stopped at their budget of 100 candidate supports, with 0 of q and 0 of r under each parent decided to the end",
-     "Liveness: bounded (budget): safety stopped at its budget, so liveness was not asked"
+     "Safety: bounded (budget): the constraints of 1 of q and 1 of r under each parent stopped at their budget of 100 candidate supports, with 0 of q and 0 of r under each parent decided to the end"
     ]
    }
   },
@@ -930,7 +738,7 @@
    "name": "DoneStuck",
    "protocol": "DoneStuck",
    "max_states": 50000,
-   "why": "A chain decided from one child of each parent: not live, exact, refused with its run.",
+   "why": "A chain: safe, nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "r",
@@ -940,14 +748,7 @@
      "safe",
      null
     ],
-    "liveness": [
-     "not live",
-     "exact",
-     null
-    ],
-    "refusals": [
-     "Liveness: not live, exact: after the run send Open(id=\"id_0\") > receive Open(id=\"id_0\") > send W(id=\"id_0\") > receive W(id=\"id_0\") nothing more can happen and it is not done"
-    ],
+    "refusals": [],
     "warnings": []
    }
   },
@@ -955,7 +756,7 @@
    "name": "NestedFinite",
    "protocol": "NestedFinite",
    "max_states": 50000,
-   "why": "A Boolean key under two parents: safe; not live by the bound, decided by the series, refused with its run and each level's count.",
+   "why": "A Boolean key under two parents: safe, nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "r",
@@ -965,14 +766,7 @@
      "safe",
      null
     ],
-    "liveness": [
-     "not live",
-     "by the bound",
-     null
-    ],
-    "refusals": [
-     "Liveness: not live, by the bound: the run send Open(t=\"t_0\") > receive Open(t=\"t_0\") > send Round(r=\"r_0\", t=\"t_0\") > receive Round(r=\"r_0\", t=\"t_0\") > send Start(r=\"r_0\", s=true, t=\"t_0\") > receive Start(r=\"r_0\", s=true, t=\"t_0\") > send Start(r=\"r_0\", s=false, t=\"t_0\") > receive Start(r=\"r_0\", s=false, t=\"t_0\") > send Fail(r=\"r_0\", s=true, t=\"t_0\") > receive Fail(r=\"r_0\", s=true, t=\"t_0\") > send Fail(r=\"r_0\", s=false, t=\"t_0\") > receive Fail(r=\"r_0\", s=false, t=\"t_0\") reaches a state with 1 of r and 2 of s under each parent from which no done state can be reached within 3 of r and 2 of s under each parent, and by the bound on rounds (the count is 2 for r and 4 for s) none can with any number: (r=\"r_0\", s=true, t=\"t_0\") lacks result and (r=\"r_0\", s=false, t=\"t_0\") lacks result"
-    ],
+    "refusals": [],
     "warnings": []
    }
   },
@@ -980,7 +774,7 @@
    "name": "NewPrefix",
    "protocol": "NewPrefix",
    "max_states": 50000,
-   "why": "A chain live from one child of each parent: nothing refused, nothing warned.",
+   "why": "A chain: safe, nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "q",
@@ -988,11 +782,6 @@
     ],
     "safety": [
      "safe",
-     null
-    ],
-    "liveness": [
-     "live",
-     null,
      null
     ],
     "refusals": [],
@@ -1003,7 +792,7 @@
    "name": "HiddenBad",
    "protocol": "HiddenBad",
    "max_states": 50000,
-   "why": "Not live by the bound from one child of each parent: refused with its run.",
+   "why": "A chain: safe, nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "q",
@@ -1013,14 +802,7 @@
      "safe",
      null
     ],
-    "liveness": [
-     "not live",
-     "by the bound",
-     null
-    ],
-    "refusals": [
-     "Liveness: not live, by the bound: the run send Open(t=\"t_0\") > receive Open(t=\"t_0\") > send Round(r=\"r_0\", t=\"t_0\") > receive Round(r=\"r_0\", t=\"t_0\") > send Bad(q=\"q_0\", r=\"r_0\", t=\"t_0\") > receive Bad(q=\"q_0\", r=\"r_0\", t=\"t_0\") reaches a state with 1 of q and 1 of r under each parent from which no done state can be reached with one child of each parent, and no child can change what its parent may send, so none can with any number: (q=\"q_0\", r=\"r_0\", t=\"t_0\") lacks d"
-    ],
+    "refusals": [],
     "warnings": []
    }
   },
@@ -1028,7 +810,7 @@
    "name": "FiniteUnderTwo",
    "protocol": "FiniteUnderTwo",
    "max_states": 50000,
-   "why": "A finite key under two parents, live: nothing refused, nothing warned.",
+   "why": "A finite key under two parents: safe, nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "r",
@@ -1036,11 +818,6 @@
     ],
     "safety": [
      "safe",
-     null
-    ],
-    "liveness": [
-     "live",
-     null,
      null
     ],
     "refusals": [],
@@ -1051,7 +828,7 @@
    "name": "OutOfOrder",
    "protocol": "OutOfOrder",
    "max_states": 50000,
-   "why": "A chain declared out of depth order, safe and live: nothing refused, nothing warned.",
+   "why": "A chain declared out of depth order: safe, nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "q",
@@ -1059,11 +836,6 @@
     ],
     "safety": [
      "safe",
-     null
-    ],
-    "liveness": [
-     "live",
-     null,
      null
     ],
     "refusals": [],
@@ -1074,7 +846,7 @@
    "name": "ByBound",
    "protocol": "ByBound",
    "max_states": 50000,
-   "why": "Not live by the bound from one child of each parent, at a state with no round: refused with its run.",
+   "why": "A chain: safe, nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "r",
@@ -1084,14 +856,7 @@
      "safe",
      null
     ],
-    "liveness": [
-     "not live",
-     "by the bound",
-     null
-    ],
-    "refusals": [
-     "Liveness: not live, by the bound: the run send Open(t=\"t_0\") > receive Open(t=\"t_0\") reaches a state with 0 of r and 0 of s under each parent from which no done state can be reached with one child of each parent, and no child can change what its parent may send, so none can with any number"
-    ],
+    "refusals": [],
     "warnings": []
    }
   },
@@ -1099,7 +864,7 @@
    "name": "Exact",
    "protocol": "Exact",
    "max_states": 50000,
-   "why": "Not live, exact, at the rows' exhaustion: refused with its run.",
+   "why": "A chain: safe, nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "r",
@@ -1109,14 +874,7 @@
      "safe",
      null
     ],
-    "liveness": [
-     "not live",
-     "exact",
-     null
-    ],
-    "refusals": [
-     "Liveness: not live, exact: after the run send Open(t=\"t_0\") > receive Open(t=\"t_0\") > send Row(r=true, t=\"t_0\") > send Row(r=false, t=\"t_0\") > receive Row(r=true, t=\"t_0\") > receive Row(r=false, t=\"t_0\") nothing more can happen and it is not done"
-    ],
+    "refusals": [],
     "warnings": []
    }
   },
@@ -1124,7 +882,7 @@
    "name": "Mixed",
    "protocol": "Mixed",
    "max_states": 50000,
-   "why": "Not live, exact, the six-send terminal: refused with its run.",
+   "why": "A chain: safe, nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "r",
@@ -1134,14 +892,7 @@
      "safe",
      null
     ],
-    "liveness": [
-     "not live",
-     "exact",
-     null
-    ],
-    "refusals": [
-     "Liveness: not live, exact: after the run send Open(t=\"t_0\") > receive Open(t=\"t_0\") > send Bad(r=true, t=\"t_0\") > send Bad(r=false, t=\"t_0\") > receive Bad(r=true, t=\"t_0\") > receive Bad(r=false, t=\"t_0\") > send Cleanup(r=true, t=\"t_0\") > send Cleanup(r=false, t=\"t_0\") > receive Cleanup(r=true, t=\"t_0\") > receive Cleanup(r=false, t=\"t_0\") > send Leaf(r=true, s=\"only\", t=\"t_0\") > send Leaf(r=false, s=\"only\", t=\"t_0\") > receive Leaf(r=true, s=\"only\", t=\"t_0\") > receive Leaf(r=false, s=\"only\", t=\"t_0\") nothing more can happen and it is not done: (r=true, s=\"only\", t=\"t_0\") lacks v and (r=false, s=\"only\", t=\"t_0\") lacks v"
-    ],
+    "refusals": [],
     "warnings": []
    }
   },
@@ -1149,7 +900,7 @@
    "name": "BothFinite",
    "protocol": "BothFinite",
    "max_states": 50000,
-   "why": "Not live, exact, both Boolean levels exhausted: refused with its run.",
+   "why": "A chain with two Boolean levels: safe, nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "r",
@@ -1159,14 +910,7 @@
      "safe",
      null
     ],
-    "liveness": [
-     "not live",
-     "exact",
-     null
-    ],
-    "refusals": [
-     "Liveness: not live, exact: after the run send Open(t=\"t_0\") > receive Open(t=\"t_0\") > send Row(r=true, t=\"t_0\") > send Row(r=false, t=\"t_0\") > receive Row(r=true, t=\"t_0\") > receive Row(r=false, t=\"t_0\") > send Leaf(r=true, s=true, t=\"t_0\") > send Leaf(r=true, s=false, t=\"t_0\") > send Leaf(r=false, s=true, t=\"t_0\") > send Leaf(r=false, s=false, t=\"t_0\") > receive Leaf(r=true, s=true, t=\"t_0\") > receive Leaf(r=true, s=false, t=\"t_0\") > receive Leaf(r=false, s=true, t=\"t_0\") > receive Leaf(r=false, s=false, t=\"t_0\") nothing more can happen and it is not done: (r=true, s=true, t=\"t_0\") lacks z and (r=true, s=false, t=\"t_0\") lacks z and (r=false, s=true, t=\"t_0\") lacks z and (r=false, s=false, t=\"t_0\") lacks z"
-    ],
+    "refusals": [],
     "warnings": []
    }
   },
@@ -1174,7 +918,7 @@
    "name": "KillDeep",
    "protocol": "KillDeep",
    "max_states": 50000,
-   "why": "One child of the task fails, so the series decides: not live by the bound, refused with its run and each level's count.",
+   "why": "A chain: safe, nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "q",
@@ -1184,14 +928,7 @@
      "safe",
      null
     ],
-    "liveness": [
-     "not live",
-     "by the bound",
-     null
-    ],
-    "refusals": [
-     "Liveness: not live, by the bound: the run send Round(r=\"r_0\", t=\"t_0\") > receive Round(r=\"r_0\", t=\"t_0\") > send Step(q=\"q_0\", r=\"r_0\", t=\"t_0\") > receive Step(q=\"q_0\", r=\"r_0\", t=\"t_0\") > send Step(q=\"q_1\", r=\"r_0\", t=\"t_0\") > receive Step(q=\"q_1\", r=\"r_0\", t=\"t_0\") > send Last(q=\"q_0\", r=\"r_0\", t=\"t_0\") > receive Last(q=\"q_0\", r=\"r_0\", t=\"t_0\") > send Kill(r=\"r_0\", t=\"t_0\") > receive Kill(r=\"r_0\", t=\"t_0\") reaches a state with 2 of q and 1 of r under each parent from which no done state can be reached within 3 of q and 1 of r under each parent, and by the bound on rounds (the count is 1 for q and 0 for r) none can with any number: (q=\"q_1\", r=\"r_0\", t=\"t_0\") lacks f"
-    ],
+    "refusals": [],
     "warnings": []
    }
   },
@@ -1199,7 +936,7 @@
    "name": "DeepStop",
    "protocol": "DeepStop",
    "max_states": 50000,
-   "why": "No level certified, the series decides: not live by the bound, refused with its run.",
+   "why": "A chain: safe, nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "r",
@@ -1209,14 +946,7 @@
      "safe",
      null
     ],
-    "liveness": [
-     "not live",
-     "by the bound",
-     null
-    ],
-    "refusals": [
-     "Liveness: not live, by the bound: the run send Open(t=\"t_0\") > receive Open(t=\"t_0\") > send Round(r=\"only\", t=\"t_0\") > receive Round(r=\"only\", t=\"t_0\") > send Step(r=\"only\", s=\"s_0\", t=\"t_0\") > receive Step(r=\"only\", s=\"s_0\", t=\"t_0\") > send U2(r=\"only\", s=\"s_0\", t=\"t_0\") > receive U2(r=\"only\", s=\"s_0\", t=\"t_0\") > send Step(r=\"only\", s=\"s_1\", t=\"t_0\") > receive Step(r=\"only\", s=\"s_1\", t=\"t_0\") > send U1(r=\"only\", s=\"s_1\", t=\"t_0\") > receive U1(r=\"only\", s=\"s_1\", t=\"t_0\") > send Stop(t=\"t_0\") > receive Stop(t=\"t_0\") reaches a state with 1 of r and 2 of s under each parent from which no done state can be reached within 1 of r and 6 of s under each parent, and by the bound on rounds (the count is 3 for r and 4 for s) none can with any number: (r=\"only\", s=\"s_0\", t=\"t_0\") lacks v and (r=\"only\", s=\"s_1\", t=\"t_0\") lacks v"
-    ],
+    "refusals": [],
     "warnings": []
    }
   },
@@ -1224,7 +954,7 @@
    "name": "FirstOnly",
    "protocol": "FirstOnly",
    "max_states": 50000,
-   "why": "Live from one child of the task and the full numbers below it: nothing refused, nothing warned.",
+   "why": "A chain: safe, nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "q",
@@ -1232,11 +962,6 @@
     ],
     "safety": [
      "safe",
-     null
-    ],
-    "liveness": [
-     "live",
-     null,
      null
     ],
     "refusals": [],
@@ -1247,7 +972,7 @@
    "name": "ChainBudget",
    "protocol": "DeepStop",
    "max_states": 1000,
-   "why": "The series of a chain stops at its budget of sets: accepted with its liveness budget warning.",
+   "why": "The safety series of a chain within a budget of 1,000: safe, nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "r",
@@ -1257,22 +982,15 @@
      "safe",
      null
     ],
-    "liveness": [
-     "bounded",
-     null,
-     "budget"
-    ],
     "refusals": [],
-    "warnings": [
-     "Liveness: bounded (budget): the sets of 1 of r and 6 of s under each parent stopped at their budget of 1000 sets, with 1 of r and 5 of s under each parent walked to the end"
-    ]
+    "warnings": []
    }
   },
   {
    "name": "KindsBudget",
    "protocol": "SiblingKeys",
    "max_states": 20,
-   "why": "The series of two kinds of round (record 0025) stops at its budget of sets: accepted with its liveness budget warning, which names each kind's count.",
+   "why": "The safety series of two kinds of round (record 0025) within a budget of 20: safe, nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "aID",
@@ -1282,22 +1000,15 @@
      "safe",
      null
     ],
-    "liveness": [
-     "bounded",
-     null,
-     "budget"
-    ],
     "refusals": [],
-    "warnings": [
-     "Liveness: bounded (budget): the sets of 3 of aID and 3 of qID under each parent stopped at their budget of 20 sets, with 2 of aID and 2 of qID under each parent walked to the end"
-    ]
+    "warnings": []
    }
   },
   {
    "name": "KillDeepReordered",
    "protocol": "KillDeepReordered",
    "max_states": 50000,
-   "why": "KillDeep with its keys declared q, r, t: the text names each count with its key, q before r.",
+   "why": "KillDeep with its keys declared q, r, t: safe, nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "q",
@@ -1307,14 +1018,7 @@
      "safe",
      null
     ],
-    "liveness": [
-     "not live",
-     "by the bound",
-     null
-    ],
-    "refusals": [
-     "Liveness: not live, by the bound: the run send Round(r=\"r_0\", t=\"t_0\") > receive Round(r=\"r_0\", t=\"t_0\") > send Step(q=\"q_0\", r=\"r_0\", t=\"t_0\") > receive Step(q=\"q_0\", r=\"r_0\", t=\"t_0\") > send Step(q=\"q_1\", r=\"r_0\", t=\"t_0\") > receive Step(q=\"q_1\", r=\"r_0\", t=\"t_0\") > send Last(q=\"q_0\", r=\"r_0\", t=\"t_0\") > receive Last(q=\"q_0\", r=\"r_0\", t=\"t_0\") > send Kill(r=\"r_0\", t=\"t_0\") > receive Kill(r=\"r_0\", t=\"t_0\") reaches a state with 2 of q and 1 of r under each parent from which no done state can be reached within 3 of q and 1 of r under each parent, and by the bound on rounds (the count is 1 for q and 0 for r) none can with any number: (q=\"q_1\", r=\"r_0\", t=\"t_0\") lacks f"
-    ],
+    "refusals": [],
     "warnings": []
    }
   },
@@ -1322,7 +1026,7 @@
    "name": "HandedOver",
    "protocol": "HandedOver",
    "max_states": 50000,
-   "why": "The series decides at a point below the walk handed over from one child of the task: the text names the point that decided, 1 of r and 2 of q, and not the most of each level, 1 and 3.",
+   "why": "A chain: safe; refused by the structural findings on T4, T5 and M20.",
    "expect": {
     "round_keys": [
      "q",
@@ -1330,11 +1034,6 @@
     ],
     "safety": [
      "safe",
-     null
-    ],
-    "liveness": [
-     "not live",
-     "by the bound",
      null
     ],
     "refusals": [
@@ -1343,8 +1042,7 @@
      "Message 'T5': sender 'c' requires in-param 'q' but never receives or produces it",
      "Message 'T4' is unreachable — missing in-params: ['q']; missing role bindings: []",
      "Message 'T5' is unreachable — missing in-params: ['j1', 'q']; missing role bindings: []",
-     "Message 'M20' is a guarded-choice branch on ['j1'] that can leave required protocol outputs unavailable: ['j0']",
-     "Liveness: not live, by the bound: the run send T2(id=\"id_0\") > receive T2(id=\"id_0\") reaches a state with 0 of q and 0 of r under each parent from which no done state can be reached within 2 of q and 1 of r under each parent, and by the bound on rounds (the count is 1 for q and 0 for r) none can with any number"
+     "Message 'M20' is a guarded-choice branch on ['j1'] that can leave required protocol outputs unavailable: ['j0']"
     ],
     "warnings": []
    }
@@ -1353,18 +1051,13 @@
    "name": "Stranded",
    "protocol": "Stranded",
    "max_states": 20000,
-   "why": "An @external key and an @external value read inside a round (record 0042): every role holds the value from the creation, so safe and live: nothing refused, nothing warned.",
+   "why": "An @external key and an @external value read inside a round (record 0042): every role holds the value from the creation, so safe: nothing refused, nothing warned.",
    "expect": {
     "round_keys": [
      "r"
     ],
     "safety": [
      "safe",
-     null
-    ],
-    "liveness": [
-     "live",
-     null,
      null
     ],
     "refusals": [],

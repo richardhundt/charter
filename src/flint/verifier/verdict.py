@@ -20,19 +20,15 @@ and what the search under LoST found, in a sentence.  Not shown safe is not the 
 
 **completes.**  Whether each reached record can still reach a done record
 (the specification's section 8.3), decided on one record by
-:mod:`flint.verifier.completion` for two shapes of protocol.  ``proved``
+:mod:`flint.verifier.completion` for three shapes of protocol.  ``proved``
 names the way that decided in ``by``.  ``refuted`` has ``by`` too, and a
 run to a record from which no done record is reached: ``seed``, and ``run``,
 a list of transactions without their member ``protocol``.  ``not
-established`` has ``why``, a sentence.  The verdict under LoST on liveness
-is not used: it does not carry to one record (``RetryCross`` completes there
-and never on one record; ``docs/theory/forked_line_proofs.md``, section 2).
-The engine runs a protocol shown safe whatever ``completes`` says.
-
-:func:`forbidden_receipts` is what is left of the three conditions under
-which the verdict under LoST was carried over until 2026-11-30.  No verdict
-uses it.  ``experiments/section8_completion.py``, the proof reader's, calls
-it.
+established`` has ``why``, a sentence.  A verdict under LoST on liveness
+does not carry to one record (``RetryCross`` completes there and never on
+one record; ``docs/theory/forked_line_proofs.md``, section 2); the code that
+gave one was removed on 2026-11-30.  The engine runs a protocol shown safe
+whatever ``completes`` says.
 """
 
 from __future__ import annotations
@@ -43,31 +39,13 @@ from flint.document.types import Completes
 from flint.document.verdict import NOT_ESTABLISHED, PROVED, REFUTED
 from flint.verifier.completion import Completion, completion
 from flint.verifier.line_safety import line_safety
-from flint.model.models import Adornment
 from flint.model.protocol import Protocol
 from flint.verifier.rounds import round_keys
-from flint.verifier.search import verdicts
+from flint.verifier.search import safety_under_lost
 from flint.verifier.verify import safety_text
 
 VERIFIER = "flint-reference/0.1"
 """What a verdict made here names as its verifier."""
-
-
-def forbidden_receipts(protocol: Protocol, *, nil_only: bool = False) -> list[tuple[str, str, str]]:
-    """Each (message, parameter, received message) where the sender of the
-    message receives another that carries a parameter the message forbids:
-    adorned ``out`` or ``nil`` in it, or ``nil`` alone with *nil_only*.  A
-    message carries what it adorns ``in`` or ``out``.  Sorted."""
-    forbidden = (Adornment.NIL,) if nil_only else (Adornment.OUT, Adornment.NIL)
-    found = set()
-    for m in protocol.messages:
-        for a in m.parameters:
-            if a.adornment not in forbidden:
-                continue
-            for n in protocol.messages:
-                if n.receiver == m.sender and any(b.name == a.name and b.adornment is not Adornment.NIL for b in n.parameters):
-                    found.add((m.name, a.name, n.name))
-    return sorted(found)
 
 
 def completes(protocol: Protocol, *, max_states: int) -> Completes:
@@ -94,7 +72,7 @@ def verdict(protocol: Protocol, *, max_states: int) -> dict[str, Any]:
     """The verdict of the reference verifier on *protocol*, each of its
     searches trying at most *max_states* (the module's doc).  Raises
     :class:`~flint.verifier.search.NoVerdict` when a search under LoST reaches none."""
-    safety, _ = verdicts(protocol, max_states=max_states)
+    safety = safety_under_lost(protocol, max_states=max_states)
     line = line_safety(protocol, safety, max_states=max_states)
     safe: dict[str, Any]
     if line.shown:
@@ -115,5 +93,5 @@ def verdict(protocol: Protocol, *, max_states: int) -> dict[str, Any]:
 
 
 __all__ = [
-    "VERIFIER", "completes", "forbidden_receipts", "verdict",
+    "VERIFIER", "completes", "verdict",
 ]
