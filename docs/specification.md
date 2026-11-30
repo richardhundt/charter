@@ -69,7 +69,7 @@ A vector is a JSON object in a vector file. It contains an input, the expected a
 
 The rules, the definitions of sections 4 and 13 and the grammar are normative. Notes and examples are not normative. A note starts with the word "Note".
 
-This document is a reference. The reasons for a rule are not in this document. They are in the founding note and in the paper.
+This document is a reference. The reasons for a rule are not in this document. They are in the founding note and in the paper. Appendix A is the exception: it gives a reason for each difference from the two papers.
 
 # Part I. Flint: the protocol document and the engine
 
@@ -1198,7 +1198,7 @@ Note: a protocol in a vector file for an engine has no verdict, and it does not 
 
 **Status of this appendix:** draft of 2026-11-30. Richard has not reviewed the text.
 
-This appendix is not normative. It is for a reader who knows the two papers. It says where this document differs from them. It does not give the reasons (section 1.7).
+This appendix is not normative. It is for a reader who knows the two papers. It says where this document differs from them, and it gives a reason for each difference (section 1.7).
 
 ### A.1 The papers
 
@@ -1220,26 +1220,28 @@ A place in a paper is given in one of these forms.
 
 The table has each rule that has the mark `[departs: …]` (section 1.4).
 
-| Rule | The paper | This document |
-|---|---|---|
-| MSG-3 | BSPL L₄: the adornment of a parameter is optional. A parameter without an adornment can be `in` or `out` (BSPL §3.5.2). | Each parameter of a message has exactly one adornment. |
-| REC-3 | BSPL §3.3: a protocol whose declaration adorns a parameter `in` gets the value from another protocol. A protocol that stands alone adorns each parameter `out`. Only a protocol with no public `in` parameter is enacted (BSPL §4). | A protocol that has external parameters is enacted. The caller gives the value of each external parameter in the seed of the record. |
-| OUT-10 | LoST III-E, Algorithm 1, lines 8 to 13: an adapter does not insert a message when its store has a message with equal keys and another value for a parameter that the two messages have. The check reads the store of one agent. The agent makes it when it sends a message and when it receives one. | An engine makes the check when it decides a transaction, and the check reads each slot of the record. A slot at equal keys that has an output of the message gives `conflict`, also when the two values are equal. |
+| Rule | The paper | This document | Reason |
+|---|---|---|---|
+| MSG-3 | BSPL L₄: the adornment of a parameter is optional. A parameter without an adornment can be `in` or `out` (BSPL §3.5.2). | Each parameter of a message has exactly one adornment. | In BSPL, a reference to the protocol chooses the adornment of a parameter that has none. A protocol in a protocol document has no reference to a protocol, so nothing can choose. |
+| REC-3 | BSPL §3.3: a protocol whose declaration adorns a parameter `in` gets the value from another protocol. A protocol that stands alone adorns each parameter `out`. Only a protocol with no public `in` parameter is enacted (BSPL §4). | A protocol that has external parameters is enacted. The caller gives the value of each external parameter in the seed of the record. | A protocol can be one part of a larger interaction. A value that is made outside the protocol comes in by the seed, and no second protocol is needed to give it. |
+| OUT-10 | LoST III-E, Algorithm 1, lines 8 to 13: an adapter does not insert a message when its store has a message with equal keys and another value for a parameter that the two messages have. The check reads the store of one agent. The agent makes it when it sends a message and when it receives one. | An engine makes the check when it decides a transaction, and the check reads each slot of the record. A slot at equal keys that has an output of the message gives `conflict`, also when the two values are equal. | An engine has the whole record, so it finds a second production before the message is accepted, and no role has to see the two messages. BSPL §3.3 permits one message at most to produce a parameter in an enactment; the value of the second does not change that. |
 
 ### A.3 Differences that are not in one rule
 
 Most of the rules that make these differences have the mark `[ours]`, because the subject of each such rule is not in the papers. The table gives the differences for the two papers as a whole.
 
-| Subject | The papers | This document | Where |
-|---|---|---|---|
-| The state of an enactment | Each agent has an adapter. The adapter keeps a local store, with a relation for each message that the agent sends or receives (LoST III-B, III-C, III-E). | One record has the state of one enactment: the seed and the accepted messages. The caller keeps the record and gives it to each function. An engine keeps no data between two calls. | CONF-3, section 9.1, ENG-2 |
-| When a role has a message | Each role has a history of the messages that it sent or received. A role receives a message after the sender sent it, at any later time. A role can always receive (LoST III-A, III-D; BSPL §4). | There is no step for reception. When an engine accepts a message, the sender and the receiver have seen it. | section 9.3, ENG-2 |
-| The count of enactments | A relation has one tuple for each enactment. The key tells the enactments apart (LoST III-C). | A record is one enactment. It has one value for each entry key. An engine refuses a transaction that has another value. Another enactment is another record. | REC-11, OUT-7 |
-| A key that is minted a second time | A sender can send each message that Algorithm 3 permits. The algorithm reads what the sender knows (LoST III-E). | A record mints an entry key once. An engine refuses a second message that mints the key, also when its sender does not know the key and the message is of another round. | OUT-11 |
-| Composition | A protocol can refer to other protocols. A message is a protocol (BSPL L₂, BSPL §3.2). | A protocol in a protocol document has messages and no reference to a protocol. A charter can compose protocols, and a compiler makes one protocol from them. | PRO-2; Part II, sections 14 and 15 |
-| The values of a parameter | A protocol does not constrain the values of its parameters (BSPL §2, "Separating structure from meaning"). | Each parameter has a type, and an engine does not accept a value that is not of the type. No rule reads a value for more than its type and its equality with a value of the same parameter. | section 6, TRN-6, OUT-4 |
-| Before a protocol is used | The papers advise an analysis. For two messages that produce the same parameter, one role is to control which of them occurs (BSPL §4). LoST gives correct enactments when a choice of one role comes before each choice that is not of one role (LoST III-A). | A loader refuses a protocol document that has no verdict that shows the protocol safe. An engine gives `conflict` for a second production in each protocol. | CONF-4, OUT-10 |
-| Whether an enactment is complete | An enactment is complete when each parameter that is not nilable has a value (BSPL §2, "Integrity"; LoST III-C). No agent has to know that an enactment is complete (LoST III-G). | An engine has a function that takes a record and says whether it is done. Each party that has the record can ask. | DON-1 |
+| Subject | The papers | This document | Where | Reason |
+|---|---|---|---|---|
+| The state of an enactment | Each agent has an adapter. The adapter keeps a local store, with a relation for each message that the agent sends or receives (LoST III-B, III-C, III-E). | One record has the state of one enactment: the seed and the accepted messages. The caller keeps the record and gives it to each function. An engine keeps no data between two calls. | CONF-3, section 9.1, ENG-2 | An engine is a function of the record. It runs with no data store, and the caller decides where the record is kept. |
+| When a role has a message | Each role has a history of the messages that it sent or received. A role receives a message after the sender sent it, at any later time. A role can always receive (LoST III-A, III-D; BSPL §4). | There is no step for reception. When an engine accepts a message, the sender and the receiver have seen it. | section 9.3, ENG-2 | With the state in one record, a message is in the record or it is not, and the record gives one order. The price: a protocol cannot rely on two roles that each send before they see the message of the other. |
+| The count of enactments | A relation has one tuple for each enactment. The key tells the enactments apart (LoST III-C). | A record is one enactment. It has one value for each entry key. An engine refuses a transaction that has another value. Another enactment is another record. | REC-11, OUT-7 | It follows from the first row: the record is the state of one enactment. |
+| A key that is minted a second time | A sender can send each message that Algorithm 3 permits. The algorithm reads what the sender knows (LoST III-E). | A record mints an entry key once. An engine refuses a second message that mints the key, also when its sender does not know the key and the message is of another round. | OUT-11 | A protocol can then say that one of many rounds is chosen. And each transaction that an engine accepts is one that a message template offers. |
+| Composition | A protocol can refer to other protocols. A message is a protocol (BSPL L₂, BSPL §3.2). | A protocol in a protocol document has messages and no reference to a protocol. A charter can compose protocols, and a compiler makes one protocol from them. | PRO-2; Part II, sections 14 and 15 | The document is what an engine and a verifier read. The language above it can change without a change to them. |
+| The values of a parameter | A protocol does not constrain the values of its parameters (BSPL §2, "Separating structure from meaning"). | Each parameter has a type, and an engine does not accept a value that is not of the type. No rule reads a value for more than its type and its equality with a value of the same parameter. | section 6, TRN-6, OUT-4 | Two engines give equal answers for equal inputs (CONF-2). For that, equality of two values is defined, and the definition needs the type. |
+| Before a protocol is used | The papers advise an analysis. For two messages that produce the same parameter, one role is to control which of them occurs (BSPL §4). LoST gives correct enactments when a choice of one role comes before each choice that is not of one role (LoST III-A). | A loader refuses a protocol document that has no verdict that shows the protocol safe. An engine gives `conflict` for a second production in each protocol. | CONF-4, OUT-10 | An engine cannot take back a message that it accepted. A protocol that is shown safe never gets a second production, so the check is made once, before use. |
+| Whether an enactment is complete | An enactment is complete when each parameter that is not nilable has a value (BSPL §2, "Integrity"; LoST III-C). No agent has to know that an enactment is complete (LoST III-G). | An engine has a function that takes a record and says whether it is done. Each party that has the record can ask. | DON-1 | A record has the whole enactment, so the question has one answer for each party that has the record. The answer is a level: it can become `false` again. |
+
+Note: the reasons for MSG-3 and REC-3 are proposed. Richard has not confirmed them.
 
 Note: a rule whose mark is a place in a paper has the content of the paper at that place. Example: OUT-5 is the test for a duplicate of LoST III-E, Algorithm 1, lines 5 to 6, made on the record.
 

@@ -1,0 +1,13 @@
+protocol TwoLessons {
+  roles { a: Agent; b: Agent; c: Agent; d: Agent; }
+  bindings { id: String @key @external; r: String @key; p1: String; p2: String;
+             t1: String @nilable; t2: String @nilable; q: String; }
+  messages {
+    a -> b.P1    { in id; out p1; }
+    a -> b.P2    { in id; out p2; }
+    a -> b.Round { in id; out r; }
+    a -> c.Tell1 { in id; in r; in p1; nil t2; out t1; }
+    a -> c.Tell2 { in id; in r; in p2; nil t1; out t2; }
+    c -> d.T { in id; in p1; in p2; out q; }
+  }
+}

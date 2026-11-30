@@ -1,0 +1,8 @@
+protocol BothNeeded {
+  roles { a: Agent; b: Agent; c: Agent; }
+  bindings { id: String @key @external; p: String; u: String; v: String; }
+  messages {
+    a -> b.X { in id; out p; out u; }
+    c -> b.Y { in id; out p; out v; }
+  }
+}

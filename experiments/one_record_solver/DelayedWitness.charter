@@ -1,0 +1,8 @@
+protocol DelayedWitness {
+ roles { a: Agent; b: Agent; }
+ bindings { t: "T" @key @external; p: "P" @nilable; q: "Q"; }
+ messages {
+   a -> b.A { in t; out p; }
+   b -> a.B { in t; nil p; out q; }
+ }
+}

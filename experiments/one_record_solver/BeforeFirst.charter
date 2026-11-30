@@ -1,0 +1,9 @@
+protocol BeforeFirst {
+  roles { a: Agent; b: Agent; c: Agent; }
+  bindings { t: String @key @external; r: String @key; p: String; q: String; }
+  messages {
+    a -> b.Supply { in t; out p; }
+    b -> a.Start  { in t; in p; out r; }
+    a -> c.Use    { in t; in p; out q; }
+  }
+}

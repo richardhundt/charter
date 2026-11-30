@@ -1,0 +1,12 @@
+protocol PairedLesson {
+ roles { a: Agent; b: Agent; x: Agent; }
+ bindings { t: String @external @key; r: String @key; p: String; q: String @nilable;
+            z: String @nilable; result: String; }
+ messages {
+    a -> b.Source { in t; out p; out q; }
+    a -> b.Round  { in t; out r; }
+    a -> x.Flag   { in t; in r; in q; out z; }
+    a -> x.Lesson { in t; in r; in z; in p; }
+    x -> b.Use    { in t; in p; nil q; out result; }
+ }
+}

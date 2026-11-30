@@ -1,0 +1,10 @@
+protocol EitherOpens {
+  roles { buyer: Agent; seller: Agent; }
+  bindings { id: String @key; price: String; deal: String; }
+  messages {
+    buyer  -> seller.Bid  { out id; out price; }
+    seller -> buyer.Ask   { out id; out price; }
+    buyer  -> seller.Take { in id; in price; out deal; }
+    seller -> buyer.Sell  { in id; in price; out deal; }
+  }
+}

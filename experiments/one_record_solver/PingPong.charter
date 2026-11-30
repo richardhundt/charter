@@ -1,0 +1,9 @@
+protocol PingPong {
+  roles { pinger: Agent; ponger: Agent; }
+  bindings { session: String @key; n: String @key; reply: String; }
+  messages {
+    pinger -> ponger.Start { out session; }
+    pinger -> ponger.Ping  { in session; out n; }
+    ponger -> pinger.Pong  { in session; in n; out reply; }
+  }
+}

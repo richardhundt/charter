@@ -1,0 +1,10 @@
+protocol SeenTrap {
+ roles { a: Agent; b: Agent; }
+ bindings { t: "T" @key @external; p: "P" @nilable; z: "Z" @nilable; g: "G"; }
+ messages {
+   a -> b.A  { in t; nil p; out z; }
+   a -> b.B  { in t; out p; }
+   a -> b.R1 { in t; nil p; out g; }
+   a -> b.R2 { in t; nil z; out g; }
+ }
+}

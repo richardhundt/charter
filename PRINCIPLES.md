@@ -8,7 +8,7 @@ Read this before any design discussion and before changing behaviour. A proposal
 4. **Signals are data.** Nothing intercepts. There is no place to register something that could stop or change a step.
 5. **One language, no modes.** A protocol is in the language or it is refused, with the reason. There is no second, looser variant behind a switch.
 6. **A claim has a proof, or says it has none.** Each statement in the specification and the paper names what it rests on: proved (by whom, checked how), run, or argued. A hedge is replaced by a proof question.
-7. **We do not change BSPL or LoST; we restrict and say so.** Where Flint departs from them, the paper and the specification say exactly where, cite the section, and give the reason. `nil` keeps BSPL's meaning.
+7. **Where we depart from BSPL and LoST, we say so.** `in`, `out`, `nil` and the key keep the papers' meaning. Each rule names its source. Appendix A of the specification lists each departure, with its place in the paper and the reason. A guarantee rests on a proof against the specification, not on the papers.
 8. **A rule has a vector.** Every rule of the specification comes with a test vector, and the vectors are what a second implementation is checked against.
 9. **Small.** Prefer removing to adding. The engine (`step` and `enabled`, with their vectors) should be implementable in a weekend. The verifier and the loader are not held to that. Signing, hash chains, capsules and transports are optional documents and optional packages that depend on the core, never the reverse.
 10. **Borrowed code is copied.** No import of the Flint platform and no dependency on it. Copied code is cut down to what the language needs.
