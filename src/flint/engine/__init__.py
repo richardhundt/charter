@@ -46,8 +46,8 @@ out; the engine has no hashing of its own.  A record that names another
 protocol is an error (``InvalidRecord``), as a record of the wrong form is:
 the caller handed in a record that is not this protocol's.  The error names
 the rule of the specification that the record breaks (``REC-1`` to
-``REC-8``, and ``REC-11`` for a slot that has another value for an external
-key than the seed), and its ``answer()`` is the engine's answer for such a
+``REC-8``, and ``REC-11`` for a record that has two values for an entry
+key), and its ``answer()`` is the engine's answer for such a
 record as data: ``{"record": "refused", "rules": [...]}``.  Whether a value
 inside a record is a value of its type is not checked (``REC-9``): the
 engine made the values when it accepted the messages, and the caller keeps

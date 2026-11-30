@@ -14,8 +14,8 @@ text that the engine does not have, fails here.  The engine itself is held
 to the verifier's reference rules by ``tests/engine/test_engine.py``.
 
 A second test does the same on records that are written by hand: random
-slots, most of which no engine makes.  An engine refuses a record with a
-slot of another enactment (``REC-11``), and for each other record the text
+slots, most of which no engine makes.  An engine refuses a record that has
+two values for an entry key (``REC-11``), and for each other record the text
 and the engine give the same answers.  So the two are held together for
 every record of the right form, and not only for a record that an engine
 made.
@@ -76,8 +76,14 @@ class Reading9:
 
     # -- 9.1 ---------------------------------------------------------------------
     def keeps_rec_11(self, record):
-        """REC-11: if a key of a slot is an external parameter, its value in the slot is equal to its value in the seed."""
-        return all(same_value(value, record["seed"][key]) for slot in record["slots"] for key, value in slot["keys"].items() if key in self.external)
+        """REC-11: for each entry key, the values that the record has for the key are equal: the value in the seed, when the
+        key is external, and the value in ``keys`` of each slot that has the key."""
+        for key in self.entry:
+            values = [record["seed"][key]] if key in self.external else []
+            values += [slot["keys"][key] for slot in record["slots"] if key in slot["keys"]]
+            if not all(same_value(a, b) for a, b in itertools.combinations(values, 2)):
+                return False
+        return True
 
     # -- 9.3 ---------------------------------------------------------------------
     def value_at(self, record, parameter, keys):
@@ -492,14 +498,21 @@ def _value(protocol, name, n):
 def _records_written_by_hand(protocol, reading, chance):
     """Records of the right form (REC-1 to REC-9) with one to four slots: each
     a message of the protocol, one of two values for each key, and one value
-    for each output.  Each record once."""
+    for each output.  Three records of four have one value for each entry
+    key, so that an engine answers for them (REC-11); in the fourth each
+    entry key has one of two values, as each other key has.  Each record
+    once."""
     seed = {p.name: _value(protocol, p.name, 0) for p in protocol.parameters if p.external}
     made: set[str] = set()
     for _ in range(HAND_WRITTEN * 4):
         slots = []
+        of_one_enactment = chance.randint(1, 4) > 1
         for _ in range(chance.randint(1, 4)):
             message = chance.choice(protocol.messages)
-            keys = {key: _value(protocol, key, chance.choice((0, 0, 1))) for key in reading.keys_of(message.name)}
+            keys = {}
+            for key in reading.keys_of(message.name):
+                which = 0 if of_one_enactment and key in reading.entry else chance.choice((0, 0, 1))
+                keys[key] = _value(protocol, key, which)
             out = {name: _value(protocol, name, 0) for name in reading.of(message.name, Adornment.OUT, False)}
             slots.append({"message": message.name, "keys": keys, "out": out})
         record = {"protocol": protocol.content_hash, "seed": seed, "slots": slots}
@@ -529,7 +542,7 @@ def test_the_text_gives_what_the_engine_gives_for_a_record_written_by_hand() -> 
                 done = engine.done(record)
             except InvalidRecord as refused:
                 assert refused.rules == ["REC-11"] and not reading.keeps_rec_11(record), where
-                add("refused")
+                add("records refused")
                 continue
             assert reading.keeps_rec_11(record), where
             add("done" if done else "not done")
@@ -552,7 +565,7 @@ def test_the_text_gives_what_the_engine_gives_for_a_record_written_by_hand() -> 
                         different.append(["outcome", where, transaction, record])
     assert different == [], different[:3]
     # Something of each kind was compared, and records of the two kinds were met.
-    assert seen["records"] >= 7000 and seen["refused"] >= 500 and seen["role views"] >= 15000
-    assert seen["done"] >= 100 and seen["not done"] >= 1000
+    assert seen["records"] >= 6500 and seen["records refused"] >= 1500 and seen["role views"] >= 12000
+    assert seen["done"] >= 1500 and seen["not done"] >= 2000
     for outcome in ("accepted", "refused", "duplicate", "conflict"):
         assert seen.get(outcome, 0) >= 30, (outcome, seen)

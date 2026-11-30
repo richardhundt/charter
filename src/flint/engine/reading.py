@@ -55,11 +55,11 @@ class Reading:
     A record is the caller's to hand in whole.  What is wrong with its form
     is not an outcome of a transaction: the constructor refuses it with
     :class:`~flint.engine.errors.InvalidRecord`, which names the rule that
-    the record breaks (``REC-1`` to ``REC-8`` of the specification).  A slot
-    that has another value for an external key than the seed is a slot of
-    another enactment, and the record is refused in the same way
-    (``REC-11``).  Whether a value is a value of its type is not looked at
-    (``REC-9``).
+    the record breaks (``REC-1`` to ``REC-8`` of the specification).  A
+    record has one value for each entry key: a slot that has another value
+    is a slot of another enactment, and the record is refused in the same
+    way (``REC-11``).  Whether a value is a value of its type is not looked
+    at (``REC-9``).
     """
 
     rules: Rules
@@ -77,7 +77,7 @@ class Reading:
             self._check_rec_6(rules, slot)
             self._check_rec_7(rules, slot)
             self._check_rec_8(rules, slot)
-            self._check_rec_11(seed, slot)
+        self._check_rec_11(rules, seed, slots)
         self.rules = rules
         self.seed = seed
         self.slots = slots
@@ -145,14 +145,22 @@ class Reading:
             )
 
     @staticmethod
-    def _check_rec_11(seed: Mapping[str, Any], slot: Mapping[str, Any]) -> None:
-        """REC-11: a slot has the seed's value for each external key that it
-        has.  The members of the seed are the external parameters (REC-3)."""
-        for key, value in slot["keys"].items():
-            if key in seed and not same_value(value, seed[key]):
-                raise InvalidRecord(
-                    "REC-11", f"the record: a slot of '{slot['message']}' has another value for the external key '{key}' than the seed"
-                )
+    def _check_rec_11(rules: Rules, seed: Mapping[str, Any], slots: list[Mapping[str, Any]]) -> None:
+        """REC-11: the record has one value for each entry key.  The value
+        is the seed's, for an external key, or else that of the first slot
+        that has the key; each later slot that has the key has an equal
+        value.  One pass over the slots."""
+        first: dict[str, Any] = {key: seed[key] for key in rules.entry if key in seed}
+        for slot in slots:
+            for key, value in slot["keys"].items():
+                if key not in rules.entry:
+                    continue
+                if key not in first:
+                    first[key] = value
+                elif not same_value(value, first[key]):
+                    raise InvalidRecord(
+                        "REC-11", f"the record: a slot of '{slot['message']}' has another value for the entry key '{key}' than the record has"
+                    )
 
     def lookup(self, parameter: str, keys: Mapping[str, Any]) -> Looked:
         """Whether the non-key *parameter* has a value for a message at

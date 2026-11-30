@@ -819,7 +819,7 @@
       "answer": "refused"
     },
     {
-      "name": "a slot with another value for an external key than the seed",
+      "name": "a slot with another value for an entry key than the seed",
       "rules": [
         "REC-11",
         "REC-10"
@@ -879,6 +879,43 @@
             },
             "out": {
               "p": "from a"
+            }
+          }
+        ]
+      },
+      "breaks": [
+        "REC-11"
+      ],
+      "answer": "refused"
+    },
+    {
+      "name": "two slots with two values for an entry key that a message mints",
+      "rules": [
+        "REC-11",
+        "REC-10"
+      ],
+      "protocol": "Chain",
+      "function": "done",
+      "record": {
+        "protocol": "sha256:f42ed6afb57a8038b81ea6f44b59538a091958e83ab2e69e9c6bbf65dd78047b",
+        "seed": {},
+        "slots": [
+          {
+            "message": "Ask",
+            "keys": {
+              "id": "C-1"
+            },
+            "out": {
+              "item": "apples"
+            }
+          },
+          {
+            "message": "Ask",
+            "keys": {
+              "id": "C-2"
+            },
+            "out": {
+              "item": "pears"
             }
           }
         ]

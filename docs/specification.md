@@ -800,7 +800,7 @@ A slot is one accepted message. A slot is a JSON object.
 
 **REC-9.** Each value in the seed and in a slot MUST be a value of the type of its parameter, in its normal form (section 6). [ours]
 
-**REC-11.** If a key of a slot is an external parameter, the value of the key in the slot MUST be equal to the value of the parameter in the seed. [ours]
+**REC-11.** For each entry key of the protocol, the values that the record has for the key MUST be equal. A record has a value for a key in the seed, when the key is external, and in `keys` of each slot that has the key. [ours]
 
 **REC-10.** If a record breaks one of the rules REC-1 to REC-8, or the rule REC-11, an engine MUST refuse the record. For such a record, an engine MUST NOT return an outcome, a record or a list of message templates. [ours]
 
@@ -810,9 +810,9 @@ Note: an engine does not have to find every rule that a record breaks. An engine
 
 Note: an engine does not have to check REC-9. The values in a record are the values that an engine put there when it accepted the messages (OUT-3, ENG-2). The caller keeps the record and is responsible for those values. This document defines no answer for a record that breaks REC-9 and no other rule.
 
-Note: the seed has the value of each external key of the enactment. A slot with another value for an external key is a slot of another enactment: an engine refuses the transaction that would make it (OUT-7). Thus no engine makes a record that breaks REC-11. A caller can make one by mistake, for example with the seed of one enactment and the slots of another.
+Note: a record is the state of one enactment, and an enactment has one value for each entry key. A slot with another value for an entry key is a slot of another enactment: an engine refuses the transaction that would make it (OUT-7). Thus no engine makes a record that breaks REC-11. A caller can make one by mistake, for example with the seed of one enactment and the slots of another.
 
-Example: a record that breaks REC-11. The seed has `R-1` for the external key `id`, and the slot has `R-2`.
+Example: a record that breaks REC-11. The seed has `R-1` for the entry key `id`, and the slot has `R-2`.
 
 ```json
 {"protocol": "sha256:5f0c…",
@@ -969,7 +969,7 @@ Note: a sender that does not know whether the engine received a transaction can 
 | `out` | knows the parameter for the candidate | `already known` |
 | `nil` | knows the parameter for the candidate | `must be unknown` |
 
-Note: a record is the state of one enactment. An entry key has one value in a record. A transaction that has another value for an entry key belongs to another enactment, and thus to another record.
+Note: a record is the state of one enactment. An entry key has one value in a record (REC-11). A transaction that has another value for an entry key belongs to another enactment, and thus to another record.
 
 #### Conflict
 
@@ -1080,7 +1080,7 @@ These terms are definitions. Each is about one record.
 2. Each required parameter is bound in each whole binding of the task.
 3. For each binding of the task, a whole binding of the task has an equal value for each key of the binding.
 
-Note: an external parameter is bound in each whole binding, because each slot has the value of the seed for each external key (REC-11). The value in the seed is thus a value for each task of the record.
+Note: a record has one value for each entry key (REC-11). Thus a record has one task at most, and each slot that has an external key has the value of the seed for it. For this reason an external parameter is bound in each whole binding: the value in the seed is the value for the task of the record.
 
 Note: statement 2 is the completeness of LoST III-C: each parameter that is not nilable gets a value. Statement 3 says that nothing is left half made: each set of keys that a message started is part of a whole binding.
 

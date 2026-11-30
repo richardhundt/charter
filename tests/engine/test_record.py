@@ -7,9 +7,10 @@ values inside a record are the caller's to keep (``REC-9``): no engine has to
 check that each is a value of its type, and the reference does not (Richard,
 2026-11-28: "Yes, form only").
 
-A slot that has another value for an external key than the seed is a slot of
-another enactment, and every engine refuses the record (``REC-11``; Richard,
-2026-11-30: "Yes, build it").
+A record has one value for each entry key.  A slot that has another value
+than the seed, or than a slot before it, is a slot of another enactment, and
+every engine refuses the record (``REC-11``; Richard, 2026-11-30: "Yes, build
+it" for the external keys, then "Yes, every entry key").
 """
 
 from __future__ import annotations
@@ -71,7 +72,7 @@ CASES: list[tuple[str, str, Callable[[dict[str, Any]], Any]]] = [
     ("REC-6", "a slot of a message that the protocol has not", lambda r: r["slots"][0].update(message="Nope")),
     ("REC-7", "a slot without a key of its message", lambda r: r["slots"][0].update(keys={})),
     ("REC-8", "a slot with an output that its message has not", lambda r: r["slots"][0]["out"].update(n=1)),
-    ("REC-11", "a slot with another value for an external key than the seed", lambda r: r["slots"][0]["keys"].update(id="R-2")),
+    ("REC-11", "a slot with another value for an entry key than the seed", lambda r: r["slots"][0]["keys"].update(id="R-2")),
 ]
 
 
@@ -146,6 +147,48 @@ def test_the_rules_of_a_record_are_rules_of_the_specification() -> None:
     written = set(re.findall(r"^\*\*(REC-[0-9]+)\.\*\*", text, flags=re.MULTILINE))
     assert written == {f"REC-{n}" for n in range(1, 12)}
     assert {rule for rule, _, _ in CASES} == {f"REC-{n}" for n in CHECKED}
+
+
+ORDER = """protocol Order {
+  roles { a: Agent; b: Agent; }
+  bindings { id: String @key; item: String; price: String; }
+  messages {
+    a -> b.Ask { out id; out item; }
+    b -> a.Quote { in id; in item; out price; }
+  }
+}"""
+
+
+def test_a_record_has_one_value_for_an_entry_key_that_a_message_mints() -> None:
+    """``id`` is an entry key that ``Ask`` mints; the seed has no value for
+    it.  A record with a second ``Ask`` at another value is refused by each
+    function, with ``REC-11``.  The same value twice is one value."""
+    protocol = Compiler([]).compile_one(parse_charter(ORDER), "Order", ORDER)
+    engine = Engine(protocol)
+    ask = {"protocol": protocol.content_hash, "message": "Ask", "keys": {}, "out": {"id": "A", "item": "apples"}}
+    quote = {"protocol": protocol.content_hash, "message": "Quote", "keys": {"id": "A"}, "out": {"price": "2"}}
+    record = engine.initial_record({})
+    for transaction in (ask, quote):
+        record = engine.apply(record, engine.decide(record, transaction))
+    assert engine.done(record)
+    second = {"protocol": protocol.content_hash, "message": "Ask", "keys": {}, "out": {"id": "B", "item": "pears"}}
+    assert engine.decide(record, second) == {"outcome": "refused", "reasons": [{"parameter": "id", "reason": "another enactment"}]}
+
+    two_orders = copy.deepcopy(record)
+    two_orders["slots"].append({"message": "Ask", "keys": {"id": "B"}, "out": {"item": "pears"}})
+    for call in (
+        lambda: engine.decide(two_orders, quote),
+        lambda: engine.step(two_orders, quote),
+        lambda: engine.enabled(two_orders, "b"),
+        lambda: engine.done(two_orders),
+    ):
+        with pytest.raises(InvalidRecord) as refused:
+            call()
+        assert refused.value.answer() == {"record": "refused", "rules": ["REC-11"]}
+
+    same_twice = copy.deepcopy(record)
+    same_twice["slots"].append({"message": "Ask", "keys": {"id": "A"}, "out": {"item": "apples"}})
+    assert engine.done(same_twice) in (True, False)    # answered: the record has one value for the key
 
 
 def test_a_role_that_the_protocol_has_not_is_refused_with_its_rule() -> None:
