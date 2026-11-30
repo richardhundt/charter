@@ -17,10 +17,13 @@
 | `safe_and_completes_proofs.md` | the proof reader's answer to it, the same day: `SAF-1` holds for the engine of section 9; what carries over from the earlier answers and what does not; the message templates do not offer every accepted transaction |
 | `mint-once-proof-question.md` | the seventh question, 2026-11-30: a record mints an entry key once (`OUT-11`). Five claims: safety carries over; each accepted transaction has one template; nothing changes without a message of a round that mints an entry key; when such a protocol completes; what only this lets a protocol say |
 | `mint_once_proofs.md` | the proof reader's answer to it, the same day: safety and `SAF-1` hold with `OUT-11`, strictly; each accepted transaction has exactly one template; completion changes in the two directions; choosing one round without such a message is possible only among finitely many rounds that are already open |
-| `one-line-walk-proof-question.md` | the eighth question, drafted 2026-11-30 and not sent when this row was written: which bounded walk of one line decides "completes". Nine claims: renaming of values, one first record, the values of non-keys, the values of a minted key, a small stuck record, a repair inside a limit, the exact test with two numbers, a key of finite type, and candidate numbers |
+| `one-line-walk-proof-question.md` | the eighth question, 2026-11-30: which bounded walk of one line decides "completes". Nine claims: renaming of values, one first record, the values of non-keys, the values of a minted key, a small stuck record, a repair inside a limit, the exact test with two numbers, a key of finite type, and candidate numbers |
+| `one_line_walk_proofs.md` | the proof reader's answer to it, the same day: a bounded walk decides completion for a protocol with one key of infinite type below its entry keys, also with a round mint, and for chains and for sibling keys that no message has together; the numbers proposed in the question are wrong in the two directions; no numbers can be computed for every key shape, by a reduction from a finite satisfiability problem that is undecidable |
 | `key_shapes_proofs.md` | Flint's proofs for the key shapes the verifier covers; borrowed with the code because a test reads it |
 
 The answers are hand proofs by one reader and are not mechanically checked. `../founding.md` says what was run and what was only read.
+
+The links of `one_line_walk_proofs.md` to its scripts and charters do not resolve here: the files are in `../../experiments/one_line_walk/`, under the names that the answer gives them.
 
 The links of `mint_once_proofs.md` to its scripts do not resolve here either: the scripts are `../../experiments/mint_once_safety.py`, `mint_once_record_checks.py`, `mint_once_reverse_completion.py`, `mint_once_completion.py` and `mint_once_selection.py`.
 

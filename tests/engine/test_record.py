@@ -207,7 +207,7 @@ def test_section_9_has_these_rules() -> None:
     """The identifiers of the rules of section 9, so that a rule that is
     added or removed is seen here."""
     text = (ROOT / "docs" / "specification.md").read_text(encoding="utf-8")
-    section = text[text.index("## 9. The engine"):text.index("## Sections of Part I that are not written")]
+    section = text[text.index("## 9. The engine"):text.index("## Appendix A. ")]
     written = re.findall(r"^\*\*([A-Z]+-[0-9]+)\.\*\*", section, flags=re.MULTILINE)
     assert len(written) == len(set(written))
     expected = (

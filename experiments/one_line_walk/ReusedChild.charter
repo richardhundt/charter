@@ -1,0 +1,9 @@
+protocol ReusedChild {
+ roles { a: Agent; b: Agent; c: Agent; }
+ bindings { t: "I" @external @key; r: String @key; s: String @key; q: "Q"; }
+ messages {
+  a -> b.R { in t; out r; }
+  a -> b.M { in t; in r; out s; }
+  b -> c.Tag { in t; in s; out q; }
+ }
+}

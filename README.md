@@ -36,7 +36,7 @@ engine.done(record)
 
 | Artifact | Where | State |
 |---|---|---|
-| Specification | [docs/specification.md](docs/specification.md) | Part I (Flint): sections 1 to 5 are written; sections 6 (types and values), 7 (the protocol document), 8 (the verdict, safety and completion), 9 (the engine) and 10 (the form of a vector) are drafts. Part II (Agent Interaction Language): sections 11 to 13 and the grammar are written. The rest is listed there as not written. |
+| Specification | [docs/specification.md](docs/specification.md) | Part I (Flint): sections 1 to 5 are written; sections 6 (types and values), 7 (the protocol document), 8 (the verdict, safety and completion), 9 (the engine), 10 (the form of a vector) and Appendix A (where the rules depart from BSPL and LoST) are drafts. Part II (Agent Interaction Language): sections 11 to 13 and the grammar are written. The rest is listed there as not written. |
 | Model, loader and engine | `src/flint/model/`, `src/flint/document/`, `src/flint/engine/` | built |
 | Compiler and printer of a charter | `src/flint/ail/` | built |
 | Reference verifier | `src/flint/verifier/` | built; there is one, and it is not meant to be ported |

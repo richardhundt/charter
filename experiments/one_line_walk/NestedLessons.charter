@@ -1,0 +1,13 @@
+protocol NestedLessons {
+ roles { a: Agent; b: Agent; c: Agent; d: Agent; }
+ bindings { t: "I" @external @key; r: String @key; s: String @key;
+            p1: "P"; p2: "P"; x1: "X" @nilable; x2: "X" @nilable; q: "Q"; }
+ messages {
+  a -> b.Round { in t; out r; }
+  a -> b.P1 { in t; in r; out p1; } a -> b.P2 { in t; in r; out p2; }
+  a -> b.Child { in t; in r; out s; }
+  a -> c.Tell1 { in t; in r; in s; in p1; nil x2; out x1; }
+  a -> c.Tell2 { in t; in r; in s; in p2; nil x1; out x2; }
+  c -> d.T { in t; in r; in p1; in p2; out q; }
+ }
+}

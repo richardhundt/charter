@@ -171,6 +171,7 @@ Checked on 2026-11-24 with this repository's own `_venv`:
 | `DON-1` is written for one task (Richard, 2026-11-30: "Yes, one task"); the engine's "done" makes no list of tasks; a fourth vector protocol `TwoOpenings` and two vectors for the condition "the record has a task" (66) | 5,242 passed (2 more) | all 34 rerun without error, each with the output of the run before; the seven slow tests pass | 15,094 |
 | the specification says who is responsible for a verdict: the party that loads the document (sections 3.2 and 8.2; Richard, 2026-11-30: "Yes, say that"); text only, no rule and no code changed | 5,242 passed (the same) | not run again: no script and no source file changed | 15,094 |
 | no special check in the reference verifier for a protocol in which a message of a round mints an entry key (Richard, 2026-11-30: "Yes, leave it"); a second note under `OUT-11`: the helper opening message is a path of its own; two tests that hold `Quotes` and `QuotesItemAtOpening`; the example head of section 7 has `by` as a list | 5,244 passed (2 more) | not run again: no script and no source file changed | 15,094 |
+| Appendix A of the specification: where the rules depart from BSPL and LoST, and the differences that no single rule marks (Richard, 2026-11-30: "Yes, list those too"); `REC-3` has the mark `[departs: …]` and `OUT-5` the mark of LoST's Algorithm 1; the two papers named in full; a test file that holds the marks and the list | 5,248 passed (4 more) | not run again: no script and no source file changed | 15,094 |
 
 What the YAML cut changed in the tests, with no expected result changed:
 
@@ -273,6 +274,6 @@ One thing these tests showed was still in the code with nothing reaching it but 
   - Munindar P. Singh, "LoST: Local State Transfer: An Architectural Style for the Distributed Enactment of Business Protocols".
   - Munindar P. Singh, "Semantics and Verification of Information-Based Protocols", AAMAS 2012.
 
-  Titles and author are as Flint's notes give them. The venue and year of the first two are still to be confirmed against the papers. The proof reader's answers and some borrowed docstrings link to `lost_paper.md` and `bspl.md`; those links do not resolve here and are to become citations.
+  Titles and author are as Flint's notes give them. The venue and year of the first two, from a web search with the titles only on 2026-11-30 (the proceedings copy of the first, the DBLP record of the second): AAMAS 2011, pages 491 to 498, and ICWS 2011, pages 57 to 64. The specification names the two in its Appendix A. The proof reader's answers and some borrowed docstrings link to `lost_paper.md` and `bspl.md`; those links do not resolve here and are to become citations.
 - Flint's specification draft, which the Spall specification will restrict.
 - The Rust twin.

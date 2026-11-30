@@ -1,0 +1,8 @@
+protocol ReadShape {
+ roles { a: Agent; b: Agent; }
+ bindings { t: String @key @external; r: String @key; p: String; }
+ messages {
+  a -> b.Echo { in t; } a -> b.Round { in t; out r; }
+  a -> b.Write { in t; in r; out p; } b -> a.Read { in t; in r; in p; }
+ }
+}

@@ -1,0 +1,12 @@
+protocol FiniteLessons {
+ roles { a: Agent; b: Agent; c: Agent; d: Agent; }
+ bindings { t: "I" @external @key; r: "0" | "1" | "2" | "3" | "4" @key;
+            p1: "P"; p2: "P"; x1: "X" @nilable; x2: "X" @nilable; q: "Q"; }
+ messages {
+  a -> b.P1 { in t; out p1; } a -> b.P2 { in t; out p2; }
+  a -> b.Round { in t; out r; }
+  a -> c.Tell1 { in t; in r; in p1; nil x2; out x1; }
+  a -> c.Tell2 { in t; in r; in p2; nil x1; out x2; }
+  c -> d.T { in t; in p1; in p2; out q; }
+ }
+}
