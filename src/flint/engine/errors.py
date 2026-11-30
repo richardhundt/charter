@@ -23,6 +23,7 @@ class EngineError(ValueError):
 class InvalidRecord(EngineError):
     """A record whose form is wrong, or that is of another protocol: it
     breaks one of the rules ``REC-1`` to ``REC-8`` of the specification.
+    Or a record with a slot of another enactment, which breaks ``REC-11``.
 
     ``rules`` names the rule that is broken, by its identifier, as a list
     of one.  The text is a sentence for a person and is not part of any
@@ -30,8 +31,9 @@ class InvalidRecord(EngineError):
     such a record, as data: every engine refuses it, and none gives an
     outcome for it.
 
-    The values inside a record are not looked at (``REC-9``): they are the
-    caller's to keep as the engine made them."""
+    Whether a value inside a record is a value of its type is not looked
+    at (``REC-9``): the values are the caller's to keep as the engine made
+    them."""
 
     rules: list[str]
 

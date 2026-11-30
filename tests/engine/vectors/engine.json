@@ -819,6 +819,76 @@
       "answer": "refused"
     },
     {
+      "name": "a slot with another value for an external key than the seed",
+      "rules": [
+        "REC-11",
+        "REC-10"
+      ],
+      "protocol": "Race",
+      "function": "outcome",
+      "record": {
+        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "seed": {
+          "id": "R-1"
+        },
+        "slots": [
+          {
+            "message": "Left",
+            "keys": {
+              "id": "R-2"
+            },
+            "out": {
+              "p": "from a"
+            }
+          }
+        ]
+      },
+      "transaction": {
+        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "message": "Right",
+        "keys": {
+          "id": "R-1"
+        },
+        "out": {
+          "p": "from b"
+        }
+      },
+      "breaks": [
+        "REC-11"
+      ],
+      "answer": "refused"
+    },
+    {
+      "name": "a record with a slot of another enactment, asked whether it is done",
+      "rules": [
+        "REC-11",
+        "REC-10"
+      ],
+      "protocol": "Race",
+      "function": "done",
+      "record": {
+        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "seed": {
+          "id": "R-1"
+        },
+        "slots": [
+          {
+            "message": "Left",
+            "keys": {
+              "id": "R-2"
+            },
+            "out": {
+              "p": "from a"
+            }
+          }
+        ]
+      },
+      "breaks": [
+        "REC-11"
+      ],
+      "answer": "refused"
+    },
+    {
       "name": "a record of the wrong form, asked for templates",
       "rules": [
         "REC-4",

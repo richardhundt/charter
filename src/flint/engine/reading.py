@@ -55,8 +55,11 @@ class Reading:
     A record is the caller's to hand in whole.  What is wrong with its form
     is not an outcome of a transaction: the constructor refuses it with
     :class:`~flint.engine.errors.InvalidRecord`, which names the rule that
-    the record breaks (``REC-1`` to ``REC-8`` of the specification).  The
-    values inside a record are not looked at (``REC-9``).
+    the record breaks (``REC-1`` to ``REC-8`` of the specification).  A slot
+    that has another value for an external key than the seed is a slot of
+    another enactment, and the record is refused in the same way
+    (``REC-11``).  Whether a value is a value of its type is not looked at
+    (``REC-9``).
     """
 
     rules: Rules
@@ -74,6 +77,7 @@ class Reading:
             self._check_rec_6(rules, slot)
             self._check_rec_7(rules, slot)
             self._check_rec_8(rules, slot)
+            self._check_rec_11(seed, slot)
         self.rules = rules
         self.seed = seed
         self.slots = slots
@@ -139,6 +143,16 @@ class Reading:
             raise InvalidRecord(
                 "REC-8", f"the record: a slot of '{name}' has a value for each non-key the message produces and no other"
             )
+
+    @staticmethod
+    def _check_rec_11(seed: Mapping[str, Any], slot: Mapping[str, Any]) -> None:
+        """REC-11: a slot has the seed's value for each external key that it
+        has.  The members of the seed are the external parameters (REC-3)."""
+        for key, value in slot["keys"].items():
+            if key in seed and not same_value(value, seed[key]):
+                raise InvalidRecord(
+                    "REC-11", f"the record: a slot of '{slot['message']}' has another value for the external key '{key}' than the seed"
+                )
 
     def lookup(self, parameter: str, keys: Mapping[str, Any]) -> Looked:
         """Whether the non-key *parameter* has a value for a message at

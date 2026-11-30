@@ -13,21 +13,30 @@ So a change of the engine that the text does not have, or a change of the
 text that the engine does not have, fails here.  The engine itself is held
 to the verifier's reference rules by ``tests/engine/test_engine.py``.
 
+A second test does the same on records that are written by hand: random
+slots, most of which no engine makes.  An engine refuses a record with a
+slot of another enactment (``REC-11``), and for each other record the text
+and the engine give the same answers.  So the two are held together for
+every record of the right form, and not only for a record that an engine
+made.
+
 Bounded: at most 40 records and 400 transactions for a protocol, and 100
-seconds in all.
+seconds in all; for the records written by hand, 150 a protocol and 100
+seconds.
 """
 
 from __future__ import annotations
 
 import itertools
 import json
+import random
 import time
 from pathlib import Path
 from typing import Any
 
 from flint.ail import Charters
 from flint.document import ProtocolDocument
-from flint.engine import Engine
+from flint.engine import Engine, InvalidRecord
 from flint.model.models import Adornment
 from flint.model.names import sorted_names
 from flint.model.normal_form import normalize_value
@@ -64,6 +73,11 @@ class Reading9:
 
     def keys_of(self, message):
         return sorted_names(mp.name for mp in self.messages[message].parameters if mp.name in self.keys)
+
+    # -- 9.1 ---------------------------------------------------------------------
+    def keeps_rec_11(self, record):
+        """REC-11: if a key of a slot is an external parameter, its value in the slot is equal to its value in the seed."""
+        return all(same_value(value, record["seed"][key]) for slot in record["slots"] for key, value in slot["keys"].items() if key in self.external)
 
     # -- 9.3 ---------------------------------------------------------------------
     def value_at(self, record, parameter, keys):
@@ -464,3 +478,81 @@ def test_the_text_of_out_11_read_literally_gives_what_the_engine_gives() -> None
     for role in ("a", "b", "c"):
         assert reading.templates(record, role) == engine.enabled(record, role)
     assert reading.templates(record, "b") == [] and reading.done(closed) and engine.done(closed)
+
+
+HAND_WRITTEN = 150
+"""Records written by hand for one protocol, at most."""
+
+
+def _value(protocol, name, n):
+    kind = protocol.parameter(name).type
+    return normalize_value(synthetic_value(kind, name, n), kind)
+
+
+def _records_written_by_hand(protocol, reading, chance):
+    """Records of the right form (REC-1 to REC-9) with one to four slots: each
+    a message of the protocol, one of two values for each key, and one value
+    for each output.  Each record once."""
+    seed = {p.name: _value(protocol, p.name, 0) for p in protocol.parameters if p.external}
+    made: set[str] = set()
+    for _ in range(HAND_WRITTEN * 4):
+        slots = []
+        for _ in range(chance.randint(1, 4)):
+            message = chance.choice(protocol.messages)
+            keys = {key: _value(protocol, key, chance.choice((0, 0, 1))) for key in reading.keys_of(message.name)}
+            out = {name: _value(protocol, name, 0) for name in reading.of(message.name, Adornment.OUT, False)}
+            slots.append({"message": message.name, "keys": keys, "out": out})
+        record = {"protocol": protocol.content_hash, "seed": seed, "slots": slots}
+        written = json.dumps(record, sort_keys=True)
+        if written not in made:
+            made.add(written)
+            yield record
+        if len(made) >= HAND_WRITTEN:
+            return
+
+
+def test_the_text_gives_what_the_engine_gives_for_a_record_written_by_hand() -> None:
+    chance = random.Random(0)
+    seen: dict[str, int] = {}
+    different: list[list[Any]] = []
+    deadline = time.time() + SECONDS
+
+    def add(name: str) -> None:
+        seen[name] = seen.get(name, 0) + 1
+
+    for where, protocol in protocols():
+        assert time.time() < deadline, "the records were not all read within the time"
+        engine, reading = Engine(protocol), Reading9(protocol)
+        for record in _records_written_by_hand(protocol, reading, chance):
+            add("records")
+            try:
+                done = engine.done(record)
+            except InvalidRecord as refused:
+                assert refused.rules == ["REC-11"] and not reading.keeps_rec_11(record), where
+                add("refused")
+                continue
+            assert reading.keeps_rec_11(record), where
+            add("done" if done else "not done")
+            if done != reading.done(record):
+                different.append(["done", where, record])
+            for role in [r.name for r in protocol.roles]:
+                add("role views")
+                if engine.enabled(record, role) != reading.templates(record, role):
+                    different.append(["templates", where, role, record])
+            for message in protocol.messages[:4]:
+                for n in (0, 1):
+                    keys = {key: _value(protocol, key, n) for key in reading.of(message.name, Adornment.IN, True)}
+                    out = {mp.name: _value(protocol, mp.name, n) for mp in message.parameters if mp.adornment is Adornment.OUT}
+                    transaction = _transaction(protocol, message.name, keys, out)
+                    theirs = engine.decide(record, transaction)
+                    if theirs["outcome"] == "malformed":
+                        continue
+                    add(theirs["outcome"])
+                    if theirs != reading.outcome(record, transaction):
+                        different.append(["outcome", where, transaction, record])
+    assert different == [], different[:3]
+    # Something of each kind was compared, and records of the two kinds were met.
+    assert seen["records"] >= 7000 and seen["refused"] >= 500 and seen["role views"] >= 15000
+    assert seen["done"] >= 100 and seen["not done"] >= 1000
+    for outcome in ("accepted", "refused", "duplicate", "conflict"):
+        assert seen.get(outcome, 0) >= 30, (outcome, seen)

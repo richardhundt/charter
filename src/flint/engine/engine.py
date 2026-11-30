@@ -438,13 +438,15 @@ class Engine:
 
     def _bound(self, rows: list[Row], parameter: str, enactment: Values) -> bool:
         """Whether *parameter* has a value under *enactment*, a binding of
-        the whole key: some row carries the parameter, and for every key of
-        its place that the row carries it has the enactment's value."""
+        the whole key (``DON-1``).  An external parameter has: the seed has
+        its value, and every slot is of the seed's enactment (``REC-11``).
+        Any other has when some row carries the parameter and has the
+        enactment's value for each key of the parameter's home."""
+        if parameter in self.rules.external:
+            return True
+        home = self.rules.home[parameter]
         for row in rows:
-            if parameter not in row:
-                continue
-            at_place = [key for key in self.rules.place[parameter] if key in row]
-            if same_at(row, enactment, at_place):
+            if parameter in row and has_all(row, home) and same_at(row, enactment, home):
                 return True
         return False
 

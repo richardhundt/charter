@@ -8,7 +8,7 @@ import signal
 from itertools import product
 
 from flint.ail import Charters
-from flint.engine import Engine
+from flint.engine import Engine, InvalidRecord
 from flint.verifier.history import History, Instance, insert, is_done, is_enabled
 from flint.verifier.rounds import round_keys
 from flint.verifier.verdict import forbidden_receipts
@@ -107,9 +107,20 @@ def external():
         forged = dict(s, slots=[{'message':'Echo','keys':bad['keys'],'out':{}}])
         row = Instance('Echo', bad['keys'])
         views = {r.name: History((row,), values) for r in p.roles}
-        assert not eng.done(forged) and not is_done(p, views)
+        # Changed on 30 November 2026: an engine refuses the forged record,
+        # because its slot has another value for an external key than the
+        # seed (REC-11).  Before that rule the line was
+        # `assert not eng.done(forged) and not is_done(p, views)`.  The rule
+        # of the verifier is not changed.
+        try:
+            eng.done(forged)
+        except InvalidRecord as refused:
+            assert refused.rules == ['REC-11']
+        else:
+            raise AssertionError('the engine did not refuse the forged record')
+        assert not is_done(p, views)
     print('ExternalWhole: seed alone is done for two seeds; a foreign external key is refused. '
-          'The forged state makes the implementation require its external e at each task.')
+          'The engine refuses the forged record (REC-11); the rule of the verifier requires its external e at each task.')
 
 
 if __name__ == '__main__':

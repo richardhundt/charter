@@ -4,8 +4,12 @@ The specification's section 9.1: a record has a form (``REC-1`` to
 ``REC-8``), and every engine refuses a record that breaks one of those rules
 (``REC-10``), with the answer ``{"record": "refused", "rules": [...]}``.  The
 values inside a record are the caller's to keep (``REC-9``): no engine has to
-check them, and the reference does not (Richard, 2026-11-28: "Yes, form
-only").
+check that each is a value of its type, and the reference does not (Richard,
+2026-11-28: "Yes, form only").
+
+A slot that has another value for an external key than the seed is a slot of
+another enactment, and every engine refuses the record (``REC-11``; Richard,
+2026-11-30: "Yes, build it").
 """
 
 from __future__ import annotations
@@ -48,6 +52,11 @@ def _without(record: dict[str, Any], member: str) -> None:
     del record[member]
 
 
+CHECKED = (1, 2, 3, 4, 5, 6, 7, 8, 11)
+"""The rules of a record that an engine checks, by number: the form, and that
+each slot is of the seed's enactment.  ``REC-9`` is not checked, and
+``REC-10`` says what an engine does."""
+
 # The rule, what is wrong, and the change to a good record that makes it so.
 CASES: list[tuple[str, str, Callable[[dict[str, Any]], Any]]] = [
     ("REC-1", "a member more", lambda r: r.update(extra=1)),
@@ -62,6 +71,7 @@ CASES: list[tuple[str, str, Callable[[dict[str, Any]], Any]]] = [
     ("REC-6", "a slot of a message that the protocol has not", lambda r: r["slots"][0].update(message="Nope")),
     ("REC-7", "a slot without a key of its message", lambda r: r["slots"][0].update(keys={})),
     ("REC-8", "a slot with an output that its message has not", lambda r: r["slots"][0]["out"].update(n=1)),
+    ("REC-11", "a slot with another value for an external key than the seed", lambda r: r["slots"][0]["keys"].update(id="R-2")),
 ]
 
 
@@ -94,6 +104,7 @@ def test_the_values_inside_a_record_are_not_checked() -> None:
     specification defines none for such a record."""
     record = _record()
     record["seed"]["id"] = 7
+    record["slots"][0]["keys"]["id"] = 7    # the slot is of the seed's enactment (REC-11)
     assert ENGINE.decide(record, RIGHT)["outcome"] in ("refused", "conflict", "accepted", "duplicate")
     record = _record()
     record["slots"][0]["out"]["p"] = 7
@@ -127,14 +138,14 @@ def test_each_rule_of_a_records_form_has_one_check_named_by_its_identifier() -> 
                     rule = node.args[0]
                     assert isinstance(rule, ast.Constant) and isinstance(rule.value, str)
                     raised.append((function.name, rule.value))
-    assert sorted(raised) == sorted((f"_check_rec_{n}", f"REC-{n}") for n in range(1, 9))
+    assert sorted(raised) == sorted((f"_check_rec_{n}", f"REC-{n}") for n in CHECKED)
 
 
 def test_the_rules_of_a_record_are_rules_of_the_specification() -> None:
     text = (ROOT / "docs" / "specification.md").read_text(encoding="utf-8")
     written = set(re.findall(r"^\*\*(REC-[0-9]+)\.\*\*", text, flags=re.MULTILINE))
-    assert written == {f"REC-{n}" for n in range(1, 11)}
-    assert {rule for rule, _, _ in CASES} == {f"REC-{n}" for n in range(1, 9)}
+    assert written == {f"REC-{n}" for n in range(1, 12)}
+    assert {rule for rule, _, _ in CASES} == {f"REC-{n}" for n in CHECKED}
 
 
 def test_a_role_that_the_protocol_has_not_is_refused_with_its_rule() -> None:
@@ -157,7 +168,7 @@ def test_section_9_has_these_rules() -> None:
     written = re.findall(r"^\*\*([A-Z]+-[0-9]+)\.\*\*", section, flags=re.MULTILINE)
     assert len(written) == len(set(written))
     expected = (
-        [f"REC-{n}" for n in range(1, 11)] + [f"TRN-{n}" for n in range(1, 7)] + [f"OUT-{n}" for n in range(1, 12)]
+        [f"REC-{n}" for n in range(1, 12)] + [f"TRN-{n}" for n in range(1, 7)] + [f"OUT-{n}" for n in range(1, 12)]
         + ["ENG-1", "ENG-2"] + ["TPL-1", "TPL-2", "TPL-3"] + ["DON-1"] + [f"ORD-{n}" for n in range(1, 6)]
     )
     assert sorted(written) == sorted(expected)

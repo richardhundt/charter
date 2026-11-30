@@ -73,8 +73,8 @@ class Rules:
     A list here is by name: that is the order of every list in an answer of
     the engine.  The order in which the protocol holds its parts is not
     read.  Every protocol has key integrity: the model refuses one that
-    has not (``MSG-8``).  The model works out the home and the place
-    (:class:`~flint.model.integrity.KeyIntegrity`); the engine reads them.
+    has not (``MSG-8``).  The model works out the home
+    (:class:`~flint.model.integrity.KeyIntegrity`); the engine reads it.
     """
 
     protocol: Protocol
@@ -91,10 +91,6 @@ class Rules:
     home: dict[str, list[str]]
     """The home of a non-key that a message produces: the keys of the
     messages that produce it."""
-    place: dict[str, list[str]]
-    """The place of a non-key: the keys under which ``done`` asks whether
-    it is bound.  It is the home, or for an external non-key the keys that
-    every message that mentions it carries."""
     required: list[str]
     """The parameters that a done enactment has a value for: every one that
     is not a key, private or nilable."""
@@ -113,7 +109,6 @@ class Rules:
         self.message_names = sorted_names(self.messages)
         integrity = protocol.key_integrity()
         self.home = integrity.homes
-        self.place = integrity.places
         self.required = [p.name for p in protocol.parameters if not (p.key or p.private or p.nilable)]
         self.entry = set(protocol.entry_keys())
 

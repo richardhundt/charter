@@ -213,6 +213,10 @@ def _cases() -> list[dict[str, Any]]:
         refused_record("a slot of a message that the protocol has not", "REC-6", lambda r: r["slots"][0].update(message="Nope")),
         refused_record("a slot without a key of its message", "REC-7", lambda r: r["slots"][0].update(keys={})),
         refused_record("a slot with an output that its message has not", "REC-8", lambda r: r["slots"][0]["out"].update(n=1)),
+        refused_record("a slot with another value for an external key than the seed", "REC-11",
+                       lambda r: r["slots"][0]["keys"].update(id="R-2")),
+        refused_record("a record with a slot of another enactment, asked whether it is done", "REC-11",
+                       lambda r: r["slots"][0]["keys"].update(id="R-2"), DONE),
         refused_record("a record of the wrong form, asked for templates", "REC-4", lambda r: r.update(slots={}), TEMPLATES, role="c"),
         refused_record("a record of the wrong form, asked whether it is done", "REC-3", lambda r: r.update(seed={}), DONE),
 
@@ -426,7 +430,7 @@ def _rules_of_section_9() -> list[str]:
 def test_every_rule_of_section_9_has_a_vector() -> None:
     tested = {rule for vector in VECTORS for rule in vector["rules"]}
     rules = _rules_of_section_9()
-    assert len(rules) == 38
+    assert len(rules) == 39
     assert sorted(tested) == sorted(rules)
 
 

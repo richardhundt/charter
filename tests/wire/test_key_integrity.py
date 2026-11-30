@@ -186,17 +186,20 @@ def test_the_place_of_an_external_parameter_is_the_keys_every_mention_carries() 
     assert integrity.places == {"given": ["id"], "p": ["id", "r"], "q": ["id"], "unused": []}
 
 
-def test_the_engine_reads_the_home_and_the_place_from_the_model() -> None:
+def test_the_engine_reads_the_home_from_the_model_and_has_no_place() -> None:
+    """The engine asks under the keys of the home.  It has no place of an
+    external parameter: such a parameter is bound, because the seed has its
+    value and each slot is of the seed's enactment (``REC-11``)."""
     source = (ROOT / "tests/wire/protocols/reader-with-home.charter").read_text()
     protocol = Charters().compile(source)["ReaderWithHome"]
     rules = Engine(protocol).rules
-    assert rules.home == protocol.key_integrity().homes and rules.place == protocol.key_integrity().places
+    assert rules.home == protocol.key_integrity().homes and not hasattr(rules, "place")
 
 
 def test_key_integrity_is_worked_out_and_checked_in_one_place() -> None:
     """One check of the rule, in the model.  No other module of the source
-    makes a ``KeyIntegrity``, and none reads its violations: the engine and
-    the verifier ask the protocol for the home and the place.  Two places
+    makes a ``KeyIntegrity``, and none reads its violations: the engine asks
+    the protocol for the home, and the verifier for the home and the place.  Two places
     that check one rule can come to differ (Richard, 2026-11-29)."""
     made: list[str] = []
     read: list[str] = []

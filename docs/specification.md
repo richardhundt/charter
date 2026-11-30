@@ -770,7 +770,7 @@ Note: the same test walks the records of each protocol that the reference verifi
 
 ## 9. The engine
 
-**Status of this section:** draft of 2026-11-28, in two passes. The first: the record (9.1), the transaction (9.2), the outcome (9.4), the next record (9.5) and the order of each list (9.8). The second: what a role knows (9.3), the rules of `refused` and `conflict` (OUT-7, OUT-8 and OUT-10), the message templates of a role (9.6) and whether a record is done (9.7). The vectors for the engine are in `tests/engine/vectors/engine.json`, one or more for each rule of this section. Richard decided what an engine does with a record of the wrong form (REC-10); he has not reviewed the rest of the text.
+**Status of this section:** draft of 2026-11-28, in two passes. The first: the record (9.1), the transaction (9.2), the outcome (9.4), the next record (9.5) and the order of each list (9.8). The second: what a role knows (9.3), the rules of `refused` and `conflict` (OUT-7, OUT-8 and OUT-10), the message templates of a role (9.6) and whether a record is done (9.7). The vectors for the engine are in `tests/engine/vectors/engine.json`, one or more for each rule of this section. Richard decided what an engine does with a record of the wrong form (REC-10), and that a slot of another enactment makes a record one that an engine refuses (REC-11, 2026-11-30); he has not reviewed the rest of the text.
 
 An engine is a set of functions. Each function takes JSON values and returns a JSON value. An engine is made for one protocol, which this section calls "the protocol".
 
@@ -800,7 +800,9 @@ A slot is one accepted message. A slot is a JSON object.
 
 **REC-9.** Each value in the seed and in a slot MUST be a value of the type of its parameter, in its normal form (section 6). [ours]
 
-**REC-10.** If a record breaks one of the rules REC-1 to REC-8, an engine MUST refuse the record. For such a record, an engine MUST NOT return an outcome, a record or a list of message templates. [ours]
+**REC-11.** If a key of a slot is an external parameter, the value of the key in the slot MUST be equal to the value of the parameter in the seed. [ours]
+
+**REC-10.** If a record breaks one of the rules REC-1 to REC-8, or the rule REC-11, an engine MUST refuse the record. For such a record, an engine MUST NOT return an outcome, a record or a list of message templates. [ours]
 
 The answer of an engine that refuses a record is a JSON object: `{"record": "refused", "rules": [...]}`. The member `rules` has the form that section 3.1 defines for the answer of a loader.
 
@@ -808,7 +810,17 @@ Note: an engine does not have to find every rule that a record breaks. An engine
 
 Note: an engine does not have to check REC-9. The values in a record are the values that an engine put there when it accepted the messages (OUT-3, ENG-2). The caller keeps the record and is responsible for those values. This document defines no answer for a record that breaks REC-9 and no other rule.
 
-Note: a caller that needs to know that a record was not changed can sign the record or keep a chain of hashes. That is outside this document.
+Note: the seed has the value of each external key of the enactment. A slot with another value for an external key is a slot of another enactment: an engine refuses the transaction that would make it (OUT-7). Thus no engine makes a record that breaks REC-11. A caller can make one by mistake, for example with the seed of one enactment and the slots of another.
+
+Example: a record that breaks REC-11. The seed has `R-1` for the external key `id`, and the slot has `R-2`.
+
+```json
+{"protocol": "sha256:5f0c…",
+ "seed": {"id": "R-1"},
+ "slots": [{"message": "Left", "keys": {"id": "R-2"}, "out": {"p": "from a"}}]}
+```
+
+Note: the rules of this section do not show that a record was not changed. A changed record can keep each of them. A caller that needs to know that a record was not changed can sign the record or keep a chain of hashes. That is outside this document.
 
 Example: a record of a protocol with the external key `id`, after the message `Left` was accepted.
 
@@ -1067,6 +1079,8 @@ These terms are definitions. Each is about one record.
 1. The task has one or more whole binding.
 2. Each required parameter is bound in each whole binding of the task.
 3. For each binding of the task, a whole binding of the task has an equal value for each key of the binding.
+
+Note: an external parameter is bound in each whole binding, because each slot has the value of the seed for each external key (REC-11). The value in the seed is thus a value for each task of the record.
 
 Note: statement 2 is the completeness of LoST III-C: each parameter that is not nilable gets a value. Statement 3 says that nothing is left half made: each set of keys that a message started is part of a whole binding.
 
