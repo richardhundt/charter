@@ -138,10 +138,10 @@ def test_the_largest_precision_compiles_and_loads(case: dict[str, Any]) -> None:
 def test_a_declaration_with_no_such_digits_is_refused_in_charter(case: dict[str, str]) -> None:
     with pytest.raises(CharterError) as info:
         Charters().compile(_charter(case["type"]))
-    # That two whole numbers are written is the charter's form (CONF-8);
+    # That two whole numbers are written is the charter's form (CHA-7);
     # whether they are a precision and a scale is the model's rule (TYP-2).
     form = "takes two whole numbers" in case["error"]
-    assert info.value.rules == (["CONF-8"] if form else ["TYP-2"])
+    assert info.value.rules == (["CHA-7"] if form else ["TYP-2"])
     assert str(info.value).endswith(case["error"])
 
 
@@ -169,11 +169,11 @@ def test_a_scaled_decimal_aliases_only_the_same_digits() -> None:
           aliases { id: l.id | r.id; amount: l.amount | r.amount; }
         }
     """
-    Charters(composed("Decimal(12, 2)", "Decimal(12, 2)")).compile(both)
+    Charters().compile(composed("Decimal(12, 2)", "Decimal(12, 2)") + both)
     for left, right in (("Decimal(12, 2)", "Decimal"), ("Decimal", "Decimal(12, 2)"), ("Decimal(12, 2)", "Decimal(10, 2)")):
         with pytest.raises(CharterError) as info:
-            Charters(composed(left, right)).compile(both)
-        assert info.value.rules == ["CONF-8"], (left, right)
+            Charters().compile(composed(left, right) + both)
+        assert info.value.rules == ["CHA-24"], (left, right)
 
 
 def test_counting_the_digits_says_what_the_pattern_says() -> None:

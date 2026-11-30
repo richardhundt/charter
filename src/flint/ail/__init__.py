@@ -2,8 +2,7 @@
 protocol, in a charter.  Part II of the specification.
 
 * :class:`Charters` (:mod:`flint.ail.charters`) is where a caller starts.
-  It is made from the texts of a library's charters, or from none, and
-  holds one compiler for them::
+  A charter is one text, and uses only what it declares::
 
       charters = Charters()
       protocols = charters.compile(source)
@@ -21,8 +20,7 @@ protocol, in a charter.  Part II of the specification.
   * ``compile_file(path)`` gives one protocol from a ``.charter`` file, and
     ``read_file(path)`` reads a ``.charter`` file through the compiler and
     any other file as a protocol document.
-* :class:`Compiler` (:mod:`flint.ail.compiler`) is made from the parsed
-  charters of a library and compiles a parsed charter against them.
+* :class:`Compiler` (:mod:`flint.ail.compiler`) compiles a parsed charter.
 * :func:`parse_charter` turns source text into a syntax tree.
 * :class:`Printer` (:mod:`flint.ail.printer`) prints a protocol, with the
   head of its document, back as charter source.
@@ -34,15 +32,15 @@ them depends on it.
 from flint.ail.ast import Module, ProtocolDecl
 from flint.ail.charters import ACCEPTED, REFUSED, Charters
 from flint.ail.compiler import Compiler
-from flint.ail.errors import CHARTER_RULE, CannotPrint, CharterError, Span
+from flint.ail.errors import SYNTAX_RULE, CannotPrint, CharterError, Span
 from flint.ail.grammar import parse_charter
 from flint.ail.printer import Printer
 from flint.ail.types import Answer
 
 __all__ = [
     "ACCEPTED",
-    "CHARTER_RULE",
     "REFUSED",
+    "SYNTAX_RULE",
     "Answer",
     "CannotPrint",
     "CharterError",

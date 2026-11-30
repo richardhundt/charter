@@ -152,62 +152,45 @@ class TestComposition:
         assert "review.approved" in knows(collector)
         assert "review.approved" not in knows(source)
 
-    def test_align_is_equivalent_to_aliases(self, source: str):
-        library = Charters(source)
-        aligned = library.compile("""
-            protocol Aligned {
-              include Collection as collect;
-              include Review as review;
-              align {
-                collect.collector == review.requester;
-                collect.itemId == review.itemId;
-                collect.item == review.item;
-              }
-            }
-        """)["Aligned"]
-        assert [r.name for r in aligned.roles] == ["collect.collector", "collect.source", "review.reviewer"]
-        assert [p.name for p in aligned.key_parameters()] == ["collect.itemId"]
-
     def test_incompatible_binding_types_are_refused(self, source: str):
-        library = Charters(source)
         with pytest.raises(CharterError) as info:
-            library.compile("""
+            Charters().compile(source + """
                 protocol Bad {
                   include Collection as collect;
                   include Review as review;
                   aliases { x: collect.item | review.approved; }
                 }
             """)
-        assert info.value.rules == ["CONF-8"]
+        assert info.value.rules == ["CHA-24"]
 
     def test_key_with_non_key_is_refused(self):
-        library = Charters(
+        source = (
             "protocol A { roles { x: Agent; y: Agent; } bindings { k: UUID @key; v: UUID; }"
             " messages { x -> y.M { out k; out v; } } }"
         )
         with pytest.raises(CharterError) as info:
-            library.compile("""
+            Charters().compile(source + """
                 protocol Bad {
                   include A as p;
                   include A as q;
                   aliases { z: p.k | q.v; }
                 }
             """)
-        assert info.value.rules == ["CONF-8"]
+        assert info.value.rules == ["CHA-24"]
 
     def test_same_protocol_included_twice(self):
-        library = Charters(
+        source = (
             "protocol A { roles { x: Agent; y: Agent; } bindings { k: UUID @key; v: UUID; }"
             " messages { x -> y.M { out k; out v; } } }"
         )
-        twice = library.compile("protocol Twice { include A as p; include A as q; aliases { k: p.k | q.k; } }")["Twice"]
+        twice = Charters().compile(source + "protocol Twice { include A as p; include A as q; aliases { k: p.k | q.k; } }")["Twice"]
         assert [m.name for m in twice.messages] == ["p.M", "q.M"]
         assert [p.name for p in twice.key_parameters()] == ["k"]
 
-    def test_library_error_points_into_the_library_source(self, source: str):
-        broken = source.replace("reviewer: Reviewer;", "reviewer: Nobody;")
+    def test_an_error_in_an_included_protocol_points_at_its_declaration(self, source: str):
+        broken = source.replace("reviewer: Reviewer;", "reviewer: Nobody;") + "protocol C { include Review as review; }"
         with pytest.raises(CharterError) as info:
-            Charters(broken).compile("protocol C { include Review as review; }")
+            Charters().compile(broken)
         err = info.value
         assert err.rules == ["ROL-1"] and err.source == broken
         assert err.span is not None
@@ -215,22 +198,21 @@ class TestComposition:
         assert "reviewer: Nobody;" in broken.splitlines()[line - 1]
 
     def test_role_aliased_with_binding_is_refused(self, source: str):
-        library = Charters(source)
         with pytest.raises(CharterError) as info:
-            library.compile("""
+            Charters().compile(source + """
                 protocol Bad {
                   include Collection as collect;
                   include Review as review;
                   aliases { x: collect.collector | review.item; }
                 }
             """)
-        assert info.value.rules == ["CONF-8"]
+        assert info.value.rules == ["CHA-21"]
 
     def test_missing_component_and_cycles(self):
         err = _error("protocol C { include Missing as m; }")
-        assert err.rules == ["CONF-8"]
+        assert err.rules == ["CHA-17"]
         err = _error("protocol A { include B as b; }  protocol B { include A as a; }")
-        assert err.rules == ["CONF-8"]
+        assert err.rules == ["CHA-18"]
 
 
 class TestErrors:
@@ -246,7 +228,7 @@ class TestErrors:
         assert _error(MINIMAL.format(bindings="id: UUID @key;", messages="a -> b.M { out id; out x; }")).rules == ["MSG-2"]
 
     def test_unknown_type(self):
-        assert _error(MINIMAL.format(bindings="id: Widget @key;", messages="a -> b.M { out id; }")).rules == ["CONF-8"]
+        assert _error(MINIMAL.format(bindings="id: Widget @key;", messages="a -> b.M { out id; }")).rules == ["CHA-4"]
 
     @pytest.mark.parametrize("written", ["Robot", "Human"])
     def test_unknown_role_type(self, written: str):
@@ -279,7 +261,7 @@ class TestErrors:
         assert _error(MINIMAL.format(bindings="id: UUID @key;", messages="a -> a.M { out id; }")).rules == ["MSG-1"]
 
     def test_unknown_annotation(self):
-        assert _error(MINIMAL.format(bindings="id: UUID @key @primary;", messages="a -> b.M { out id; }")).rules == ["CONF-8"]
+        assert _error(MINIMAL.format(bindings="id: UUID @key @primary;", messages="a -> b.M { out id; }")).rules == ["CHA-10"]
 
     def test_ui_is_no_annotation(self):
         # Presentation is outside the language (spec 6.7): the grammar parses
@@ -288,27 +270,27 @@ class TestErrors:
             bindings='id: UUID @key; when: Date @ui({ label: "Date (local)", control: "date" });',
             messages="a -> b.M { out id; out when; }",
         ))
-        assert error.rules == ["CONF-8"]
+        assert error.rules == ["CHA-10"]
         assert "binding 'when': unknown annotation '@ui'" in str(error)
 
     def test_role_annotation(self):
         p = _compile_one("id: UUID @key; who: String @role(b);", "a -> b.M { out id; out who; }")
         assert p.parameter("who").role == "b"
         assert _error(MINIMAL.format(bindings="id: UUID @key; who: String @role(c);", messages="a -> b.M { out id; out who; }")).rules == ["PAR-8"]
-        assert _error(MINIMAL.format(bindings="id: UUID @key; who: String @role;", messages="a -> b.M { out id; out who; }")).rules == ["CONF-8"]
+        assert _error(MINIMAL.format(bindings="id: UUID @key; who: String @role;", messages="a -> b.M { out id; out who; }")).rules == ["CHA-12"]
 
     def test_text_is_not_a_type(self):
         """``Text`` validated exactly as ``String`` does and was a second
         name for it; ``String`` is the one name (decided 2026-11-24)."""
         refused = _error(MINIMAL.format(bindings="id: UUID @key; body: Text;", messages="a -> b.M { out id; out body; }"))
-        assert refused.rules == ["CONF-8"]
+        assert refused.rules == ["CHA-4"]
         assert "unknown type 'Text'" in str(refused)
         p = _compile_one("id: UUID @key; body: String;", "a -> b.M { out id; out body; }")
         assert p.parameter("body").type == ScalarType(name=Scalar.STRING)
 
     def test_cyclic_type_alias(self):
         err = _error("type A = B; type B = A; " + MINIMAL.format(bindings="id: A @key;", messages="a -> b.M { out id; }"))
-        assert err.rules == ["CONF-8"] and "itself" in err.message
+        assert err.rules == ["CHA-5"] and "itself" in err.message
 
     @pytest.mark.parametrize("block", [
         "constraints { ok is true; }",
@@ -328,7 +310,7 @@ class TestErrors:
             }}
         """
         err = _error(source)
-        assert err.rules == ["CONF-8"]
+        assert err.rules == ["CHA-1"]
         line, _ = err.span.line_col(source) if err.span else (0, 0)
         assert block.split()[0] in source.splitlines()[line - 1]
         assert Charters().compile(source.replace(block, ""))["P"].name == "P"
@@ -431,13 +413,13 @@ class TestWhatTheReviewFound:
     @pytest.mark.parametrize("annotation", ["@key(zzz)", "@key(1)"])
     def test_a_built_in_annotation_with_no_meaning_for_an_argument_refuses_one(self, annotation):
         err = _error(self._source(key_argument=annotation.removeprefix("@key")))
-        assert err.rules == ["CONF-8"] and "@key takes no argument" in err.message
+        assert err.rules == ["CHA-12"] and "@key takes no argument" in err.message
 
     @pytest.mark.parametrize("name", ["private", "nilable", "external"])
     def test_the_same_for_the_other_marks(self, name):
         source = self._source().replace("ok: Boolean;", f"ok: Boolean @{name}(1);")
         err = _error(source)
-        assert err.rules == ["CONF-8"] and f"@{name} takes no argument" in err.message
+        assert err.rules == ["CHA-12"] and f"@{name} takes no argument" in err.message
 
     def test_fresh_is_not_a_mark_of_the_language(self):
         """Until 2026-11-27 ``@fresh`` was accepted and meant nothing.  It
@@ -445,7 +427,7 @@ class TestWhatTheReviewFound:
         declares it, and then passed through as data."""
         source = self._source().replace("ok: Boolean;", "ok: Boolean @fresh;")
         err = _error(source)
-        assert err.rules == ["CONF-8"] and "unknown annotation '@fresh'" in err.message
+        assert err.rules == ["CHA-10"] and "unknown annotation '@fresh'" in err.message
         [document] = Charters().documents("annotation fresh;\n" + source).values()
         assert document["head"]["annotations"]["ok"] == {"fresh": None}
 
@@ -453,7 +435,7 @@ class TestWhatTheReviewFound:
         """Python's own rule for an identifier let ``_x`` through, which the
         grammar does not read as one."""
         source = self._source().replace("ok: Boolean;", "ok: String @role(_x);")
-        assert _error(source).rules == ["CONF-8"]
+        assert _error(source).rules == ["CHA-12"]
 
     @pytest.mark.parametrize(("source", "rule", "sentence"), [
         ("protocol P { roles { a: Agent; } bindings { id: UUID @key @external; } messages { } }", "PRO-2",
@@ -475,10 +457,10 @@ class TestWhatTheReviewFound:
         declared = "annotation r;\n" + self._source().replace("ok: Boolean;", "ok: Boolean @r({argument});")
         for argument in ('NaN', '{"a": 1, "a": 2}'):
             err = _error(declared.replace("{argument}", argument))
-            assert err.rules == ["CONF-8"], argument
+            assert err.rules == ["CHA-13"], argument
         ok = Charters().documents(declared.replace("{argument}", '{"a": 1}'))["P"]
         assert ok["head"]["annotations"]["ok"] == {"r": {"a": 1}}
 
     def test_a_no_break_space_is_not_white_space(self):
         with_nbsp = self._source().replace("ok: Boolean;", "ok: Boolean;")
-        assert _error(with_nbsp).rules == ["CONF-8"]
+        assert _error(with_nbsp).rules == ["CHA-1"]

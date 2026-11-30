@@ -1,5 +1,5 @@
 {
-  "description": "Texts for Appendix B of the specification, the grammar of a charter. A text with the answer 'accepted' is a whole charter that the grammar matches. A text with the answer 'refused' has one fault of syntax; a compiler refuses it and names CONF-8.",
+  "description": "Texts for Appendix B of the specification, the grammar of a charter. A text with the answer 'accepted' is a whole charter that the grammar matches. A text with the answer 'refused' has one fault of syntax; a compiler refuses it and names CHA-1.",
   "vectors": [
     {
       "name": "B.4: the empty text has no declaration",
@@ -106,7 +106,7 @@
       "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { /// d\n id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -114,7 +114,7 @@
       "charter": "protocol P { roles { /// d\n a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -122,7 +122,7 @@
       "charter": "protocol P { /// d\n roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -130,7 +130,7 @@
       "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }\n/// d\n",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -138,7 +138,7 @@
       "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String[ ]; } messages { a -> b.M { out id; out v; } } }",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -146,15 +146,7 @@
       "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a - > b.M { out id; out v; } } }",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
-      ]
-    },
-    {
-      "name": "B.3: white space inside ==",
-      "charter": "protocol Give {\n  roles { giver: Agent; taker: Agent; }\n  bindings { id: String @key; gift: String; }\n  messages { giver -> taker.Hand { out id; out gift; } }\n}\nprotocol Use {\n  roles { holder: Agent; user: Agent; }\n  bindings { id: String @key @external; gift: String @external; used: String; }\n  messages { holder -> user.Pass { in id; in gift; } user -> holder.Done { in id; out used; } }\n}\nprotocol Both {\n  include Give as give;\n  include Use as use;\n  align { give.giver = = use.user; }\n  aliases {\n    middle: give . taker | use.holder;\n    id: give.id | use . id;\n    gift: give.gift | use.gift;\n  }\n}\n",
-      "answer": "refused",
-      "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -162,7 +154,7 @@
       "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -170,7 +162,7 @@
       "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } } /* x",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -178,7 +170,7 @@
       "charter": "/* a /* b */ c */ protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -186,7 +178,7 @@
       "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: \"a\nb\"; } messages { a -> b.M { out id; out v; } } }",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -194,7 +186,7 @@
       "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: \"a\\qb\"; } messages { a -> b.M { out id; out v; } } }",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -202,7 +194,7 @@
       "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: \"a; } messages { a -> b.M { out id; out v; } } }",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -210,7 +202,7 @@
       "charter": "roleType R { a: .5; }\nprotocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -218,7 +210,7 @@
       "charter": "roleType R { a: 1e3; }\nprotocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -226,7 +218,7 @@
       "charter": "protocol P { roles { 9a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -234,7 +226,7 @@
       "charter": "protocol P { roles { _a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -242,7 +234,7 @@
       "charter": "protocols P { }",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -250,7 +242,7 @@
       "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { output id; out v; } } }",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -258,7 +250,7 @@
       "charter": "annotation n;\nprotocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String @n((a); } messages { a -> b.M { out id; out v; } } }",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -266,7 +258,7 @@
       "charter": "roleType R;\nprotocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } }",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -274,7 +266,7 @@
       "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id out v; } } }",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -282,7 +274,7 @@
       "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> b.M { out id; out v; } } } extra",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -290,7 +282,7 @@
       "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } messages { a -> M { out id; out v; } } }",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -298,7 +290,15 @@
       "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: String; } keys { K(id); } messages { a -> b.M { out id; out v; } } }",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
+      ]
+    },
+    {
+      "name": "B.4: an align item",
+      "charter": "protocol Give {\n  roles { giver: Agent; taker: Agent; }\n  bindings { id: String @key; gift: String; }\n  messages { giver -> taker.Hand { out id; out gift; } }\n}\nprotocol Use {\n  roles { holder: Agent; user: Agent; }\n  bindings { id: String @key @external; gift: String @external; used: String; }\n  messages { holder -> user.Pass { in id; in gift; } user -> holder.Done { in id; out used; } }\n}\nprotocol Both {\n  include Give as give;\n  include Use as use;\n  align { give.giver == use.user; }\n  aliases {\n    middle: give . taker | use.holder;\n    id: give.id | use . id;\n    gift: give.gift | use.gift;\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-1"
       ]
     },
     {
@@ -306,7 +306,7 @@
       "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: Ref<>; } messages { a -> b.M { out id; out v; } } }",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -314,7 +314,7 @@
       "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: Decimal(12 2); } messages { a -> b.M { out id; out v; } } }",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -322,7 +322,7 @@
       "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: { a: String }; } messages { a -> b.M { out id; out v; } } }",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -330,7 +330,7 @@
       "charter": "protocol P { roles { a: Agent; b: Agent; } bindings { id: String @key; v: \"a\" |; } messages { a -> b.M { out id; out v; } } }",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     }
   ]

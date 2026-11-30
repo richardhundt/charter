@@ -106,12 +106,12 @@ def test_a_declared_type_keeps_its_name_and_its_chain() -> None:
     assert protocol.role_type_chain(AGENT) == [AGENT]
 
 
-def test_a_type_declared_in_a_library_is_known() -> None:
-    library = Charters("roleType Human\nroleType API")
-    protocol = library.compile(_charter("a: Human; b: API;"))["P"]
+def test_a_type_declared_in_the_charter_is_known() -> None:
+    declared = "roleType Human\nroleType API\n"
+    protocol = Charters().compile(declared + _charter("a: Human; b: API;"))["P"]
     assert _types(protocol) == {"a": "Human", "b": "API"}
     with pytest.raises(CharterError, match="unknown role type 'Robot'"):
-        library.compile(_charter("a: Robot; b: API;"))
+        Charters().compile(declared + _charter("a: Robot; b: API;"))
 
 
 def test_a_type_that_extends_an_unknown_type_or_itself_is_refused() -> None:
@@ -163,9 +163,9 @@ def test_the_body_of_a_declaration_is_kept_and_changes_no_hash() -> None:
     assert one == two == plain
 
 
-def test_the_body_of_a_type_in_a_library_is_kept() -> None:
-    library = Charters("roleType Human { interactive: true; }\nroleType Senior extends Human { level: 2; }")
-    document = library.documents(_charter("a: Senior; b: Agent;"))["P"]
+def test_the_body_of_a_type_is_kept() -> None:
+    declared = "roleType Human { interactive: true; }\nroleType Senior extends Human { level: 2; }\n"
+    document = Charters().documents(declared + _charter("a: Senior; b: Agent;"))["P"]
     assert document["head"]["roleTypes"] == {"Human": {"interactive": True}, "Senior": {"level": 2}}
 
 
@@ -183,7 +183,7 @@ def test_the_printer_writes_the_body_and_it_compiles_back() -> None:
 def test_an_entry_written_twice_in_a_body_is_refused() -> None:
     with pytest.raises(CharterError, match="roleType 'Human' gives the entry 'level' twice") as refused:
         _compile("a: Human; b: Agent;", "roleType Human { level: 1; level: 2; }")
-    assert refused.value.rules == ["CONF-8"]
+    assert refused.value.rules == ["CHA-15"]
 
 
 def test_a_number_the_charter_cannot_write_is_refused_by_the_printer() -> None:
@@ -277,11 +277,11 @@ protocol Both {
     ("Human", "Human", "Human"),
 ])
 def test_merged_roles_take_the_more_specific_type(left: str, right: str, merged: str) -> None:
-    both = Charters(PARTS.format(left=left, right=right)).compile(BOTH)["Both"]
+    both = Charters().compile(PARTS.format(left=left, right=right) + BOTH)["Both"]
     assert _types(both)["first"] == merged
 
 
 def test_merged_roles_of_unrelated_types_are_refused() -> None:
     with pytest.raises(CharterError, match="role 'first' aliases incompatible role types 'Human' and 'Robot'") as refused:
-        Charters(PARTS.format(left="Human", right="Robot")).compile(BOTH)
-    assert refused.value.rules == ["CONF-8"]
+        Charters().compile(PARTS.format(left="Human", right="Robot") + BOTH)
+    assert refused.value.rules == ["CHA-23"]

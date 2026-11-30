@@ -7,6 +7,11 @@
       "answer": "accepted"
     },
     {
+      "name": "the charter of section 14.6 as it is",
+      "charter": "roleType Human\nroleType Robot\nannotation tag;\n\nprotocol Left {\n  roles { a: Human; b: Agent; }\n  bindings { id: String @key; v: String @tag(1); who: String @role(b); }\n  messages { a -> b.M { out id; out v; out who; } }\n}\n\nprotocol Right {\n  roles { c: Agent; d: Agent; }\n  bindings { id: String @key @external; w: String; }\n  messages { c -> d.N { in id; out w; } }\n}\n\nprotocol Both {\n  include Left as l;\n  include Right as r;\n  aliases {\n    id: l.id | r.id;\n  }\n}\n",
+      "answer": "accepted"
+    },
+    {
       "name": "one role",
       "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
       "answer": "refused",
@@ -61,7 +66,7 @@
       "charter": "roleType Human\nroleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
       "answer": "refused",
       "breaks": [
-        "CONF-8",
+        "CHA-14",
         "ROL-2"
       ]
     },
@@ -70,7 +75,7 @@
       "charter": "roleType Human\nroleType Agent\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
       "answer": "refused",
       "breaks": [
-        "CONF-8",
+        "CHA-14",
         "ROL-2",
         "ROL-3"
       ]
@@ -80,6 +85,7 @@
       "charter": "roleType Human extends Ghost\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
       "answer": "refused",
       "breaks": [
+        "CHA-14",
         "ROL-3"
       ]
     },
@@ -88,6 +94,7 @@
       "charter": "roleType Human extends Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
       "answer": "refused",
       "breaks": [
+        "CHA-14",
         "ROL-3"
       ]
     },
@@ -263,6 +270,7 @@
       "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: Decimal(2, 5);\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
       "answer": "refused",
       "breaks": [
+        "CHA-8",
         "TYP-2"
       ]
     },
@@ -271,6 +279,7 @@
       "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: { w: String; w: String; };\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
       "answer": "refused",
       "breaks": [
+        "CHA-8",
         "TYP-3"
       ]
     },
@@ -279,6 +288,7 @@
       "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: \"low\" | \"low\";\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
       "answer": "refused",
       "breaks": [
+        "CHA-8",
         "TYP-4"
       ]
     },
@@ -287,7 +297,7 @@
       "charter": "roleType Human\nkind Draft;\n\nprotocol Review [\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -295,40 +305,7 @@
       "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    9author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
-      ]
-    },
-    {
-      "name": "a type that is not declared",
-      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: Widget;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
-      "answer": "refused",
-      "breaks": [
-        "CONF-8"
-      ]
-    },
-    {
-      "name": "a reference to a kind that is not declared",
-      "charter": "roleType Human\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
-      "answer": "refused",
-      "breaks": [
-        "CONF-8",
-        "TYP-5"
-      ]
-    },
-    {
-      "name": "an annotation that is not declared",
-      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String @ui;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
-      "answer": "refused",
-      "breaks": [
-        "CONF-8"
-      ]
-    },
-    {
-      "name": "a type defined in terms of itself",
-      "charter": "roleType Human\nkind Draft;\ntype Loop = Loop;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
-      "answer": "refused",
-      "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -336,7 +313,7 @@
       "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  keys { Turn(id); }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-1"
       ]
     },
     {
@@ -344,7 +321,242 @@
       "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key @fresh;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
       "answer": "refused",
       "breaks": [
-        "CONF-8"
+        "CHA-10"
+      ]
+    },
+    {
+      "name": "a type declared twice",
+      "charter": "roleType Human\nkind Draft;\ntype T = String;\ntype T = String;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-2"
+      ]
+    },
+    {
+      "name": "a kind declared twice in the charter",
+      "charter": "roleType Human\nkind Draft;\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-2"
+      ]
+    },
+    {
+      "name": "an annotation declared twice",
+      "charter": "roleType Human\nkind Draft;\nannotation ui;\nannotation ui;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-2"
+      ]
+    },
+    {
+      "name": "a type with the name of a scalar",
+      "charter": "roleType Human\nkind Draft;\ntype String = Integer;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-3"
+      ]
+    },
+    {
+      "name": "a kind with the name of a scalar",
+      "charter": "roleType Human\nkind Draft;\nkind String;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-3"
+      ]
+    },
+    {
+      "name": "a name that is a type and a kind",
+      "charter": "roleType Human\nkind Draft;\ntype Draft = String;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-3"
+      ]
+    },
+    {
+      "name": "a type that is not declared",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: Widget;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-4"
+      ]
+    },
+    {
+      "name": "a kind written as a type",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: Draft;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-4"
+      ]
+    },
+    {
+      "name": "a type defined in terms of itself",
+      "charter": "roleType Human\nkind Draft;\ntype Loop = Loop;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-5"
+      ]
+    },
+    {
+      "name": "a type defined in terms of itself through another",
+      "charter": "roleType Human\nkind Draft;\ntype A = B[];\ntype B = A?;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-5"
+      ]
+    },
+    {
+      "name": "a reference to a kind that is not declared",
+      "charter": "roleType Human\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-6",
+        "TYP-5"
+      ]
+    },
+    {
+      "name": "a decimal with one argument",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: Decimal(5);\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-7"
+      ]
+    },
+    {
+      "name": "a decimal with parentheses and no argument",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: Decimal();\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-7"
+      ]
+    },
+    {
+      "name": "a decimal with an argument that is not digits",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: Decimal(-1, 0);\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-7"
+      ]
+    },
+    {
+      "name": "a declared type that no binding has, with one field twice",
+      "charter": "roleType Human\nkind Draft;\ntype Spare = { w: String; w: String; };\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-8",
+        "TYP-3"
+      ]
+    },
+    {
+      "name": "an annotation declared with the name of a built-in one",
+      "charter": "roleType Human\nkind Draft;\nannotation key;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-9"
+      ]
+    },
+    {
+      "name": "an annotation that is not declared",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String @ui;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-10"
+      ]
+    },
+    {
+      "name": "a built-in annotation twice on one binding",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-11"
+      ]
+    },
+    {
+      "name": "a declared annotation twice on one binding",
+      "charter": "roleType Human\nkind Draft;\nannotation ui;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String @ui @ui(1);\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-11"
+      ]
+    },
+    {
+      "name": "a key annotation with an argument",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key(1);\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-12"
+      ]
+    },
+    {
+      "name": "a role annotation with no argument",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String @role;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-12"
+      ]
+    },
+    {
+      "name": "a role annotation whose argument is a string",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String @role(\"author\");\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-12"
+      ]
+    },
+    {
+      "name": "an argument that is not a JSON value",
+      "charter": "roleType Human\nkind Draft;\nannotation ui;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String @ui(soon);\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-13"
+      ]
+    },
+    {
+      "name": "an argument that is null",
+      "charter": "roleType Human\nkind Draft;\nannotation ui;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String @ui(null);\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-13"
+      ]
+    },
+    {
+      "name": "an argument with one name twice",
+      "charter": "roleType Human\nkind Draft;\nannotation ui;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String @ui({\"a\": 1, \"a\": 2});\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-13"
+      ]
+    },
+    {
+      "name": "a role type that no role has and that extends itself",
+      "charter": "roleType Human\nroleType Loop extends Loop\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-14",
+        "ROL-3"
+      ]
+    },
+    {
+      "name": "a role type with one entry twice",
+      "charter": "roleType Human { level: 1; level: 2; }\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-15"
+      ]
+    },
+    {
+      "name": "an entry whose number has no finite double",
+      "charter": "roleType Human { level: 9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999; }\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-16"
+      ]
+    },
+    {
+      "name": "an argument that makes the document nested deeper than 64",
+      "charter": "roleType Human\nkind Draft;\nannotation ui;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String @ui([[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]);\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-16"
       ]
     },
     {
@@ -361,6 +573,118 @@
       "answer": "refused",
       "breaks": [
         "PAR-7"
+      ]
+    },
+    {
+      "name": "a protocol declared twice",
+      "charter": "roleType Human\nkind Draft;\n\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\nprotocol Review {\n  roles {\n    author: Human;\n    reviewer: Agent;\n  }\n\n  bindings {\n    id: String @key;\n    draft: Ref<Draft>;\n    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      in draft;\n      out verdict;\n    }\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-2"
+      ]
+    },
+    {
+      "name": "an include of a protocol that is not declared",
+      "charter": "roleType Human\nroleType Robot\nannotation tag;\n\nprotocol Left {\n  roles { a: Human; b: Agent; }\n  bindings { id: String @key; v: String @tag(1); who: String @role(b); }\n  messages { a -> b.M { out id; out v; out who; } }\n}\n\nprotocol Right {\n  roles { c: Agent; d: Agent; }\n  bindings { id: String @key @external; w: String; }\n  messages { c -> d.N { in id; out w; } }\n}\n\nprotocol Both {\n  include Left as l;\n  include Right as r;\n  include Missing as m;\n  aliases {\n    id: l.id | r.id;\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-17"
+      ]
+    },
+    {
+      "name": "a protocol that includes itself through another",
+      "charter": "roleType Human\nroleType Robot\nannotation tag;\n\nprotocol Left {\n  include Both as x;\n  roles { a: Human; b: Agent; }\n  bindings { id: String @key; v: String @tag(1); who: String @role(b); }\n  messages { a -> b.M { out id; out v; out who; } }\n}\n\nprotocol Right {\n  roles { c: Agent; d: Agent; }\n  bindings { id: String @key @external; w: String; }\n  messages { c -> d.N { in id; out w; } }\n}\n\nprotocol Both {\n  include Left as l;\n  include Right as r;\n  aliases {\n    id: l.id | r.id;\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-18"
+      ]
+    },
+    {
+      "name": "two includes with one alias",
+      "charter": "roleType Human\nroleType Robot\nannotation tag;\n\nprotocol Left {\n  roles { a: Human; b: Agent; }\n  bindings { id: String @key; v: String @tag(1); who: String @role(b); }\n  messages { a -> b.M { out id; out v; out who; } }\n}\n\nprotocol Right {\n  roles { c: Agent; d: Agent; }\n  bindings { id: String @key @external; w: String; }\n  messages { c -> d.N { in id; out w; } }\n}\n\nprotocol Both {\n  include Left as l;\n  include Right as r;\n  include Right as l;\n  aliases {\n    id: l.id | r.id;\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-19"
+      ]
+    },
+    {
+      "name": "a member that the included protocol has not",
+      "charter": "roleType Human\nroleType Robot\nannotation tag;\n\nprotocol Left {\n  roles { a: Human; b: Agent; }\n  bindings { id: String @key; v: String @tag(1); who: String @role(b); }\n  messages { a -> b.M { out id; out v; out who; } }\n}\n\nprotocol Right {\n  roles { c: Agent; d: Agent; }\n  bindings { id: String @key @external; w: String; }\n  messages { c -> d.N { in id; out w; } }\n}\n\nprotocol Both {\n  include Left as l;\n  include Right as r;\n  aliases {\n    id: l.id | r.nothing;\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-20"
+      ]
+    },
+    {
+      "name": "a member under an alias that no include has",
+      "charter": "roleType Human\nroleType Robot\nannotation tag;\n\nprotocol Left {\n  roles { a: Human; b: Agent; }\n  bindings { id: String @key; v: String @tag(1); who: String @role(b); }\n  messages { a -> b.M { out id; out v; out who; } }\n}\n\nprotocol Right {\n  roles { c: Agent; d: Agent; }\n  bindings { id: String @key @external; w: String; }\n  messages { c -> d.N { in id; out w; } }\n}\n\nprotocol Both {\n  include Left as l;\n  include Right as r;\n  aliases {\n    id: l.id | q.id;\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-20"
+      ]
+    },
+    {
+      "name": "a member that is the name of a role and of a parameter",
+      "charter": "roleType Human\nroleType Robot\nannotation tag;\n\nprotocol Left {\n  roles { a: Human; b: Agent; }\n  bindings { id: String @key; v: String @tag(1); who: String @role(b); }\n  messages { a -> b.M { out id; out v; out who; } }\n}\n\nprotocol Right {\n  roles { c: Agent; d: Agent; w: Agent; }\n  bindings { id: String @key @external; w: String; }\n  messages { c -> d.N { in id; out w; } }\n}\n\nprotocol Both {\n  include Left as l;\n  include Right as r;\n  aliases {\n    id: l.id | r.id;\n    x: r.w;\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-20"
+      ]
+    },
+    {
+      "name": "an entry with a role and a parameter",
+      "charter": "roleType Human\nroleType Robot\nannotation tag;\n\nprotocol Left {\n  roles { a: Human; b: Agent; }\n  bindings { id: String @key; v: String @tag(1); who: String @role(b); }\n  messages { a -> b.M { out id; out v; out who; } }\n}\n\nprotocol Right {\n  roles { c: Agent; d: Agent; }\n  bindings { id: String @key @external; w: String; }\n  messages { c -> d.N { in id; out w; } }\n}\n\nprotocol Both {\n  include Left as l;\n  include Right as r;\n  aliases {\n    id: l.id | r.id | r.c;\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-21"
+      ]
+    },
+    {
+      "name": "a member in two entries",
+      "charter": "roleType Human\nroleType Robot\nannotation tag;\n\nprotocol Left {\n  roles { a: Human; b: Agent; }\n  bindings { id: String @key; v: String @tag(1); who: String @role(b); }\n  messages { a -> b.M { out id; out v; out who; } }\n}\n\nprotocol Right {\n  roles { c: Agent; d: Agent; }\n  bindings { id: String @key @external; w: String; }\n  messages { c -> d.N { in id; out w; } }\n}\n\nprotocol Both {\n  include Left as l;\n  include Right as r;\n  aliases {\n    id: l.id | r.id;\n    other: l.id;\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-22"
+      ]
+    },
+    {
+      "name": "two roles that are one, of role types that do not extend each other",
+      "charter": "roleType Human\nroleType Robot\nannotation tag;\n\nprotocol Left {\n  roles { a: Human; b: Agent; }\n  bindings { id: String @key; v: String @tag(1); who: String @role(b); }\n  messages { a -> b.M { out id; out v; out who; } }\n}\n\nprotocol Right {\n  roles { c: Robot; d: Agent; }\n  bindings { id: String @key @external; w: String; }\n  messages { c -> d.N { in id; out w; } }\n}\n\nprotocol Both {\n  include Left as l;\n  include Right as r;\n  aliases {\n    id: l.id | r.id;\n    one: l.a | r.c;\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-23"
+      ]
+    },
+    {
+      "name": "two parameters that are one, of different types",
+      "charter": "roleType Human\nroleType Robot\nannotation tag;\n\nprotocol Left {\n  roles { a: Human; b: Agent; }\n  bindings { id: String @key; v: String @tag(1); who: String @role(b); }\n  messages { a -> b.M { out id; out v; out who; } }\n}\n\nprotocol Right {\n  roles { c: Agent; d: Agent; }\n  bindings { id: String @key @external; w: Integer; }\n  messages { c -> d.N { in id; out w; } }\n}\n\nprotocol Both {\n  include Left as l;\n  include Right as r;\n  aliases {\n    id: l.id | r.id;\n    x: l.v | r.w;\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-24"
+      ]
+    },
+    {
+      "name": "a key and a non-key that are one",
+      "charter": "roleType Human\nroleType Robot\nannotation tag;\n\nprotocol Left {\n  roles { a: Human; b: Agent; }\n  bindings { id: String @key; v: String @tag(1); who: String @role(b); }\n  messages { a -> b.M { out id; out v; out who; } }\n}\n\nprotocol Right {\n  roles { c: Agent; d: Agent; }\n  bindings { id: String @key @external; w: String; }\n  messages { c -> d.N { in id; out w; } }\n}\n\nprotocol Both {\n  include Left as l;\n  include Right as r;\n  aliases {\n    id: l.id | r.w;\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-24"
+      ]
+    },
+    {
+      "name": "two parameters that are one, with the mark role for two roles",
+      "charter": "roleType Human\nroleType Robot\nannotation tag;\n\nprotocol Left {\n  roles { a: Human; b: Agent; }\n  bindings { id: String @key; v: String @tag(1); who: String @role(b); }\n  messages { a -> b.M { out id; out v; out who; } }\n}\n\nprotocol Right {\n  roles { c: Agent; d: Agent; }\n  bindings { id: String @key @external; w: String @role(d); }\n  messages { c -> d.N { in id; out w; } }\n}\n\nprotocol Both {\n  include Left as l;\n  include Right as r;\n  aliases {\n    id: l.id | r.id;\n    x: l.who | r.w;\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-24"
+      ]
+    },
+    {
+      "name": "two parameters that are one, with two arguments of one annotation",
+      "charter": "roleType Human\nroleType Robot\nannotation tag;\n\nprotocol Left {\n  roles { a: Human; b: Agent; }\n  bindings { id: String @key; v: String @tag(1); who: String @role(b); }\n  messages { a -> b.M { out id; out v; out who; } }\n}\n\nprotocol Right {\n  roles { c: Agent; d: Agent; }\n  bindings { id: String @key @external; w: String @tag(2); }\n  messages { c -> d.N { in id; out w; } }\n}\n\nprotocol Both {\n  include Left as l;\n  include Right as r;\n  aliases {\n    id: l.id | r.id;\n    x: l.v | r.w;\n  }\n}\n",
+      "answer": "refused",
+      "breaks": [
+        "CHA-24"
       ]
     }
   ]

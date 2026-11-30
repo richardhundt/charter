@@ -4,7 +4,7 @@ vectors.
 Each vector is one text.  A text that the grammar matches is a whole
 charter here, so that a compiler accepts it.  A text that the grammar does
 not match has one fault of syntax, and a compiler refuses it and names
-``CONF-8``.
+``CHA-1``.
 
 The vectors have the form of ``vectors/charter_refusals.json``: the text
 under ``charter``, the ``answer``, and for a refusal every rule that is
@@ -110,7 +110,6 @@ REFUSED: list[tuple[str, str]] = [
     ("B.3: a doc comment after the last declaration", SMALL + "\n/// d\n"),
     ("B.3: white space inside []", _typed("String[ ]")),
     ("B.3: white space inside ->", _changed("a -> b.M", "a - > b.M")),
-    ("B.3: white space inside ==", COMPOSED.replace("  aliases {", "  align { give.giver = = use.user; }\n  aliases {")),
     ("B.2: a no-break space is not white space", _changed("roles {", "roles {")),
     ("B.2: a block comment that does not end", SMALL + " /* x"),
     ("B.2: a block comment inside a block comment", "/* a /* b */ c */ " + SMALL),
@@ -129,6 +128,8 @@ REFUSED: list[tuple[str, str]] = [
     ("B.4: text after the last declaration", SMALL + " extra"),
     ("B.4: a message with no receiver", _changed("a -> b.M", "a -> M")),
     ("B.4: an item that is not one", _changed("messages {", "keys { K(id); } messages {")),
+    # Until 2026-11-30 a protocol had the item ``align``, a second way to say what ``aliases`` says.
+    ("B.4: an align item", COMPOSED.replace("  aliases {", "  align { give.giver == use.user; }\n  aliases {")),
     ("B.5: a reference with no name", _typed("Ref<>")),
     ("B.5: decimal digits with no comma", _typed("Decimal(12 2)")),
     ("B.5: a struct field with no semicolon", _typed("{ a: String }")),
@@ -141,12 +142,12 @@ def build_vectors() -> dict[str, Any]:
     for name, text in ACCEPTED:
         vectors.append({"name": name, "charter": text, "answer": "accepted"})
     for name, text in REFUSED:
-        vectors.append({"name": name, "charter": text, "answer": "refused", "breaks": ["CONF-8"]})
+        vectors.append({"name": name, "charter": text, "answer": "refused", "breaks": ["CHA-1"]})
     return {
         "description": (
             "Texts for Appendix B of the specification, the grammar of a charter. A text with the answer 'accepted' is a "
             "whole charter that the grammar matches. A text with the answer 'refused' has one fault of syntax; a compiler "
-            "refuses it and names CONF-8."
+            "refuses it and names CHA-1."
         ),
         "vectors": vectors,
     }
@@ -166,9 +167,9 @@ def test_a_text_that_the_grammar_matches_is_accepted(name: str, text: str) -> No
 def test_a_text_with_a_fault_of_syntax_is_refused_by_the_rule_of_the_charter(name: str, text: str) -> None:
     with pytest.raises(CharterError) as refused:
         parse_charter(text)
-    assert refused.value.rules == ["CONF-8"]
+    assert refused.value.rules == ["CHA-1"]
     assert refused.value.span is not None
-    assert Charters().check(text) == {"charter": "refused", "rules": ["CONF-8"]}
+    assert Charters().check(text) == {"charter": "refused", "rules": ["CHA-1"]}
 
 
 def test_the_empty_text_compiles_to_no_protocol() -> None:

@@ -17,7 +17,7 @@ first token of the construct, a doc comment included, and ends where the
 next token begins.
 
 Text that is not a charter is refused with :class:`CharterError`, which
-names the rule of the charter (``CONF-8``) and the place where the parser
+names the rule of the syntax (``CHA-1``) and the place where the parser
 stopped.  Its sentence, "expected ... but found ...", is for a person and is
 not part of an answer that is compared.
 """
@@ -29,7 +29,6 @@ import json
 from flint.ail.ast import (
     Adornment,
     AliasDecl,
-    AlignDecl,
     Annotation,
     AnnotationDecl,
     BindingDecl,
@@ -52,7 +51,7 @@ from flint.ail.ast import (
     TypeDecl,
     TypeExpr,
 )
-from flint.ail.errors import CHARTER_RULE, CharterError, Span
+from flint.ail.errors import SYNTAX_RULE, CharterError, Span
 
 ANNOTATION_KEYWORD = "annotation"
 """The keyword of an annotation declaration, ``annotation retention;``.  The
@@ -139,7 +138,7 @@ class _Parser:
             found = repr(self.text[at:end])
         else:
             found = repr(self.text[at])
-        return CharterError(CHARTER_RULE, f"expected {' or '.join(expected)} but found {found}", Span(at, at), self.text)
+        return CharterError(SYNTAX_RULE, f"expected {' or '.join(expected)} but found {found}", Span(at, at), self.text)
 
     # -- B.3: the tokens ------------------------------------------------------------
 
@@ -390,7 +389,6 @@ class _Parser:
         messages: list[MessageDecl] = []
         includes: list[IncludeDecl] = []
         aliases: list[AliasDecl] = []
-        aligns: list[AlignDecl] = []
         while not self.symbol("}"):
             item = self.place()
             if self.keyword("roles"):
@@ -411,15 +409,11 @@ class _Parser:
                 self.need("{")
                 while not self.symbol("}"):
                     aliases.append(self.alias())
-            elif self.keyword("align"):
-                self.need("{")
-                while not self.symbol("}"):
-                    aligns.append(self.alignment())
             else:
-                raise self.refuse(["'roles'", "'bindings'", "'messages'", "'include'", "'aliases'", "'align'", "'}'"])
+                raise self.refuse(["'roles'", "'bindings'", "'messages'", "'include'", "'aliases'", "'}'"])
         return ProtocolDecl(
             name=name, span=Span(start, self.place()), doc=_doc_text(doc), roles=tuple(roles), bindings=tuple(bindings),
-            messages=tuple(messages), includes=tuple(includes), aliases=tuple(aliases), aligns=tuple(aligns),
+            messages=tuple(messages), includes=tuple(includes), aliases=tuple(aliases),
         )
 
     def role(self) -> RoleDecl:
@@ -494,20 +488,6 @@ class _Parser:
             members.append(self.dotted_name())
         self.need(";")
         return AliasDecl(name, tuple(members), Span(start, self.place()))
-
-    def alignment(self) -> AlignDecl:
-        start = self.place()
-        if self.name_is_next() is False:
-            raise self.refuse([_A_NAME, "'}'"])
-        left = self.dotted_name()
-        self.need("==")
-        right = self.dotted_name()
-        self.need(";")
-        return AlignDecl(left, right, Span(start, self.place()))
-
-    def name_is_next(self) -> bool:
-        at = self.place()
-        return at < len(self.text) and self.text[at] in _LETTERS
 
     def dotted_name(self) -> str:
         parts = [self.need_name()]

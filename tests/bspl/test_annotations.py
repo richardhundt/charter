@@ -104,43 +104,41 @@ def test_an_argument_is_one_json_value_and_prints_back_as_it_was(written: str, a
 
 def test_what_is_not_a_declared_annotation_is_refused() -> None:
     assert _refused(CHARTER.replace("welcome: String;", "welcome: String @ui;")) == (
-        "CONF-8: binding 'welcome': unknown annotation '@ui'; "
+        "CHA-10: binding 'welcome': unknown annotation '@ui'; "
         "one that is not built in is declared first, as in 'annotation ui;'"
     )
     # a misspelt built-in is an error, not a silent tag
     assert _refused(CHARTER.replace("welcome: String;", "welcome: String @privat;")).startswith(
-        "CONF-8: binding 'welcome': unknown annotation '@privat'"
+        "CHA-10: binding 'welcome': unknown annotation '@privat'"
     )
     assert _refused(CHARTER.replace("@purpose @reviewed(true)", "@purpose @purpose")) == (
-        "CONF-8: binding 'note': '@purpose' is written twice"
+        "CHA-11: binding 'note': '@purpose' is written twice"
     )
     assert _refused(CHARTER.replace('@purpose("support")', "@purpose(support)")) == (
-        "CONF-8: binding 'email': the argument of '@purpose' is one JSON value, not 'support'"
+        "CHA-13: binding 'email': the argument of '@purpose' is one JSON value, not 'support'"
     )
     assert _refused(CHARTER.replace('@purpose("support")', '@purpose("a", "b")')) == (
-        "CONF-8: binding 'email': the argument of '@purpose' is one JSON value, not '\"a\", \"b\"'"
+        "CHA-13: binding 'email': the argument of '@purpose' is one JSON value, not '\"a\", \"b\"'"
     )
     assert _refused(CHARTER.replace("@reviewed(true)", "@reviewed(null)")) == (
-        "CONF-8: binding 'note': '@reviewed(null)' has no argument; write '@reviewed'"
+        "CHA-13: binding 'note': '@reviewed(null)' has no argument; write '@reviewed'"
     )
     assert _refused(CHARTER.replace("annotation purpose;", "annotation purpose;\nannotation purpose;")) == (
-        "CONF-8: annotation 'purpose' is already declared"
+        "CHA-2: annotation 'purpose' is already declared"
     )
 
 
 @pytest.mark.parametrize("name", sorted(BUILTIN_ANNOTATIONS))
 def test_a_built_in_annotation_is_not_one_to_declare(name: str) -> None:
-    assert _refused(f"annotation {name};\n" + CHARTER) == f"CONF-8: annotation '{name}' is a built-in annotation"
+    assert _refused(f"annotation {name};\n" + CHARTER) == f"CHA-9: annotation '{name}' is a built-in annotation"
 
 
-def test_an_annotation_declared_in_a_library_is_one_annotation() -> None:
-    library = Charters("annotation retention;\nannotation purpose;\nannotation reviewed;\n")
+def test_an_annotation_is_declared_in_the_charter_that_uses_it() -> None:
     body = CHARTER.split("\n\n", 1)[1]                      # the protocol, without its own declarations
     assert "annotation" not in body
-    assert _refused(body).startswith("CONF-8")
-    assert library.compile(body)["Signup"] == _signup()
-    # declared here and in the library: nominal, without a body, so one annotation
-    assert library.compile(CHARTER)["Signup"] == _signup()
+    assert _refused(body).startswith("CHA-10")
+    declarations = "annotation retention;\nannotation purpose;\nannotation reviewed;\n"
+    assert Charters().compile(declarations + body)["Signup"] == _signup()
 
 
 # -- what travels where ------------------------------------------------------------------------------
@@ -236,7 +234,7 @@ def test_a_personal_parameter_is_never_a_key() -> None:
 
 
 def test_personal_takes_no_argument_and_goes_with_the_other_marks() -> None:
-    assert _refused(CHARTER.replace("@personal ", "@personal(true) ")) == "CONF-8: binding 'email': @personal takes no argument"
+    assert _refused(CHARTER.replace("@personal ", "@personal(true) ")) == "CHA-12: binding 'email': @personal takes no argument"
     marked = Charters().compile("""protocol Marks {
       roles { a: Agent; b: Agent; }
       bindings {
@@ -283,7 +281,7 @@ protocol Both {
     assert _parameter(both, "email").personal
     assert _annotations(composed, "Both")["email"] == {"purpose": "contact", "retention": {"days": 7}}
     assert _refused(parts.replace("RETENTION", '@purpose("billing")')) == (
-        "CONF-8: binding 'email' aliases two arguments of '@purpose'"
+        "CHA-24: binding 'email' aliases two arguments of '@purpose'"
     )
     assert _annotations(parts.replace("RETENTION", '@purpose("contact")'), "Both")["email"] == {"purpose": "contact"}
 
@@ -349,4 +347,4 @@ protocol P {
     assert document["head"]["annotations"]["id"]["note"][0][0] is not None
     with pytest.raises(CharterError, match="the document: it is nested deeper than 64") as refused:
         Charters().documents(charter % ("[" * 61 + "]" * 61))
-    assert refused.value.rules == ["CONF-8"]
+    assert refused.value.rules == ["CHA-16"]

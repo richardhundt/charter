@@ -1,12 +1,10 @@
-"""Charters as text: :class:`Charters` parses them and compiles them against a
-library.
+"""Charters as text: :class:`Charters` parses a charter and compiles it.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from flint.ail.ast import Module
 from flint.ail.compiler import Compiler
 from flint.ail.errors import CharterError
 from flint.ail.grammar import parse_charter
@@ -20,24 +18,21 @@ REFUSED = "refused"
 
 
 class Charters:
-    """The charters of a library, and what compiles a charter against them.
+    """What compiles a charter.
 
-    It is made from the texts of the library's charters, which it parses,
-    and holds one compiler for them.  A fault in the library is refused when
-    it is made.  With no text, the library is empty, and a charter is
-    compiled by itself.
+    A charter is one text and uses only what it declares (the
+    specification's section 14.1).  Until 2026-11-30 this class was made
+    from the texts of a library, whose declarations a charter could use;
+    Richard decided that day that a charter is one text.
 
-        charters = Charters(common_types, review_protocol)
+        charters = Charters()
         protocols = charters.compile(source)
     """
 
-    library: list[Module]
-    """The charters of the library, parsed."""
     compiler: Compiler
 
-    def __init__(self, *library: str) -> None:
-        self.library = [parse_charter(source) for source in library]
-        self.compiler = Compiler(self.library)
+    def __init__(self) -> None:
+        self.compiler = Compiler()
 
     def compile(self, source: str) -> dict[str, Protocol]:
         """Every protocol that the charter *source* declares, by name: the
@@ -70,8 +65,7 @@ class Charters:
     def compile_file(self, path: str | Path, name: str | None = None) -> Protocol:
         """One protocol from a ``.charter`` file.  A file that declares
         several protocols needs *name*; a file that declares one gives that
-        one.  The protocols of the same file are available to ``include``
-        without being in the library."""
+        one."""
         source = Path(path).read_text(encoding="utf-8")
         module = parse_charter(source)
         if name is None:

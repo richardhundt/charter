@@ -37,7 +37,7 @@ RACE = """protocol Race {
   }
 }"""
 
-PROTOCOL = Compiler([]).compile_one(parse_charter(RACE), "Race", RACE)
+PROTOCOL = Compiler().compile_one(parse_charter(RACE), "Race", RACE)
 ENGINE = Engine(PROTOCOL)
 LEFT = {"protocol": PROTOCOL.content_hash, "message": "Left", "keys": {"id": "R-1"}, "out": {"p": "from a"}}
 RIGHT = {"protocol": PROTOCOL.content_hash, "message": "Right", "keys": {"id": "R-1"}, "out": {"p": "from b"}}
@@ -163,7 +163,7 @@ def test_a_record_has_one_value_for_an_entry_key_that_a_message_mints() -> None:
     """``id`` is an entry key that ``Ask`` mints; the seed has no value for
     it.  A record with a second ``Ask`` at another value is refused by each
     function, with ``REC-11``.  The same value twice is one value."""
-    protocol = Compiler([]).compile_one(parse_charter(ORDER), "Order", ORDER)
+    protocol = Compiler().compile_one(parse_charter(ORDER), "Order", ORDER)
     engine = Engine(protocol)
     ask = {"protocol": protocol.content_hash, "message": "Ask", "keys": {}, "out": {"id": "A", "item": "apples"}}
     quote = {"protocol": protocol.content_hash, "message": "Quote", "keys": {"id": "A"}, "out": {"price": "2"}}

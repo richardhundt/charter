@@ -203,15 +203,6 @@ class AliasDecl:
 
 
 @dataclass(frozen=True)
-class AlignDecl:
-    """``collect.itemId == review.itemId;``"""
-
-    left: str
-    right: str
-    span: Span
-
-
-@dataclass(frozen=True)
 class ProtocolDecl:
     name: str
     span: Span
@@ -221,7 +212,6 @@ class ProtocolDecl:
     messages: tuple[MessageDecl, ...] = ()
     includes: tuple[IncludeDecl, ...] = ()
     aliases: tuple[AliasDecl, ...] = ()
-    aligns: tuple[AlignDecl, ...] = ()
 
 
 @dataclass(frozen=True)

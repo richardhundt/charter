@@ -25,11 +25,9 @@ class Span:
         return line, col
 
 
-CHARTER_RULE = "CONF-8"
-"""The rule that a refusal names when the text is not a charter: its syntax,
-its types, its declarations and its composition.  The sections of the
-specification that define a charter (14 and 15) are not written.  Such a
-check gets a rule of its own when its section is written."""
+SYNTAX_RULE = "CHA-1"
+"""The rule that a refusal names when the text does not match the grammar of
+a charter (the specification's Appendix B)."""
 
 
 class CannotPrint(ValueError):
@@ -43,7 +41,9 @@ class CharterError(Exception):
     ``rules`` names the rule of the specification that is broken, by its
     identifier, as a list of one.  For a protocol that breaks a rule of
     section 5 it is that rule, the one a loader names for the same protocol.
-    For text that is not a charter it is :data:`CHARTER_RULE`.
+    For a charter that breaks a rule of section 14 it is that rule
+    (``CHA-…``); for a text that is not a charter in syntax it is
+    :data:`SYNTAX_RULE`.
 
     ``message`` is a sentence for a person, and ``span`` is the place in the
     text.  Neither is part of an answer that is compared.

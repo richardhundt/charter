@@ -1,0 +1,1028 @@
+{
+  "description": "Charters that a compiler accepts, and the protocol documents that it makes of each (sections 15 and 10.3 of the specification; CONF-5). 'documents' has, under the name of each protocol that the charter declares, the protocol document. A compiler passes a vector when it makes one document for each of those names and for no other name, and each is equal to the one here as a JSON value. The name of a vector begins with the rule that it is for. The documents were made by the reference compiler.",
+  "vectors": [
+    {
+      "name": "CMP-1: one document for each protocol of the charter, and no verdict",
+      "charter": "protocol Ask {\n  roles { a: Agent; b: Agent; }\n  bindings { id: String @key; q: String; }\n  messages { a -> b.Put { out id; out q; } }\n}\n\nprotocol Tell {\n  roles { a: Agent; b: Agent; }\n  bindings { id: String @key; t: String; }\n  messages { b -> a.Say { out id; out t; } }\n}\n",
+      "answer": "accepted",
+      "documents": {
+        "Ask": {
+          "head": {
+            "hash": "sha256:f36b090d76739b3ac9b34cfbef6f5a0ad6417dac50326d055d90c4f927c0c3db"
+          },
+          "body": {
+            "form": "flint.protocol/1",
+            "name": "Ask",
+            "roles": [
+              {
+                "name": "a",
+                "type": "Agent"
+              },
+              {
+                "name": "b",
+                "type": "Agent"
+              }
+            ],
+            "parameters": [
+              {
+                "name": "id",
+                "is": "out",
+                "key": true,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                }
+              },
+              {
+                "name": "q",
+                "is": "out",
+                "key": false,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                }
+              }
+            ],
+            "messages": [
+              {
+                "name": "Put",
+                "sender": "a",
+                "receiver": "b",
+                "in": [],
+                "out": [
+                  "id",
+                  "q"
+                ],
+                "nil": []
+              }
+            ]
+          }
+        },
+        "Tell": {
+          "head": {
+            "hash": "sha256:59537d3d21333b57828762e9381cce3e0193e8cbd35867dcb3a81cea5231e2b5"
+          },
+          "body": {
+            "form": "flint.protocol/1",
+            "name": "Tell",
+            "roles": [
+              {
+                "name": "a",
+                "type": "Agent"
+              },
+              {
+                "name": "b",
+                "type": "Agent"
+              }
+            ],
+            "parameters": [
+              {
+                "name": "id",
+                "is": "out",
+                "key": true,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                }
+              },
+              {
+                "name": "t",
+                "is": "out",
+                "key": false,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                }
+              }
+            ],
+            "messages": [
+              {
+                "name": "Say",
+                "sender": "b",
+                "receiver": "a",
+                "in": [],
+                "out": [
+                  "id",
+                  "t"
+                ],
+                "nil": []
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "CMP-2: the roles, and the role types that the roles have with those that they extend",
+      "charter": "roleType Human\nroleType Senior extends Human\nroleType Robot\nroleType Spare\n\nprotocol Desk {\n  roles { clerk: Senior; machine: Robot; visitor: Agent; }\n  bindings { id: String @key; note: String; }\n  messages {\n    visitor -> clerk.Ask { out id; }\n    clerk -> machine.File { in id; out note; }\n  }\n}\n",
+      "answer": "accepted",
+      "documents": {
+        "Desk": {
+          "head": {
+            "hash": "sha256:e4ea6e7090117832a7c60cccd15f30ec17f325c492a9987038991bacd741f64d"
+          },
+          "body": {
+            "form": "flint.protocol/1",
+            "name": "Desk",
+            "roles": [
+              {
+                "name": "clerk",
+                "type": "Senior"
+              },
+              {
+                "name": "machine",
+                "type": "Robot"
+              },
+              {
+                "name": "visitor",
+                "type": "Agent"
+              }
+            ],
+            "parameters": [
+              {
+                "name": "id",
+                "is": "out",
+                "key": true,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                }
+              },
+              {
+                "name": "note",
+                "is": "out",
+                "key": false,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                }
+              }
+            ],
+            "messages": [
+              {
+                "name": "Ask",
+                "sender": "visitor",
+                "receiver": "clerk",
+                "in": [],
+                "out": [
+                  "id"
+                ],
+                "nil": []
+              },
+              {
+                "name": "File",
+                "sender": "clerk",
+                "receiver": "machine",
+                "in": [
+                  "id"
+                ],
+                "out": [
+                  "note"
+                ],
+                "nil": []
+              }
+            ],
+            "roleTypes": [
+              {
+                "name": "Human",
+                "extends": "Agent"
+              },
+              {
+                "name": "Robot",
+                "extends": "Agent"
+              },
+              {
+                "name": "Senior",
+                "extends": "Human"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "CMP-3: a parameter with each mark",
+      "charter": "protocol Marks {\n  roles { a: Agent; b: Agent; }\n  bindings {\n    id: String @key @external;\n    given: String @external;\n    hidden: String @private;\n    maybe: String @nilable;\n    mail: String @personal;\n    who: String @role(b);\n    plain: String;\n  }\n  messages {\n    a -> b.Open { in id; in given; out hidden; out mail; out who; out plain; }\n    b -> a.More { in id; out maybe; }\n  }\n}\n",
+      "answer": "accepted",
+      "documents": {
+        "Marks": {
+          "head": {
+            "hash": "sha256:b88e3e764e602db192686e32660a91248919625c78e58ac29504266cbd5ca34a"
+          },
+          "body": {
+            "form": "flint.protocol/1",
+            "name": "Marks",
+            "roles": [
+              {
+                "name": "a",
+                "type": "Agent"
+              },
+              {
+                "name": "b",
+                "type": "Agent"
+              }
+            ],
+            "parameters": [
+              {
+                "name": "given",
+                "is": "in",
+                "key": false,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                }
+              },
+              {
+                "name": "hidden",
+                "is": "out",
+                "key": false,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                },
+                "private": true
+              },
+              {
+                "name": "id",
+                "is": "in",
+                "key": true,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                }
+              },
+              {
+                "name": "mail",
+                "is": "out",
+                "key": false,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                },
+                "personal": true
+              },
+              {
+                "name": "maybe",
+                "is": "out",
+                "key": false,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                },
+                "nilable": true
+              },
+              {
+                "name": "plain",
+                "is": "out",
+                "key": false,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                }
+              },
+              {
+                "name": "who",
+                "is": "out",
+                "key": false,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                },
+                "role": "b"
+              }
+            ],
+            "messages": [
+              {
+                "name": "More",
+                "sender": "b",
+                "receiver": "a",
+                "in": [
+                  "id"
+                ],
+                "out": [
+                  "maybe"
+                ],
+                "nil": []
+              },
+              {
+                "name": "Open",
+                "sender": "a",
+                "receiver": "b",
+                "in": [
+                  "given",
+                  "id"
+                ],
+                "out": [
+                  "hidden",
+                  "mail",
+                  "plain",
+                  "who"
+                ],
+                "nil": []
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "CMP-4: each form of a type, a declared type, and digits written with a zero in front",
+      "charter": "kind Draft;\ntype Money = Decimal(012, 02);\ntype Line = { price: Money; item: Ref<Draft>; note: String?; };\n\nprotocol Types {\n  roles { a: Agent; b: Agent; }\n  bindings {\n    id: UUID @key;\n    amount: Money;\n    free: Decimal;\n    lines: Line[];\n    level: \"low\" | \"high\";\n    tags: String[]?;\n  }\n  messages { a -> b.Open { out id; out amount; out free; out lines; out level; out tags; } }\n}\n",
+      "answer": "accepted",
+      "documents": {
+        "Types": {
+          "head": {
+            "hash": "sha256:6e77b23b8492b5c1794704a42818b36c5e6460b17fb077893c83b13231ec521b"
+          },
+          "body": {
+            "form": "flint.protocol/1",
+            "name": "Types",
+            "roles": [
+              {
+                "name": "a",
+                "type": "Agent"
+              },
+              {
+                "name": "b",
+                "type": "Agent"
+              }
+            ],
+            "parameters": [
+              {
+                "name": "amount",
+                "is": "out",
+                "key": false,
+                "type": {
+                  "type": "scalar",
+                  "name": "Decimal",
+                  "precision": 12,
+                  "scale": 2
+                }
+              },
+              {
+                "name": "free",
+                "is": "out",
+                "key": false,
+                "type": {
+                  "type": "scalar",
+                  "name": "Decimal"
+                }
+              },
+              {
+                "name": "id",
+                "is": "out",
+                "key": true,
+                "type": {
+                  "type": "scalar",
+                  "name": "UUID"
+                }
+              },
+              {
+                "name": "level",
+                "is": "out",
+                "key": false,
+                "type": {
+                  "type": "enum",
+                  "values": [
+                    "low",
+                    "high"
+                  ]
+                }
+              },
+              {
+                "name": "lines",
+                "is": "out",
+                "key": false,
+                "type": {
+                  "type": "list",
+                  "item": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "item",
+                        "type": {
+                          "type": "ref",
+                          "of": "Draft"
+                        }
+                      },
+                      {
+                        "name": "note",
+                        "type": {
+                          "type": "optional",
+                          "inner": {
+                            "type": "scalar",
+                            "name": "String"
+                          }
+                        }
+                      },
+                      {
+                        "name": "price",
+                        "type": {
+                          "type": "scalar",
+                          "name": "Decimal",
+                          "precision": 12,
+                          "scale": 2
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "tags",
+                "is": "out",
+                "key": false,
+                "type": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "list",
+                    "item": {
+                      "type": "scalar",
+                      "name": "String"
+                    }
+                  }
+                }
+              }
+            ],
+            "messages": [
+              {
+                "name": "Open",
+                "sender": "a",
+                "receiver": "b",
+                "in": [],
+                "out": [
+                  "amount",
+                  "free",
+                  "id",
+                  "level",
+                  "lines",
+                  "tags"
+                ],
+                "nil": []
+              }
+            ],
+            "kinds": [
+              "Draft"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "CMP-5: the kind that a parameter refers to, and no other",
+      "charter": "kind Draft;\nkind Spare;\n\nprotocol Kinds {\n  roles { a: Agent; b: Agent; }\n  bindings { id: String @key; draft: Ref<Draft>?; }\n  messages { a -> b.Open { out id; out draft; } }\n}\n",
+      "answer": "accepted",
+      "documents": {
+        "Kinds": {
+          "head": {
+            "hash": "sha256:9c53f39aa37bf4d3b5258a87a572c09810a309287434ea445785a83cdcc6d3da"
+          },
+          "body": {
+            "form": "flint.protocol/1",
+            "name": "Kinds",
+            "roles": [
+              {
+                "name": "a",
+                "type": "Agent"
+              },
+              {
+                "name": "b",
+                "type": "Agent"
+              }
+            ],
+            "parameters": [
+              {
+                "name": "draft",
+                "is": "out",
+                "key": false,
+                "type": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "ref",
+                    "of": "Draft"
+                  }
+                }
+              },
+              {
+                "name": "id",
+                "is": "out",
+                "key": true,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                }
+              }
+            ],
+            "messages": [
+              {
+                "name": "Open",
+                "sender": "a",
+                "receiver": "b",
+                "in": [],
+                "out": [
+                  "draft",
+                  "id"
+                ],
+                "nil": []
+              }
+            ],
+            "kinds": [
+              "Draft"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "CMP-6: the messages, with what each adorns",
+      "charter": "protocol Messages {\n  roles { a: Agent; b: Agent; }\n  bindings { id: String @key; x: String; y: String; z: String @nilable; }\n  messages {\n    a -> b.First { out id; out x; }\n    b -> a.Second { in id; in x; out y; nil z; }\n    a -> b.Third { in id; out z; }\n  }\n}\n",
+      "answer": "accepted",
+      "documents": {
+        "Messages": {
+          "head": {
+            "hash": "sha256:22400bd7eb14697f45478fd3cd919613b178a3eead831d65f543e07b2cb54c65"
+          },
+          "body": {
+            "form": "flint.protocol/1",
+            "name": "Messages",
+            "roles": [
+              {
+                "name": "a",
+                "type": "Agent"
+              },
+              {
+                "name": "b",
+                "type": "Agent"
+              }
+            ],
+            "parameters": [
+              {
+                "name": "id",
+                "is": "out",
+                "key": true,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                }
+              },
+              {
+                "name": "x",
+                "is": "out",
+                "key": false,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                }
+              },
+              {
+                "name": "y",
+                "is": "out",
+                "key": false,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                }
+              },
+              {
+                "name": "z",
+                "is": "out",
+                "key": false,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                },
+                "nilable": true
+              }
+            ],
+            "messages": [
+              {
+                "name": "First",
+                "sender": "a",
+                "receiver": "b",
+                "in": [],
+                "out": [
+                  "id",
+                  "x"
+                ],
+                "nil": []
+              },
+              {
+                "name": "Second",
+                "sender": "b",
+                "receiver": "a",
+                "in": [
+                  "id",
+                  "x"
+                ],
+                "out": [
+                  "y"
+                ],
+                "nil": [
+                  "z"
+                ]
+              },
+              {
+                "name": "Third",
+                "sender": "a",
+                "receiver": "b",
+                "in": [
+                  "id"
+                ],
+                "out": [
+                  "z"
+                ],
+                "nil": []
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "CMP-7: a composite: the names of its members, and the members that are one",
+      "charter": "roleType Human\nroleType Senior extends Human\nannotation tag;\nannotation seen;\n\nprotocol Left {\n  roles { a: Senior; b: Agent; }\n  bindings {\n    id: String @key;\n    v: String @private;\n    who: String @role(b);\n  }\n  messages { a -> b.M { out id; out v; out who; } }\n}\n\nprotocol Right {\n  roles { c: Human; d: Agent; }\n  bindings {\n    id: String @key @external;\n    w: String? @private @personal @tag(1) @seen;\n  }\n  messages { c -> d.N { in id; out w; } }\n}\n\nprotocol Both {\n  include Left as l;\n  include Right as r;\n  roles { extra: Agent; }\n  bindings { done: String; }\n  aliases {\n    id: l.id | r.id;\n    first: l.a | r.c;\n    value: l.v | r.w;\n  }\n  messages { first -> extra.Close { in id; out done; } }\n}\n",
+      "answer": "accepted",
+      "documents": {
+        "Left": {
+          "head": {
+            "hash": "sha256:661da0a0e457da3c5184f8f33b126cbd429423e63bb9b8baff6a96e50405ac52"
+          },
+          "body": {
+            "form": "flint.protocol/1",
+            "name": "Left",
+            "roles": [
+              {
+                "name": "a",
+                "type": "Senior"
+              },
+              {
+                "name": "b",
+                "type": "Agent"
+              }
+            ],
+            "parameters": [
+              {
+                "name": "id",
+                "is": "out",
+                "key": true,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                }
+              },
+              {
+                "name": "v",
+                "is": "out",
+                "key": false,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                },
+                "private": true
+              },
+              {
+                "name": "who",
+                "is": "out",
+                "key": false,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                },
+                "role": "b"
+              }
+            ],
+            "messages": [
+              {
+                "name": "M",
+                "sender": "a",
+                "receiver": "b",
+                "in": [],
+                "out": [
+                  "id",
+                  "v",
+                  "who"
+                ],
+                "nil": []
+              }
+            ],
+            "roleTypes": [
+              {
+                "name": "Human",
+                "extends": "Agent"
+              },
+              {
+                "name": "Senior",
+                "extends": "Human"
+              }
+            ]
+          }
+        },
+        "Right": {
+          "head": {
+            "hash": "sha256:f432dc08feac6eb97e6dd982f566ac74df40f6d7cee80f7b1b547f5e2a419ab7",
+            "annotations": {
+              "w": {
+                "seen": null,
+                "tag": 1
+              }
+            }
+          },
+          "body": {
+            "form": "flint.protocol/1",
+            "name": "Right",
+            "roles": [
+              {
+                "name": "c",
+                "type": "Human"
+              },
+              {
+                "name": "d",
+                "type": "Agent"
+              }
+            ],
+            "parameters": [
+              {
+                "name": "id",
+                "is": "in",
+                "key": true,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                }
+              },
+              {
+                "name": "w",
+                "is": "out",
+                "key": false,
+                "type": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "scalar",
+                    "name": "String"
+                  }
+                },
+                "private": true,
+                "personal": true
+              }
+            ],
+            "messages": [
+              {
+                "name": "N",
+                "sender": "c",
+                "receiver": "d",
+                "in": [
+                  "id"
+                ],
+                "out": [
+                  "w"
+                ],
+                "nil": []
+              }
+            ],
+            "roleTypes": [
+              {
+                "name": "Human",
+                "extends": "Agent"
+              }
+            ]
+          }
+        },
+        "Both": {
+          "head": {
+            "hash": "sha256:7063d90c9c1fe908dfabbf8f7d6656cf4b6c2e187c4070074c60d34e1d9b4525",
+            "annotations": {
+              "value": {
+                "seen": null,
+                "tag": 1
+              }
+            }
+          },
+          "body": {
+            "form": "flint.protocol/1",
+            "name": "Both",
+            "roles": [
+              {
+                "name": "extra",
+                "type": "Agent"
+              },
+              {
+                "name": "first",
+                "type": "Senior"
+              },
+              {
+                "name": "l.b",
+                "type": "Agent"
+              },
+              {
+                "name": "r.d",
+                "type": "Agent"
+              }
+            ],
+            "parameters": [
+              {
+                "name": "done",
+                "is": "out",
+                "key": false,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                }
+              },
+              {
+                "name": "id",
+                "is": "out",
+                "key": true,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                }
+              },
+              {
+                "name": "l.who",
+                "is": "out",
+                "key": false,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                },
+                "role": "l.b"
+              },
+              {
+                "name": "value",
+                "is": "out",
+                "key": false,
+                "type": {
+                  "type": "optional",
+                  "inner": {
+                    "type": "scalar",
+                    "name": "String"
+                  }
+                },
+                "private": true,
+                "personal": true
+              }
+            ],
+            "messages": [
+              {
+                "name": "Close",
+                "sender": "first",
+                "receiver": "extra",
+                "in": [
+                  "id"
+                ],
+                "out": [
+                  "done"
+                ],
+                "nil": []
+              },
+              {
+                "name": "l.M",
+                "sender": "first",
+                "receiver": "l.b",
+                "in": [],
+                "out": [
+                  "id",
+                  "l.who",
+                  "value"
+                ],
+                "nil": []
+              },
+              {
+                "name": "r.N",
+                "sender": "first",
+                "receiver": "r.d",
+                "in": [
+                  "id"
+                ],
+                "out": [
+                  "value"
+                ],
+                "nil": []
+              }
+            ],
+            "roleTypes": [
+              {
+                "name": "Human",
+                "extends": "Agent"
+              },
+              {
+                "name": "Senior",
+                "extends": "Human"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "CMP-8: the head: entries of role types, instructions and declared annotations",
+      "charter": "roleType Human { interactive: true; level: 2; mode: fast; label: \"x y\"; }\nroleType Robot\nannotation retention;\nannotation reviewed;\n\nprotocol Signup {\n  roles { visitor: Human; site: Robot; }\n  bindings {\n    id: String @key;\n    email: String @personal @retention({\"days\": 30}) @reviewed;\n    note: String;\n  }\n  messages {\n    /// Ask for an account.\n    ///   The site answers later.\n    ///\n    visitor -> site.Ask { out id; out email; }\n    site -> visitor.Answer { in id; out note; }\n  }\n}\n",
+      "answer": "accepted",
+      "documents": {
+        "Signup": {
+          "head": {
+            "hash": "sha256:9d75ebd73ae8d81100b714c2dc6550426420f35bf79734d9f157fae6dd9c38d8",
+            "roleTypes": {
+              "Human": {
+                "interactive": true,
+                "level": 2,
+                "mode": "fast",
+                "label": "x y"
+              }
+            },
+            "instructions": {
+              "Ask": "Ask for an account.\nThe site answers later."
+            },
+            "annotations": {
+              "email": {
+                "retention": {
+                  "days": 30
+                },
+                "reviewed": null
+              }
+            }
+          },
+          "body": {
+            "form": "flint.protocol/1",
+            "name": "Signup",
+            "roles": [
+              {
+                "name": "site",
+                "type": "Robot"
+              },
+              {
+                "name": "visitor",
+                "type": "Human"
+              }
+            ],
+            "parameters": [
+              {
+                "name": "email",
+                "is": "out",
+                "key": false,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                },
+                "personal": true
+              },
+              {
+                "name": "id",
+                "is": "out",
+                "key": true,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                }
+              },
+              {
+                "name": "note",
+                "is": "out",
+                "key": false,
+                "type": {
+                  "type": "scalar",
+                  "name": "String"
+                }
+              }
+            ],
+            "messages": [
+              {
+                "name": "Answer",
+                "sender": "site",
+                "receiver": "visitor",
+                "in": [
+                  "id"
+                ],
+                "out": [
+                  "note"
+                ],
+                "nil": []
+              },
+              {
+                "name": "Ask",
+                "sender": "visitor",
+                "receiver": "site",
+                "in": [],
+                "out": [
+                  "email",
+                  "id"
+                ],
+                "nil": []
+              }
+            ],
+            "roleTypes": [
+              {
+                "name": "Human",
+                "extends": "Agent"
+              },
+              {
+                "name": "Robot",
+                "extends": "Agent"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

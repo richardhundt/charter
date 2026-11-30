@@ -326,7 +326,7 @@ protocol OneRoundWins {
 def protocols():
     from flint.ail import Compiler, parse_charter
     for name in ("Race", "TwoMints", "Given", "GivenMint", "Opens", "HeldEntryStamp", "OneRoundWins"):
-        yield f"inline:{name}", Compiler([]).compile_one(parse_charter(UNSAFE), name, UNSAFE)
+        yield f"inline:{name}", Compiler().compile_one(parse_charter(UNSAFE), name, UNSAFE)
     for folder in ("tests", "examples", "specs"):
         for path in sorted((ROOT / folder).rglob("*.charter")):
             try:
@@ -449,7 +449,7 @@ def test_the_text_of_out_11_read_literally_gives_what_the_engine_gives() -> None
     are the rows of the table in the note of OUT-11, each one compared: a
     message of a second round that mints the entry key ``pick`` again."""
     from flint.ail import Compiler, parse_charter
-    protocol = Compiler([]).compile_one(parse_charter(UNSAFE), "OneRoundWins", UNSAFE)
+    protocol = Compiler().compile_one(parse_charter(UNSAFE), "OneRoundWins", UNSAFE)
     engine, reading = Engine(protocol), Reading9(protocol)
     record = engine.initial_record({})
     opening = [("Open", {}, {"id": "I"}), ("Round", {"id": "I"}, {"r": "1"}), ("Round", {"id": "I"}, {"r": "2"}),

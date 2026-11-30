@@ -116,7 +116,7 @@ REFUSED = "refused"
 
 
 def _protocol(name: str) -> Protocol:
-    return Compiler([]).compile_one(parse_charter(CHARTERS), name, CHARTERS)
+    return Compiler().compile_one(parse_charter(CHARTERS), name, CHARTERS)
 
 
 PROTOCOLS = {"Race": _protocol("Race"), "Chain": _protocol("Chain"), "OneRoundWins": _protocol("OneRoundWins"),

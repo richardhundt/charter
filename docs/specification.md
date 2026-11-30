@@ -1171,10 +1171,11 @@ A loader passes a vector with the answer `accepted` when it accepts the input. A
 | `charter` | The text of the charter, as a string. |
 | `answer` | `accepted` or `refused`. |
 | `breaks` | Only when the answer is `refused`: every rule that the text breaks, or that a protocol in the text breaks. |
+| `documents` | Only when the answer is `accepted`, and not in every such vector: an object. Under the name of each protocol that the charter declares, it has the protocol document that a compiler makes (section 15). |
 
-A compiler passes a vector with the answer `accepted` when it makes a protocol document. A compiler passes a vector with the answer `refused` when it refuses the text and its answer contains one or more of the rules under `breaks` and no other rule (CONF-9).
+A compiler passes a vector with the answer `accepted` when it does not refuse the text. If the vector has the member `documents`, the compiler also makes one protocol document for each name under `documents` and for no other name, and each document is equal to the document under that name (CONF-5). A compiler passes a vector with the answer `refused` when it refuses the text and its answer contains one or more of the rules under `breaks` and no other rule (CONF-9).
 
-Note: CONF-5 needs a vector that has the expected body of the protocol document. This section does not give its form yet.
+Note: two documents are equal when they are equal as JSON values. The order of the members of an object does not count.
 
 ### 10.4 A vector for an engine
 
@@ -1280,23 +1281,23 @@ One class of thing can conform to Part II.
 |---|---|
 | Compiler | An implementation that makes a protocol document from a charter. |
 
-**CONF-5.** For each compiler vector, a compiler MUST make a protocol document whose body is equal to the expected body. [ours]
+**CONF-5.** For each compiler vector that has the member `documents`, a compiler MUST make the protocol documents of the vector: one for each protocol that the charter declares, each equal to the document that the vector has for that protocol. [ours]
 
-**CONF-6.** A compiler MUST refuse a charter if the protocol in it breaks a rule of section 5. [ours]
+**CONF-6.** A compiler MUST refuse a charter if a protocol in it breaks a rule of section 5. [ours]
 
-**CONF-8.** A compiler MUST refuse a text that is not a charter. Appendix B defines the syntax of a charter. Sections 14 and 15 define the rest. [ours]
+**CONF-8.** A compiler MUST refuse a text that breaks a rule of section 14. [ours]
 
 **CONF-9.** If a compiler refuses a text, the answer of the compiler MUST contain the identifier of one or more rules. Each rule in the answer MUST be a rule that the text breaks or a rule that a protocol in the text breaks. [ours]
 
 The answer of a compiler that refuses a text is a JSON object: `{"charter": "refused", "rules": [...]}`. The member `rules` has the form that section 3.1 defines for the answer of a loader.
 
-A compiler that does not refuse a text makes a protocol document (CONF-5).
+A compiler that does not refuse a text makes the protocol documents that section 15 describes (CMP-1).
 
 Note: if a protocol breaks a rule of section 5, a compiler uses the identifier of that rule, as a loader does. Thus one fault in a protocol has one identifier.
 
 Note: a compiler does not have to find every rule that is broken. This document gives no order for the checks of a compiler. A compiler vector for a refusal contains every rule that is broken. A compiler passes the vector if its answer contains one or more of those rules and no other rule.
 
-Note: sections 14 and 15 are not written. Until they are, a text that is not a charter breaks CONF-8, whether the fault is in its syntax or not.
+Note: a text that does not match the grammar of Appendix B breaks CHA-1. A compiler uses the identifier of the rule of section 14 that is broken, and not CONF-8.
 
 Note: the answer contains no text and no position. An implementation can give a line, a column and a text to a person in its own words.
 
@@ -1304,15 +1305,290 @@ Note: the answer contains no text and no position. An implementation can give a 
 
 | Term | Meaning | Section |
 |---|---|---|
+| alias | The name under which a protocol is included in another protocol. | 14.6 |
+| annotation | A word after the type of a binding, written with `@`. It is built-in or declared. | 14.3 |
+| binding | The declaration of one parameter in a charter. | 14.3 |
 | charter | The text in which an author writes a protocol. | 14 |
 | compiler | Software that makes a protocol document from a charter. | 12 |
+| composite | A protocol that includes a protocol. | 14.6 |
+| entry | A name with a value in the declaration of a role type. Also: one line of `aliases`. | 14.4, 14.6 |
 
-## Sections of Part II that are not written
+## 14. The charter
 
-| Section | Subject |
+**Status of this section:** draft of 2026-11-30. Richard decided that day that a charter is one text, and that `aliases` is the one way to say that several members are one. He has not reviewed the text.
+
+A charter is one text. It consists of declarations (Appendix B). A charter uses only what it declares: no declaration comes from another text.
+
+Note: a tool can join several texts into one charter. The rules of this section are then rules about the text that results.
+
+### 14.1 The declarations of a charter
+
+| Declaration | What it declares |
 |---|---|
-| 14 | The charter: what each construct means; role types, annotations, composition |
-| 15 | How each construct of a charter becomes part of a protocol document |
+| `type T = …;` | A name for a type (section 14.2). |
+| `kind K;` | A kind. A reference names a kind (section 6.2). |
+| `annotation n;` | An annotation that a binding can have (section 14.3). |
+| `roleType R …` | A role type (section 14.4). |
+| `protocol P { … }` | A protocol (sections 14.5 and 14.6). |
+
+The declarations can be in any order. A name can be used before the place where it is declared.
+
+**CHA-1.** A charter MUST match the production `charter` of Appendix B, from its first character to its last character. [ours]
+
+**CHA-2.** A charter MUST NOT declare two types that have the same name. It MUST NOT declare two kinds that have the same name. It MUST NOT declare two annotations that have the same name. It MUST NOT declare two protocols that have the same name. [ours]
+
+**CHA-3.** A declared type MUST NOT have the name of a scalar (TYP-1). A declared kind MUST NOT have the name of a scalar. A name MUST NOT be the name of a declared type and of a declared kind. [ours]
+
+Note: a role type and a type can have the same name, and so can a protocol and a type. Only types and kinds have their names in common.
+
+Note: two role types that have the same name break ROL-2 (CHA-14).
+
+Note: a doc comment (`///`, B.3) before a message is the instruction of the message (section 15.5). A doc comment before a declaration has no meaning, and a compiler does not keep it.
+
+### 14.2 Types
+
+A type is written as B.5 defines. The table gives the type of section 6.2 that each form is.
+
+| Form | Type |
+|---|---|
+| The name of a scalar, for example `String` | That scalar. |
+| `Decimal(p, s)` | The scalar `Decimal` with the precision *p* and the scale *s*. |
+| The name of a declared type | The type that the declaration gives for the name. |
+| `Ref<K>` | A reference to the kind *K*. |
+| `{ f: T; g: U; }` | A struct with the field *f* of the type *T* and the field *g* of the type *U*. |
+| `"a" \| "b"` | An enumeration with the values that are written, in the order in which they are written. |
+| `T?` | The optional type of *T*. |
+| `T[]` | The list type of *T*. |
+
+**CHA-4.** A name that is written as a type MUST be the name of a scalar or the name of a type that the charter declares. [ours]
+
+**CHA-5.** The definition of a declared type MUST NOT contain the name of that type, directly or through other declared types. [ours]
+
+**CHA-6.** In `Ref<K>`, *K* MUST be the name of a kind that the charter declares. [ours]
+
+**CHA-7.** `Decimal` with parentheses MUST have exactly two arguments. Each argument MUST consist of digits only. [ours]
+
+**CHA-8.** Each type that is written in a charter MUST obey the rules TYP-2, TYP-3 and TYP-4. This includes a declared type that no binding has. [ours]
+
+Note: `Decimal` without parentheses is the scalar `Decimal` that declares no digits. `Decimal()` breaks CHA-7. `Decimal(2, 5)` obeys CHA-7 and breaks TYP-2.
+
+Note: the name of a kind is not a type. If `Draft` is a kind, then `x: Draft;` breaks CHA-4, and `x: Ref<Draft>;` is a reference to the kind.
+
+Example:
+
+```
+kind Draft;
+type Money = Decimal(12, 2);
+type Line = { item: Ref<Draft>; price: Money; note: String?; };
+```
+
+### 14.3 Bindings and annotations
+
+A binding declares one parameter of a protocol: its name, its type and its marks (section 5.3). An annotation of a binding is written after the type, as `@name` or as `@name(argument)`.
+
+The built-in annotations are the marks of section 5.3.
+
+| Annotation | The parameter |
+|---|---|
+| `@key` | is a key. |
+| `@external` | is external. |
+| `@private` | is private. |
+| `@nilable` | is nilable. |
+| `@personal` | is personal. |
+| `@role(R)` | has the mark "role *R*". |
+
+A charter can declare other annotations, each with `annotation n;`. A declared annotation has no meaning in this document. A compiler puts it in the head of the protocol document, with its argument (section 15.5).
+
+**CHA-9.** A declared annotation MUST NOT have the name `key`, `external`, `private`, `nilable`, `personal` or `role`. [ours]
+
+**CHA-10.** Each annotation of a binding MUST be a built-in annotation or an annotation that the charter declares. [ours]
+
+**CHA-11.** A binding MUST NOT have the same annotation twice. [ours]
+
+**CHA-12.** `@key`, `@external`, `@private`, `@nilable` and `@personal` MUST NOT have an argument. `@role` MUST have an argument, and the argument MUST be one `name` (B.3). [ours]
+
+**CHA-13.** The argument of a declared annotation MUST be the text of one JSON value (RFC 8259). The value MUST obey DOC-2, DOC-3 and DOC-4. The value MUST NOT be `null`. [ours]
+
+Note: a declared annotation with no argument is written `@n`. `@n(null)` breaks CHA-13.
+
+Example:
+
+```
+annotation retention;
+
+bindings {
+  id: String @key;
+  email: String @personal @retention({"days": 30});
+  reviewer: String @role(reviewer);
+}
+```
+
+### 14.4 Role types
+
+`roleType R` declares the role type *R*. If `extends B` is written, *R* extends the role type *B*. If it is not written, *R* extends `Agent`.
+
+A role type can have entries, `{ name: value; }`. An entry has no meaning in this document. A compiler puts the entries in the head of the protocol document (section 15.5).
+
+The value of an entry is a string, a number or a word. The word `true` is the value `true`. The word `false` is the value `false`. Any other word is the string that has the letters of the word.
+
+**CHA-14.** Each role type that a charter declares MUST obey ROL-2 and ROL-3. This includes a role type that no role has. [ours]
+
+**CHA-15.** Two entries of one role type MUST NOT have the same name. [ours]
+
+Note: `mode: fast;` and `mode: "fast";` are the same entry. `mode: null;` gives the string `"null"`.
+
+### 14.5 Protocols
+
+A protocol declaration has items (B.4). The items `roles`, `bindings` and `messages` declare the roles, the parameters and the messages of the protocol. A protocol can have an item of one sort more than once. The declarations of all of them are taken together.
+
+| Declaration | Meaning |
+|---|---|
+| `r: T;` in `roles` | The role *r* has the role type *T*. |
+| `p: T @a;` in `bindings` | The parameter *p* has the type *T* and the marks that its annotations give (section 14.3). |
+| `s -> r.M { in p; out q; nil x; }` in `messages` | The role *s* sends the message *M*, and the role *r* receives it. The message adorns *p* `in`, *q* `out` and *x* `nil`. |
+
+The protocol that a declaration describes is a protocol of section 5. A compiler refuses the charter if one of its protocols breaks a rule of section 5 (CONF-6) or one of the rules TYP-1 to TYP-5 (TYP-6). This includes a protocol that the charter declares only to include it in another protocol.
+
+**CHA-16.** For each protocol that a charter declares, the protocol document that section 15 describes MUST obey the rules of section 7. [ours]
+
+Note: a charter breaks CHA-16 if the value of an entry of a role type is a number that has no finite double nearest to it (DOC-3), or if the argument of an annotation makes the document nested deeper than 64 (DOC-5).
+
+### 14.6 Protocols that include protocols
+
+A protocol can include other protocols of the charter. `include P as a;` includes the protocol *P* under the alias *a*. In this section, a protocol that includes a protocol is a composite.
+
+A composite has these members:
+
+- each role, each parameter and each message that the composite declares itself, under the name that is written;
+- each role, each parameter and each message of each included protocol. A member *x* of the protocol that is included under the alias *a* has the name `a.x` in the composite.
+
+A message of an included protocol keeps its sender, its receiver and its parameters. Each of them has its name in the composite. A parameter with the mark "role *R*" keeps the mark, and *R* has its name in the composite.
+
+An entry of `aliases` says that several members are one member. In the entry `n: m1 | m2;`, the members *m1* and *m2* are one member, and its name in the composite is *n*. A member of an included protocol is written `a.x`. A member that the composite declares is written `x`. If the composite declares a role or a parameter that has the name *n*, it is one of the members of the entry. Two entries that have the same name are one entry.
+
+**CHA-17.** The protocol that an `include` names MUST be a protocol that the charter declares. [ours]
+
+**CHA-18.** A protocol MUST NOT include itself, directly or through other protocols. [ours]
+
+**CHA-19.** Two `include` items of one protocol MUST NOT have the same alias. [ours]
+
+**CHA-20.** Each member that an entry of `aliases` names MUST be exactly one role or exactly one parameter. If it is written `a.x`, then *a* MUST be the alias of an `include` of the composite, and *x* MUST be the name of a role or of a parameter of the included protocol, and not of both. If it is written `x`, then *x* MUST be the name of a role or of a parameter that the composite declares, and not of both. [ours]
+
+**CHA-21.** The members of one entry MUST be all roles or all parameters. [ours]
+
+**CHA-22.** A member MUST NOT be a member of two entries. [ours]
+
+**CHA-23.** If several roles are one role, then for each two of them the role types MUST be the same, or one MUST extend the other, directly or through other role types. [ours]
+
+**CHA-24.** If several parameters are one parameter, then all of these MUST be true. [ours]
+
+- For each two of them, the types are the same, or one is the optional type of the other.
+- Each of them is a key, or none of them is a key.
+- If two of them have the mark "role", the two roles have the same name in the composite.
+- If two of them have the same declared annotation, the two arguments are equal, or neither has an argument.
+
+Note: a composite is a protocol of section 5 as a whole, and so is each protocol that it includes (section 14.5).
+
+Note: an included protocol can be a composite. A member of a protocol that is included in an included protocol has a name with three parts, for example `a.b.x`.
+
+Example: two protocols are included, and their keys are one key.
+
+```
+protocol Both {
+  include Collect as collect;
+  include Review as review;
+
+  aliases {
+    itemId: collect.itemId | review.itemId;
+    owner: collect.collector | review.requester;
+  }
+}
+```
+
+The composite has the parameter `itemId` and the role `owner`. Each other member has a name with an alias, for example `collect.source` and `review.Decide`.
+
+## 15. What a compiler makes
+
+**Status of this section:** draft of 2026-11-30. Richard has not reviewed the text.
+
+A compiler makes one protocol document (section 7) for each protocol that a charter declares. This section says what is in the document.
+
+**CMP-1.** For each protocol that a charter declares, a compiler MUST make one protocol document. The document MUST have no verdict. [ours]
+
+Note: a verifier makes a verdict (section 8). The party that has the document puts the verdict in the head.
+
+### 15.1 Roles and role types
+
+**CMP-2.** The body MUST have one role for each role of the protocol, with the role type that the charter gives it. The body MUST declare each role type that a role of the protocol has, and each role type that one of those extends, directly or through other role types. It MUST NOT declare `Agent`, and it MUST declare no other role type. [ours]
+
+### 15.2 Parameters and types
+
+**CMP-3.** The body MUST have one parameter for each parameter of the protocol, with the type and the marks that the charter gives it. [ours]
+
+**CMP-4.** A type in the body MUST be the type that section 14.2 gives for the form that is written. The body MUST have the definition of a declared type in the place of its name. The precision and the scale of a `Decimal` MUST be the numbers that the digits are. [ours]
+
+**CMP-5.** The body MUST declare each kind that the type of a parameter refers to. It MUST declare no other kind. [ours]
+
+Note: `Decimal(012, 2)` and `Decimal(12, 2)` are one type. The name of a declared type is not in the document.
+
+### 15.3 Messages
+
+**CMP-6.** The body MUST have one message for each message of the protocol, with its sender, its receiver and the parameters that it adorns. [ours]
+
+### 15.4 A composite
+
+The members of a composite have the names that section 14.6 gives. The table says what the one member has when several members are one.
+
+| | The one member |
+|---|---|
+| Role type of a role | The role type that is the same as each of the others or extends it. |
+| Type of a parameter | The optional type, if one of the types is the optional type of the others. If not, the type that all have. |
+| Key | It is a key if each is a key. |
+| External | It is external only if each is external. |
+| Private | It is private only if each is private. |
+| Nilable | It is nilable only if each is nilable. |
+| Personal | It is personal if one of them is personal. |
+| Role *R* | It has the mark if one of them has it. |
+| Declared annotations | It has each declared annotation that one of them has, with its argument. |
+
+**CMP-7.** The body of a composite MUST have the members of section 14.6, under the names that section 14.6 gives. Where several members are one member, the one member MUST be as the table says. [ours]
+
+### 15.5 The head
+
+**CMP-8.** The head MUST have the member `hash` (DOC-13) and the members that the table gives. It MUST have no other member. [ours]
+
+| Member | Content | The member is there |
+|---|---|---|
+| `roleTypes` | For each role type of the body that has one or more entries: its entries (section 14.4). | If one or more role types of the body have an entry. |
+| `instructions` | For each message whose doc comment has a text that is not empty: that text. | If one or more messages have such a doc comment. |
+| `annotations` | For each parameter that has one or more declared annotations: each of them, with its argument. An annotation that has no argument has the value `null`. | If one or more parameters have a declared annotation. |
+
+The text of a doc comment is made in this way. Each line of the doc comment loses its `///` and the white space at its two ends. The lines are put together with one line feed (U+000A) between each two. The white space at the two ends of the result is removed.
+
+Example: the charter
+
+```
+roleType Human { interactive: true; }
+annotation retention;
+
+protocol Signup {
+  roles { visitor: Human; site: Agent; }
+  bindings { id: String @key; email: String @personal @retention({"days": 30}); }
+  messages {
+    /// Ask for an account.
+    visitor -> site.Ask { out id; out email; }
+  }
+}
+```
+
+gives a document with this head (the hash is shortened):
+
+```json
+{"hash": "sha256:…",
+ "roleTypes": {"Human": {"interactive": true}},
+ "instructions": {"Ask": "Ask for an account."},
+ "annotations": {"email": {"retention": {"days": 30}}}}
+```
 
 ## Appendix B. The grammar of a charter
 
@@ -1361,13 +1637,13 @@ argument-part = quoted | argument | any character except `"`, `(` and `)`
 quoted        = `"` { "\" any character | any character except `"` and "\" } `"`
 ```
 
-A quoted terminal that consists of letters is a keyword. The keywords are `type`, `kind`, `annotation`, `roleType`, `extends`, `protocol`, `roles`, `bindings`, `messages`, `include`, `as`, `aliases`, `align`, `in`, `out`, `nil`, `Ref` and `Decimal`. A keyword matches only if the character after it is not a letter, not a digit and not `_`.
+A quoted terminal that consists of letters is a keyword. The keywords are `type`, `kind`, `annotation`, `roleType`, `extends`, `protocol`, `roles`, `bindings`, `messages`, `include`, `as`, `aliases`, `in`, `out`, `nil`, `Ref` and `Decimal`. A keyword matches only if the character after it is not a letter, not a digit and not `_`.
 
 A keyword is not reserved. A `name` can be the same word as a keyword.
 
-The tokens `->`, `==`, `[]` and `///` contain no white space.
+The tokens `->`, `[]` and `///` contain no white space.
 
-Note: an `argument` is the text between a `(` and the `)` that closes it. Parentheses inside it are in pairs, and a parenthesis inside a `quoted` part does not count. Section 15 defines what the text means.
+Note: an `argument` is the text between a `(` and the `)` that closes it. Parentheses inside it are in pairs, and a parenthesis inside a `quoted` part does not count. Section 14.3 defines what the text means.
 
 ### B.4 Declarations
 
@@ -1384,7 +1660,7 @@ entry           = name ":" literal ";"
 literal         = string | number | name
 
 protocol        = { doc } "protocol" name "{" { item } "}"
-item            = roles | bindings | messages | include | aliases | align
+item            = roles | bindings | messages | include | aliases
 
 roles           = "roles" "{" { role } "}"
 role            = name ":" name ";"
@@ -1400,8 +1676,6 @@ parameter       = ( "in" | "out" | "nil" ) name ";"
 include         = "include" name "as" name ";"
 aliases         = "aliases" "{" { alias } "}"
 alias           = name ":" dotted-name { "|" dotted-name } ";"
-align           = "align" "{" { alignment } "}"
-alignment       = dotted-name "==" dotted-name ";"
 
 dotted-name     = name { "." name }
 ```

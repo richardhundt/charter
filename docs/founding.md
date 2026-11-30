@@ -34,7 +34,7 @@ Richard, 2026-11-30, in the middle of the second stage of the verifier's decisio
 
 | Version | Means | What is left, 2026-11-30 |
 |---|---|---|
-| 0.1 | A draft of the specification that someone else can read whole, with a reference implementation that matches it | Part II, sections 14 and 15, with the vectors for a compiler; Richard's review of the drafts (sections 6 to 10, the appendices); the repository in a state that he accepts |
+| 0.1 | A draft of the specification that someone else can read whole, with a reference implementation that matches it | Richard's review of the drafts (sections 6 to 10, 14 and 15, the appendices); the repository in a state that he accepts. Part II, sections 14 and 15, with the vectors for a compiler, were written on 2026-11-30 |
 | 1.0 | The standard is tested as the order of work below says | steps 6 and 7 of the order of work (five to ten ported workflows; a second engine from the specification and the vectors alone); a second reader or a machine check for the proofs that a rule rests on |
 
 Outside the two, and not to be put forward as a next step: what is on the shelf of [proofs-and-code.md](proofs-and-code.md) (chains of keys and two kinds of round in the verifier, smaller numbers, further checks for one round, `MixedPairs`), and the paper. The one-round check for the shape of `ChosenRound` is built on his word above, as the last work on the verifier before 0.1. The unused code for completion under LoST was removed the same day, on his word ("Commit and then remove"); the record is under "What Richard decided".
@@ -578,6 +578,37 @@ Then, on his word ("Yes, start"), the wrong sentences in the engine, the model a
 **What the answer corrects in the question:** claim 3 (a), claim 7's "each larger pair", and the candidate of claim 9; the head of the question says so. **What it does not change:** the test with two numbers is the right form; `TwoTeachers`, `TwoLessons` and `ThreePicks` show what the question said they show.
 
 **Not decided, and Richard's to settle:** whether the walk is built in the reference verifier, for which classes, and what becomes of `transfer` for completion when it is.
+
+**Decided and written, 2026-11-30: sections 14 and 15 of the specification; a charter is one text; `aliases` is the one way to say that members are one** (Richard: "Yes, start them", to "Start Part II, sections 14 and 15, now?"). Two questions were put to him before anything was written, each with the two results side by side.
+
+- **Only `aliases`.** Asked "Should the standard keep both, or only `aliases`?", he chose "Only aliases". **Before:** a charter could say that two members of included protocols are one in two ways, `aliases { itemId: collect.itemId | review.itemId; }` and `align { collect.itemId == review.itemId; }`. **Given up:** with `align` the one member kept the dotted name `collect.itemId`; with `aliases` the author gives it a name. No charter file used `align`; three test files did. Tripwire 3, a second way to say the same thing.
+- **One text.** Asked "Should the standard have a library, or is a charter one text?", he chose "One text". **Before:** the reference compiler could be handed other charter texts as a library; a charter could use what only a library text declared, and its own declaration won without a word over a library declaration of the same name. **Now:** a charter uses only what it declares, so a charter always gives the same documents. A tool that wants shared declarations joins the texts into one charter, and a name declared twice is refused. **Given up:** a local declaration that overrides a shared one, and the same `kind` declared in two files. `Charters` and `Compiler` keep the form that he decided on 2026-11-28, and are made with no text.
+
+**What is written.** Section 14, the charter: 24 rules, `CHA-1` to `CHA-24` (the declarations, types, bindings and annotations, role types, protocols, protocols that include protocols). Section 15, what a compiler makes: 8 rules, `CMP-1` to `CMP-8` (one document for each protocol; roles and role types; parameters and types; kinds; messages; a composite; the head). Section 10.3 has the form of a vector with the expected documents. Section 12: `CONF-5` asks for the documents of such a vector; `CONF-8` says that a compiler refuses what breaks a rule of section 14, and a compiler now names that rule. Appendix B has no `align`. The two sections describe what the compiler did, but for the two decisions above and the six corrections below. Richard has not reviewed the text.
+
+**Six things that the compiler picked without a word, now refused or corrected** (defects under "fail loud"; none was asked of him):
+
+| What a charter had | Before | Now |
+|---|---|---|
+| A protocol declared twice | the second was dropped | refused, `CHA-2` |
+| A built-in annotation twice on one binding | `@role(a) @role(b)` took the last; `@key @key` was accepted | refused, `CHA-11`, as a declared annotation twice already was |
+| A parameter with the mark "role" that an `aliases` entry names | the role kept its old name, and the charter was refused for a role that is not one (`PAR-8`) | the role has its name in the composite, and the charter compiles |
+| Two parameters that are one, with the mark "role" for two roles | the first role was taken | refused, `CHA-24` |
+| A member of an entry that is the name of a role and of a parameter | the role was taken | refused, `CHA-20` |
+| A declared type that no binding has, with one field twice | accepted, though its digits and its enumeration values were checked | refused, `CHA-8` with `TYP-3` |
+
+**The small choices Claude made:**
+
+1. The rules of section 14 are `CHA-n`, and those of section 15 are `CMP-n`.
+2. `CHA-8` and `CHA-14` say that rules of sections 5 and 6 are rules for what a charter declares, also when no protocol uses it. The compiler names the rule of section 5 or 6, as it did; a vector lists both.
+3. `CHA-16`: a charter is refused when the document of one of its protocols would break a rule of section 7 (a number with no finite double; nesting deeper than 64).
+4. A vector for section 15 has whole documents, the head included, and not only bodies.
+5. As the compiler did: a word that is the value of an entry of a role type is a string, but for `true` and `false` (`mode: null;` gives the string `"null"`); the argument of `@role` is one name; a doc comment has a meaning only before a message; each protocol of a charter is a protocol of section 5 by itself, also one that is declared only to be included.
+6. `CONF-8` stays as the rule of conformance; no vector lists it, as no vector lists `CONF-1`.
+
+**Vectors.** `charter_syntax.json` (49 texts for Appendix B; a refusal names `CHA-1`; one new text, an `align` item). `charter_refusals.json` (84; each rule `CHA-1` to `CHA-24` is under `breaks` in one or more; the lists were worked out by hand). `charter_documents.json` (8, one for each rule `CMP-1` to `CMP-8`, each with the documents of the reference compiler; for each, a test says by hand what the documents show, and the compiler's documents held to that the first time).
+
+**What Claude checked (2026-11-30).** The documents that the compiler makes of the 84 charter files of the repository are the same before and after the change to the compiler, byte for byte; none of them uses a library or `align`. The whole suite without the slow tests: 4,572 passed on its first whole run (4,476 before). The four slow tests pass. The 17 scripts in `experiments/` end without error, each with the output of the run before. The three example programs run; both example documents are rebuilt as committed; 46 documents compile to the documents recorded before. The lists under `breaks` are Claude's, by hand; no program checks that a list is complete.
 
 **Done, 2026-11-30: the sentences about a Rust twin are removed** (the second cut that Claude named to Richard under "the repository in a state that he accepts"; he said "Yes, cut it" to the first and "Yes, commit it" after Claude wrote that the second follows). The borrowed code and tests said, in 39 sentences in 20 files, that "the Rust plane has the same module" or "reads the same file", and the descriptions of seven vector files said the same. There is no Rust code in this repository. Each sentence went, or lost that part. Text only: no code and no expected result changed. In the seven vector files only the description differs (compared member by member), and the two that a writer makes have the writer's text. One wrong name was corrected on the way: the description of `safety.json` named a function `flint.verifier.search.safety`, which does not exist; it names `safety_under_lost`. **Left, and not mechanical:** the borrowed docstrings still cite the platform's decision records ("record 0021": 120 lines), the rule numbers of its draft specification ("R-13.4-2": 113 lines) and its issues (34 lines). None of the three is in this repository. To replace each by a rule of this specification needs a reading of each, so it is not part of this cut; [borrowed.md](borrowed.md) has had it as a thing to deal with since the copy. **Checked:** the whole suite without the slow tests, 4,476 passed, the same count as before. The slow tests, the experiment scripts and the examples were not rerun: no code changed.
 

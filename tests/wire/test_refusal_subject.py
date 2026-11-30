@@ -101,9 +101,14 @@ def test_the_base_charter_compiles() -> None:
 
 def test_the_compiler_names_only_the_rules_that_it_needs_to_read_a_charter() -> None:
     """The source of the compiler writes the identifier of no other rule of
-    section 5: each of those is the model's to check."""
+    section 5: each of those is the model's to check.  The rules that it
+    writes beside them are the charter's own, of section 14."""
     source = (ROOT / "src" / "flint" / "ail" / "compiler.py").read_text(encoding="utf-8")
-    assert set(re.findall(r'"([A-Z]{3}-[0-9]+)"', source)) == {"PRO-3", "ROL-1", "ROL-2", "ROL-3"}
+    written = set(re.findall(r'"([A-Z]{3}-[0-9]+)"', source))
+    assert {rule for rule in written if not rule.startswith("CHA-")} == {"PRO-3", "ROL-1", "ROL-2", "ROL-3"}
+    # CHA-1 is the parser's, and CHA-8 and CHA-14 say that rules of sections 5 and 6 apply:
+    # the compiler names the rule of section 5 or 6 that is broken.
+    assert {int(rule[4:]) for rule in written if rule.startswith("CHA-")} == set(range(2, 25)) - {8, 14}
 
 
 def _subject(refused: pytest.ExceptionInfo[RuleBroken]) -> tuple[SubjectKind, str] | None:
@@ -184,7 +189,7 @@ def _refusal_of_one(text: str, name: str) -> CharterError:
     """The refusal of the protocol *name* of the charter *text*, compiled
     alone."""
     with pytest.raises(CharterError) as refused:
-        Compiler([]).compile_one(parse_charter(text), name, text)
+        Compiler().compile_one(parse_charter(text), name, text)
     return refused.value
 
 
@@ -225,8 +230,8 @@ def test_an_included_protocol_without_a_message_is_refused() -> None:
 
 # -- the line of a part that an included protocol declares ---------------------------------------------
 
-LIB = """// A library charter.
-// Its protocol is a protocol on its own.
+LIB = """// A protocol that is included.
+// It is a protocol on its own.
 
 protocol Lib {
   roles { a: Agent; b: Agent; }
@@ -276,21 +281,11 @@ def _line_of(refused: CharterError) -> str:
     (ONE_ROLE_SENDS_TO_ITSELF, "MSG-1", "a -> b.Use { in id; in e; out p; }"),
 ], ids=["a parameter", "a message"])
 def test_a_part_of_an_included_protocol_is_placed_in_the_text_that_is_compiled(whole: str, rule: str, declared_at: str) -> None:
-    """A refusal about a part that an included protocol declares.  When the
-    included protocol is in the text that is compiled, the place is the
-    declaration.  When it is in a library, the declaration is in another
-    text, and the place is the ``include`` that brings it in.  Before
-    2026-11-28 the place of the library's declaration was read against the
-    text that was compiled, which gave a line that had nothing to do with
-    it."""
+    """A refusal about a part that an included protocol declares has the
+    place of that declaration.  A charter is one text, so the declaration is
+    in the text that is compiled."""
     same_text = LIB + MAKER + whole
     with pytest.raises(CharterError) as refused:
-        Compiler([]).compile_one(parse_charter(same_text), "Whole", same_text)
+        Compiler().compile_one(parse_charter(same_text), "Whole", same_text)
     assert refused.value.rules == [rule]
     assert refused.value.source == same_text and _line_of(refused.value) == declared_at
-
-    charter = MAKER + whole
-    with pytest.raises(CharterError) as refused:
-        Compiler([parse_charter(LIB)]).compile_one(parse_charter(charter), "Whole", charter)
-    assert refused.value.rules == [rule]
-    assert refused.value.source == charter and _line_of(refused.value) == "include Lib as l;"

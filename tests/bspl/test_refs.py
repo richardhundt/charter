@@ -109,7 +109,7 @@ class TestType:
     def test_there_is_no_bare_ref_and_uri_is_the_pointer_to_anything(self):
         assert Charters().compile(_with("", "x: URI;"))["P"].parameter("x").type == URI
         err = _refused(_with("", "x: Ref;"))
-        assert (err.rules, err.message) == (["CONF-8"], "unknown type 'Ref'")
+        assert (err.rules, err.message) == (["CHA-4"], "unknown type 'Ref'")
 
 
 class TestKindDeclarations:
@@ -126,7 +126,7 @@ class TestKindDeclarations:
     @pytest.mark.parametrize("kind", FORMER_BUILTINS)
     def test_no_kind_is_built_in(self, kind: str):
         err = _refused(_with("", f"x: Ref<{kind}>;"))
-        assert err.rules == ["CONF-8"]
+        assert err.rules == ["CHA-6"]
         assert err.message == f"unknown kind '{kind}' in Ref<{kind}>: declare it with 'kind {kind};'"
         assert Charters().compile(_with(f"kind {kind};", f"x: Ref<{kind}>;"))["P"].kinds == [kind]
 
@@ -144,43 +144,42 @@ class TestKindDeclarations:
 
     def test_an_undeclared_kind_is_an_error_naming_it(self):
         err = _refused(_with("kind Reviewer;", "assignee: Ref<Reveiwer>;"))
-        assert err.rules == ["CONF-8"]
+        assert err.rules == ["CHA-6"]
         assert err.message == "unknown kind 'Reveiwer' in Ref<Reveiwer>: declare it with 'kind Reveiwer;'"
 
     def test_an_undeclared_kind_in_an_alias_is_an_error(self):
         err = _refused(_with("type Assignee = Ref<Reviewer>;", "assignee: Assignee;"))
-        assert err.rules == ["CONF-8"] and "unknown kind 'Reviewer'" in err.message
+        assert err.rules == ["CHA-6"] and "unknown kind 'Reviewer'" in err.message
 
     def test_a_kinds_name_is_matched_as_written(self):
         err = _refused(_with("kind Document;", "manuscript: Ref<document>;"))
-        assert err.rules == ["CONF-8"]
+        assert err.rules == ["CHA-6"]
         assert err.message == "unknown kind 'document' in Ref<document>: declare it with 'kind document;'"
 
-    @pytest.mark.parametrize("declaration, message", [
-        pytest.param("kind String;", "kind 'String' is a built-in type", id="scalar"),
-        pytest.param("type Reviewer = { id: UUID; };\nkind Reviewer;",
+    @pytest.mark.parametrize("declaration, rule, message", [
+        pytest.param("kind String;", "CHA-3", "kind 'String' has the name of a built-in type", id="scalar"),
+        pytest.param("type Reviewer = { id: UUID; };\nkind Reviewer;", "CHA-3",
                      "kind 'Reviewer' is already declared as a type; a name is a type or a kind, not both",
                      id="type-first"),
-        pytest.param("kind Reviewer;\ntype Reviewer = String;",
+        pytest.param("kind Reviewer;\ntype Reviewer = String;", "CHA-3",
                      "kind 'Reviewer' is already declared as a type; a name is a type or a kind, not both",
                      id="kind-first"),
-        pytest.param("kind Reviewer;\nkind Reviewer;", "kind 'Reviewer' is already declared", id="twice"),
+        pytest.param("kind Reviewer;\nkind Reviewer;", "CHA-2", "kind 'Reviewer' is already declared", id="twice"),
     ])
-    def test_declarations_that_clash_are_errors(self, declaration, message):
+    def test_declarations_that_clash_are_errors(self, declaration, rule, message):
         err = _refused(_with(declaration))
-        assert (err.rules, err.message) == (["CONF-8"], message)
+        assert (err.rules, err.message) == ([rule], message)
 
     def test_a_kind_is_not_a_type(self):
         err = _refused(_with("kind Reviewer;", "assignee: Reviewer;"))
-        assert err.rules == ["CONF-8"]
+        assert err.rules == ["CHA-4"]
         assert err.message == "'Reviewer' is a kind, not a type; a binding refers to one as Ref<Reviewer>"
 
-    def test_library_modules_share_kinds(self):
-        library = Charters("kind Reviewer;\n" + _with("", "assignee: Ref<Reviewer>;").replace("protocol P", "protocol Q"))
-        p = library.compile(_with("kind Reviewer;"))["P"]
-        assert p.kinds == ["Reviewer"]
-        # A kind declared only in the library resolves too.
-        assert library.compile(_with(""))["P"].kinds == ["Reviewer"]
+    def test_two_protocols_of_one_charter_share_its_kinds(self):
+        other = _with("", "assignee: Ref<Reviewer>;").replace("protocol P", "protocol Q")
+        both = Charters().compile(_with("kind Reviewer;") + other)
+        assert both["P"].kinds == ["Reviewer"]
+        assert both["Q"].kinds == ["Reviewer"]
 
     def test_the_model_checks_the_kinds_line_up(self):
         p = _submission()
