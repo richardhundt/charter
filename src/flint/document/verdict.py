@@ -7,13 +7,15 @@ A verdict is what a verifier says of one protocol, as a JSON object::
       "verifier": "flint-reference/0.1",
       "budget": 50000,
       "safe": { "shown": true, "by": ["transfer", "mutual visibility", "exposed pairs"] },
-      "completes": { "verdict": "proved", "by": "transfer" } }
+      "completes": { "verdict": "proved", "by": ["transfer"] } }
 
 This module says what a loader reads of it: the five members, the type of
-each, and the three words of ``completes``.  That is the specification's
+each, the three words of ``completes``, and the checks that a positive
+answer names in ``by``.  That is the specification's
 section 8.1, and each of its rules, ``VER-1`` to ``VER-5``, has one check
-here (:func:`check_verdict`).  What a verifier puts in ``safe`` beside
-``shown`` and ``by`` is the verifier's own and is not read here.  How a
+here (:func:`check_verdict`).  What a verifier puts in ``safe`` and in
+``completes`` beside these members is the verifier's own and is not read
+here.  How a
 verdict is made is the verifier's (:mod:`flint.verifier.verdict`), which
 writes verdicts in this form.
 
@@ -101,9 +103,14 @@ def _check_ver_4(verdict: Mapping[str, Any]) -> None:
 
 
 def _check_ver_5(verdict: Mapping[str, Any]) -> None:
-    """``completes`` says one of the three words."""
+    """``completes`` says one of the three words, and by which checks when
+    the word is ``proved``."""
     match verdict["completes"]:
-        case {"verdict": str() as word} if word in (PROVED, REFUTED, NOT_ESTABLISHED):
+        case {"verdict": str() as word, "by": list() as checks} if word == PROVED and len(checks) > 0 and _all_strings(checks):
+            return
+        case {"verdict": str() as word} if word == PROVED:
+            raise RuleBroken("VER-5", "a verdict that says a protocol completes names the checks that prove it, in 'by'")
+        case {"verdict": str() as word} if word in (REFUTED, NOT_ESTABLISHED):
             return
         case _:
             raise RuleBroken("VER-5", f"a verdict's 'completes' says '{PROVED}', '{REFUTED}' or '{NOT_ESTABLISHED}'")

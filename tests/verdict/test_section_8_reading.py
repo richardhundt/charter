@@ -55,7 +55,15 @@ class Reading8:
                 broken.add("VER-5")
             elif not any(completes["verdict"] == word and isinstance(completes["verdict"], str) for word in ("proved", "refuted", "not established")):
                 broken.add("VER-5")
+            elif completes["verdict"] == "proved" and not Reading8.by_is_a_list_of_one_or_more_strings(completes):
+                broken.add("VER-5")
         return broken
+
+    @staticmethod
+    def by_is_a_list_of_one_or_more_strings(member: dict[str, Any]) -> bool:
+        if "by" not in member or not isinstance(member["by"], list) or len(member["by"]) == 0:
+            return False
+        return all(isinstance(name, str) for name in member["by"])
 
     @staticmethod
     def has_no_fraction(value: Any) -> bool:
@@ -134,6 +142,8 @@ OTHER_VALUES: list[Any] = [
     {"shown": True, "by": []}, {"shown": True, "by": "x"}, {"shown": True, "by": ["x"], "more": 1}, {"shown": False, "by": 7},
     {"by": ["x"]}, {"verdict": "proved"}, {"verdict": "refuted", "line": ["Open"]}, {"verdict": "probably"}, {"verdict": 1},
     {"verdict": ["proved"]}, {"by": "transfer"},
+    {"verdict": "proved", "by": ["x"]}, {"verdict": "proved", "by": []}, {"verdict": "proved", "by": "transfer"},
+    {"verdict": "proved", "by": ["x", 1]}, {"verdict": "refuted", "by": 7}, {"verdict": "not established", "by": []},
 ]
 """What each member of the verdict, and each member of ``safe`` and of
 ``completes``, is changed to, one at a time."""
@@ -216,10 +226,22 @@ def test_a_budget_less_than_zero_is_refused_and_a_budget_of_zero_is_accepted() -
 
 
 def test_a_loader_does_not_read_what_the_verifier_adds_or_the_completion() -> None:
+    """A loader accepts the document whatever ``completes`` says.  It reads
+    ``completes`` for its form only: ``proved`` names its checks in ``by``
+    (VER-5; Richard, 2026-11-30: "Yes, require it"), and the other two words
+    need no ``by``."""
     for word in ("proved", "refuted", "not established"):
-        changed = {**copy.deepcopy(VERDICT), "completes": {"verdict": word, "more": [1, {"x": None}]}}
+        completes = {"verdict": word, "more": [1, {"x": None}]}
+        if word == "proved":
+            completes["by"] = ["a name that no verifier has"]
+        changed = {**copy.deepcopy(VERDICT), "completes": completes}
         assert READING.verdict_rules(changed) == set()
         assert check(_document([changed])) == {"document": "accepted"}
+    for by in (None, [], "transfer", ["transfer", 1]):
+        completes = {"verdict": "proved"} if by is None else {"verdict": "proved", "by": by}
+        changed = {**copy.deepcopy(VERDICT), "completes": completes}
+        assert READING.verdict_rules(changed) == {"VER-5"}, by
+        assert check(_document([changed])) == {"document": "refused", "rules": ["VER-5"]}, by
     changed = copy.deepcopy(VERDICT)
     changed["safe"]["found"] = {"pairs": [["a", "b"]]}
     changed["safe"]["by"] = ["a name that no verifier has"]

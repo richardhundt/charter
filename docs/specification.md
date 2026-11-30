@@ -642,7 +642,7 @@ A verifier examines a protocol and makes a verdict. A verdict is a JSON object. 
 
 **VER-4.** The member `safe` MUST be an object. It MUST have a member `shown`, which MUST be `true` or `false`. If `shown` is `true`, the object MUST have a member `by`, which MUST be a list of one or more strings. [ours]
 
-**VER-5.** The member `completes` MUST be an object. It MUST have a member `verdict`, which MUST be one of these three strings: `proved`, `refuted`, `not established`. [ours]
+**VER-5.** The member `completes` MUST be an object. It MUST have a member `verdict`, which MUST be one of these three strings: `proved`, `refuted`, `not established`. If `verdict` is `proved`, the object MUST have a member `by`, which MUST be a list of one or more strings. [ours]
 
 Example: a verdict.
 
@@ -650,10 +650,12 @@ Example: a verdict.
 {"protocol": "sha256:8ad5482c2e43c0d71c8bccb8a4bd5ffb15829b6f52e4d8baecf2901c2a425e2a",
  "verifier": "flint-reference/0.1", "budget": 3000,
  "safe": {"shown": true, "by": ["transfer", "exposed pairs"]},
- "completes": {"verdict": "proved", "by": "transfer"}}
+ "completes": {"verdict": "proved", "by": ["transfer"]}}
 ```
 
-Note: the strings in `by` are the names of the checks that showed the protocol safe. The verifier chooses the names. A loader does not compare them with a list.
+Note: the strings in `by` of `safe` are the names of the checks that showed the protocol safe. The strings in `by` of `completes` are the names of the checks that proved that the protocol completes. The verifier chooses the names. A loader does not compare them with a list.
+
+Note: a verdict that says `refuted` or `not established` needs no member `by`.
 
 Note: the objects `safe` and `completes` can have other members. A verifier writes there what it found: for example, why safety is not shown. A loader does not read those members. A verdict itself has no other member (VER-1).
 
@@ -680,7 +682,7 @@ The table gives the answer of a loader for a document that breaks no other rule.
 
 Note: one safe verdict is sufficient. The other verdicts in the list can say that safety is not shown.
 
-Note: a loader does not read the member `completes`. It accepts a document whose protocol is not shown to complete.
+Note: a loader reads the member `completes` only for its form (VER-5). It accepts a document whose protocol is not shown to complete.
 
 Note: a loader does not make a verdict, and it does not examine the protocol for safety. It reads what a verifier wrote. The caller decides whether to trust the source of the document (section 3.2).
 
@@ -756,7 +758,7 @@ Note: the reference verifier has the name `flint-reference/0.1`. It writes three
 | `transfer` | A search found no second value for a parameter when each role decides with its own history, and a message can arrive late (LoST III-A). | `docs/theory/forked_line_proofs.md`, section 1. The proof uses a rule of the platform whose proof is not in this repository. For the functions of section 9: `docs/theory/safe_and_completes_proofs.md`, sections 5 and 6. |
 | `exposed pairs` | For each two messages that have the same output and are not mutually visible, a search found no run in which the two give a second value. | `docs/theory/one_line_safety_proofs.md`, sections 2 and 3. Claude did not check the part about the search. For the functions of section 9: `docs/theory/safe_and_completes_proofs.md`, sections 5 and 6. |
 
-Note: the reference verifier writes `proved` in `completes`, with `"by": "transfer"`, when the protocol is safe and completes with the histories of LoST, and one of three conditions on its declarations is true (`docs/theory/forked_line_proofs.md`, section 2). For the functions of section 9, two of the three conditions are sufficient only when the run that completes with the histories of LoST keeps the values of the entry keys (`docs/theory/safe_and_completes_proofs.md`, section 7). The searches of the reference verifier are written for one enactment, with one value for each entry key. Claude read that in the description of the searches and did not check the code against it. The reference verifier does not write `refuted`.
+Note: the reference verifier writes `proved` in `completes`, with `"by": ["transfer"]`, when the protocol is safe and completes with the histories of LoST, and one of three conditions on its declarations is true (`docs/theory/forked_line_proofs.md`, section 2). For the functions of section 9, two of the three conditions are sufficient only when the run that completes with the histories of LoST keeps the values of the entry keys (`docs/theory/safe_and_completes_proofs.md`, section 7). The searches of the reference verifier are written for one enactment, with one value for each entry key. Claude read that in the description of the searches and did not check the code against it. The reference verifier does not write `refuted`.
 
 Note: those proofs are for section 9 without OUT-11. For a protocol in which no message mints an entry key and has a key that is not an entry key, OUT-11 changes no outcome on a reached record, and the proofs apply as they are (`docs/theory/mint_once_proofs.md`, sections 3 and 4: proofs by hand, by the proof reader, 2026-11-30, that no machine checked). For a protocol that has such a message, the three conditions do not show that it completes: the first and the third are never true of it, and the second is true of a protocol that does not complete (the same section 4, `HeldEntryStamp`). OUT-11 changes which protocols complete, in the two directions: the same section has a protocol that completes only without OUT-11, and one that completes only with it.
 

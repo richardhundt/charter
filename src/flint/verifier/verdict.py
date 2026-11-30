@@ -12,7 +12,7 @@ that form.
       "verifier": "flint-reference/0.1",
       "budget": 50000,
       "safe": { "shown": true, "by": ["transfer", "mutual visibility", "exposed pairs"] },
-      "completes": { "verdict": "proved", "by": "transfer" } }
+      "completes": { "verdict": "proved", "by": ["transfer"] } }
 
 **safe.**  Whether some check shows the protocol safe on one line, and which
 (:mod:`flint.verifier.line_safety`).  When none does: the pairs of producers that are not mutually visible,
@@ -43,6 +43,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from flint.document.types import Completes
 from flint.document.verdict import NOT_ESTABLISHED, PROVED
 from flint.verifier.constraints.machine import Covered, coverage
 from flint.verifier.line_safety import line_safety
@@ -75,7 +76,7 @@ def forbidden_receipts(protocol: Protocol, *, nil_only: bool = False) -> list[tu
     return sorted(found)
 
 
-def completes(protocol: Protocol, safety: Safety, liveness: Liveness) -> dict[str, str]:
+def completes(protocol: Protocol, safety: Safety, liveness: Liveness) -> Completes:
     """The ``completes`` member of a verdict (the module's doc), given the
     protocol's two verdicts under LoST."""
     if safety.verdict is Verdict.SAFE and liveness.verdict is Life.LIVE:
@@ -85,7 +86,7 @@ def completes(protocol: Protocol, safety: Safety, liveness: Liveness) -> dict[st
             or (isinstance(coverage(protocol), Covered) and not forbidden_receipts(protocol, nil_only=True))
         )
         if carries:
-            return {"verdict": PROVED, "by": TRANSFER}
+            return {"verdict": PROVED, "by": [TRANSFER]}
     return {"verdict": NOT_ESTABLISHED}
 
 

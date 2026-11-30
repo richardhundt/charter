@@ -121,7 +121,9 @@
       {
         "budget": 3000,
         "completes": {
-          "by": "transfer",
+          "by": [
+            "transfer"
+          ],
           "verdict": "proved"
         },
         "protocol": "sha256:667c10e4ab504e3b797c194a5d997c32792769c2a3afa6b19e38c679f618acb8",

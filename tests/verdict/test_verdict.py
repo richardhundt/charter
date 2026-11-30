@@ -94,7 +94,7 @@ def test_a_verdict_names_its_protocol_its_verifier_and_what_it_found() -> None:
         "verifier": VERIFIER,
         "budget": BUDGET,
         "safe": {"shown": True, "by": ["transfer", "mutual visibility", "exposed pairs"]},
-        "completes": {"verdict": "proved", "by": "transfer"},
+        "completes": {"verdict": "proved", "by": ["transfer"]},
     }
 
 
@@ -128,7 +128,7 @@ def test_the_text_condition_names_what_a_role_receives_that_its_own_message_forb
 def test_with_no_key_below_the_entry_keys_completion_carries_whatever_is_received() -> None:
     """``Relay`` has one key and it is external: finitely many messages can
     be sent, so completing under LoST is completing on one line."""
-    assert verdict(RELAY, max_states=BUDGET)["completes"] == {"verdict": "proved", "by": "transfer"}
+    assert verdict(RELAY, max_states=BUDGET)["completes"] == {"verdict": "proved", "by": ["transfer"]}
 
 
 def _reaches_done(protocol: Protocol, seed: dict[str, Any], transactions: list[dict[str, Any]], cap: int = 2_000) -> bool:

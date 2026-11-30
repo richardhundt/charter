@@ -66,7 +66,7 @@ def test_the_document_is_what_the_tools_produce_today_and_says_safe_and_complete
     document = json.loads((FOLDER / "mail.protocol.json").read_text(encoding="utf-8"))
     (record,) = document["head"]["verdicts"]
     assert record["safe"] == {"shown": True, "by": ["transfer", "mutual visibility", "exposed pairs"]}
-    assert record["completes"] == {"verdict": "proved", "by": "transfer"}
+    assert record["completes"] == {"verdict": "proved", "by": ["transfer"]}
 
 
 def test_a_mail_filed_under_its_subject_is_flagged_and_the_line_is_done(protocol):

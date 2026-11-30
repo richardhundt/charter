@@ -288,6 +288,10 @@ HEAD_CASES: list[tuple[str, Callable[[dict[str, Any]], Any], list[str]]] = [
     ("a second verdict that shows safety and names no check", _a_second_verdict(lambda v: v.update(safe={"shown": True})), ["VER-4"]),
     ("a second verdict whose completion is another word", _a_second_verdict(lambda v: v.update(completes={"verdict": "probably"})),
      ["VER-5"]),
+    ("a second verdict that says proved and names no check", _a_second_verdict(lambda v: v.update(completes={"verdict": "proved"})),
+     ["VER-5"]),
+    ("a second verdict that says proved and names a check as one string",
+     _a_second_verdict(lambda v: v.update(completes={"verdict": "proved", "by": "transfer"})), ["VER-5"]),
     # -- section 8.2: the loader --
     ("a head with no verdict", lambda h: h.pop("verdicts"), ["CONF-4"]),
     ("a head whose one verdict does not show the protocol safe", lambda h: h["verdicts"][0].update(safe=dict(NOT_SHOWN)), ["CONF-4"]),

@@ -24,10 +24,11 @@ class Safe(TypedDict):
 
 
 class Completes(TypedDict):
-    """The member ``completes`` of a verdict."""
+    """The member ``completes`` of a verdict.  A verifier can add members
+    of its own, which a loader does not read."""
 
     verdict: str
-    by: NotRequired[str]
+    by: NotRequired[list[str]]
 
 
 class Verdict(TypedDict):

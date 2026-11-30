@@ -26,7 +26,7 @@ python examples/returns-desk/mappers.py   # the same protocol run by a driver an
 ```json
 { "protocol": "sha256:8ad5482c…", "verifier": "flint-reference/0.1", "budget": 3000,
   "safe": { "shown": true, "by": ["transfer", "exposed pairs"] },
-  "completes": { "verdict": "proved", "by": "transfer" } }
+  "completes": { "verdict": "proved", "by": ["transfer"] } }
 ```
 
 **A consumer** never runs the verifier. It hands the document to the loader, which refuses it unless a verdict about that exact body shows it safe. After that there are four questions it can put to the engine, each a pure function of what it is handed:
