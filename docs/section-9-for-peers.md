@@ -4,24 +4,30 @@
 
 **Where it is.** This file is beside `specification.md` and not in it. The reference engine and its vectors are for section 9 as it stands, for one record of a whole enactment. When the engine follows this draft, the text moves into the specification.
 
-**What it rests on.** The properties `UNI-1` and `UNI-2` at the end are argued. Nobody has proved them. They are in the eleventh proof question, `theory/peer-records-proof-question.md`, which is not sent.
+**What it rests on.** The eleventh proof question (`theory/peer-records-proof-question.md`) was answered on 2026-12-01: `theory/peer_records_proofs.md`. The proofs are by hand, by the proof reader, and no machine checked them. Claude ran each counterexample of the answer against a reading of this draft's rules (`experiments/peer_records/draft_checks.py`). The founding note says what was checked. The twelfth proof question (`theory/enactment-key-proof-question.md`), about `MSG-9`, was answered the same day: `theory/enactment_key_proofs.md`, also proofs by hand that no machine checked. Its two scripts print what she sent, and Claude ran a check of its own (`experiments/enactment_key/`).
 
-**What was read.** The LoST paper, sections III-A to III-G, in the platform's transcription (`docs/theory/lost_paper.md` of the platform checkout), not in the PDF. And `src/flint/verifier/history.py`, which has LoST's rules for the history of one role and which the safety search uses.
+**Corrected after the answer, 2026-12-01.** Two statements of the first draft were false, and each is corrected in place: `UNI-2`, which needs the records to agree on each entry key (`ForkEntry`); and the statement that a record of several agents follows the same rules as their own records (`EarlyKnowledge`, `OnlyOpen`). No rule changed.
+
+**Decided after the answer, 2026-12-01.** The answer left one choice, how one enactment is told from another. Richard decided it: each message has each entry key (`MSG-9`, a new rule of section 5.5, given below). The account is at the end.
+
+**What was read.** The LoST paper, sections III-A to III-G, in the platform's transcription (`docs/theory/lost_paper.md` of the platform checkout), not in the PDF. For `MSG-9`, the BSPL paper in the platform's transcription (`docs/theory/bspl.md`): section 2 ("Uniqueness"), the rules L₁ and L₃ of section 3, and the listings of sections 3.4.4 and 3.6.2. And `src/flint/verifier/history.py`, which has LoST's rules for the history of one role and which the safety search uses.
 
 This file gives each rule of section 9 that changes, in full. A rule that it does not name stays as it is in `specification.md`.
 
-## The model in five sentences
+## The model in six sentences
 
 1. Each agent that takes part in an enactment keeps a record of it: the seed, the messages that it sent and the messages that it received.
 2. An agent sends a message when the engine accepts the transaction for the agent's own record. The accepted outcome is the message that the agent passes on.
 3. The receiver gives that message to the engine with its own record. The message can arrive late, after a later message, or more than once.
 4. No place has the whole enactment, and no rule needs an order between two agents.
-5. A caller can keep the messages of two or more agents in one record. The rules are the same, because each rule that asks what a role knows reads only the messages that the role sent or received.
+5. A caller can keep the messages of two or more agents in one record. Then a message between two of those agents is received at the moment it is sent, and the record has one value of each entry key for all of them. To let agents receive at different times, a caller keeps one record for each.
+6. Each message has the values of the entry keys of its enactment (`MSG-9`). By those values a caller finds the record that a message is for.
 
 ## What changes, rule by rule
 
 | Rule | | In one line |
 |---|---|---|
+| `MSG-9` (section 5.5) | new | Each message has each entry key. |
 | `REC-1` to `REC-4`, `REC-6` to `REC-9`, `REC-11` | stay | |
 | `REC-5` | changes | A slot has four members: `in` is new. |
 | `REC-12` | new | The member `in` of a slot. |
@@ -44,6 +50,52 @@ This file gives each rule of section 9 that changes, in full. A rule that it doe
 | `ORD-1`, `ORD-3`, `ORD-5` | stay | |
 | `ORD-2`, `ORD-4` | change | The problems of a sent message; the order in which a record got its slots. |
 | `UNI-1`, `UNI-2` | new | Properties, not rules: the union of records. |
+
+## 5.5 The messages: one new rule
+
+**MSG-9.** Each message MUST have each entry key of the protocol among its parameters. [departs: BSPL L₃, where a message has one key of the declaration or more]
+
+Decided by Richard, 2026-12-01 ("So yes, way 1 is the only choice"; the account is at the end). A loader refuses a protocol that breaks the rule (PRO-1).
+
+Example: a protocol that keeps the rule. The entry key is `policy`. The key `claim` is not an entry key, because the message that mints it has a key among its inputs. It is the listing of BSPL section 3.4.4 with the names of a charter.
+
+```text
+vendor -> subscriber.Create  { out policy; out details; }
+subscriber -> vendor.Request { in policy; out claim; }
+vendor -> subscriber.Answer  { in policy; in claim; out response; }
+```
+
+Example: a protocol that breaks the rule. The entry key is `id`. The message `Note` has the key `r` of a round and does not have `id`.
+
+```text
+a -> b.Open  { out id; }
+a -> b.Start { in id; out r; }
+b -> a.Note  { in r; out v; }
+```
+
+Note: the values of the entry keys in a message say which enactment the message is of. A caller gives a transaction, or a sent message, to the record that has those values, or to a record with no slot. No rule of an engine does this for the caller. An engine refuses a message that is given to the record of another enactment (OUT-7).
+
+Note: a record that has a slot has a value for each entry key, because the slot has each key of its message (REC-5). Two records with equal seeds and equal values for each entry key are records of one enactment, and `UNI-2` is about such records.
+
+Note: what BSPL says. A message has one key of the declaration or more (BSPL L₃), and the key of a message is the keys of the declaration that the message has (LoST III-C). `MSG-9` asks for more, and thus this document refuses protocols that BSPL permits. The meaning of a protocol that it does not refuse stays. In BSPL an enactment is one binding of all the keys (BSPL section 2, "Uniqueness"). In this document an enactment is one value for each entry key, and each other key tells the rounds of the enactment apart (REC-11). The listings of BSPL sections 3.4.4 and 3.6.2 and Listing 1 of the LoST paper keep `MSG-9`. read: by Claude, in the platform's transcriptions; the other listings of the BSPL paper were not checked against the rule.
+
+Note: what an author loses. Two shapes. (1) A message names a round and not the enactment, as `Note` above. The author adds the entry key as an input, and the protocol says the same thing. (2) Two agents each begin by themselves, and a later message joins the two beginnings: `OpenX` mints `x`, `OpenY` mints `y`, and `Cell` has the two as inputs. With a record for each agent, nothing makes two agents take the same pair of values (`ForkEntry` has this shape). The author gives the protocol one beginning: one message mints the two keys. run: of the 356 protocols of the tests, four break the rule (`MissingAbove`, `PairPartial`; `TwoEntries`, `EntryGrid`), and each of the four is safe on one record only. Of the 20 protocols of the eleventh answer, four break it: `ForkEntry`, `PartialPick`, `HeldEntryStamp` and `Again`.
+
+Basis of the two notes on enactments: proved: a proof by hand, by the proof reader, 2026-12-01 (`theory/enactment_key_proofs.md`, sections 1 and 4). No machine checked the proof. run: `experiments/peer_records/way1_checks.py`, at each state of bounded walks in which each agent keeps a record for each enactment (`way1_checks.txt`); and the proof reader's `experiments/enactment_key/check.py`.
+
+Note: which message begins an enactment (the same answer, section 2). In a protocol with an external key, the entry keys are the external keys, each message has each of them as an input, and the seed gives the enactment its values. In a protocol with no external key, an accepted message either has each entry key as an input, or has no key among its inputs and mints each entry key; the first message that is sent in an enactment is of the second kind. A message that has a key among its inputs and mints an entry key is never accepted. proved: by hand, the proof reader. run: `way1_checks.py` (`Ping` of `PingPongChain`, `Half` of `TwoEntryKeys`).
+
+Note: the record of a receiver can begin with a later message. `Open` mints `id`, and `Use` has `id` as an input. An agent sends `Open` and then `Use`, and `Use` arrives first: the receiver's record begins with `Use` (`FirstReceipt` of the answer). Each message has the whole enactment value, so the record has it from its first slot, whichever message that is. Claude's sentence to Richard, "the first message fixes it", is true of the first message that is sent, and not of the first slot of each record.
+
+Note: two enactments do not meet (the same answer, section 3). For a message that has the seed's values for the external keys, the outcome for the record of its enactment is the outcome for everything that the agent has of the protocol, in one list, with `OUT-7` taken out: the same word, the same reasons, the same collisions and the same `in`. So `MSG-9` with a record for each enactment adds no run and loses none. proved: by hand, the proof reader. run: `way1_checks.py`, and her `menus_corpus.py` (33 protocols, 12,845 transactions and 3,892 received messages compared, no difference).
+
+Note: an engine does not always see a caller's mistake. A record with no slot, for a protocol with no external key, has no value for an entry key, and it accepts the first message of any enactment (the same answer, section 1 (c)).
+
+Note: the message templates are of one record (TPL-3). For the messages that begin a new enactment, a caller asks for the templates of a record with no slot. That is right only for a protocol with no external key. With an external key the seed gives the one enactment, and when the record of that enactment has a slot, the templates of a record with no slot are not to be added: they offer again a message that the record refuses (`ExternalLimit`; the same answer, section 3). The answer gives the exact list of templates for everything an agent has; this document has no rule for it.
+
+Not built: the loader does not check the rule, and the rule has no vector. Each comes when the rule moves into the specification.
+
+Basis of what an author loses, and of the notes on BSPL: run and read, as each note says.
 
 ## 9.1 The record
 
@@ -88,7 +140,9 @@ The term "value of a parameter at keys" goes. In the definition of "candidate", 
 
 Note: the role has seen one value at most (REC-13).
 
-Note: in LoST each agent keeps its own history of the messages that it sent or received (LoST III-A). A record of one agent is that history. When a record has the messages of several agents, what a role has seen is the part of the record that an agent with that role would have.
+Note: in LoST each agent keeps its own history of the messages that it sent or received (LoST III-A). A record of one agent is that history.
+
+Note: when a record has the messages of several agents, a role has seen each message of the record that it is the receiver of, from the moment the message is in the record. Such a record is those agents with each message between them received at once. It is not those agents with a record each: a role can send earlier than it could with its own record, and a transaction can be refused for the value of an entry key that the role has not seen. Basis: the eleventh answer, section 7 (`EarlyKnowledge`, `OnlyOpen`, and `ForkEntry` with two of its roles in one record); run, `experiments/peer_records/draft_checks.py`.
 
 ## 9.4 The outcome
 
@@ -132,7 +186,7 @@ Note: LoST makes this check when an adapter inserts a message, for a message tha
 
 Note: a collision is a second value. Two messages that each produce a parameter, with equal values, are not a collision, and an engine accepts the second. A verifier shows that a safe protocol has no second production (section 8.3).
 
-Note: for a record that has only the messages of the sender, no transaction has the outcome `conflict`: a row with a value for an output makes the output known, and OUT-8 refuses the transaction before this rule. Basis: argued (claim 2 of the eleventh proof question).
+Note: for a record that has only the messages of the sender, no transaction has the outcome `conflict`: a row with a value for an output makes the output known, and OUT-8 refuses the transaction before this rule. Basis: proved: a proof by hand, by the proof reader, 2026-12-01 (`theory/peer_records_proofs.md`, section 2). No machine checked the proof. run: `experiments/peer_records/draft_checks.py`: in the walks of 20 protocols, no transaction for an agent's own record has the outcome `conflict`. For a record of several agents the note is false (`ThirdProducer` with two producers in one record).
 
 Note: a collision does not contain the two values.
 
@@ -163,6 +217,10 @@ Note: a record has one value for each entry key (REC-11). When *m* mints an entr
 
 Note: a message template does not have that value. The sender supplies it, as it supplies each minted key.
 
+Note: for the record of one agent, each transaction that an engine accepts has exactly one message template: the template has the message and the input keys of the transaction, and its `in` is the `in` of the outcome. Basis: proved: a proof by hand, by the proof reader, 2026-12-01 (`theory/peer_records_proofs.md`, section 8). No machine checked the proof. run: `experiments/peer_records/draft_checks.py`, at each accepted send of the walks.
+
+Note: a message template can have no transaction that an engine accepts. The same section gives the exact test. Example (`PartialPick`): a message mints two keys, the type of the first has one value, and the sender has already sent that value in another message.
+
 ## 9.7 Whether a record is done
 
 `DON-1` and its terms stay as they are. These notes are new.
@@ -172,6 +230,8 @@ Note: the answer is about the record that is given. For a record that has each m
 Note: a record of one agent can lack a message that the agent did not send or receive. Then the answer for that record can be `false` when the enactment is complete, and it can stay `false`. LoST does not require that an agent knows that an enactment is complete (LoST III-G). A protocol in which an agent must know has a message that tells it.
 
 Note: the answer for a record of one agent can be `true` when another agent has started a part of the enactment that this agent has not seen.
+
+Basis of the three notes: the eleventh answer, section 6 (c) and (d) (`Purchase`, `UnseenRound`). For a list of slots of several agents that is a record, the answer is the answer of LoST's test of completion for their histories, also while messages are on their way.
 
 ## 9.8 The order of each list
 
@@ -223,19 +283,51 @@ Each is a property (section 1.5). It is not a rule.
 
 **UNI-1.** Let two records have the same protocol, equal seeds and the same slots, in two orders. Then each function of an engine returns equal answers for the two, but for the order of the collisions (ORD-3) and the order of the message templates and of their values (ORD-5); and the two next records have the same slots.
 
-**UNI-2.** Let a protocol be safe (section 8.3, as it will be written for this model). Let each agent keep a record, each with an equal seed; let each agent send only what its engine accepts for its record; and let each sent message be received at any later time, in any order, any number of times, or never. Then no sent message has the outcome `conflict` or the reason `another seed`. And for each two of the records, the list that has each slot of the two, once, is the list of slots of a record that keeps each rule of section 9.1.
+**UNI-2.** A second production is two sent messages whose messages both have a parameter as an output: for a non-key, with equal values of each key of its home; for a key, with equal values of the key and of each key that both have. Let no second production be reached. Let each agent keep a record, each with an equal seed; let each agent send only what its engine accepts for its record; and let each sent message be received at any later time, in any order, any number of times, or never. Then no sent message has the outcome `conflict` or the reason `another seed`. And for each set of the records **that have equal values for each entry key**, the list that has each slot of those records, once, is the list of slots of a record that keeps each rule of section 9.1; giving each slot of one of the records to an engine with another, as a sent message, in any order, has the outcome `accepted` or `duplicate` each time.
 
-Basis of the two: argued. The eleventh proof question asks for the proofs.
+Basis of `UNI-1`: proved: a proof by hand, by the proof reader, 2026-12-01 (`theory/peer_records_proofs.md`, section 3). No machine checked the proof. run: `experiments/peer_records/draft_checks.py` (`DeliveryOrder`, `CollisionOrder`).
+
+Basis of `UNI-2`: proved: the same answer, sections 5 (a) and 6. No machine checked the proofs. The condition in bold is necessary and sufficient. run: the same script, at each state of the walks of 20 protocols, with two values of each parameter.
+
+Note: `UNI-2` as first written had no condition on the entry keys, and it was false. In `ForkEntry` (section 6 of the answer) no second production is reached, each of four messages is accepted where it is sent and where it is received, and then two agents have two values of one entry key. run: 313 states, none with a second production, 40 in which the list of all the agents breaks `REC-11`.
+
+Note: "no second production is reached" is the property that section 8.3 can name "safe". The verdict `transfer` of the reference verifier is sufficient for it and not equivalent to it: the search can report a conflict for a protocol in which no second production is reached (`PartialPick`, section 5 (c) of the answer; run: 9 states, none with a second production, and the search says unsafe).
+
+Note: with `MSG-9`, two sent messages of two enactments are never a second production, of a non-key or of a key, because each home and each message has each entry key. So "no second production is reached" is a property of each enactment by itself, and the verdict `transfer`, which the search gives for one enactment, is sufficient for it in a run with any number of enactments. proved: by hand, the proof reader (`theory/enactment_key_proofs.md`, sections 4 (c) and 5 (a)). The verdict is still not equivalent to it: `PartialPickW` has `MSG-9`, the search says unsafe, and no second production is reached (section 5 (b); run: her `check.py`, and Claude's `own_checks.py`: 9 states, none with a second production).
 
 ## Choices that Claude made in this draft
 
 None was put to Richard as a question. Each can be changed.
 
 1. **The draft is beside the specification**, for the reason at the top.
-2. **One form of record, for one agent and for several.** The rule of "what a role has seen" stays, so a record that has the messages of several agents needs no rule of its own.
+2. **One form of record, for one agent and for several.** The rule of "what a role has seen" stays, so a record that has the messages of several agents needs no rule of its own. Corrected after the answer: such a record is not the same as a record for each agent. It is those agents with each message between them received at once (note in 9.3).
 3. **`conflict` is a second value, compared at the keys of the home.** LoST compares on each key that two messages share. The section as it stands compares at the home, and so does the old `OUT-10`.
 4. **A second production with an equal value is not reported.** The old `OUT-10` reported it, on one record of the whole enactment. An agent that has only its own messages cannot see it, and LoST does not report it. A record of several agents could; this draft does not ask it to, so that each record has the same rule.
 5. **`OUT-11` goes whole.** A form that reads only what the sender has seen is possible: "a role does not mint an entry key that it has seen a value for". It would keep "one of many rounds is chosen" for a protocol in which one role makes the choice. It is left out because the safety search does not have it; with it, the engine would refuse sends that the search examines.
 6. **The slots keep the order in which the record got them.** The other way is one fixed order for the slots, so that two records with the same slots are equal as JSON. It needs an order for the values of keys, and no rule needs it.
 7. **A received message with another value for an external parameter is `refused`, with `another seed`.** It is the same case as another value for an external key, which `OUT-7` refuses.
 8. **Receiving checks nothing about what a role knows**, as in LoST. Whether the sender could send the message is the sender's engine's answer.
+9. **`MSG-9` is a rule of the protocol, and no rule says how a caller finds a record.** Richard decided what the rule says. Claude chose its place (section 5.5, with the rules that a loader checks), its number and its label. An engine stays a function of one record: it refuses a message of another enactment (OUT-7) and does not look for the right record.
+10. **No rule of section 9 is changed for `MSG-9`, and the fourth statement of `TPL-3` stays.** Claude asked whether the statement can do without the value of a minted entry key. The twelfth answer, section 6 (a): it can, and each accepted transaction still has exactly one template. But the shorter statement adds templates: a message that begins an enactment, for a record that has a slot. No transaction for such a template is accepted. So the statement as it is keeps those templates out, and Claude keeps it. run: `experiments/enactment_key/own_checks.py`, on 37 protocols: each template that only the shorter statement gives is of that kind, and none has an accepted transaction.
+
+## Decided, 2026-12-01: how one enactment is told from another
+
+**Richard decided way 1.** His words, in order. To "Every message quotes the enactment's id, and the first message fixes it. A caller reads the id from a message and hands the message to the record with that id": "That sounds fine to me." To way 2, in which one record has every enactment of a protocol that an agent takes part in: "Wow, okay, that can't work. That sounds like shipping a database over the wire every time someone adds a row." Claude said that no record goes over the wire and that the cost is to give the whole store to the engine for each decision. Richard: "Right. Same problem though. The bytes have to be shipped from somewhere. So yes, way 1 is the only choice".
+
+Corrected by the twelfth answer: "the first message fixes it" is true of the first message that is sent in an enactment. The record of a receiver can begin with a later message that arrives first, and that message has the whole id too (the note under `MSG-9`).
+
+The rule is `MSG-9`, above. The choice as it was put follows.
+
+A record is one enactment, and it has one value for each entry key (`REC-11`, `OUT-7`). On one record of a whole enactment that was one rule in one place. With a record for each agent, each agent applies it to what it has seen, and two agents can take two values for one entry key with no rule broken (`ForkEntry`). Then each refuses the other's messages as "another enactment", and their records have no union.
+
+Claude's argument, which is not in the answer: where each message has each entry key, the values of the entry keys in a message say which enactment it is of, a caller gives each message to the record with those values, and the records of one enactment agree on the entry keys by construction. `UNI-2` then gives their union. In `ForkEntry` two messages do not have the entry key `k`, so nothing says which enactment they are of.
+
+| | Way 1: a rule of the model | Way 2: LoST as it is |
+|---|---|---|
+| The rule | Each message has each entry key. A protocol without that is refused. | No `REC-11`, no `OUT-7`, no "another enactment". A record is everything that an agent has of the protocol. |
+| The union of records | A record, for the records with equal entry keys (`UNI-2`). | A record, with no condition on entry keys (the answer, section 6: the values of non-keys agree). |
+| What an author loses | A protocol in which a message leaves out an entry key. Two shapes: a message that names a round and not the enactment (`MissingAbove`, `PairPartial`; an author adds the entry key as an input), and an enactment with two beginnings that are joined later (`TwoEntries`, `EntryGrid`, `ForkEntry`; an author gives it one beginning). | Nothing. |
+| What it costs | One rule and its vector. | "Done" and the templates are for many enactments in one record; the record grows without limit unless a caller splits it; and the verifier's search fixes one value for each entry key, so that it says nothing of two enactments that meet in one record, unless the protocol has the shape of way 1 (the sixth answer, section 5 to 6). |
+
+Run by Claude, 2026-12-01, on the 356 protocols of the tests (the verdicts of 2026-11-30): each of the 246 that are safe with `transfer` has each entry key in each message. Four protocols have a message without an entry key (`MissingAbove`, `TwoEntries`, `EntryGrid`, `PairPartial`), and the four are among the 48 that are safe on one record only. In three more a message mints an entry key and has a key among its inputs; each message of those has each entry key, so way 1 keeps them (`MintedAbove`, safe with `transfer`, and two of the 48). An earlier form of this paragraph said "six protocols do not"; that counted two of those three, and it was wrong. 349 protocols have one entry key, six have two, and one has none.
+

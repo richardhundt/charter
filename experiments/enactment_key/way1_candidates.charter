@@ -1,0 +1,78 @@
+/// Candidates for the twelfth proof question (docs/theory/enactment-key-proof-question.md).
+/// Claude's, 2026-12-01.  Each has each entry key in each message.
+
+protocol SeedKey {
+  roles { a: Agent; b: Agent; }
+  bindings { t: String @external @key; k: String @key; v: String; }
+  messages {
+    a -> b.Make { in t; out k; }
+    b -> a.Use { in t; in k; out v; }
+  }
+}
+
+protocol TwoStarts {
+  roles { a: Agent; b: Agent; }
+  bindings { id: String @key; p: String; q: String; r: String; }
+  messages {
+    a -> b.Fast { out id; out p; }
+    a -> b.Slow { out id; out q; }
+    b -> a.Done { in id; in p; out r; }
+  }
+}
+
+protocol TwoEntryKeys {
+  roles { a: Agent; b: Agent; }
+  bindings { x: String @key; y: String @key; v: String; w: String; }
+  messages {
+    a -> b.Open { out x; out y; }
+    b -> a.Half { in x; out y; out v; }
+    b -> a.Note { in x; in y; out w; }
+  }
+}
+
+protocol SameRoundName {
+  roles { a: Agent; b: Agent; }
+  bindings { id: String @key; r: String @key; p: String; q: String; }
+  messages {
+    a -> b.Open { out id; }
+    a -> b.Start { in id; out r; out p; }
+    b -> a.Close { in id; in r; in p; out q; }
+  }
+}
+
+protocol NilCase {
+  roles { a: Agent; b: Agent; }
+  bindings { id: String @key; p: String; q: String; c: String; }
+  messages {
+    a -> b.Open { out id; out p; }
+    b -> a.Answer { in id; in p; out q; }
+    a -> b.Cancel { in id; nil q; out c; }
+  }
+}
+
+protocol ExternalLimit {
+  roles { a: Agent; b: Agent; }
+  bindings { t: String @external @key; limit: String @external; p: String; q: String; }
+  messages {
+    a -> b.Open { in t; in limit; out p; }
+    b -> a.Answer { in t; in limit; in p; out q; }
+  }
+}
+
+protocol NoEntryKey {
+  roles { a: Agent; b: Agent; }
+  bindings { j: String @key; k: String @key; }
+  messages {
+    a -> b.First { in j; out k; }
+    b -> a.Second { in k; out j; }
+  }
+}
+
+protocol OneValueId {
+  roles { a: Agent; b: Agent; }
+  bindings { id: "I" @key; p: String; q: String; }
+  messages {
+    a -> b.Open { out id; out p; }
+    b -> a.Reply { in id; in p; out q; }
+  }
+}

@@ -1,0 +1,29 @@
+compiled 20 charters
+Order: same-value inserts succeed, both different-value inserts refused in L
+disjoint receivers, common receiver, equal values and singleton checked
+TwoCarriers: L inserted both at d [Instance(message='Ca', values={'id': 'I', 'r': 'A', 'p': '1'}), Instance(message='Cb', values={'id': 'I', 'r': 'B', 'p': '2'})]
+relay input, and Funds delivered before Order, accepted in L
+EitherOpens: L allows differing ids, same-price coincidence; rejects unequal prices at one id
+HeldEntryStamp: concrete reuse enabled at other r; Both blocked
+SplitSeed: L refused at seed relation
+after all deliveries: Purchase S=false/all=true; UnseenRound b=true/all=false
+outputless retry and ordered query checked [['A', 'B'], ['B', 'A']]
+ForkEntry: all four honest deliveries succeeded in L; each incident history has at most one k; union has I,J
+PartialPick: bare and coincidence enabled; only full fill blocked [Blocker(parameter='h', reason=<Block.UNEXPECTED_OUTPUT: 'UnexpectedOutput'>)]
+EarlyKnowledge: receiver view changes on delivery. Again: L adds a second entry value on a nonopening schema.
+two delivery orders checked with two disagreeing slots
+safety_under_lost PartialPick unsafe - via search between K and Both
+safety_under_lost SplitReceivers unsafe - via constraints between X and Y
+safety_under_lost ThirdProducer unsafe - via constraints between X and Y
+safety_under_lost OneValue unsafe - via constraints between X and Y
+safety_under_lost TwoCarriers unsafe - via constraints between X and Y
+safety_under_lost EitherOpens unsafe - via constraints between Ask and Bid
+safety_under_lost Order unsafe - via constraints between Cancel and Ship
+safety_under_lost Relay safe - via constraints -
+safety_under_lost EarlyFunds safe - via constraints -
+safety_under_lost Purchase safe - via constraints -
+safety_under_lost UnseenRound safe - via constraints -
+safety_under_lost ForkEntry bounded no number via search -
+raw PartialPick 9 Conflict(parameter='k', home={'t': 'T'}, first=Instance(message='K', values={'u': 'U', 'k': 'K'}), second=Instance(message='Both', values={'t': 'T', 'k': 'K'}), run=(Step(move=<Move.SEND: 'send'>, message='H', keys={'t': 'T', 'h': 'H'}), Step(move=<Move.RECEIVE: 'receive'>, message='H', keys={'t': 'T', 'h': 'H'}), Step(move=<Move.SEND: 'send'>, message='G', keys={'h': 'H', 'u': 'U'}), Step(move=<Move.RECEIVE: 'receive'>, message='G', keys={'h': 'H', 'u': 'U'}), Step(move=<Move.SEND: 'send'>, message='K', keys={'u': 'U', 'k': 'K'}), Step(move=<Move.SEND: 'send'>, message='Both', keys={'t': 'T', 'k': 'K'})), sender='b')
+all singleton instances in PartialPick, reached states / enabled novel send edges / doubles: 9 4 0
+all assertions passed

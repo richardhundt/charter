@@ -1,0 +1,40 @@
+41 distinct protocols, 37 with each entry key in each message
+== at most 1500 states and 100000 transactions tried each; the counts of templates are for the records that have a slot; 'dead' is a template for which no transaction that was tried is accepted
+Blockers               states  1500 (not closed) accepted sends   1993  states with a second production     0  templates   1506, dead   411  only in the short form  2978, dead in the short form  3389
+Cart                   states  1500 (not closed) accepted sends   3171  states with a second production     0  templates   3826, dead  2741  only in the short form  2869, dead in the short form  5610
+Chain                  states    25              accepted sends     20  states with a second production     0  templates      0, dead     0  only in the short form    40, dead in the short form    40
+CollisionOrder         states    57              accepted sends     54  states with a second production    40  templates     52, dead    34  only in the short form     0, dead in the short form    34
+DeliveryOrder          states    25              accepted sends     20  states with a second production     0  templates     54, dead    36  only in the short form     0, dead in the short form    36
+EarlyFunds             states  1369              accepted sends   1332  states with a second production     0  templates   2072, dead  1184  only in the short form  2664, dead in the short form  3848
+EarlyKnowledge         states     9              accepted sends      4  states with a second production     0  templates      6, dead     4  only in the short form     0, dead in the short form     4
+EitherOpens            states  1500 (not closed) accepted sends   1606  states with a second production  1389  templates    687, dead     0  only in the short form  5884, dead in the short form  5884
+ExternalLimit          states    13              accepted sends      6  states with a second production     0  templates      2, dead     0  only in the short form     0, dead in the short form     0
+FiniteRound            states     3              accepted sends      1  states with a second production     0  templates      2, dead     2  only in the short form     0, dead in the short form     2
+FirstReceipt           states    49              accepted sends     42  states with a second production     0  templates     84, dead    56  only in the short form    84, dead in the short form   140
+KeyKnowledge           states  1500 (not closed) accepted sends   1525  states with a second production   308  templates   3625, dead  2804  only in the short form  2970, dead in the short form  5774
+MixedMint              states   121              accepted sends    154  states with a second production     0  templates    198, dead    88  only in the short form   220, dead in the short form   308
+NilCase                states  1500 (not closed) accepted sends   1848  states with a second production     0  templates    893, dead     0  only in the short form  2969, dead in the short form  2969
+NoEntryKey             states     1              accepted sends      0  states with a second production     0  templates      0, dead     0  only in the short form     0, dead in the short form     0
+OneValue               states     9              accepted sends      6  states with a second production     4  templates      0, dead     0  only in the short form     0, dead in the short form     0
+OneValueId             states    13              accepted sends      6  states with a second production     0  templates      2, dead     0  only in the short form    12, dead in the short form    12
+OnlyOpen               states     9              accepted sends      6  states with a second production     0  templates      0, dead     0  only in the short form    12, dead in the short form    12
+Order                  states  1500 (not closed) accepted sends   1750  states with a second production  1026  templates    836, dead     0  only in the short form  2961, dead in the short form  2961
+PartialPickW           states     9              accepted sends      4  states with a second production     0  templates     24, dead    22  only in the short form     0, dead in the short form    22
+PingPongChain          states   121              accepted sends    154  states with a second production     0  templates    198, dead    88  only in the short form   220, dead in the short form   308
+PingPongPayloadChain   states   729              accepted sends   1134  states with a second production     0  templates   1350, dead   864  only in the short form  1404, dead in the short form  2268
+Purchase               states  1500 (not closed) accepted sends   1336  states with a second production     0  templates   2293, dead  1627  only in the short form  2982, dead in the short form  4609
+ReadTwice              states     3              accepted sends      1  states with a second production     0  templates      2, dead     2  only in the short form     0, dead in the short form     2
+ReaderWithHome         states  1500 (not closed) accepted sends   2284  states with a second production     0  templates   2840, dead  1852  only in the short form  2957, dead in the short form  4809
+Relay                  states   841              accepted sends    812  states with a second production     0  templates    348, dead     0  only in the short form  1624, dead in the short form  1624
+SameRoundName          states  1500 (not closed) accepted sends   1696  states with a second production     0  templates   3533, dead  2722  only in the short form  2970, dead in the short form  5692
+SeedKey                states    49              accepted sends     42  states with a second production     0  templates     62, dead    36  only in the short form     0, dead in the short form    36
+SplitReceivers         states    25              accepted sends     20  states with a second production    16  templates      0, dead     0  only in the short form     0, dead in the short form     0
+SplitSeed              states     3              accepted sends      1  states with a second production     0  templates      2, dead     2  only in the short form     0, dead in the short form     2
+Submission             states   625              accepted sends    600  states with a second production     0  templates    200, dead     0  only in the short form  1200, dead in the short form  1200
+ThirdProducer          states    23              accepted sends     20  states with a second production    14  templates      0, dead     0  only in the short form     0, dead in the short form     0
+TwoCarriers            states  1169              accepted sends   1764  states with a second production  1096  templates   2264, dead   944  only in the short form     0, dead in the short form   944
+TwoEntryKeys           states  1500 (not closed) accepted sends   2147  states with a second production     0  templates    741, dead     0  only in the short form  5335, dead in the short form  5335
+TwoStarts              states   289              accepted sends    272  states with a second production     0  templates     68, dead     0  only in the short form  1088, dead in the short form  1088
+Types                  states  1500 (not closed) accepted sends  53248  states with a second production     0  templates      0, dead     0  only in the short form    11, dead in the short form    11
+UnseenRound            states  1500 (not closed) accepted sends   1578  states with a second production     0  templates   6388, dead  5402  only in the short form  2968, dead in the short form  8370
+walks: 9 s; 25 closed; all assertions passed

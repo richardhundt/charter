@@ -1,0 +1,41 @@
+10 files, 37 distinct protocols, 0 files that do not compile
+without the rule (a message lacks an entry key): 4
+    Again: Open
+    ForkEntry: Blue, Declare, Left, Note, Red, Right
+    HeldEntryStamp: Seed, Start
+    PartialPick: G, K
+== bounded walks of the 33 with the rule: two values of each parameter that is not external, at most 3000 states and 150000 transactions tried each
+Blockers                     states  3000 (not closed) enactments  2  accepted sends   3908  delivery conflicts     0  states with a second production     0  never accepted: Ask
+Cart                         states  2988 (not closed) enactments  2  accepted sends   3634  delivery conflicts     0  states with a second production     0
+Chain                        states    25              enactments  2  accepted sends     20  delivery conflicts     0  states with a second production     0  never accepted: Finish, MakeX, MakeY, MakeZ
+CollisionOrder               states    57              enactments  1  accepted sends     54  delivery conflicts    14  states with a second production    40
+DeliveryOrder                states    25              enactments  1  accepted sends     20  delivery conflicts     0  states with a second production     0
+EarlyFunds                   states  1369              enactments  2  accepted sends   1332  delivery conflicts     0  states with a second production     0
+EarlyKnowledge               states     9              enactments  1  accepted sends      4  delivery conflicts     0  states with a second production     0
+EitherOpens                  states  3000 (not closed) enactments  2  accepted sends   3264  delivery conflicts  2095  states with a second production  2777
+ExternalLimit                states    13              enactments  1  accepted sends      6  delivery conflicts     0  states with a second production     0
+KeyKnowledge                 states  3000 (not closed) enactments  2  accepted sends   3049  delivery conflicts   174  states with a second production   609
+NilCase                      states  3000 (not closed) enactments  2  accepted sends   3228  delivery conflicts     0  states with a second production     0
+NoEntryKey                   states     1              enactments  0  accepted sends      0  delivery conflicts     0  states with a second production     0  never accepted: First, Second
+OneValue                     states     9              enactments  1  accepted sends      6  delivery conflicts     0  states with a second production     4
+OneValueId                   states    13              enactments  1  accepted sends      6  delivery conflicts     0  states with a second production     0
+OnlyOpen                     states     9              enactments  2  accepted sends      6  delivery conflicts     0  states with a second production     0  never accepted: Read
+Order                        states  2401              enactments  2  accepted sends   2940  delivery conflicts   784  states with a second production  1560
+PingPongChain                states   121              enactments  2  accepted sends    154  delivery conflicts     0  states with a second production     0  never accepted: Ping
+PingPongPayloadChain         states   729              enactments  2  accepted sends   1134  delivery conflicts     0  states with a second production     0  never accepted: Ping
+Purchase                     states  3000 (not closed) enactments  2  accepted sends   2760  delivery conflicts     0  states with a second production     0
+ReadTwice                    states     3              enactments  1  accepted sends      1  delivery conflicts     0  states with a second production     0
+ReaderWithHome               states  2809              enactments  2  accepted sends   4452  delivery conflicts     0  states with a second production     0
+Relay                        states   841              enactments  2  accepted sends    812  delivery conflicts     0  states with a second production     0
+SameRoundName                states  3000 (not closed) enactments  2  accepted sends   3541  delivery conflicts     0  states with a second production     0
+SeedKey                      states    49              enactments  1  accepted sends     42  delivery conflicts     0  states with a second production     0
+SplitReceivers               states    25              enactments  1  accepted sends     20  delivery conflicts     0  states with a second production    16
+SplitSeed                    states     3              enactments  1  accepted sends      1  delivery conflicts     0  states with a second production     0
+Submission                   states   625              enactments  2  accepted sends    600  delivery conflicts     0  states with a second production     0
+ThirdProducer                states    23              enactments  1  accepted sends     20  delivery conflicts     4  states with a second production    14
+TwoCarriers                  states  1169              enactments  1  accepted sends   1764  delivery conflicts   320  states with a second production  1096
+TwoEntryKeys                 states  2401              enactments  4  accepted sends   4116  delivery conflicts     0  states with a second production     0  never accepted: Half
+TwoStarts                    states   289              enactments  2  accepted sends    272  delivery conflicts     0  states with a second production     0
+Types                        states  3000 (not closed) enactments  2  accepted sends  73728  delivery conflicts     0  states with a second production     0  never accepted: Refs, Shapes
+UnseenRound                  states  3000 (not closed) enactments  2  accepted sends   3438  delivery conflicts     0  states with a second production     0
+walks: 29 s; 24 closed; all assertions passed
