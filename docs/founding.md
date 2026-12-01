@@ -41,12 +41,57 @@ Outside the two, and not to be put forward as a next step: what is on the shelf 
 
 How Claude works from here, on his words about fatigue: work that is agreed and that needs no decision of his is built with its small choices made and listed; what needs his word is put as one question at the end.
 
+## The peer model (2026-12-01)
+
+**Decided by Richard, 2026-12-01: each agent keeps its own record, and no place holds the whole enactment.** His word: "Yes, record the peer model as decided and start with section 9". This reverses open point 1 ("one line only", 2026-11-24) and the reading of the row "Order insensitivity is given up" below.
+
+**How it came up.** A review in a session of the platform said that Flint as built needs a sequencer: one place that holds the record of an enactment and decides the order of its messages. Richard had not meant that. His sentence at the founding, "if we give up on message order insensitivity, what's the most useful semantics we can have?", was read as one line of succession for a whole enactment. He meant the order between one pair of parties, as TCP gives it. His words on 2026-12-01, in order:
+
+- "I really thought it'd be possible, given a monotonic distributed data structure to dispense with a single sequencer and build a BSPL-like protocol language without accumulating each role's sequence in a separate store. It feels like each enactment is a clock, or has CRDT properties." (to the platform session, pasted here)
+- "I didn't realise I was giving up the distributed peer-to-peer property and moving back to a centralized system"
+- "I thought "one line" was a property of the data structure (the slots). I should have asked for clarification. It's obvious now in retrospect."
+- "Okay, so the 48 aren't supported then, isn't that the obvious choice? […] In other words, go all in on this being a CRDT and ask ourselves what's the most expressive language we can have under that setting?"
+- "Agreed", to Claude's sentence "for glue between agents of different owners, a standard with only the peer model is the cleaner one".
+- "I want to point out that the protocol itself might be used to write 2PC or 3PC so this doesn't look like a deal breaker to me."
+
+The notes had said it from the start, in words that hid it: "between two writers that is an agreed order, which the caller supplies" (under "The three models"). The word "sequencer" was nowhere.
+
+**What the model is.** It is BSPL under LoST. Each agent has a record of the messages that it sent and the messages that it received. An agent decides what it can send from its own record. A message can arrive late, in any order and more than once. No order between two parties is assumed, so TCP gives more than is needed (LoST III-B: "point-to-point FIFO or non-FIFO queues"). The standard has this model and no other: there is no second mode for one holder. A caller that wants one place can keep the messages of several agents in one record; that is a way to deploy, with the same rules.
+
+**What is given up, run by Claude on 2026-12-01.** The verdicts of the 356 distinct protocols that the tests know (a file written on 2026-11-30 by the same verifier, at a budget of 3,000):
+
+| | Protocols |
+|---|---|
+| Shown safe, and safe under LoST (`transfer` is in `safe.by`) | 246 |
+| Shown safe on one record only | 48 |
+| Not shown safe | 62 |
+
+Of the 48, the search under LoST calls 38 unsafe and does not finish on 10 at that budget. None of the 48 is one of the three examples; of the charter files in the tests, the two protocols of `ping-pong-chain.charter` are among the 10. They are test protocols, many written for edge cases, so the shares say nothing of real workflows. In an author's terms the shape that goes is "whoever is first decides". Run the same day (the search under LoST, budgets 3,000 and 20,000): a protocol in which a buyer can `Cancel` and a seller can `Ship`, each producing `outcome`, is unsafe, and was safe on one record by mutual visibility; a two-phase commit with a coordinator and two participants is safe; the same with one more message, by which a participant that voted yes produces `decision` itself, is unsafe. So an author writes "the first one wins" with a role that decides, and that role is named in the protocol.
+
+Also given up: safety shown by the check on the declarations (`SAF-1`, mutual visibility), which is false among peers; "one of many rounds is chosen", which rests on `OUT-11`; one answer to "is it done?" that every party shares (LoST III-G); and the completion verdict on one record (stages A and B of 2026-11-30). The proofs about one record stay on file as the record of that model.
+
+**What stays, changes and goes.**
+
+| | |
+|---|---|
+| Stays | The model (section 5), the types (6), the protocol document (7), the form of a verdict and the loader (8.1, 8.2), Part II and the compiler, the safety search under LoST. |
+| Changes | Section 9: a slot holds the values that its message read; a function receives a message; no rule reads a slot that the sender has not seen, but for the test of a second value. Section 8.3: "safe" and "completes" are defined for agents that each keep a record. The engine vectors. Appendix A, which loses the rows whose difference from the papers goes. |
+| Goes | `SAF-1` and the two checks for safety on one record (`mutual visibility`, `exposed pairs`); `OUT-11`; the completion verdict on one record. |
+| Returns | The liveness verdict under LoST, removed on 2026-11-30 (`62e4247`), from commit `d3a0d5e`. It is checked against the new definition of "completes" before it is trusted. |
+
+**What rests on argument.** That the rules of the new section 9 give the runs that the search examines; that for a protocol shown safe the records of the agents never hold two values for one parameter, so that their union is a record; that one record can hold the messages of several agents. These are in the eleventh proof question, [theory/peer-records-proof-question.md](theory/peer-records-proof-question.md), written on 2026-12-01 and not sent. The completion verdict gets its own question when section 8.3 is written.
+
+**What is written (2026-12-01).** [section-9-for-peers.md](section-9-for-peers.md): the rules of section 9 that change, in full, with the choices Claude made. It is beside the specification and not in it: the reference engine and its vectors are for section 9 as it stands, and the two would disagree. Claude read the LoST paper again for it in the platform's transcription (`docs/theory/lost_paper.md` of the platform checkout, sections III-A to III-G), not in the PDF, and read `src/flint/verifier/history.py`, which has LoST's rules for the history of one role and which the safety search uses.
+
+**The finish line.** The definition of version 0.1 stands. Its content changes: sections 8.3, 8.4, 9 and 10.4 and Appendix A are written again, the engine follows section 9, and the proof reader answers one question or two. The specification, the engine, the README and principle 3 still describe one record until that work is done.
+
 ## What Richard decided
 
 | Decision | His words |
 |---|---|
+| Each agent keeps its own record; no sequencer (2026-12-01) | "Yes, record the peer model as decided and start with section 9". See "The peer model". |
 | The state is one document and the engine is pure on it | "The entire state of an enactment is representable in a single serializable JSON structure … `enabled(state, role) -> messages` is pure on that serializable representation … run this engine without any sort of data store at all." |
-| Order insensitivity is given up | "if we give up on message order insensitivity, what's the most useful semantics we can have?" |
+| Order insensitivity is given up. **Reversed, 2026-12-01:** this was read as one line of succession; he meant the order between one pair, as TCP gives it. See "The peer model". | "if we give up on message order insensitivity, what's the most useful semantics we can have?" |
 | Exclusive choice by a shared `out` is enforced | "Okay, so we can tighten the verifier. That becomes a constraint we enforce." |
 | The subset is worth having | "I think we'd still have a useful subset of the language that can model a lot of practical workflows." |
 | Truth is the caller's | "I don't think it's the engine's concern to worry about what's true in the real world … if the engine doesn't control the order or the store, then any guarantees about truth are moved to the caller." |
@@ -752,7 +797,7 @@ Keys live only in adapters. Flint has a capsule design that can be read for idea
 
 ## Open, in the order they block work
 
-1. **One line only, or lines that fork, in the first version?** Decided by Richard, 2026-11-24: one line only, with `nil` unrestricted; the fork `nil` rule is not fixed now. His words, on the recommendations as laid out for him: "record points 1, 2 and 4 as decided". One line needs no restriction on `nil` for safety, and its state is one sequence and a seed. Forks would need the `nil` rule and a state that is a tree of lines with `Down` and `Join`. Why the rule is not fixed now: it would refuse protocols that one line runs safely, `StopAbove` among them, which is point 9's "rounds until stopped". Since then the strict key rule (see "Direction") refuses those protocols for its own reason, and under it the fork check passes for every protocol; that is derived from the check's code, and whether forking is then safe is asked as claim 8 of the bindings question. Still open for the day forks are designed: whether a protocol that fails the fork check is refused or simply does not fork. The second changes what the engine does with a mint, which tripwire 3 asks about.
+1. **One line only, or lines that fork, in the first version?** **Reversed by Richard, 2026-12-01: neither; each agent keeps its own record (see "The peer model").** What follows is the record of the decision as it stood. Decided by Richard, 2026-11-24: one line only, with `nil` unrestricted; the fork `nil` rule is not fixed now. His words, on the recommendations as laid out for him: "record points 1, 2 and 4 as decided". One line needs no restriction on `nil` for safety, and its state is one sequence and a seed. Forks would need the `nil` rule and a state that is a tree of lines with `Down` and `Join`. Why the rule is not fixed now: it would refuse protocols that one line runs safely, `StopAbove` among them, which is point 9's "rounds until stopped". Since then the strict key rule (see "Direction") refuses those protocols for its own reason, and under it the fork check passes for every protocol; that is derived from the check's code, and whether forking is then safe is asked as claim 8 of the bindings question. Still open for the day forks are designed: whether a protocol that fails the fork check is refused or simply does not fork. The second changes what the engine does with a mint, which tripwire 3 asks about.
 2. **Verify under L and transfer, or verify one line directly?** Decided by Richard, 2026-11-24: verify under L and transfer, for the first version. His words: "record points 1, 2 and 4 as decided". Widening was to wait for the proof reader's answer to [theory/one-line-safety-proof-question.md](theory/one-line-safety-proof-question.md). The answer came the same day (see "Safety on one line, proved directly"), and Richard widened on it later that day: see the last item of this point. Transfer reuses the borrowed verifier and the proved conditions, and is conservative. Verifying S directly would accept more protocols: on one line, a protocol where either side may open looks safe when each receives the other's message (argued, not proved). It would need its own theory for unbounded keys.
    - What transfer keeps: a protocol that is safe and live in L is one Flint also accepts. A protocol that is safe and not live in L loads here (point 3), and Flint refuses it when it is applied.
    - What each asks of whoever keeps the line, from section 5 of the answer: under transfer, each role's view at a send must hold its earlier sends and what it had received when it made them (its own sends alone are not enough: `Forget`). A protocol safe only by mutual visibility also needs the decisions of each pair of roles in one order.

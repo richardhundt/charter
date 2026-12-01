@@ -4,6 +4,8 @@ Flint is a protocol document for multi-party workflows, a pure engine that runs 
 
 **Status, 2026-11-29:** a reference implementation in Python, written to be ported, and a specification that is written in part. Nothing is published. Start with [docs/founding.md](docs/founding.md).
 
+**Decided, 2026-12-01: the peer model.** Each agent keeps its own record of an enactment, and no place holds the whole of it or decides an order. This file, the engine and sections 8 and 9 of the specification still describe one record for a whole enactment; they change with the work that the founding note lists under "The peer model". The draft of the new section 9 is [docs/section-9-for-peers.md](docs/section-9-for-peers.md).
+
 **Names.** The project was called Spall until 2026-11-26, and this directory still has that name. "The platform" is the prototype that the first code was copied from; it is being retired. The founding note has a table of the old and the new names.
 
 ## What it is
