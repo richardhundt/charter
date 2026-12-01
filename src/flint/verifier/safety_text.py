@@ -38,7 +38,7 @@ def rounds_text(counts: Sequence[int], keys: Sequence[str]) -> str:
 
 
 def _breaches_text(breaches: tuple[Broken, ...]) -> str:
-    return ", ".join(f"{b.breach} ({b.subject})" if b.subject else str(b.breach) for b in breaches)
+    return ", ".join(f"{b.breach} ({b.subject})" for b in breaches)
 
 
 def _bounded_text(

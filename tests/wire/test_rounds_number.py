@@ -17,7 +17,7 @@ import pytest
 
 from flint.ail import Charters
 from flint.model.protocol import Protocol
-from flint.verifier.rounds import Basis, Rounds, rounds
+from flint.verifier.rounds import Basis, Breach, Rounds, rounds
 
 ROOT = Path(__file__).parents[2]
 VECTORS = json.loads((Path(__file__).parent / "vectors" / "rounds.json").read_text())
@@ -102,7 +102,7 @@ def test_an_outside_key_with_one_key_under_it_is_proved_with_a_count_of_zero(nam
 @pytest.mark.parametrize(
     "name",
     [
-        "Sib", "SibTwo", "Grid", "PingPongChain", "TwoParents", "UnderItself",
+        "Sib", "SibTwo", "Grid", "PingPongChain", "TwoParents", "UnderItself", "MiddleKeyLeftOut",
     ],
 )
 def test_no_number(name: str) -> None:
@@ -110,6 +110,27 @@ def test_no_number(name: str) -> None:
     assert r.basis is Basis.NONE
     assert r.breaches
     assert r.keys == ()
+
+
+def test_each_breach_has_a_case() -> None:
+    """Each condition that the analysis names is broken by a protocol of
+    the vectors."""
+    found = {breach[0] for case in CASES for breach in case["expect"]["breaches"]}
+    assert found == {str(breach) for breach in Breach}
+
+
+@pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
+def test_a_number_is_for_one_entry_key(case: dict[str, Any]) -> None:
+    """A protocol that gets a number has one entry key and a key minted
+    under another.  The analysis has no branch for another shape: each
+    message has each entry key (``MSG-9``), so two entry keys are a breach,
+    and a protocol with entry keys only needs no number."""
+    r = rounds(_protocol(case["protocol"]))
+    if r.basis in (Basis.PROVED, Basis.ARGUED):
+        assert len(r.entry) == 1
+        assert len(r.keys) >= 1
+    if r.basis is Basis.NONE:
+        assert r.breaches
 
 
 def test_the_module_reads_the_model_only() -> None:

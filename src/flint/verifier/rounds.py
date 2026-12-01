@@ -94,12 +94,18 @@ proves the bounds for each kind (record 0025).
 entry key and one key under it, for a chain and for two kinds of round;
 *argued* for any other tree under one entry key (three or more keys that
 are neither a chain nor two kinds, a kind with rounds under it); *none*
-when a condition is
-broken or the shape is one "Key shapes" does not list (more than one entry
-key, with a key minted under one of them; or no key minted under another
-while some message does not carry every key); *not needed* when every
-message carries every key of the protocol, but for the shape of record
-0023.
+when a condition is broken; *not needed* when every message carries every
+key of the protocol, but for the shape of record 0023.
+
+Each message has each entry key (``MSG-9`` of the specification), and each
+key that is not ``@external`` is minted (``MSG-7``).  So a protocol with no
+key minted under another has entry keys only, each message carries each of
+them, and the basis is *not needed*.  And a protocol with two entry keys
+and a key minted under another has a breach: each message carries the two
+entry keys, of which neither is above the other.  The two shapes that the
+study does not list (two entry keys with a key minted under one of them; no
+key minted under another while some message does not carry every key) are
+shapes that the model refuses, and this module has no answer for them.
 
 **Record 0023.**  Two keys, of which one is ``@external`` and the only
 entry key, and the other is minted under it alone, every message carrying
@@ -115,12 +121,8 @@ The rule for *not needed* is this module's own reasoning, not the study's.  When
 message carries every key, two enactments differ on a key every instance
 carries, so no instance of one agrees with a candidate of the other and no
 insertion compares them (R-11.2-1, R-13.4-3): one enactment is the whole
-job, and the tree and sibling conditions are not evaluated.  When some
-message carries fewer keys, enactments can share what lives under those
-keys even with no key minted under another (two entry keys minted apart and
-carried together; two keys minted together and one carried alone), and the
-study gives no number for that.  A message that carries no key is refused
-before it gets here (R-11.1-2, record 0020).
+job, and the tree and sibling conditions are not evaluated.  A message
+that carries no key is refused before it gets here (R-11.1-2, record 0020).
 
 Nothing here searches.
 """
@@ -148,7 +150,7 @@ class Basis(StrEnum):
     """Any other tree under one entry key: the study's reasoning, no
     proof."""
     NONE = "none"
-    """No number: a condition is broken or the shape is not listed."""
+    """No number: a condition is broken."""
     NOT_NEEDED = "not needed"
     """Every message carries every key, and the shape is not record 0023's:
     one enactment shares nothing with another (this module's reasoning, not
@@ -169,12 +171,6 @@ class Breach(StrEnum):
     SIBLINGS = "message carries two keys of which neither is above the other"
     """No sibling keys together: the subject is the message, the one group
     the two keys."""
-    SHAPE = "a shape of keys the study does not list"
-    """Either more than one entry key with a key minted under one (the
-    subject is empty, the one group the entry keys), or no key minted under
-    another while a message does not carry every key (the subject is the
-    first such message in the protocol's order, the one group the keys it
-    does not carry)."""
 
 
 @dataclass(frozen=True)
@@ -325,7 +321,7 @@ class _KeyTree:
     def rounds(self) -> Rounds:
         """The answer: the checks in their order, each ending the work when
         it decides."""
-        protocol, keys, entry, inner = self.protocol, self.keys, self.entry, self.inner
+        protocol, keys, inner = self.protocol, self.keys, self.inner
         if all(self.carried[m.name] == self.key_set for m in protocol.messages) and not self._round_key_under_an_external_key():
             return self._result(Basis.NOT_NEEDED)
         for k in keys:
@@ -336,15 +332,7 @@ class _KeyTree:
         if self.above:
             self._note_keys_carried_without_those_above()
             self._note_siblings()
-        if not inner:
-            partial = next(m for m in protocol.messages if self.carried[m.name] != self.key_set)
-            missing = tuple(sorted(self.key_set - self.carried[partial.name]))
-            self.breaches.append(Broken(Breach.SHAPE, partial.name, (missing,)))
-            return self._result(Basis.NONE)
         if self.breaches:
-            return self._result(Basis.NONE)
-        if len(entry) > 1:
-            self.breaches.append(Broken(Breach.SHAPE, "", (entry,)))
             return self._result(Basis.NONE)
         chain, kinds = self._chain_and_kinds()
         counts = tuple(self._count_of(k, kinds) for k in inner)

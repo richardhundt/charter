@@ -121,7 +121,8 @@ class Uncovered(StrEnum):
     KEY_SHAPE = "a shape of keys not covered"
     """Neither one key level nor a proved shape: a message takes one key
     while minting another, or some message does not carry the whole key, and
-    the basis is not proved (``EntryGrid``, ``TwoEntries``, ``PairPartial``)."""
+    the basis is not proved (``PingPongChain``, ``MintedAbove``,
+    ``MiddleKeyLeftOut`` of the vectors)."""
 
 
 @dataclass(frozen=True)

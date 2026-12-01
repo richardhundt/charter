@@ -297,6 +297,24 @@ Also given up: safety shown by the check on the declarations (`SAF-1`, mutual vi
 
 The second sentence of principle 3 keeps the one demand that the peer model puts on a deployment: an agent sends from one copy of its own record. Two copies of one agent's record can each accept a send that the other would refuse. The tripwires are as they were.
 
+**The verifier's branches for key shapes that `MSG-9` forbids, removed 2026-12-01** (Richard: "Is this cleanup work? Sounds like it." and then "Yes, clean up"). The verifier and its tests only. No verdict changes, and no text of the specification changes.
+
+The verifier has one analysis that reads the keys of a protocol and says how many rounds a search needs (`src/flint/verifier/rounds.py`). It names each condition on the keys that a protocol breaks.
+
+| Condition that the analysis named | Since `MSG-9` | What was done |
+|---|---|---|
+| "a shape of keys the study does not list", for two shapes: two entry keys with a key minted under one of them; no key minted under another while a message does not have each key | cannot be reached | removed: the name, its two branches, and one branch of the sentence that a verdict writes (for a condition with no subject, which only this one had) |
+| "message carries a key without a key above it" | still reached: a message can have the entry key and a lower key, and not the key between them | kept; it had lost its only test, and it has one again (`MiddleKeyLeftOut` in `tests/wire/vectors/rounds.json`) |
+| a key minted under two sets of keys; a key minted under itself; two keys in a message of which neither is above the other | still reached | not changed |
+
+*Why the first cannot be reached* (argued by Claude; then run). Each message has each entry key (`MSG-9`), and each key that is not external is minted (`MSG-7`). So when no key is minted under another, each key is an entry key, each message has each key, and the analysis answers "not needed" before it looks at a shape. And when there are two entry keys and a key minted under another, each message has the two entry keys, of which neither is above the other: that is the third condition of the table, which the analysis finds first.
+
+*Run.* Two bounded scripts, kept in the scratchpad and not in the repository. (1) Before the removal: on the 224 protocols that are written in the repository and that the model accepts, and on 2,687 protocols made at random that the model accepts (of 40,000 made), the removed condition is found for none; the kept one is found for seven. (2) The analysis before the removal and the analysis after it give the same answer on 225 written protocols and on 17,501 random ones (of 120,000 made). The random protocols have one to four keys and one to six messages. The whole suite: 5,280 tests pass (the seven slow tests not run). A first run had three failures, all in the test of the chain vectors, which lists each protocol of `rounds.json` and did not have the new one; it has it now.
+
+*Two tests hold it.* Each condition that the analysis names is broken by a protocol of the vectors. A protocol that gets a number of rounds has one entry key.
+
+*Seen and not changed.* The analysis asks whether the entry key "is external or is minted by a message". `MSG-7` makes that true for each protocol. It is not a shape that `MSG-9` forbids, so it stays.
+
 **The finish line.** The definition of version 0.1 stands. Its content changes: sections 8.3, 8.4, 9 and 10.4 and Appendix A are written again, the engine follows section 9, and the proof reader answers one question or two (the twelfth was sent and answered on 2026-12-01). The specification, the engine, the README and principle 3 still describe one record until that work is done.
 
 ## What Richard decided

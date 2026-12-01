@@ -43,6 +43,7 @@ def _protocol(vector: str, name: str) -> Protocol:
     [
         ("safety.json", "PingPongChain", Uncovered.KEY_SHAPE),
         ("rounds.json", "MintedAbove", Uncovered.KEY_SHAPE),
+        ("rounds.json", "MiddleKeyLeftOut", Uncovered.KEY_SHAPE),
     ],
 )
 def test_not_covered(vector: str, name: str, why: Uncovered) -> None:

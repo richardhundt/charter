@@ -104,6 +104,9 @@
   "MintedAbove": {
    "vector": "rounds.json"
   },
+  "MiddleKeyLeftOut": {
+   "vector": "rounds.json"
+  },
   "DoneStuck": {
    "vector": "history.json"
   },
@@ -381,6 +384,7 @@
    "r"
   ],
   "MintedAbove": [],
+  "MiddleKeyLeftOut": [],
   "DoneStuck": [
    "r",
    "s"
@@ -466,6 +470,7 @@
   "OutsideSplitFinite": [],
   "SharedAbove": [],
   "MintedAbove": [],
+  "MiddleKeyLeftOut": [],
   "DoneStuck": [],
   "NewPrefix": [],
   "HiddenBad": [],
@@ -545,6 +550,7 @@
   "OutsideSplitFinite": [],
   "SharedAbove": [],
   "MintedAbove": [],
+  "MiddleKeyLeftOut": [],
   "DoneStuck": [],
   "NewPrefix": [],
   "HiddenBad": [],

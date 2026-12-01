@@ -561,6 +561,14 @@
     "  }",
     "}"
    ]
+  },
+  "MiddleKeyLeftOut": {
+   "charter": [
+    "protocol MiddleKeyLeftOut { roles { a: Agent; b: Agent; }",
+    "  bindings { id: String @key; r: String @key; q: String @key; }",
+    "  messages { a -> b.Open { out id; } a -> b.Round { in id; out r; } a -> b.Step { in id; in r; out q; }",
+    "    b -> a.Tag { in id; in q; } } }"
+   ]
   }
  },
  "cases": [
@@ -1872,6 +1880,41 @@
     "parent": {},
     "breaches": [],
     "basis": "not needed",
+    "keys": []
+   }
+  },
+  {
+   "name": "MiddleKeyLeftOut",
+   "protocol": "MiddleKeyLeftOut",
+   "why": "The study, 'Are rounds interchangeable?': Tag has the entry key and the key q, and not the key r that is above q; no number. The message has each entry key (MSG-9).",
+   "expect": {
+    "entry": [
+     "id"
+    ],
+    "parent": {
+     "q": [
+      "id",
+      "r"
+     ],
+     "r": [
+      "id"
+     ]
+    },
+    "breaches": [
+     [
+      "message carries a key without a key above it",
+      "Tag",
+      [
+       [
+        "q"
+       ],
+       [
+        "r"
+       ]
+      ]
+     ]
+    ],
+    "basis": "none",
     "keys": []
    }
   }
