@@ -1,0 +1,20 @@
+ThirdReader raw C valid / considered 14 24
+Siblings raw C valid / considered 14 24
+TwoParents raw C valid / considered 8 8
+NilBeside raw C valid / considered 14 24
+SameValueTwice raw C valid / considered 7 12
+KeysOnly raw C valid / considered 2 2
+OutsideValue raw C valid / considered 2 2
+MintedEntryLate raw C valid / considered 4 4
+NeitherFirst raw C valid / considered 13 36
+NameOnly raw C valid / considered 4 4
+NextSeed raw C valid / considered 4 4
+All nine proposed candidate situations checked; Left/Right accept equal shared value and report a different one.
+NameOnly: the same bare data row, cells A vs B, with duplicate vs accepted on submitting A.
+NextSeed: two valid headers if fixed-seed condition is dropped; the named slots are identical.
+NeitherFirst: initial menus empty; all 12 nonempty valid cases in that family are unreachable from the start.
+JsonRound: native engine accepted r=true and r=1. Experimental Cells.from_slots grouped both names in one cell and broke REC-22. The written rule puts them in separate cells.
+JsonRound: placing Report at r=true and its only p at r=1 breaks C-20 and C-21. The scratch validator reports no broken rule and reads P across the two keys.
+ORD-5: Report templates offered at r=2,1 in arrival order and r=1,2 in cell order.
+Totals {'accepted next records': 340, 'checked': 86, 'collision lists reordered': 50, 'decide accepted': 114, 'decide conflict': 10, 'decide duplicate': 119, 'decide refused': 399, 'malformed pairs': 172, 'raw C candidates': 144, 'receive accepted': 226, 'receive conflict': 150, 'receive duplicate': 115, 'receive refused': 225, 'template pairs': 236}
+All stated checks passed; the expected scratch-code discrepancy was observed.

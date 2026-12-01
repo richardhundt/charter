@@ -1,0 +1,69 @@
+protocol ThirdReader {
+ roles { a: Agent; b: Agent; c: Agent; }
+ bindings { t: String @key; r: String @key; p: String; }
+ messages { a -> b.Open { out t; out p; }
+            b -> a.Start { in t; out r; }
+            b -> c.Read { in t; in r; in p; } }
+}
+protocol Siblings {
+ roles { a: Agent; b: Agent; }
+ bindings { t: String @external @key; r: String @key; s: String @key; p: String; }
+ messages { a -> b.Row { in t; out r; out p; }
+            a -> b.Col { in t; out s; }
+            b -> a.Pair { in t; in r; in s; in p; } }
+}
+protocol TwoParents {
+ roles { a: Agent; b: Agent; c: Agent; }
+ bindings { t: String @external @key; s: String @key; r: String @key; }
+ messages { a -> b.Top { in t; out r; }
+            c -> b.Other { in t; out s; }
+            b -> a.Deep { in t; in s; out r; } }
+}
+protocol NilBeside {
+ roles { a: Agent; b: Agent; c: Agent; d: Agent; }
+ bindings { t: String @external @key; p: String @nilable; }
+ messages { a -> b.Make { in t; out p; }
+            c -> d.Skip { in t; nil p; }
+            c -> d.After { in t; in p; } }
+}
+protocol SameValueTwice {
+ roles { a: Agent; b: Agent; c: Agent; d: Agent; }
+ bindings { t: String @external @key; p: String; }
+ messages { a -> b.Left { in t; out p; } c -> d.Right { in t; out p; } }
+}
+protocol KeysOnly {
+ roles { a: Agent; b: Agent; }
+ bindings { t: String @external @key; }
+ messages { a -> b.Trace { in t; } }
+}
+protocol OutsideValue {
+ roles { a: Agent; b: Agent; }
+ bindings { t: String @external @key; ext: String @external; }
+ messages { a -> b.Mark { in t; in ext; } }
+}
+protocol MintedEntryLate {
+ roles { a: Agent; b: Agent; }
+ bindings { x: String @key; y: String @key; }
+ messages { a -> b.Open { out x; out y; } a -> b.Later { in x; in y; } }
+}
+protocol NeitherFirst {
+ roles { a: Agent; b: Agent; }
+ bindings { t: String @external @key; x: String; y: String; }
+ messages { a -> b.M { in t; in x; out y; } b -> a.N { in t; in y; out x; } }
+}
+protocol JsonRound {
+ roles { a: Agent; b: Agent; }
+ bindings { t: String @external @key; r: JSON @key; p: String; }
+ messages { a -> b.Start { in t; out r; } b -> a.Report { in t; in r; out p; } }
+}
+
+protocol NameOnly {
+ roles { a: Agent; b: Agent; }
+ bindings { t: String @external @key; }
+ messages { a -> b.A { in t; } b -> a.B { in t; } }
+}
+protocol NextSeed {
+ roles { a: Agent; b: Agent; }
+ bindings { t: String @external @key; q: String @external; }
+ messages { a -> b.A { in t; } b -> a.Uses { in t; in q; } }
+}

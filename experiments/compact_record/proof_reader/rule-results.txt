@@ -1,0 +1,8 @@
+C-15: the other seven predicates all hold.
+C-16: the other seven predicates all hold.
+C-17: the other seven predicates all hold.
+C-18: the other seven predicates all hold.
+C-19: the other seven predicates all hold.
+C-20: the other seven predicates all hold.
+C-21: the other seven predicates all hold.
+C-22: the other seven predicates all hold.

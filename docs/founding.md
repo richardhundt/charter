@@ -18,7 +18,7 @@ The note below was written from 2026-11-24 with another thrust: one line of succ
 Two notes of Claude's on his sentence, 2026-12-01; neither is a decision.
 
 - **Who has seen which message is not stored in the draft.** The name of a message gives its sender and its receiver, and a role has seen a message when it is the one or the other. A record of one agent has only messages that the agent sent or received. A record that has the messages of several agents needs nothing more: the rule reads the names.
-- **Compactness.** In the draft of section 9 a slot has each value of its message, so a value that five messages carry is in the record five times. A smaller form is the one that he decided for the state on 2026-11-24 ("Direction", below): each value once, under its parameter and the keys of its home, and each slot as a message name and its keys. The values of a slot are then read from the two. Argued: it gives the same rows, because a record has one value for a parameter under the keys of its home (`REC-13` of the draft). It is not in the draft.
+- **Compactness.** In the draft of section 9 a slot has each value of its message, so a value that five messages carry is in the record five times. A smaller form is the one that he decided for the state on 2026-11-24 ("Direction", below): each value once, under its parameter and the keys of its home, and each slot as a message name and its keys. The values of a slot are then read from the two. Argued: it gives the same rows, because a record has one value for a parameter under the keys of its home (`REC-13` of the draft). It is not in the draft. Measured later that day, this form is larger than the present one on short records; the form that was drafted groups the values and the names by the values of their keys ("The record as cells", below).
 
 ## Names, since 2026-11-26
 
@@ -314,6 +314,42 @@ The verifier has one analysis that reads the keys of a protocol and says how man
 *Two tests hold it.* Each condition that the analysis names is broken by a protocol of the vectors. A protocol that gets a number of rounds has one entry key.
 
 *Seen and not changed.* The analysis asks whether the entry key "is external or is minted by a message". `MSG-7` makes that true for each protocol. It is not a shape that `MSG-9` forbids, so it stays.
+
+**The record as cells, drafted 2026-12-01** (Richard: "Let's see the compact record. What do you propose?", and then "Yes, draft it", to "Write the draft of the record as cells, in sorted order?"). It is point 4 of the main thrust. Nothing is built: the specification, the engine and the vectors have the record as it was.
+
+*The form.* A record has the seed, the values of the entry keys once, and a list of cells. A cell is for one set of values of the other keys. It has the values that live there, each once, and the names of the messages that the agent sent or received there. The cells and the names are in one fixed order. The draft is `docs/record-as-cells.md`: eight new rules of the record (`REC-15` to `REC-22`), and the sentences of sections 9.3 to 9.10 that name a slot.
+
+*Measured.* The three recorded runs of the returns desk are 77%, 52% and 50% of their bytes. A negotiation with 100 rounds is 23%. After a general compressor the two forms are closer.
+
+*A correction.* Claude's note of 2026-12-01 at the head of this file proposes "each value once, under its parameter and the keys of its home, and each slot as a message name and its keys". Measured, that form is larger than the present one on the three recorded runs (106% to 125%): each slot still has each key, and each value needs its keys beside it. The cells are that note's idea with the values and the names grouped by the values of their keys.
+
+*What is given up*, as Richard saw it before he said yes: the order of arrival in the record; a message on one line; a function of the next record that only adds to a list; the shape of LoST's store (one tuple for each message, LoST III-C).
+
+*What it rests on.* Argued, by Claude: a valid record has one value at each place, and the keys of a message have the home of each of its values, so the name of a message and its keys fix its row. Run: `experiments/compact_record/draft_checks.py`, a reading of the draft's rules on 2,779 records that the reference engine made (among them the records of single agents in the walks of 57 protocols, six with keys that are not a tree): each record in cells keeps each rule, the slots come back, the engine says the same for both, and three orders of the messages give equal records; and each new rule is broken by a record that the reading refuses with that rule. Not proved. The proof question is `docs/theory/compact-record-proof-question.md`, five claims. Richard, the same day, to "Do you want to send the proof question to the proof reader before anything is built?": "I'll send it". So the build waits for the answer. The question has the rules of the engine in full, taken from the thirteenth question, so that it can be read alone; that was done after it went out (the next entry).
+
+*Choices that Claude made* are in a table at the end of the draft. One changed while the draft was run: the order of the cells puts the cell with no key first. With the canonical JSON alone it came last.
+
+*Seen while measuring, and not changed.* A run of 1,000 rounds through the engine (2,002 messages into one record) did not end in 100 seconds. The likely cause is that each call reads the whole record; that was not measured. The form of the record does not change it.
+
+**The answer on the record as cells, 2026-12-01** (the fourteenth; pasted by Richard). The answer is `docs/theory/compact_record_proofs.md`, with the proof reader's packet in `experiments/compact_record/proof_reader/`, each as she sent it. Proofs by hand, by one reader; no machine checked them. Nothing of the cells is built.
+
+| Claim | Result |
+|---|---|
+| 1. A slot is named by its message and its keys | **Holds.** It needs no tree of keys. |
+| 2. The two forms say the same | **Holds**, in both directions, also for a record in cells that no run reaches. |
+| 3. One record for one set of messages | **Fails as Claude wrote it**, for rows without the names of their messages (`NameOnly`: the messages `A` and `B` have the same row), and because the sentence asked the rows of the one to be rows of the other, and not the reverse. **Holds** for pairs of a message name and a row, with "if and only if". |
+| 4. The next record exists, and there is one | **Holds**, with the seed kept as `ENG-2` says (`NextSeed` shows that the sentence on the seed is needed). |
+| 5. No decision changes | **Holds.** The order of the collisions and of the message templates of one message can change, as the draft said. |
+
+Each of the nine candidates keeps the representation. None of the eight rules of a record in cells follows from the other seven; she gives a record for each.
+
+*A defect that she found in Claude's experiment.* The reading in `draft_checks.py` compared the values of keys with Python's equality, which has `true` equal to `1`. For a key of the type `JSON` (`JsonRound`) it put two rounds in one cell, and it read a value across the two. The rules of the draft were right. This is the hazard of Richard's decision of 2026-11-25 on the equality of values, met again in a script. Fixed: the reading compares the canonical JSON. The draft says in a note that the place of a cell is compared with the equality of section 6.
+
+*What was corrected in the draft.* `UNI-1`, to her sentence. `REC-20` names the equality of section 6. No rule changed.
+
+*Who checked what.* The proof reader: the proofs; her own check on 86 valid records in cells that are written directly, 642 transactions, 716 received messages and 340 next records; eight records for the independence of the rules; and Claude's run, which she ran again with the same output. Claude: read her two scripts before running them; ran both in isolation and again from where they are filed, and the output of each is equal to hers; read each proof step against the rules of the draft and of section 9 and found no step that fails; made her two failures of the experiment and `NameOnly` cases of `draft_checks.py`, which passes them now and gives the same 2,779 records with no failure.
+
+*The question as it went out.* Richard sent it before Claude put the rules of the engine in full ("Sorry, I saw you amendment too late!"). The proof reader read the rules in the working checkout: the proofs cite the specification and the draft by line. The file of the question says which part is not as it was sent.
 
 **The finish line.** The definition of version 0.1 stands. Its content changes: sections 8.3, 8.4, 9 and 10.4 and Appendix A are written again, the engine follows section 9, and the proof reader answers one question or two (the twelfth was sent and answered on 2026-12-01). The specification, the engine, the README and principle 3 still describe one record until that work is done.
 
