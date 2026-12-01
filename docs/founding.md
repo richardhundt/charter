@@ -211,6 +211,29 @@ Also given up: safety shown by the check on the declarations (`SAF-1`, mutual vi
 
 *Choices of Claude's in the build.* The fifth function is named `receive`, and `sent_message` makes what a sender passes on from an accepted outcome. `OUT-7` says "a transaction or a sent message" where it said "a transaction". `ORD-2` is one sentence for the two forms. The properties `UNI-1` and `UNI-2` are in section 9.10, each with vectors. The vectors keep `TwoOpenings`, which does not have `MSG-9`, for the clause of `DON-1` about a task; it goes or changes when the loader checks `MSG-9`.
 
+**Built, 2026-12-01: the verdict for agents that each keep a record; sections 8.3 and 8.4 of the specification written again** (Richard: "Yes, start it", to "Start the verifier for peers next?"). Committed before it: the engine, at `6748608`.
+
+| | Before | Now |
+|---|---|---|
+| `safe` | Shown by one of three checks: `transfer`, `mutual visibility`, `exposed pairs`. | Shown by one check, `transfer`: the search with the histories of LoST found no second production. |
+| `completes` | Decided on one record of a whole enactment, in six ways. | Decided by the same search, for a protocol that is shown safe, in the ways `one enactment`, `one round`, `histories`, `search`, `one path`, `one child of the task` and `series`; a protocol that is not shown safe gets `not established`. |
+| The run of a `refuted` | Transactions on one record. | Sends and receipts of agents with a record each, made with the engine before it is written. |
+| Sections 8.3 and 8.4 | For one record; the property `SAF-1`. | The draft's text; the property of safe protocols is `UNI-2`. |
+
+*The code that decides completion came back as it was.* It was removed at `62e4247` on 2026-11-30 (Richard: "Commit and then remove"), when the verdict was for one record and nothing used it. The reverse of that commit applied to the source without a change by hand: `constraints/sets.py`, `histories.py` and `answers.py`, and the half of `search.py` for liveness; 2,448 lines. Its tests and vectors came back with it. The sentences about a Rust twin that came back in 27 places are out again. `verifier/verdict.py` is written again: 227 lines that take the two verdicts of the search and write the two members.
+
+*Checked before the code came back* (a scratch run, 2026-12-01): the removed check, at `d3a0d5e`, on the 62 protocols of `experiments/peer_completion/walk.py`. Where it says `live`, the walk of peer states finds each state completable, but for three protocols in which the walk runs out of round values and for two in which nothing can be sent (below). Where it says `not live` (14), the walk finds a stuck state each time. It says `not live` for `CrossStuck`.
+
+*One thing that the search does not judge: the first records.* The search judges each state in which a message was sent. A protocol in which no role can send from the first record, and whose first record is not done, was `live` for it (`NoEntryKey`, `NothingToSend`). The definition of section 8.3 asks each reached state, the start too. The verdict judges the first record with the engine: done, or some role has a template. When neither is so, it writes `refuted` by `first record`. Basis: argued, by Claude; it is a note in section 8.4.
+
+*What the verdict on completion rests on.* (1) That each way of the search decides liveness with the histories of LoST: proofs by hand in the platform's notes (`verifying_by_constraints_proofs.md`, `liveness_and_search_proofs.md`, `how_many_siblings_are_enough.md`), which are not in this repository; Claude did not read them against the code. (2) That this liveness is "completes": the thirteenth answer, section 2. (3) run: a new test, `tests/verdict/test_peer_verdict.py`: the engine walks every peer state of one enactment of 51 protocols (5,247 states, each walk closes); no protocol that is shown safe reaches a second production; for the 34 protocols with a verdict on completion in whose walk no key can run out of values, `proved` and `refuted` are what the walk finds; each run of a `refuted` is accepted by the engine step by step. The thirteenth answer's caution stands for part (1): a search that stops at a limit decides nothing, and the ways rest on numbers of rounds that the platform's notes prove.
+
+*What an author loses, on the 45 charter fixtures.* 42 are shown safe (44 before): the two protocols of `ping-pong-chain.charter` were shown safe by mutual visibility, and the search does not finish for them; a loader now refuses their documents. Of the 42: 37 `proved`, 5 `refuted`, none without a verdict (before: 39, 5 and none of 44). `RetryCross` went from `refuted` to `proved`; `CrossStuck` from `proved` to `refuted`. The two example documents keep "safe" and "completes", with other names in `by`.
+
+*Left for the prune, as one step of its own.* `verifier/completion.py`, `verifier/line_safety.py` and `verifier/domain.py` are for one record and are not used by the verdict; each says so at its head. Their tests still run: `tests/verdict/test_completion.py`, `tests/wire/test_line_safety.py`, and what is left of `tests/verdict/test_section_8_safety.py`. Five tests of the old content of a verdict went from `tests/verdict/test_section_8_safety.py` with this step, and the verdict's own tests are written again.
+
+5,631 tests pass (4,582 before); the seven slow tests were not run. The suite takes about seven minutes where it took three and a half: the restored tests are slow.
+
 **The finish line.** The definition of version 0.1 stands. Its content changes: sections 8.3, 8.4, 9 and 10.4 and Appendix A are written again, the engine follows section 9, and the proof reader answers one question or two (the twelfth was sent and answered on 2026-12-01). The specification, the engine, the README and principle 3 still describe one record until that work is done.
 
 ## What Richard decided

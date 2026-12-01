@@ -25,12 +25,6 @@ draft.md``).  It holds no store, no transport, no signing and no clock
   :func:`unextended` R-9.10-4 over those; :func:`never_together` says when
   no task can exist (record 0022).
 
-Since 2026-11-30 no code of the verifier reads :func:`agrees`,
-:func:`give` or the part "complete, done" (:func:`unbound_parameters` to
-:func:`never_together`): the liveness verdict under LoST read them, and it
-was removed.  They stay as LoST's definitions, which tests and the
-experiments compare the engine with.
-
 A candidate (R-4.8-4) is an :class:`Instance` whose non-key ``out`` values may
 be missing.  A key it mints may be missing too, and then stands for a value
 new to its sender, which no instance the sender holds carries (the paragraph
@@ -179,6 +173,11 @@ def _carried(history: History) -> Iterator[Mapping[str, Any]]:
         yield history.initial
     for s in history.instances:
         yield s.values
+
+
+def _keys_carried(message: MessageDefinition, keys: frozenset[str]) -> frozenset[str]:
+    """The keys, of *keys*, that *message* carries (R-11.1-1)."""
+    return frozenset(carried.name for carried in message.parameters if carried.name in keys)
 
 
 # -- agree, known, enabled ----------------------------------------------------

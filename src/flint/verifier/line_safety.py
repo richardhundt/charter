@@ -1,5 +1,10 @@
 """Safety on one line: the property, and the checks that show it.
 
+**Not used by the verdict since 2026-12-01.**  The verdict is for agents
+that each keep a record (:mod:`flint.verifier.verdict`).  This module is for
+one record of a whole enactment, with the engine as it was until that day.
+It is kept until it is removed, with its tests.
+
 **The property.**  A protocol is *safe on one line* when no run of it on one
 line holds a second production: two distinct instances that both produce the
 same non-key parameter at the same binding of its home, or that both mint
@@ -11,7 +16,7 @@ far.  That is the one meaning of "safe" here.
 Three are implemented:
 
 * :attr:`Check.TRANSFER`.  The protocol is safe under LoST's role histories
-  (the verdict of :func:`flint.verifier.search.safety_under_lost`).  Every run on one line is
+  (the verdict of :func:`flint.verifier.search.verdicts`).  Every run on one line is
   a run under role histories, so safety transfers
   (``docs/theory/forked_line_proofs.md``).
 * :attr:`Check.VISIBILITY`.  Every protocol has key integrity (the
@@ -142,7 +147,7 @@ class ExposedSearch:
 def _by_constraints(protocol: Protocol, only: Only, *, max_states: int) -> ExposedSearch:
     """The safety series of the constraints for *protocol*, asking about the
     pairs *only* accepts.  The limits are those of
-    :func:`flint.verifier.search.safety_under_lost` for a covered protocol: the series of a
+    :func:`flint.verifier.search.verdicts` for a covered protocol: the series of a
     chain or of two kinds, or rounds 1 up to the number for one round key."""
     covered = coverage(protocol)
     if not isinstance(covered, Covered):
@@ -210,7 +215,7 @@ class LineSafety:
 
 def line_safety(protocol: Protocol, transfer: Safety, *, max_states: int) -> LineSafety:
     """Whether *protocol* is shown safe on one line, given its safety verdict
-    under LoST, *transfer* (:func:`flint.verifier.search.safety_under_lost`), each query about
+    under LoST, *transfer* (:func:`flint.verifier.search.verdicts`), each query about
     the exposed pairs trying at most *max_states* candidate supports.
 
     A bounded verdict under LoST shows nothing by transfer: it never means

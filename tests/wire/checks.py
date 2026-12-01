@@ -1,7 +1,7 @@
-"""What the tests of the safety verdict share: the replay of a run with
-:mod:`flint.verifier.history` alone, and the round limits of the series
-(record 0021).  Read by ``test_safety.py`` and ``test_generated.py``; a
-module with no tests of its own.
+"""What the verdict tests share: the replay of a run with
+:mod:`flint.verifier.history` alone, and the verdicts the search, the oracle,
+gives (record 0021).  Read by ``test_safety.py``, ``test_liveness.py`` and
+``test_generated.py``; a module with no tests of its own.
 
 For a chain of keys (record 0024, issue 114 step 1), the graph of the
 machine with nested rounds at fixed capacities (:func:`machine_graph`), and
@@ -17,8 +17,21 @@ kinds of round under one task (record 0025, issue 135 step 2), and the
 result of :func:`flint.verifier.constraints.safety.safety` at fixed capacities of
 two kinds (:func:`safety_result`).
 
-Until 2026-11-30 this module also held what the tests of liveness under LoST
-shared; they went with that code.
+For the liveness of a chain (issue 114 step 3), the whole result of
+:func:`flint.verifier.constraints.sets.chain_liveness` and of
+:func:`~flint.verifier.constraints.sets.chain_judgement` as
+``vectors/chain_liveness.json`` holds them, read by
+``test_chain_liveness.py``;
+``python -m tests.wire.checks liveness`` writes the file
+(:func:`write_chain_liveness`).  The same for two kinds of round under one
+task (record 0025, issue 135 step 3).
+
+For the liveness of a chain, the certificate first (issue 114 step 4), the
+whole result of :func:`flint.verifier.constraints.sets.one_child` as
+``vectors/one_child.json`` holds it (:func:`one_child_result`), read by
+``test_one_child.py``;
+``python -m tests.wire.checks one-child`` writes the file
+(:func:`write_one_child`).
 """
 
 from __future__ import annotations
@@ -33,26 +46,38 @@ from typing import Any
 import pytest
 
 from flint.ail import Charters
+from flint.verifier.constraints.autonomy import Certificate, certificate
 from flint.verifier.constraints.machine import Machine, Position, indices
 from flint.verifier.constraints.safety import Found, safety, series
 from flint.verifier.constraints.machine import Covered, coverage
+from flint.verifier.constraints.sets import ChainLiveness, OneChild, chain_judgement, chain_liveness, one_child
 from flint.verifier.history import (
     INITIAL,
     History,
     Instance,
     Refused,
     enabled_candidates,
+    enactments,
     insert,
     is_done,
     is_enabled,
+    unbound_parameters,
+    unextended,
 )
 from flint.model.models import Adornment
 from flint.model.protocol import Protocol
-from flint.verifier.rounds import Basis, rounds
-from flint.verifier.search import Conflict, Move, Searched, Step
+from flint.verifier.rounds import Basis, round_keys, rounds
+from flint.verifier.search import Conflict, Life, Move, Rests, Searched, Step, Verdict, Witness, search, verdicts
 from flint.verifier.synthetic import domain_size, synthetic_value
 from tests.wire.generated import (
     CHAIN_CAPACITIES,
+    CHAIN_LIVENESS_BUDGET,
+    CHAIN_LIVENESS_CASES,
+    CHAIN_LIVENESS_DRAWN_BUDGET,
+    CHAIN_LIVENESS_JUDGEMENTS,
+    CHAIN_LIVENESS_PROTOCOLS,
+    CHAIN_LIVENESS_SPEC,
+    CHAIN_LIVENESS_VECTOR,
     CHAIN_SAFETY_BUDGET,
     CHAIN_SAFETY_CASES,
     CHAIN_SAFETY_FIXED,
@@ -67,6 +92,12 @@ from tests.wire.generated import (
     NAMED_CHAINS,
     SIBLING_CAPACITIES,
     SIBLING_SEEDS,
+    ONE_CHILD_BUDGET,
+    ONE_CHILD_CASES,
+    ONE_CHILD_DRAWN_BUDGET,
+    ONE_CHILD_PROTOCOLS,
+    ONE_CHILD_SPEC,
+    ONE_CHILD_VECTOR,
     chained,
     siblings,
 )
@@ -160,8 +191,99 @@ def conflict_replays(protocol: Protocol, conflict: Conflict) -> None:
     assert is_enabled(protocol, histories[conflict.sender], conflict.second)
 
 
+def witness_replays(protocol: Protocol, witness: Witness) -> None:
+    """Replay the witness's run with ``history`` alone: each send enabled for
+    its sender, with the ``out`` values the search supplies, each receipt of
+    an instance then in flight.  At its end the vector is not done, and what
+    the witness says is unbound is; a stuck witness has nothing in flight and
+    no role an instance to send in this entry enactment: every enabled
+    candidate is already in its sender's history, mints a second entry key
+    value (another entry enactment), or mints a key of a finite type with
+    every value used under its parent."""
+    keys = {p.name for p in protocol.key_parameters()}
+    types = {p.name: p.type for p in protocol.parameters}
+    initial = {p.name: synthetic_value(p.type, p.name, 0) for p in protocol.parameters if p.external}
+    histories = {r.name: History((), initial) for r in protocol.roles}
+    flight: list[Instance] = []
+
+    def values(c: Any, sender: str, minted: dict[str, Any]) -> dict[str, Any] | None:
+        """The candidate's instance as the search makes it, or none when a key
+        it mints has no value left; *minted* gives a key's value when the run
+        names it."""
+        out = dict(c.inputs)
+        taken = {k: v for k, v in c.inputs.items() if k in keys}
+        for p in c.outputs:
+            if p not in keys:
+                producers = [
+                    x.name for x in protocol.messages
+                    if any(mp.name == p and mp.adornment is Adornment.OUT for mp in x.parameters)
+                ]
+                out[p] = synthetic_value(types[p], p, producers.index(c.message))
+                continue
+            if p in minted:
+                out[p] = minted[p]
+                continue
+            used = {
+                json.dumps(s.values[p], sort_keys=True) for h in histories.values() for s in h.instances
+                if p in s.values and all(s.values.get(k) == v for k, v in taken.items())
+            }
+            if not taken and used:
+                return None  # a second entry key value starts another entry enactment
+            size = domain_size(types[p])
+            if size is not None and len(used) >= size:
+                return None
+            out[p] = synthetic_value(types[p], p, len(used))
+        return out
+
+    for i, step in enumerate(witness.run):
+        m = next(x for x in protocol.messages if x.name == step.message)
+        if step.move is Move.RECEIVE:
+            [t] = [t for t in flight if t.message == m.name and {k: v for k, v in t.values.items() if k in keys} == step.keys]
+            flight.remove(t)
+            histories[m.receiver] = insert(protocol, histories[m.receiver], t)
+            continue
+        found = [
+            c for c in enabled_candidates(protocol, histories[m.sender], m.sender)
+            if c.message == m.name and all(c.inputs[k] == v for k, v in step.keys.items() if k in c.inputs)
+        ]
+        assert len(found) == 1, f"step {i}: {step} is not one enabled candidate of {m.sender}: {found}"
+        made = values(found[0], m.sender, {k: v for k, v in step.keys.items() if k in found[0].outputs})
+        assert made is not None
+        t = Instance(m.name, made)
+        assert {k: v for k, v in made.items() if k in keys} == step.keys
+        histories[m.sender] = insert(protocol, histories[m.sender], t)
+        flight.append(t)
+    assert not is_done(protocol, histories)
+    unbound = sorted(
+        json.dumps([e, unbound_parameters(protocol, histories, e)], sort_keys=True)
+        for e in enactments(protocol, histories) if unbound_parameters(protocol, histories, e)
+    )
+    assert unbound == sorted(json.dumps([dict(u.enactment), list(u.parameters)], sort_keys=True) for u in witness.unbound)
+    assert sorted(json.dumps(b, sort_keys=True) for b in unextended(protocol, histories)) == sorted(
+        json.dumps(dict(b), sort_keys=True) for b in witness.unextended
+    )
+    number = rounds(protocol)
+    if number.basis is Basis.PROVED and len(number.keys) == 1:
+        assert witness.rounds is not None
+    if witness.rounds is not None:
+        most: list[int] = []
+        for k in round_keys(protocol):
+            children: dict[str, set[str]] = {}
+            for s in (s for h in histories.values() for s in h.instances if k in s.values):
+                parent = json.dumps({x: s.values[x] for x in number.parent[k]}, sort_keys=True)
+                children.setdefault(parent, set()).add(json.dumps(s.values[k], sort_keys=True))
+            most.append(max((len(c) for c in children.values()), default=0))
+        assert witness.rounds == tuple(most), (witness.rounds, most)
+    if witness.stuck:
+        assert not flight
+        for role, h in histories.items():
+            for c in enabled_candidates(protocol, h, role):
+                made = values(c, role, {})
+                assert made is None or Instance(c.message, made) in h.instances, f"{role} can send {c}"
+
+
 def safety_top(protocol: Protocol) -> int:
-    """The last round limit of the safety series (:func:`~flint.verifier.search.safety_under_lost`)."""
+    """The last round limit of the safety series (:func:`~flint.verifier.search.verdicts`)."""
     number = rounds(protocol)
     if number.basis is Basis.NOT_NEEDED:
         return 1
@@ -172,7 +294,8 @@ def safety_top(protocol: Protocol) -> int:
 
 SLOW_ORACLE = frozenset({"rounds.json:Development", "safety.json:SlowA"})
 """The protocols of the vectors whose comparison against the search takes
-over ten seconds, in ``test_safety.py`` (measured for issue 118)."""
+over ten seconds, in ``test_safety.py`` and in ``test_liveness.py`` alike
+(measured for issue 118)."""
 
 
 def marked(values: Sequence[Any], ids: Sequence[str], slow: Collection[str]) -> list[Any]:
@@ -199,6 +322,36 @@ the last round limit at which it does (measured for issue 118).  The
 comparisons against the search run through this limit and no further: the
 search at the next one runs into its limit, and nothing is compared with a
 search that does not finish.  Within it the search must finish."""
+
+
+def liveness_by_search(
+    protocol: Protocol, limit: int, top: int | None = None, last: int | None = None
+) -> tuple[Life, Rests | None] | None:
+    """The liveness verdict the search gives a safe protocol, by the rules of
+    :func:`~flint.verifier.search.verdicts` for the search; every search must
+    finish within *limit* states.  With *top*, the series goes to that round
+    limit instead of the one ``verdicts`` reaches.  With *last*, it stops
+    there (:data:`ORACLE_LAST`): a failure, exact or through the bound, found
+    by then is the verdict, and none found is no verdict, since *live* needs
+    the whole series."""
+    number = rounds(protocol)
+    proved = number.basis is Basis.PROVED and len(number.keys) == 1  # the search's: a chain is the constraints'
+    if top is None:
+        top = 1
+        if proved:
+            [c] = number.keys
+            size = domain_size(next(p.type for p in protocol.parameters if p.name == c.key))
+            top = c.liveness_search if size is None else min(size, c.liveness_search)
+    reach = top if last is None else min(top, last)
+    for n in range(1, reach + 1):
+        graph = search(protocol, rounds=n, max_states=limit, reduced=True, graph=True).graph
+        assert graph is not None, f"the search does not finish within {limit} states at {n} rounds"
+        if graph.exact is not None:
+            return Life.NOT_LIVE, Rests.EXACT
+        if proved and graph.bound is not None:
+            return Life.NOT_LIVE, Rests.BY_THE_BOUND
+        assert proved or not graph.limited
+    return (Life.LIVE, None) if reach == top else None
 
 
 # -- chains: the machine with nested rounds and the rules as code ---------------------
@@ -743,8 +896,198 @@ def in_order(protocol: Protocol, values: Mapping[str, Any]) -> dict[str, Any]:
     return {k: values[k] for k in order if k in values}
 
 
+def witness_result(protocol: Protocol, w: Witness | None) -> dict[str, Any] | None:
+    """A witness of *protocol* as the vectors hold it."""
+    return None if w is None else {
+        "run": [[str(s.move), s.message, in_order(protocol, s.keys)] for s in w.run],
+        "stuck": w.stuck,
+        "rounds": None if w.rounds is None else list(w.rounds),
+        "unbound": [[in_order(protocol, u.enactment), list(u.parameters)] for u in w.unbound],
+        "unextended": [in_order(protocol, b) for b in w.unextended],
+    }
+
+
+def chain_liveness_result(protocol: Protocol, max_states: int) -> dict[str, Any]:
+    """The whole result of :func:`~flint.verifier.constraints.sets.chain_liveness`,
+    as ``vectors/chain_liveness.json`` holds it."""
+    return _liveness_result(protocol, chain_liveness(protocol, max_states=max_states))
+
+
+def _liveness_result(protocol: Protocol, found: ChainLiveness) -> dict[str, Any]:
+    """*found* as the vectors hold it: of two kinds, ``kinds`` in place of
+    ``chain``, with section 4.1's counts."""
+    if found.kinds:
+        shape: dict[str, Any] = {"kinds": list(found.kinds), "counts": list(kind_counts(protocol))}
+    else:
+        counts = {c.key: c.count for c in rounds(protocol).keys}
+        shape = {"chain": list(found.chain), "counts": [counts[k] for k in found.chain]}
+    return {
+        **shape,
+        "report": list(found.report),
+        "search": list(found.search),
+        "points": [[list(x.capacities), list(x.within), x.tried, x.finished] for x in found.points],
+        "witness": witness_result(protocol, found.witness),
+        "exact": found.exact,
+        "capacities": None if found.capacities is None else list(found.capacities),
+    }
+
+
+def chain_judgement_result(protocol: Protocol, report: Sequence[int], search: Sequence[int], max_states: int) -> dict[str, Any]:
+    """The whole result of :func:`~flint.verifier.constraints.sets.chain_judgement`."""
+    found = chain_judgement(protocol, report, search, max_states=max_states)
+    return {
+        "tried": found.tried,
+        "finished": found.finished,
+        "witness": witness_result(protocol, found.witness),
+        "exact": found.exact,
+    }
+
+
+def safe_drawn() -> list[tuple[int, Protocol]]:
+    """The chains drawn from ``vectors/chains.json``'s seeds that
+    ``vectors/chain_safety.json`` finds safe."""
+    safety = {c["seed"]: c["expect"] for c in json.loads(CHAIN_SAFETY_VECTOR.read_text())["generated"]}
+    found: list[tuple[int, Protocol]] = []
+    for case in json.loads(CHAIN_VECTOR.read_text())["generated"]:
+        expect = safety[case["seed"]]
+        if expect["conflict"] is None and all(finished for *_, finished in expect["limits"]):
+            found.append((case["seed"], Charters().compile("\n".join(case["protocol"]["charter"]) + "\n")["G"]))
+    return found
+
+
+def safe_siblings() -> list[tuple[int, Protocol]]:
+    """The protocols of two kinds drawn from ``vectors/chains.json``'s
+    sibling seeds that ``vectors/chain_safety.json`` finds safe."""
+    safety = {c["seed"]: c["expect"] for c in json.loads(CHAIN_SAFETY_VECTOR.read_text())["siblings"]}
+    found: list[tuple[int, Protocol]] = []
+    for case in json.loads(CHAIN_VECTOR.read_text())["siblings"]:
+        expect = safety[case["seed"]]
+        if expect["conflict"] is None and all(finished for *_, finished in expect["limits"]):
+            found.append((case["seed"], Charters().compile("\n".join(case["protocol"]["charter"]) + "\n")["G"]))
+    return found
+
+
+def write_chain_liveness() -> None:
+    """Write ``vectors/chain_liveness.json``: the cases of
+    :data:`~tests.wire.generated.CHAIN_LIVENESS_CASES`, the judgements of
+    :data:`~tests.wire.generated.CHAIN_LIVENESS_JUDGEMENTS`, the safe chains
+    drawn from ``vectors/chains.json``'s seeds, and the safe protocols of two
+    kinds drawn from its sibling seeds."""
+    compiled = {name: vector_protocol(name, spec) for name, spec in CHAIN_LIVENESS_PROTOCOLS.items()}
+    out = {
+        "spec": CHAIN_LIVENESS_SPEC,
+        "max_states": CHAIN_LIVENESS_BUDGET,
+        "generated_budget": CHAIN_LIVENESS_DRAWN_BUDGET,
+        "protocols": CHAIN_LIVENESS_PROTOCOLS,
+        "cases": [
+            {"name": name, "protocol": protocol, "max_states": budget, "why": why,
+             "expect": chain_liveness_result(compiled[protocol], budget)}
+            for name, protocol, budget, why in CHAIN_LIVENESS_CASES
+        ],
+        "judgements": [
+            {"protocol": protocol, "report": list(report), "search": list(search),
+             "expect": chain_judgement_result(compiled[protocol], report, search, CHAIN_LIVENESS_BUDGET)}
+            for protocol, report, search in CHAIN_LIVENESS_JUDGEMENTS
+        ],
+        "generated": [
+            {"seed": seed, "expect": chain_liveness_result(p, CHAIN_LIVENESS_DRAWN_BUDGET)} for seed, p in safe_drawn()
+        ],
+        "siblings": [
+            {"seed": seed, "expect": chain_liveness_result(p, CHAIN_LIVENESS_DRAWN_BUDGET)} for seed, p in safe_siblings()
+        ],
+    }
+    CHAIN_LIVENESS_VECTOR.write_text(json.dumps(out, indent=1) + "\n")
+
+
+def certificate_result(found: Certificate) -> dict[str, Any]:
+    """A certificate as ``vectors/one_child.json`` holds it."""
+    d = found.disturbance
+    return {
+        "levels": found.levels,
+        "certified": found.certified,
+        "disturbance": None if d is None else [d.message, d.parameter],
+    }
+
+
+def one_child_result(protocol: Protocol, max_states: int) -> dict[str, Any]:
+    """The whole result of :func:`~flint.verifier.constraints.sets.one_child`, as
+    ``vectors/one_child.json`` holds it: the certificate, the way that
+    decided, and what it found in the form of
+    :func:`chain_liveness_result`."""
+    return one_child_found(protocol, one_child(protocol, max_states=max_states))
+
+
+def one_child_found(protocol: Protocol, found: OneChild) -> dict[str, Any]:
+    """*found*, a result of :func:`~flint.verifier.constraints.sets.one_child` for
+    *protocol*, as :func:`one_child_result` gives it."""
+    return {
+        "certificate": certificate_result(found.certificate),
+        "by": str(found.by),
+        **_liveness_result(protocol, found.liveness),
+    }
+
+
+def depth_one() -> list[tuple[str, Protocol, int]]:
+    """Every covered protocol with a round key of ``vectors/liveness.json``,
+    ``vectors/generated.json`` and ``vectors/generated_outside.json``, named
+    ``vector:case``, with the budget its verdict is pinned at."""
+    here = CHAIN_VECTOR.parent
+    found: list[tuple[str, Protocol, int]] = []
+    held = json.loads((here / "liveness.json").read_text())
+    for c in held["cases"]:
+        found.append(
+            (f"liveness.json:{c['name']}", vector_protocol(c["protocol"], held["protocols"][c["protocol"]]), c["max_states"])
+        )
+    for vector in ("generated.json", "generated_outside.json"):
+        held = json.loads((here / vector).read_text())
+        for c in held["cases"]:
+            found.append((f"{vector}:{c['seed']}", Charters().compile("\n".join(c["protocol"]["charter"]) + "\n")["G"], held["budget"]))
+    return [
+        (n, p, b) for n, p, b in found if isinstance(covered := coverage(p), Covered) and len(covered.round_keys) == 1
+    ]
+
+
+def write_one_child() -> None:
+    """Write ``vectors/one_child.json``: the cases of
+    :data:`~tests.wire.generated.ONE_CHILD_CASES`, the safe chains drawn from
+    ``vectors/chains.json``'s seeds, and every covered protocol with a round
+    key of :func:`depth_one`: its certificate and, where it certifies and
+    :func:`~flint.verifier.search.verdicts` finds it safe, the whole result."""
+    compiled = {name: vector_protocol(name, spec) for name, spec in ONE_CHILD_PROTOCOLS.items()}
+    depth: list[dict[str, Any]] = []
+    for name, protocol, budget in depth_one():
+        found = certificate(protocol, rounds(protocol).chain)
+        safe = found.disturbance is None and verdicts(protocol, max_states=budget)[0].verdict is Verdict.SAFE
+        depth.append({
+            "name": name,
+            "certificate": certificate_result(found),
+            "expect": one_child_result(protocol, ONE_CHILD_BUDGET) if safe else None,
+        })
+    out = {
+        "spec": ONE_CHILD_SPEC,
+        "max_states": ONE_CHILD_BUDGET,
+        "generated_budget": ONE_CHILD_DRAWN_BUDGET,
+        "depth_one_budget": ONE_CHILD_BUDGET,
+        "protocols": ONE_CHILD_PROTOCOLS,
+        "cases": [
+            {"name": name, "protocol": protocol, "max_states": budget, "why": why,
+             "expect": one_child_result(compiled[protocol], budget)}
+            for name, protocol, budget, why in ONE_CHILD_CASES
+        ],
+        "generated": [
+            {"seed": seed, "expect": one_child_result(p, ONE_CHILD_DRAWN_BUDGET)} for seed, p in safe_drawn()
+        ],
+        "depth_one": depth,
+    }
+    ONE_CHILD_VECTOR.write_text(json.dumps(out, indent=1) + "\n")
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["safety"]:
         write_chain_safety()
+    elif sys.argv[1:] == ["liveness"]:
+        write_chain_liveness()
+    elif sys.argv[1:] == ["one-child"]:
+        write_one_child()
     else:
         write_chains()

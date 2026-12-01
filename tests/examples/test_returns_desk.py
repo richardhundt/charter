@@ -79,8 +79,8 @@ def test_the_document_says_safe_and_completes():
     document = json.loads((FOLDER / "refund.protocol.json").read_text(encoding="utf-8"))
     (record,) = document["head"]["verdicts"]
     assert record["protocol"] == document["head"]["hash"]
-    assert record["safe"] == {"shown": True, "by": ["transfer", "exposed pairs"]}
-    assert record["completes"] == {"verdict": "proved", "by": ["one level"]}
+    assert record["safe"] == {"shown": True, "by": ["transfer"]}
+    assert record["completes"] == {"verdict": "proved", "by": ["one enactment"]}
 
 
 def test_the_loader_refuses_the_document_without_its_verdict():

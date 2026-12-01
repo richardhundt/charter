@@ -30,11 +30,12 @@ class Completes(TypedDict):
     verdict: str
     by: NotRequired[list[str]]
     seed: NotRequired[dict[str, Any]]
-    """The reference verifier's, with ``refuted``: the seed of a first record."""
+    """The reference verifier's, with ``refuted``: the seed of the first records."""
     run: NotRequired[list[dict[str, Any]]]
-    """The reference verifier's, with ``refuted``: the transactions that
-    lead from that first record to a record from which no done record is
-    reached, each without its member ``protocol``."""
+    """The reference verifier's, with ``refuted``: the steps that lead from
+    the first records to a state from which no done state is reached.  A
+    step is a ``send`` (a transaction without its member ``protocol``) or a
+    ``receive`` (the message and its keys)."""
     why: NotRequired[str]
     """The reference verifier's, with ``not established``: the reason."""
 

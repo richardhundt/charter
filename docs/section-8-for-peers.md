@@ -1,6 +1,6 @@
 # Sections 8.3 and 8.4 for the peer model: a draft
 
-**Status:** draft of 2026-12-01, by Claude, on Richard's word of that day ("Yes, write them", to "Write sections 8.3 and 8.4 of the specification for the peer model next?"). Richard has not reviewed the text.
+**Status:** draft of 2026-12-01, by Claude, on Richard's word of that day ("Yes, write them"). **Sections 8.3 and 8.4 moved into `specification.md` on 2026-12-01, when the reference verifier followed them** (Richard: "Yes, start it"). The specification is now the place to read and to change them. Section 8.4 there says what the verifier writes; the sentences below that say "not built" were true until that day. What stays only here: the choices that Claude made. Richard has not reviewed the text.
 
 **Where it is.** This file is beside `specification.md` and not in it, as `section-9-for-peers.md` is. The reference verifier and its vectors are for section 8 as it stands, for one record of a whole enactment. When the verifier follows this draft, the text moves into the specification.
 

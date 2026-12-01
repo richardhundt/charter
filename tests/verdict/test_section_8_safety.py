@@ -39,6 +39,15 @@ is chosen.  What went with the meaning of ``conflict``: the test that the
 walk finds the conflict of a protocol that is not safe.  A conflict is now a
 second value and not a second production, and the walk has one value for
 each parameter that is not a key.
+
+Since the verdict is for agents that each keep a record (2026-12-01), the
+tests of what the verdict says are in ``test_peer_verdict.py``.  What went
+from this file with that: the test that the verifier names the check
+``mutual visibility`` exactly for the condition of SAF-1; the tests that a
+verdict on completion is true of the walk of one record; and the tests of a
+protocol in which a round mints an entry key.  What is left here is about
+one record for every role: key integrity, the condition of SAF-1 on that
+record, and two claims of the sixth proof question.
 """
 
 from __future__ import annotations
@@ -377,32 +386,18 @@ def test_key_integrity_as_section_5_5_reads_is_what_the_loader_vectors_say() -> 
     assert read >= 55 and len(without) == 4
 
 
-@pytest.mark.parametrize(("where", "protocol"), PROTOCOLS, ids=IDS)
-def test_the_condition_of_saf_1_as_it_reads_is_the_check_that_the_reference_verifier_names(where: str, protocol: Protocol) -> None:
-    """The reference verifier writes ``mutual visibility`` in ``by`` exactly
-    for the protocols that have the condition of SAF-1."""
-    safe = verdict(protocol, max_states=BUDGET)["safe"]
-    named = safe["shown"] and "mutual visibility" in safe["by"]
-    assert Reading83(_body(protocol)).saf_1_says_safe() is named, where
-
-
-# -- SAF-1, run ---------------------------------------------------------------------------------
-
-
 def _walks_of(protocols: list[tuple[str, Protocol]]) -> list[tuple[str, Walk]]:
     return [(where, Walk(protocol)) for where, protocol in protocols]
 
 
 def test_no_walked_record_of_a_protocol_with_the_condition_of_saf_1_gets_a_conflict() -> None:
-    """The basis "run" of SAF-1, with its figures.  Section 8.4 quotes them."""
+    """The condition of ``SAF-1``, on one record for every role.  The
+    specification had the property and these figures until 2026-12-01."""
     with_the_condition = [(where, p) for where, p in PROTOCOLS if Reading83(_body(p)).saf_1_says_safe()]
     walks = _walks_of(with_the_condition)
     for where, walk in walks:
         assert not walk.conflicts, (where, walk.conflicts[0])
-    records = sum(len(walk.records) for _, walk in walks)
-    not_closed = [where for where, walk in walks if not walk.closed]
-    figures = f"{len(walks)} protocols, {records:,} records"
-    assert figures in SPECIFICATION.read_text(encoding="utf-8"), (figures, not_closed)
+    assert len(walks) == 41
 
 
 def test_no_walked_record_of_a_protocol_that_the_reference_verifier_shows_safe_gets_a_conflict() -> None:
@@ -427,36 +422,6 @@ def test_the_condition_of_saf_1_is_not_necessary() -> None:
 
 
 # -- completes ----------------------------------------------------------------------------------
-
-
-def test_a_protocol_whose_completion_the_reference_verifier_proved_reaches_a_done_record_from_each_walked_record() -> None:
-    """What ``"verdict": "proved"`` says (section 8.3), on the walks that are
-    closed.  A walk that is not closed is not judged: a done record can be
-    outside it."""
-    proved = [(where, p) for where, p in PROTOCOLS if verdict(p, max_states=BUDGET)["completes"]["verdict"] == "proved"]
-    judged = 0
-    for where, walk in _walks_of(proved):
-        if not walk.closed:
-            continue
-        judged += 1
-        assert walk.reach_a_done_record() == set(walk.records), where
-    assert judged > 20
-
-
-def test_a_safe_protocol_that_does_not_complete_is_refuted() -> None:
-    """``RetryCross`` is safe by SAF-1.  No walked record reaches a done
-    record, and the walk is closed for the values that it tries.  The
-    reference verifier says ``refuted`` (until 2026-11-30 it said ``not
-    established``)."""
-    protocol = _one(EXAMPLES["RetryCross"])
-    assert Reading83(_body(protocol)).saf_1_says_safe()
-    walk = Walk(protocol)
-    assert walk.closed and not walk.conflicts
-    assert walk.reach_a_done_record() == set()
-    assert verdict(protocol, max_states=BUDGET)["completes"]["verdict"] == "refuted"
-
-
-# -- three claims of the proof question, run ------------------------------------------------------
 
 
 class Rows:
@@ -639,32 +604,6 @@ MINTS_AN_ENTRY_KEY_IN_A_ROUND = {"ChosenRound": CHOSEN_ROUND, "HeldEntryStamp": 
 an entry key.  No charter fixture has such a message that can be sent."""
 
 
-def test_the_opening_message_that_makes_the_key_an_entry_key_is_a_path_of_its_own() -> None:
-    """The second note of OUT-11.  The message with no key among its inputs
-    that mints the key (``Direct``) can be the first message of an
-    enactment.  In ``QuotesItemAtOpening`` the other opening message
-    produces the required ``item``: each walked record that reaches no done
-    record has ``Direct`` and not ``Ask``, and each other record reaches
-    one.  In ``Quotes`` a message of the task produces ``item``, and each
-    walked record reaches a done record.  The reference verifier tells the
-    two apart since stage B of 2026-11-30: ``proved`` for ``Quotes``, and
-    ``refuted`` for the other, with the run ``Direct``.  (Before that it
-    said ``not established`` of the two.)  The walk here is a run inside the
-    bounds of this file, with two values for each key."""
-    whole = Walk(_one(QUOTES))
-    assert whole.closed and not whole.conflicts
-    assert whole.reach_a_done_record() == set(whole.records)
-    stuck = Walk(_one(QUOTES_ITEM_AT_OPENING))
-    assert stuck.closed and not stuck.conflicts
-    good = stuck.reach_a_done_record()
-    opened_with = {key: {slot["message"] for slot in record["slots"]} & {"Ask", "Direct"} for key, record in stuck.records.items()}
-    assert {key for key, opening in opened_with.items() if opening == {"Direct"}} == set(stuck.records) - good
-    assert len(good) > 0 and len(good) < len(stuck.records)
-    assert verdict(_one(QUOTES), max_states=BUDGET)["completes"] == {"verdict": "proved", "by": ["chosen round"]}
-    refuted = verdict(_one(QUOTES_ITEM_AT_OPENING), max_states=BUDGET)["completes"]
-    assert (refuted["verdict"], refuted["by"], [sent["message"] for sent in refuted["run"]]) == ("refuted", ["chosen round"], ["Direct"])
-
-
 def test_after_that_opening_message_no_engine_accepts_the_other_one() -> None:
     """Why ``QuotesItemAtOpening`` sticks after ``Direct``: ``Ask`` mints
     ``rfq``, which the record has.  With the value of the record the buyer
@@ -686,34 +625,3 @@ def test_after_that_opening_message_no_engine_accepts_the_other_one() -> None:
     assert [template["message"] for template in engine.enabled(record, "buyer")] == ["Pay"]
     assert engine.enabled(record, "seller") == []
     assert not engine.done(record)
-
-
-def test_the_reference_verifier_decides_a_protocol_in_which_a_round_mints_an_entry_key() -> None:
-    """Section 8.4 has a note: such a protocol has the third shape that the
-    reference verifier decides (stage B, 2026-11-30; before that, ``not
-    established`` for each).  ``ChosenRound`` completes; ``HeldEntryStamp``
-    and ``LaterMint`` do not; the two charter fixtures that have such a
-    message (which can never be sent) complete, one of them with a round
-    key of type ``UUID``, which has too many values to walk and is decided
-    from one round.  (The count of rounds of the searches under LoST has no
-    basis for such a protocol: the key is minted under two sets of keys.)"""
-    chains = (ROOT / "tests" / "wire" / "protocols" / "ping-pong-chain.charter").read_text(encoding="utf-8")
-    protocols = [_one(source) for source in MINTS_AN_ENTRY_KEY_IN_A_ROUND.values()] + list(Charters().compile(chains).values())
-    assert len(protocols) == 5
-    for protocol in protocols:
-        entry = set(protocol.entry_keys())
-        keys = {p["name"] for p in _body(protocol)["parameters"] if p["key"]}
-        such = [m["name"] for m in _body(protocol)["messages"]
-                if entry.intersection(m["out"]) and not keys.intersection([*m["in"], *m["out"]]) <= entry]
-        assert such, protocol.name
-        counted = rounds(protocol)
-        assert counted.basis is Basis.NONE and [broken.breach for broken in counted.breaches] == [Breach.TWO_PARENTS], protocol.name
-        found = shape(protocol)
-        assert found is not None and found[0] is Shape.ROUND_KEY, protocol.name
-    words = {protocol.name: verdict(protocol, max_states=BUDGET)["completes"]["verdict"] for protocol in protocols}
-    assert words == {
-        "ChosenRound": "proved", "HeldEntryStamp": "refuted", "LaterMint": "refuted",
-        "PingPongChain": "proved", "PingPongPayloadChain": "proved",
-    }
-    chain = next(protocol for protocol in protocols if protocol.name == "PingPongChain")
-    assert verdict(chain, max_states=BUDGET)["completes"] == {"verdict": "proved", "by": ["chosen round"]}

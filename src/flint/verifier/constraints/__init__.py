@@ -3,13 +3,13 @@
 The proofs are ``docs/theory/verifying_by_constraints_proofs.md``.
 :mod:`.machine` says which protocols are covered and holds the events and
 their order (A1) and the replay of a run; :mod:`.safety` decides the first
-conflict (A3) with the filter by possible predecessors; :mod:`.autonomy`
-says whether a round can change what the task may send.
-:func:`flint.verifier.search.safety_under_lost` takes the safety verdict
-from here for a covered protocol, and :mod:`flint.verifier.completion`
-decides completion on one record on the machine of :mod:`.machine`.
-
-Until 2026-11-30 the package also decided liveness under LoST (the modules
-``sets``, ``histories`` and ``answers``).  No verdict of Flint used it, and
-it was removed; commit ``d3a0d5e`` is the last that has it.
+conflict (A3) with the filter by possible predecessors; :mod:`.sets` decides
+liveness by the sets of sent messages, for one key level and from one round
+(A5 to A8), and answers a question of completion from a fixed history;
+:mod:`.autonomy` says whether a round can change what the task may send;
+:mod:`.histories` decides liveness by the walk over send and receive
+histories where it cannot tell, with :mod:`.answers` saying what a round can
+still teach the task and sharing the answers of bases that cannot be told
+apart.  :func:`flint.verifier.search.verdicts` takes both verdicts from here for
+a covered protocol.
 """

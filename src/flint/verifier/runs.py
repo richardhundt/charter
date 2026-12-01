@@ -1,7 +1,8 @@
-"""A run of a verifier, and the conflict it ends with.
+"""A run of a verifier, the conflict it ends with, and the state that fails
+liveness.
 
-Both methods that decide the safety verdict under LoST report in these
-words: the search (:mod:`flint.verifier.search`) and the constraints
+Both methods that decide the verdicts under LoST report in these words: the
+search (:mod:`flint.verifier.search`) and the constraints
 (:mod:`flint.verifier.constraints`).  They are here so that neither imports the
 other.
 """
@@ -54,3 +55,32 @@ class Conflict:
     sender: str | None
     """For two roles that mint one key, the role that sends *second*; none
     for the send of a second value of a parameter."""
+
+
+@dataclass(frozen=True)
+class Unbound:
+    """An enactment of a witness's state that is not complete, and the
+    required parameters not bound in it (R-9.10-1).  For a protocol in which
+    no task can exist (record 0022), the empty binding and the entry keys."""
+
+    enactment: Mapping[str, Any]
+    parameters: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Witness:
+    """A state that fails liveness, and the run that reaches it."""
+
+    run: tuple[Step, ...]
+    """One real run to the state, each round named as in a conflict's run;
+    empty only for a protocol in which no task can exist (record 0022)."""
+    stuck: bool
+    """The state is stuck (R-9.10-3)."""
+    rounds: tuple[int, ...] | None
+    """For each round key of the protocol, in its order of keys, the most
+    children any parent has of it in the state: the state's rounds, for a
+    proved basis or one round key of the constraints; none otherwise."""
+    unbound: tuple[Unbound, ...]
+    """Each enactment of the state that is not complete."""
+    unextended: tuple[Mapping[str, Any], ...]
+    """Each key binding begun in the state that no enactment extends."""

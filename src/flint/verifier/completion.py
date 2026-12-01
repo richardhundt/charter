@@ -1,5 +1,10 @@
 """Whether a protocol completes on one record (the specification's section 8.3).
 
+**Not used by the verdict since 2026-12-01.**  The verdict is for agents
+that each keep a record (:mod:`flint.verifier.verdict`).  This module is for
+one record of a whole enactment, with the engine as it was until that day.
+It is kept until it is removed, with its tests.
+
 A protocol completes when each reached record can still reach a record that
 is done.  This module decides that for three shapes of protocol, on the
 compiled machine of the solver (:class:`flint.verifier.constraints.machine.Machine`),

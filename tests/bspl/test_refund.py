@@ -48,9 +48,12 @@ class TestRefundVerdict:
 
     def test_unsafe_refund_is_shown_safe_and_does_not_complete(self, refund_unsafe: Protocol):
         said = verdict(refund_unsafe, max_states=3_000)
-        assert said["safe"] == {"shown": True, "by": ["transfer", "exposed pairs"]}
+        assert said["safe"] == {"shown": True, "by": ["transfer"]}
         assert said["completes"]["verdict"] == "refuted"
-        assert said["completes"]["run"] == []       # no done record is reached from the start
+        # a run to a state from which no done state is reached: the request, and its rejection
+        assert [(step["move"], step["message"]) for step in said["completes"]["run"]] == [
+            ("send", "RequestReturn"), ("receive", "RequestReturn"), ("send", "Reject"), ("receive", "Reject"),
+        ]
 
 
 class TestRefundShape:

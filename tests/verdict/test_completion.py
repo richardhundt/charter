@@ -765,15 +765,25 @@ def test_what_the_decision_says_of_the_protocols_of_this_file() -> None:
 def test_the_member_completes_of_a_verdict() -> None:
     """The three forms that the reference verifier writes, each a form that
     VER-5 permits (``check_verdict``).  A loader reads none of ``seed``,
-    ``run`` and ``why``."""
+    ``run`` and ``why``.  Since 2026-12-01 the member is for agents that
+    each keep a record, and it is not made by the module that this file
+    tests: a run has the receipts too, and a protocol that is not shown safe
+    has no verdict on completion."""
     proved = verdict(_one(NAMED["PingPong"]), max_states=BUDGET)
     refuted = verdict(_one(NAMED["MoreWork"]), max_states=BUDGET)
-    none = verdict(_one(NAMED["NestedLessons"]), max_states=BUDGET)
+    none = verdict(_one(NAMED["BothNeeded"]), max_states=BUDGET)
     for record in (proved, refuted, none):
         check_verdict(record)
     assert proved["completes"] == {"verdict": "proved", "by": ["one round"]}
     assert refuted["completes"] == {
         "verdict": "refuted", "by": ["one round"], "seed": {"t": "t_0"},
-        "run": [{"message": "Stop", "keys": {"t": "t_0"}, "out": {"stop": "stop_0"}}],
+        "run": [
+            {"move": "send", "message": "Stop", "keys": {"t": "t_0"}, "out": {"stop": "stop_0"}},
+            {"move": "receive", "message": "Stop", "keys": {"t": "t_0"}},
+        ],
     }
-    assert none["completes"] == {"verdict": "not established", "why": "2 keys are not entry keys"}
+    assert none["safe"]["shown"] is False
+    assert none["completes"] == {
+        "verdict": "not established",
+        "why": "The protocol is not shown safe. Completion is decided for a protocol that is shown safe.",
+    }

@@ -1,5 +1,5 @@
 {
- "spec": "Issue 103, step 3: the number of rounds under LoST from the protocol's text (docs/theory/how_many_siblings_are_enough.md, 'The number' and 'Key shapes'). Each case gives a protocol and the whole result of flint.verifier.rounds.rounds: the entry keys, each minted key's parent, every breach as [breach, subject, groups], the basis, and per key minted under another its candidate pairs as [value, role, way or null when kept], the count D and the number of rounds for safety.",
+ "spec": "Issue 103, step 3: the number of rounds under LoST from the protocol's text (docs/theory/how_many_siblings_are_enough.md, 'The number' and 'Key shapes'). Each case gives a protocol and the whole result of flint.verifier.rounds.rounds: the entry keys, each minted key's parent, every breach as [breach, subject, groups], the basis, and per key minted under another its candidate pairs as [value, role, way or null when kept], the count D and the numbers.",
  "protocols": {
   "KeyKnowledge": {
    "fixture": "tests/wire/protocols/key-knowledge.charter",
@@ -651,7 +651,9 @@
        ]
       ],
       "count": 3,
-      "safety": 4
+      "safety": 4,
+      "liveness_search": 7,
+      "liveness_report": 4
      }
     ]
    }
@@ -702,7 +704,9 @@
        ]
       ],
       "count": 3,
-      "safety": 4
+      "safety": 4,
+      "liveness_search": 7,
+      "liveness_report": 4
      }
     ]
    }
@@ -743,7 +747,9 @@
        ]
       ],
       "count": 1,
-      "safety": 2
+      "safety": 2,
+      "liveness_search": 3,
+      "liveness_report": 2
      }
     ]
    }
@@ -789,7 +795,9 @@
        ]
       ],
       "count": 0,
-      "safety": 1
+      "safety": 1,
+      "liveness_search": 1,
+      "liveness_report": 1
      }
     ]
    }
@@ -825,7 +833,9 @@
        ]
       ],
       "count": 0,
-      "safety": 1
+      "safety": 1,
+      "liveness_search": 1,
+      "liveness_report": 1
      }
     ]
    }
@@ -856,7 +866,9 @@
        ]
       ],
       "count": 0,
-      "safety": 1
+      "safety": 1,
+      "liveness_search": 1,
+      "liveness_report": 1
      }
     ]
    }
@@ -892,7 +904,9 @@
        ]
       ],
       "count": 0,
-      "safety": 1
+      "safety": 1,
+      "liveness_search": 1,
+      "liveness_report": 1
      }
     ]
    }
@@ -928,7 +942,9 @@
        ]
       ],
       "count": 0,
-      "safety": 1
+      "safety": 1,
+      "liveness_search": 1,
+      "liveness_report": 1
      }
     ]
    }
@@ -1030,7 +1046,9 @@
        ]
       ],
       "count": 4,
-      "safety": 5
+      "safety": 5,
+      "liveness_search": 9,
+      "liveness_report": 5
      }
     ]
    }
@@ -1081,7 +1099,9 @@
        ]
       ],
       "count": 5,
-      "safety": 6
+      "safety": 6,
+      "liveness_search": 11,
+      "liveness_report": 6
      }
     ]
    }
@@ -1137,7 +1157,9 @@
        ]
       ],
       "count": 6,
-      "safety": 7
+      "safety": 7,
+      "liveness_search": 13,
+      "liveness_report": 7
      }
     ]
    }
@@ -1188,7 +1210,9 @@
        ]
       ],
       "count": 5,
-      "safety": 6
+      "safety": 6,
+      "liveness_search": 11,
+      "liveness_report": 6
      }
     ]
    }
@@ -1224,7 +1248,9 @@
        ]
       ],
       "count": 2,
-      "safety": 3
+      "safety": 3,
+      "liveness_search": 5,
+      "liveness_report": 4
      }
     ]
    }
@@ -1400,7 +1426,9 @@
        ]
       ],
       "count": 6,
-      "safety": 7
+      "safety": 7,
+      "liveness_search": 13,
+      "liveness_report": 7
      },
      {
       "key": "r",
@@ -1427,7 +1455,9 @@
        ]
       ],
       "count": 3,
-      "safety": 4
+      "safety": 4,
+      "liveness_search": 7,
+      "liveness_report": 4
      }
     ]
    }
@@ -1473,7 +1503,9 @@
        ]
       ],
       "count": 0,
-      "safety": 1
+      "safety": 1,
+      "liveness_search": 1,
+      "liveness_report": 1
      }
     ]
    }
@@ -1519,7 +1551,9 @@
        ]
       ],
       "count": 0,
-      "safety": 1
+      "safety": 1,
+      "liveness_search": 1,
+      "liveness_report": 1
      }
     ]
    }
@@ -1565,7 +1599,9 @@
        ]
       ],
       "count": 2,
-      "safety": 3
+      "safety": 3,
+      "liveness_search": 5,
+      "liveness_report": 3
      }
     ]
    }
@@ -1734,7 +1770,9 @@
        ]
       ],
       "count": 1,
-      "safety": 2
+      "safety": 2,
+      "liveness_search": 3,
+      "liveness_report": 2
      }
     ]
    }
@@ -1869,7 +1907,9 @@
        ]
       ],
       "count": 0,
-      "safety": 1
+      "safety": 1,
+      "liveness_search": 1,
+      "liveness_report": 1
      }
     ]
    }
@@ -1905,7 +1945,9 @@
        ]
       ],
       "count": 0,
-      "safety": 1
+      "safety": 1,
+      "liveness_search": 1,
+      "liveness_report": 1
      }
     ]
    }
@@ -1941,7 +1983,9 @@
        ]
       ],
       "count": 0,
-      "safety": 1
+      "safety": 1,
+      "liveness_search": 1,
+      "liveness_report": 1
      }
     ]
    }
@@ -1992,7 +2036,9 @@
        ]
       ],
       "count": 2,
-      "safety": 3
+      "safety": 3,
+      "liveness_search": 5,
+      "liveness_report": 3
      }
     ]
    }

@@ -48,7 +48,10 @@ number"):
 * the count ``D`` is the number of pairs kept.
 
 **The numbers** for ``k``: rounds for safety ``1 + D`` (the study, "The
-number").  The formula the study gives for today's engine is unproved and
+number"); rounds the liveness search reaches ``1 + 2·D``, and rounds up to
+which a state is reported ``1 + D``, each raised to the number of values of
+``k``'s type when that is finite and larger (the study, "The number", on
+``Finite``).  The formula the study gives for today's engine is unproved and
 is not here.  Each number is of children of **one** parent: rounds of one
 task, or, in a chain, children of one binding of the keys above ``k``, never
 a total over a level (record 0024).
@@ -68,7 +71,8 @@ section 2.1's ``D_i``: the messages that carry ``ki`` are those at depth
 ``i`` or deeper, the keys above it are its parent prefix, a parameter whose
 home lies above it has its home in that prefix, and the three ways are
 section 2.1's exclusions.  The basis of a chain is *proved*: section 2.2
-proves the safety bound of each level, for each parent (record 0024).
+proves the safety bound of each level and section 2.3 the liveness bounds,
+each for each parent (record 0024).
 
 **Two kinds** (record 0025; ``docs/theory/key_shapes_proofs.md``, section
 4.1).  The keys are a task with two kinds of round when no condition is
@@ -81,8 +85,9 @@ count of a kind is section 4.1's ``d_j``, not the count above: the pairs
 ``in`` or ``out``, ``p`` is the entry key or a parameter whose home is the
 entry key alone and is not ``@external``, and ``X`` is that message's sender
 or receiver.  Senders are counted and none of the three ways applies, so
-every pair is kept.  The number follows from it as above: ``1 + d_j`` rounds
-of the kind for safety, of children of the task.  The basis is *proved*: section 4.1
+every pair is kept.  The numbers follow from it as above: ``1 + d_j`` rounds
+of the kind for safety, ``1 + 2·d_j`` searched and ``1 + d_j`` reported for
+liveness, each of children of the task.  The basis is *proved*: section 4.1
 proves the bounds for each kind (record 0025).
 
 **The basis** (the study, "Key shapes"; :class:`Basis`): *proved* for one
@@ -128,6 +133,7 @@ from enum import StrEnum
 
 from flint.model.models import Adornment, MessageDefinition
 from flint.model.protocol import Protocol
+from flint.verifier.synthetic import domain_size
 
 
 class Basis(StrEnum):
@@ -208,12 +214,14 @@ class Pair:
 
 @dataclass(frozen=True)
 class KeyCount:
-    """The count and the number of rounds for one key minted under another."""
+    """The count and the numbers for one key minted under another."""
 
     key: str
     pairs: tuple[Pair, ...]
     count: int
     safety: int
+    liveness_search: int
+    liveness_report: int
 
 
 @dataclass(frozen=True)
@@ -488,6 +496,7 @@ def _kind_count(
 
 
 def _numbers(protocol: Protocol, k: str, pairs: tuple[Pair, ...]) -> KeyCount:
-    """The count of *k*, its pairs kept, and the number (the module's doc)."""
+    """The count of *k*, its pairs kept, and the numbers (the module's doc)."""
     d = sum(1 for p in pairs if p.way is None)
-    return KeyCount(k, pairs, d, 1 + d)
+    size = domain_size(next(p.type for p in protocol.parameters if p.name == k)) or 0
+    return KeyCount(k, pairs, d, 1 + d, max(1 + 2 * d, size), max(1 + d, size))

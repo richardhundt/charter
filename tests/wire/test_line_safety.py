@@ -18,7 +18,7 @@ What these tests hold:
   controls no check shows safe do have one, or (the known gap) have none.
 
 The example protocols are the proof reader's, from the scripts under
-``experiments/``; the walk follows ``experiments/at_d3a0d5e/one_line_safety.py``.
+``experiments/``; the walk follows ``experiments/one_line_safety.py``.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ from flint.verifier.constraints.machine import Covered, coverage
 from flint.verifier.line_safety import Check, Exposed, _by_constraints, exposed_pairs, exposed_search, line_safety
 from flint.model.models import Adornment
 from flint.model.protocol import Protocol
-from flint.verifier.search import Verdict, safety_under_lost
+from flint.verifier.search import Verdict, verdicts
 from flint.verifier.synthetic import synthetic_value
 
 ROOT = Path(__file__).parents[2]
@@ -296,7 +296,7 @@ CASES = [
 def test_the_checks_and_the_line_agree(name, build, under_lost, exposed, checks, sizes, doubles) -> None:
     protocol = build()
     assert protocol.name == name
-    transfer = safety_under_lost(protocol, max_states=MAX_STATES)
+    transfer, _ = verdicts(protocol, max_states=MAX_STATES)
     assert transfer.verdict is under_lost
     result = line_safety(protocol, transfer, max_states=MAX_STATES)
     if exposed is None:
@@ -323,7 +323,7 @@ def test_one_race_and_one_exclusion_are_shown_by_the_exposed_pairs_alone() -> No
     ``Y``, which LoST's reasoning keeps apart.  Asked about ``X`` and ``Y``
     only, the solver finds no support that can be ordered."""
     protocol = _one(RACE_AND_CHOICE)
-    transfer = safety_under_lost(protocol, max_states=MAX_STATES)
+    transfer, _ = verdicts(protocol, max_states=MAX_STATES)
     assert (transfer.conflict.first.message, transfer.conflict.second.message) in {("OpenA", "OpenB"), ("OpenB", "OpenA")}
     searched = exposed_search(protocol, max_states=MAX_STATES)
     assert (searched.covered, searched.finished, searched.conflict) == (True, True, None)
@@ -345,14 +345,14 @@ def test_a_support_that_can_be_ordered_leaves_it_undecided() -> None:
     assert {searched.conflict.first.message, searched.conflict.second.message} == {"Pa", "Pb"}
     assert searched.conflict.parameter == "p"
     assert doubles_on_one_line(mixed, {"id": 2})[0] == set()
-    assert not line_safety(mixed, safety_under_lost(mixed, max_states=MAX_STATES), max_states=MAX_STATES).shown
+    assert not line_safety(mixed, verdicts(mixed, max_states=MAX_STATES)[0], max_states=MAX_STATES).shown
 
 
 def test_a_query_stopped_by_its_budget_leaves_it_undecided() -> None:
     protocol = _one(RACE_AND_CHOICE)
     searched = exposed_search(protocol, max_states=1)
     assert searched.covered and not searched.finished and not searched.safe
-    transfer = safety_under_lost(protocol, max_states=MAX_STATES)
+    transfer, _ = verdicts(protocol, max_states=MAX_STATES)
     assert not line_safety(protocol, transfer, max_states=1).shown
 
 
@@ -386,7 +386,7 @@ def test_asked_about_every_pair_the_series_is_the_verdict_under_lost(where: str,
     if not isinstance(coverage(protocol), Covered):
         assert not _by_constraints(protocol, lambda a, b: True, max_states=MAX_STATES).covered
         return
-    transfer = safety_under_lost(protocol, max_states=MAX_STATES)
+    transfer, _ = verdicts(protocol, max_states=MAX_STATES)
     whole = _by_constraints(protocol, lambda a, b: True, max_states=MAX_STATES)
     assert whole.safe is (transfer.verdict is Verdict.SAFE)
     assert (whole.conflict is not None) is (transfer.verdict is Verdict.UNSAFE)
@@ -400,7 +400,7 @@ def test_a_charter_some_check_shows_safe_has_no_second_production_on_one_line(wh
     """Every charter fixture: when a check shows it safe, the walk of one
     line at one value of each parameter meets no second production.  A walk
     that would hold more than the cap is not judged."""
-    transfer = safety_under_lost(protocol, max_states=MAX_STATES)
+    transfer, _ = verdicts(protocol, max_states=MAX_STATES)
     result = line_safety(protocol, transfer, max_states=MAX_STATES)
     try:
         found, _ = doubles_on_one_line(protocol, {})
@@ -431,7 +431,7 @@ def test_a_bounded_verdict_under_lost_shows_nothing_by_transfer() -> None:
     spec = json.loads((ROOT / "tests/wire/vectors/safety.json").read_text())["protocols"]["SeenFirst"]
     source = "\n".join(spec["charter"]) if isinstance(spec["charter"], list) else spec["charter"]
     protocol = _one(source.replace("c -> b.Y", "c -> a.Y"))
-    transfer = safety_under_lost(protocol, max_states=MAX_STATES)
+    transfer, _ = verdicts(protocol, max_states=MAX_STATES)
     assert transfer.verdict is Verdict.BOUNDED
     result = line_safety(protocol, transfer, max_states=MAX_STATES)
     assert result.shown_by == (V,)

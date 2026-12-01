@@ -1,5 +1,7 @@
 {
- "spec": "Protocols only. Until 2026-11-30 this file also held the cases of the liveness of a chain of keys and of two kinds of round under LoST. No verdict of Flint used that code; it was removed, and the cases went with it (commit d3a0d5e is the last that has them). The protocols stay because the vectors and tests of safety name them here.",
+ "spec": "The liveness of a chain of keys by the sets (record 0024, issue 114 step 3), read by tests/wire/test_chain_liveness.py. Each case, and each safe chain drawn from the seeds of chains.json ('generated', at 'generated_budget' sets a point), gives the whole result of flint.verifier.constraints.sets.chain_liveness: the chain, the count D of each level, the report and the search degrees, every point as [report, search, sets examined, finished], the witness with its replayed run, whether the failure is exact, and the capacities its run is named in. 'judgements' give flint.verifier.constraints.sets.chain_judgement at explicit report and search capacities. The results were computed by the Python plane and must come out the same on both. Cases of two kinds of round under one task (record 0025, issue 135 step 3) name 'kinds' in place of 'chain', with the count d_j of each kind of section 4.1 of docs/theory/key_shapes_proofs.md, senders included, and the degrees of each kind: SiblingKeys, Listing14 (BSPL's Listing 14 with its id supplied), SiblingGate, and RowBlocks, in which one kind of round blocks the other for good; RelayStop is judged at explicit capacities. 'siblings' are the protocols of two kinds drawn from the sibling seeds of chains.json that chain_safety.json finds safe, at 'generated_budget' sets. Written by `python -m tests.wire.checks liveness`, never by hand.",
+ "max_states": 50000,
+ "generated_budget": 5000,
  "protocols": {
   "DoneStuck": {
    "vector": "history.json"
@@ -65,5 +67,7112 @@
     "}"
    ]
   }
- }
+ },
+ "cases": [
+  {
+   "name": "DoneStuck",
+   "protocol": "DoneStuck",
+   "max_states": 50000,
+   "why": "not live, exact",
+   "expect": {
+    "chain": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     1,
+     0
+    ],
+    "report": [
+     2,
+     1
+    ],
+    "search": [
+     3,
+     1
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      7,
+      true
+     ]
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "W",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "W",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "stuck": true,
+     "rounds": null,
+     "unbound": [],
+     "unextended": [
+      {
+       "id": "id_0"
+      }
+     ]
+    },
+    "exact": true,
+    "capacities": [
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "name": "NewPrefix",
+   "protocol": "NewPrefix",
+   "max_states": 50000,
+   "why": "live: a done set is not cut (part 2, section 2.5)",
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     1,
+     2
+    ],
+    "report": [
+     2,
+     3
+    ],
+    "search": [
+     3,
+     5
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      4,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      11,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      [
+       2,
+       3
+      ],
+      32,
+      true
+     ],
+     [
+      [
+       3,
+       4
+      ],
+      [
+       2,
+       3
+      ],
+      18,
+      true
+     ],
+     [
+      [
+       3,
+       5
+      ],
+      [
+       2,
+       3
+      ],
+      18,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "name": "HiddenBad",
+   "protocol": "HiddenBad",
+   "max_states": 50000,
+   "why": "not live by the bound: a leaf Bad never completes",
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     1,
+     2
+    ],
+    "report": [
+     2,
+     3
+    ],
+    "search": [
+     3,
+     5
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      5,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      29,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      [
+       2,
+       3
+      ],
+      137,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      [
+       3,
+       3
+      ],
+      287,
+      true
+     ]
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Round",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Round",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Bad",
+       {
+        "q": "q_0",
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Bad",
+       {
+        "q": "q_0",
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": null,
+     "unbound": [
+      [
+       {
+        "q": "q_0",
+        "r": "r_0",
+        "t": "t_0"
+       },
+       [
+        "d"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "exact": false,
+    "capacities": [
+     3,
+     3
+    ]
+   }
+  },
+  {
+   "name": "FiniteUnderTwo",
+   "protocol": "FiniteUnderTwo",
+   "max_states": 50000,
+   "why": "a finite key under two parents",
+   "expect": {
+    "chain": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     1,
+     2
+    ],
+    "report": [
+     2,
+     2
+    ],
+    "search": [
+     3,
+     2
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      5,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      74,
+      true
+     ],
+     [
+      [
+       3,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      355,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "name": "OutOfOrder",
+   "protocol": "OutOfOrder",
+   "max_states": 50000,
+   "why": "live, with counts of 1 and 2",
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     1,
+     2
+    ],
+    "report": [
+     2,
+     3
+    ],
+    "search": [
+     3,
+     5
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      5,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      29,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      [
+       2,
+       3
+      ],
+      282,
+      true
+     ],
+     [
+      [
+       3,
+       4
+      ],
+      [
+       2,
+       3
+      ],
+      775,
+      true
+     ],
+     [
+      [
+       3,
+       5
+      ],
+      [
+       2,
+       3
+      ],
+      2389,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "name": "GivenDeepValue",
+   "protocol": "GivenDeepValue",
+   "max_states": 50000,
+   "why": "live, as OutOfOrder, its task and e given",
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     0,
+     1
+    ],
+    "report": [
+     1,
+     2
+    ],
+    "search": [
+     1,
+     3
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      4,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      [
+       1,
+       2
+      ],
+      10,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      [
+       1,
+       2
+      ],
+      14,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "name": "KillDeep",
+   "protocol": "KillDeep",
+   "max_states": 50000,
+   "why": "not live by the bound, the failing state two steps under one round",
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     0,
+     1
+    ],
+    "report": [
+     1,
+     2
+    ],
+    "search": [
+     1,
+     3
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      5,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      [
+       1,
+       2
+      ],
+      13,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      [
+       1,
+       2
+      ],
+      24,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      [
+       1,
+       3
+      ],
+      17,
+      true
+     ]
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Round",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Round",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Step",
+       {
+        "q": "q_0",
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Step",
+       {
+        "q": "q_0",
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Step",
+       {
+        "q": "q_1",
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Step",
+       {
+        "q": "q_1",
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Last",
+       {
+        "q": "q_0",
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Last",
+       {
+        "q": "q_0",
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Kill",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Kill",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": null,
+     "unbound": [
+      [
+       {
+        "q": "q_1",
+        "r": "r_0",
+        "t": "t_0"
+       },
+       [
+        "f"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "exact": false,
+    "capacities": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "name": "HiddenBad at a small budget",
+   "protocol": "HiddenBad",
+   "max_states": 100,
+   "why": "the budget stops the series: not finished",
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     1,
+     2
+    ],
+    "report": [
+     2,
+     3
+    ],
+    "search": [
+     3,
+     5
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      5,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      29,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      [
+       2,
+       3
+      ],
+      66,
+      false
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "name": "Development",
+   "protocol": "Development",
+   "max_states": 50000,
+   "why": "depth one",
+   "expect": {
+    "chain": [
+     "round"
+    ],
+    "counts": [
+     3
+    ],
+    "report": [
+     4
+    ],
+    "search": [
+     7
+    ],
+    "points": [
+     [
+      [
+       1
+      ],
+      [
+       1
+      ],
+      22,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      [
+       2
+      ],
+      132,
+      true
+     ],
+     [
+      [
+       3
+      ],
+      [
+       3
+      ],
+      572,
+      true
+     ],
+     [
+      [
+       4
+      ],
+      [
+       4
+      ],
+      2793,
+      true
+     ],
+     [
+      [
+       5
+      ],
+      [
+       4
+      ],
+      8388,
+      true
+     ],
+     [
+      [
+       6
+      ],
+      [
+       4
+      ],
+      36311,
+      true
+     ],
+     [
+      [
+       7
+      ],
+      [
+       4
+      ],
+      1782,
+      false
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "name": "StopOther",
+   "protocol": "StopOther",
+   "max_states": 50000,
+   "why": "depth one",
+   "expect": {
+    "chain": [
+     "r"
+    ],
+    "counts": [
+     4
+    ],
+    "report": [
+     5
+    ],
+    "search": [
+     9
+    ],
+    "points": [
+     [
+      [
+       1
+      ],
+      [
+       1
+      ],
+      10,
+      true
+     ],
+     [
+      [
+       2
+      ],
+      [
+       2
+      ],
+      55,
+      true
+     ],
+     [
+      [
+       3
+      ],
+      [
+       3
+      ],
+      209,
+      true
+     ],
+     [
+      [
+       4
+      ],
+      [
+       4
+      ],
+      612,
+      true
+     ],
+     [
+      [
+       5
+      ],
+      [
+       5
+      ],
+      1643,
+      true
+     ],
+     [
+      [
+       6
+      ],
+      [
+       5
+      ],
+      2945,
+      true
+     ],
+     [
+      [
+       6
+      ],
+      [
+       6
+      ],
+      3263,
+      true
+     ]
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Tell2",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "receive",
+       "Tell2",
+       {
+        "id": "id_0",
+        "r": "r_0"
+       }
+      ],
+      [
+       "send",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "receive",
+       "Start",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "Tell1",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "receive",
+       "Tell1",
+       {
+        "id": "id_0",
+        "r": "r_1"
+       }
+      ],
+      [
+       "send",
+       "Close",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Close",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": [
+      2
+     ],
+     "unbound": [
+      [
+       {
+        "id": "id_0",
+        "r": "r_0"
+       },
+       [
+        "done"
+       ]
+      ],
+      [
+       {
+        "id": "id_0",
+        "r": "r_1"
+       },
+       [
+        "done"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "exact": false,
+    "capacities": [
+     6
+    ]
+   }
+  },
+  {
+   "name": "SiblingKeys",
+   "protocol": "SiblingKeys",
+   "max_states": 50000,
+   "why": "two kinds: live through its search degrees (5, 5)",
+   "expect": {
+    "kinds": [
+     "aID",
+     "qID"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "report": [
+     3,
+     3
+    ],
+    "search": [
+     5,
+     5
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      5,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      10,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      [
+       3,
+       3
+      ],
+      23,
+      true
+     ],
+     [
+      [
+       4,
+       4
+      ],
+      [
+       3,
+       3
+      ],
+      20,
+      true
+     ],
+     [
+      [
+       5,
+       5
+      ],
+      [
+       3,
+       3
+      ],
+      20,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "name": "Listing14",
+   "protocol": "Listing14",
+   "max_states": 50000,
+   "why": "two kinds: live at its one point (1, 1), its id supplied",
+   "expect": {
+    "kinds": [
+     "aID",
+     "qID"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "report": [
+     1,
+     1
+    ],
+    "search": [
+     1,
+     1
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      6,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "name": "SiblingGate",
+   "protocol": "SiblingGate",
+   "max_states": 50000,
+   "why": "two kinds: not live, the task-level Close blocks every column",
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "report": [
+     3,
+     3
+    ],
+    "search": [
+     5,
+     5
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      9,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      19,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      [
+       3,
+       3
+      ],
+      45,
+      true
+     ]
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Close",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Close",
+       {
+        "t": "t_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": null,
+     "unbound": [],
+     "unextended": [
+      {
+       "t": "t_0"
+      }
+     ]
+    },
+    "exact": false,
+    "capacities": [
+     3,
+     3
+    ]
+   }
+  },
+  {
+   "name": "RowBlocks",
+   "protocol": "RowBlocks",
+   "max_states": 50000,
+   "why": "two kinds: not live, a row blocks every column for good",
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     4,
+     2
+    ],
+    "report": [
+     5,
+     3
+    ],
+    "search": [
+     9,
+     5
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      7,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      13,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      [
+       3,
+       3
+      ],
+      21,
+      true
+     ],
+     [
+      [
+       4,
+       4
+      ],
+      [
+       4,
+       3
+      ],
+      25,
+      true
+     ],
+     [
+      [
+       5,
+       5
+      ],
+      [
+       5,
+       3
+      ],
+      55,
+      true
+     ],
+     [
+      [
+       4,
+       4
+      ],
+      [
+       4,
+       4
+      ],
+      31,
+      true
+     ],
+     [
+      [
+       5,
+       5
+      ],
+      [
+       5,
+       5
+      ],
+      43,
+      true
+     ]
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Lock",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Lock",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Quote",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Quote",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": null,
+     "unbound": [],
+     "unextended": [
+      {
+       "t": "t_0"
+      },
+      {
+       "r": "r_0",
+       "t": "t_0"
+      }
+     ]
+    },
+    "exact": false,
+    "capacities": [
+     5,
+     5
+    ]
+   }
+  }
+ ],
+ "judgements": [
+  {
+   "protocol": "DoneStuck",
+   "report": [
+    1,
+    1
+   ],
+   "search": [
+    1,
+    1
+   ],
+   "expect": {
+    "tried": 7,
+    "finished": true,
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "W",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "W",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "stuck": true,
+     "rounds": null,
+     "unbound": [],
+     "unextended": [
+      {
+       "id": "id_0"
+      }
+     ]
+    },
+    "exact": true
+   }
+  },
+  {
+   "protocol": "DoneStuck",
+   "report": [
+    2,
+    1
+   ],
+   "search": [
+    3,
+    1
+   ],
+   "expect": {
+    "tried": 13,
+    "finished": true,
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "W",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "W",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "stuck": true,
+     "rounds": null,
+     "unbound": [],
+     "unextended": [
+      {
+       "id": "id_0"
+      }
+     ]
+    },
+    "exact": true
+   }
+  },
+  {
+   "protocol": "NewPrefix",
+   "report": [
+    1,
+    1
+   ],
+   "search": [
+    2,
+    2
+   ],
+   "expect": {
+    "tried": 7,
+    "finished": true,
+    "witness": null,
+    "exact": false
+   }
+  },
+  {
+   "protocol": "NewPrefix",
+   "report": [
+    2,
+    2
+   ],
+   "search": [
+    2,
+    3
+   ],
+   "expect": {
+    "tried": 21,
+    "finished": true,
+    "witness": null,
+    "exact": false
+   }
+  },
+  {
+   "protocol": "HiddenBad",
+   "report": [
+    1,
+    1
+   ],
+   "search": [
+    1,
+    2
+   ],
+   "expect": {
+    "tried": 12,
+    "finished": true,
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Round",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Round",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Bad",
+       {
+        "q": "q_0",
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Bad",
+       {
+        "q": "q_0",
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": null,
+     "unbound": [
+      [
+       {
+        "q": "q_0",
+        "r": "r_0",
+        "t": "t_0"
+       },
+       [
+        "d"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "exact": false
+   }
+  },
+  {
+   "protocol": "HiddenBad",
+   "report": [
+    1,
+    2
+   ],
+   "search": [
+    2,
+    3
+   ],
+   "expect": {
+    "tried": 78,
+    "finished": true,
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Round",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Round",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Bad",
+       {
+        "q": "q_0",
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Bad",
+       {
+        "q": "q_0",
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": null,
+     "unbound": [
+      [
+       {
+        "q": "q_0",
+        "r": "r_0",
+        "t": "t_0"
+       },
+       [
+        "d"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "exact": false
+   }
+  },
+  {
+   "protocol": "FiniteUnderTwo",
+   "report": [
+    1,
+    1
+   ],
+   "search": [
+    2,
+    2
+   ],
+   "expect": {
+    "tried": 36,
+    "finished": true,
+    "witness": null,
+    "exact": false
+   }
+  },
+  {
+   "protocol": "FiniteUnderTwo",
+   "report": [
+    1,
+    2
+   ],
+   "search": [
+    3,
+    2
+   ],
+   "expect": {
+    "tried": 53,
+    "finished": true,
+    "witness": null,
+    "exact": false
+   }
+  },
+  {
+   "protocol": "KillDeep",
+   "report": [
+    1,
+    1
+   ],
+   "search": [
+    1,
+    1
+   ],
+   "expect": {
+    "tried": 8,
+    "finished": true,
+    "witness": null,
+    "exact": false
+   }
+  },
+  {
+   "protocol": "KillDeep",
+   "report": [
+    1,
+    2
+   ],
+   "search": [
+    1,
+    2
+   ],
+   "expect": {
+    "tried": 19,
+    "finished": true,
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Round",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Round",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Step",
+       {
+        "q": "q_0",
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Step",
+       {
+        "q": "q_0",
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Step",
+       {
+        "q": "q_1",
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Step",
+       {
+        "q": "q_1",
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Last",
+       {
+        "q": "q_0",
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Last",
+       {
+        "q": "q_0",
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Kill",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Kill",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": null,
+     "unbound": [
+      [
+       {
+        "q": "q_1",
+        "r": "r_0",
+        "t": "t_0"
+       },
+       [
+        "f"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "exact": false
+   }
+  },
+  {
+   "protocol": "KillDeep",
+   "report": [
+    1,
+    2
+   ],
+   "search": [
+    1,
+    3
+   ],
+   "expect": {
+    "tried": 27,
+    "finished": true,
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Round",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Round",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Step",
+       {
+        "q": "q_0",
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Step",
+       {
+        "q": "q_0",
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Step",
+       {
+        "q": "q_1",
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Step",
+       {
+        "q": "q_1",
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Last",
+       {
+        "q": "q_0",
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Last",
+       {
+        "q": "q_0",
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Kill",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Kill",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": null,
+     "unbound": [
+      [
+       {
+        "q": "q_1",
+        "r": "r_0",
+        "t": "t_0"
+       },
+       [
+        "f"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "exact": false
+   }
+  },
+  {
+   "protocol": "RelayStop",
+   "report": [
+    1,
+    2
+   ],
+   "search": [
+    1,
+    2
+   ],
+   "expect": {
+    "tried": 2760,
+    "finished": true,
+    "witness": null,
+    "exact": false
+   }
+  },
+  {
+   "protocol": "RelayStop",
+   "report": [
+    2,
+    2
+   ],
+   "search": [
+    2,
+    2
+   ],
+   "expect": {
+    "tried": 10554,
+    "finished": true,
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Supply",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Supply",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "MintR",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "MintR",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Tell",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Tell",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "MintR",
+       {
+        "r": "r_1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "MintR",
+       {
+        "r": "r_1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Tell",
+       {
+        "r": "r_1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Tell",
+       {
+        "r": "r_1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "MintS",
+       {
+        "s": "s_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "MintS",
+       {
+        "s": "s_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "MintS",
+       {
+        "s": "s_1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "MintS",
+       {
+        "s": "s_1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "C1",
+       {
+        "s": "s_1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "C1",
+       {
+        "s": "s_1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "C2",
+       {
+        "s": "s_1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "C2",
+       {
+        "s": "s_1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "R2",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "R2",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "R1",
+       {
+        "r": "r_1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "R1",
+       {
+        "r": "r_1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Stop",
+       {
+        "s": "s_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Stop",
+       {
+        "s": "s_0",
+        "t": "t_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": null,
+     "unbound": [
+      [
+       {
+        "r": "r_0",
+        "s": "s_0",
+        "t": "t_0"
+       },
+       [
+        "v"
+       ]
+      ],
+      [
+       {
+        "r": "r_1",
+        "s": "s_0",
+        "t": "t_0"
+       },
+       [
+        "v"
+       ]
+      ],
+      [
+       {
+        "r": "r_0",
+        "s": "s_1",
+        "t": "t_0"
+       },
+       [
+        "v"
+       ]
+      ],
+      [
+       {
+        "r": "r_1",
+        "s": "s_1",
+        "t": "t_0"
+       },
+       [
+        "v"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "exact": false
+   }
+  }
+ ],
+ "generated": [
+  {
+   "seed": 27,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "report": [
+     2,
+     3
+    ],
+    "search": [
+     2,
+     3
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      10,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      97,
+      true
+     ],
+     [
+      [
+       2,
+       3
+      ],
+      [
+       2,
+       3
+      ],
+      237,
+      true
+     ]
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "T6",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "T6",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "send",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "receive",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "T5",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "receive",
+       "T5",
+       {
+        "id": "id_0",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "M20",
+       {
+        "id": "id_0",
+        "q": "v1",
+        "r": "v1"
+       }
+      ],
+      [
+       "receive",
+       "M20",
+       {
+        "id": "id_0",
+        "q": "v1",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "T2",
+       {
+        "id": "id_0",
+        "q": "v1",
+        "r": "v1"
+       }
+      ],
+      [
+       "receive",
+       "T2",
+       {
+        "id": "id_0",
+        "q": "v1",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "M20",
+       {
+        "id": "id_0",
+        "q": "v2",
+        "r": "v1"
+       }
+      ],
+      [
+       "receive",
+       "M20",
+       {
+        "id": "id_0",
+        "q": "v2",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "T2",
+       {
+        "id": "id_0",
+        "q": "v2",
+        "r": "v1"
+       }
+      ],
+      [
+       "receive",
+       "T2",
+       {
+        "id": "id_0",
+        "q": "v2",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "M20",
+       {
+        "id": "id_0",
+        "q": "v3",
+        "r": "v1"
+       }
+      ],
+      [
+       "receive",
+       "M20",
+       {
+        "id": "id_0",
+        "q": "v3",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "T2",
+       {
+        "id": "id_0",
+        "q": "v3",
+        "r": "v1"
+       }
+      ],
+      [
+       "receive",
+       "T2",
+       {
+        "id": "id_0",
+        "q": "v3",
+        "r": "v1"
+       }
+      ],
+      [
+       "send",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "v2"
+       }
+      ],
+      [
+       "receive",
+       "M10",
+       {
+        "id": "id_0",
+        "r": "v2"
+       }
+      ],
+      [
+       "send",
+       "T5",
+       {
+        "id": "id_0",
+        "r": "v2"
+       }
+      ],
+      [
+       "receive",
+       "T5",
+       {
+        "id": "id_0",
+        "r": "v2"
+       }
+      ],
+      [
+       "send",
+       "M20",
+       {
+        "id": "id_0",
+        "q": "v1",
+        "r": "v2"
+       }
+      ],
+      [
+       "receive",
+       "M20",
+       {
+        "id": "id_0",
+        "q": "v1",
+        "r": "v2"
+       }
+      ],
+      [
+       "send",
+       "T2",
+       {
+        "id": "id_0",
+        "q": "v1",
+        "r": "v2"
+       }
+      ],
+      [
+       "receive",
+       "T2",
+       {
+        "id": "id_0",
+        "q": "v1",
+        "r": "v2"
+       }
+      ],
+      [
+       "send",
+       "M20",
+       {
+        "id": "id_0",
+        "q": "v2",
+        "r": "v2"
+       }
+      ],
+      [
+       "receive",
+       "M20",
+       {
+        "id": "id_0",
+        "q": "v2",
+        "r": "v2"
+       }
+      ],
+      [
+       "send",
+       "T2",
+       {
+        "id": "id_0",
+        "q": "v2",
+        "r": "v2"
+       }
+      ],
+      [
+       "receive",
+       "T2",
+       {
+        "id": "id_0",
+        "q": "v2",
+        "r": "v2"
+       }
+      ],
+      [
+       "send",
+       "M20",
+       {
+        "id": "id_0",
+        "q": "v3",
+        "r": "v2"
+       }
+      ],
+      [
+       "receive",
+       "M20",
+       {
+        "id": "id_0",
+        "q": "v3",
+        "r": "v2"
+       }
+      ],
+      [
+       "send",
+       "T2",
+       {
+        "id": "id_0",
+        "q": "v3",
+        "r": "v2"
+       }
+      ],
+      [
+       "receive",
+       "T2",
+       {
+        "id": "id_0",
+        "q": "v3",
+        "r": "v2"
+       }
+      ]
+     ],
+     "stuck": true,
+     "rounds": null,
+     "unbound": [
+      [
+       {
+        "id": "id_0",
+        "q": "v1",
+        "r": "v1"
+       },
+       [
+        "j0"
+       ]
+      ],
+      [
+       {
+        "id": "id_0",
+        "q": "v2",
+        "r": "v1"
+       },
+       [
+        "j0"
+       ]
+      ],
+      [
+       {
+        "id": "id_0",
+        "q": "v3",
+        "r": "v1"
+       },
+       [
+        "j0"
+       ]
+      ],
+      [
+       {
+        "id": "id_0",
+        "q": "v1",
+        "r": "v2"
+       },
+       [
+        "j0"
+       ]
+      ],
+      [
+       {
+        "id": "id_0",
+        "q": "v2",
+        "r": "v2"
+       },
+       [
+        "j0"
+       ]
+      ],
+      [
+       {
+        "id": "id_0",
+        "q": "v3",
+        "r": "v2"
+       },
+       [
+        "j0"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "exact": true,
+    "capacities": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "seed": 30,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     3,
+     2
+    ],
+    "report": [
+     4,
+     3
+    ],
+    "search": [
+     7,
+     5
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      5,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      29,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      [
+       3,
+       3
+      ],
+      287,
+      true
+     ],
+     [
+      [
+       4,
+       4
+      ],
+      [
+       4,
+       3
+      ],
+      1253,
+      true
+     ],
+     [
+      [
+       5,
+       5
+      ],
+      [
+       4,
+       3
+      ],
+      3426,
+      false
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 31,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     2,
+     1
+    ],
+    "report": [
+     2,
+     2
+    ],
+    "search": [
+     2,
+     2
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      14,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      163,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 38,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     1,
+     1
+    ],
+    "report": [
+     3,
+     2
+    ],
+    "search": [
+     3,
+     3
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      7,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      40,
+      true
+     ]
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": null,
+     "unbound": [],
+     "unextended": [
+      {
+       "id": "id_0"
+      }
+     ]
+    },
+    "exact": false,
+    "capacities": [
+     2,
+     2
+    ]
+   }
+  },
+  {
+   "seed": 57,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     3,
+     5
+    ],
+    "report": [
+     3,
+     6
+    ],
+    "search": [
+     3,
+     11
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      24,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      93,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      [
+       3,
+       3
+      ],
+      376,
+      true
+     ],
+     [
+      [
+       3,
+       4
+      ],
+      [
+       3,
+       4
+      ],
+      631,
+      true
+     ],
+     [
+      [
+       3,
+       5
+      ],
+      [
+       3,
+       5
+      ],
+      981,
+      true
+     ],
+     [
+      [
+       3,
+       6
+      ],
+      [
+       3,
+       6
+      ],
+      1661,
+      true
+     ],
+     [
+      [
+       3,
+       7
+      ],
+      [
+       3,
+       6
+      ],
+      1234,
+      false
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 63,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     2,
+     0
+    ],
+    "report": [
+     2,
+     1
+    ],
+    "search": [
+     2,
+     1
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      18,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      [
+       2,
+       1
+      ],
+      353,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 64,
+   "expect": {
+    "chain": [
+     "r",
+     "q",
+     "u"
+    ],
+    "counts": [
+     3,
+     4,
+     4
+    ],
+    "report": [
+     4,
+     5,
+     3
+    ],
+    "search": [
+     7,
+     9,
+     3
+    ],
+    "points": [
+     [
+      [
+       1,
+       1,
+       1
+      ],
+      [
+       1,
+       1,
+       1
+      ],
+      31,
+      true
+     ],
+     [
+      [
+       2,
+       2,
+       2
+      ],
+      [
+       2,
+       2,
+       2
+      ],
+      4057,
+      true
+     ],
+     [
+      [
+       3,
+       3,
+       3
+      ],
+      [
+       3,
+       3,
+       3
+      ],
+      912,
+      false
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 85,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     3,
+     4
+    ],
+    "report": [
+     2,
+     3
+    ],
+    "search": [
+     2,
+     3
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      28,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      496,
+      true
+     ],
+     [
+      [
+       2,
+       3
+      ],
+      [
+       2,
+       3
+      ],
+      1799,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 89,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     2,
+     8
+    ],
+    "report": [
+     3,
+     9
+    ],
+    "search": [
+     3,
+     17
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      7,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      137,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      [
+       3,
+       3
+      ],
+      4856,
+      false
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 91,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     2,
+     4
+    ],
+    "report": [
+     3,
+     5
+    ],
+    "search": [
+     5,
+     9
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      12,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      113,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      [
+       3,
+       3
+      ],
+      976,
+      true
+     ],
+     [
+      [
+       4,
+       4
+      ],
+      [
+       3,
+       4
+      ],
+      1871,
+      true
+     ],
+     [
+      [
+       5,
+       5
+      ],
+      [
+       3,
+       5
+      ],
+      2028,
+      false
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 94,
+   "expect": {
+    "chain": [
+     "r",
+     "q",
+     "u"
+    ],
+    "counts": [
+     3,
+     4,
+     3
+    ],
+    "report": [
+     2,
+     5,
+     4
+    ],
+    "search": [
+     2,
+     9,
+     7
+    ],
+    "points": [
+     [
+      [
+       1,
+       1,
+       1
+      ],
+      [
+       1,
+       1,
+       1
+      ],
+      53,
+      true
+     ],
+     [
+      [
+       2,
+       2,
+       2
+      ],
+      [
+       2,
+       2,
+       2
+      ],
+      2605,
+      true
+     ],
+     [
+      [
+       2,
+       3,
+       3
+      ],
+      [
+       2,
+       3,
+       3
+      ],
+      2342,
+      false
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 95,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     6,
+     8
+    ],
+    "report": [
+     7,
+     9
+    ],
+    "search": [
+     13,
+     17
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      5,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      29,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      [
+       3,
+       3
+      ],
+      287,
+      true
+     ],
+     [
+      [
+       4,
+       4
+      ],
+      [
+       4,
+       4
+      ],
+      3877,
+      true
+     ],
+     [
+      [
+       5,
+       5
+      ],
+      [
+       5,
+       5
+      ],
+      802,
+      false
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 98,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "report": [
+     1,
+     1
+    ],
+    "search": [
+     1,
+     1
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      7,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 100,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     3,
+     2
+    ],
+    "report": [
+     3,
+     3
+    ],
+    "search": [
+     3,
+     5
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      16,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      112,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      [
+       3,
+       3
+      ],
+      1273,
+      true
+     ],
+     [
+      [
+       3,
+       4
+      ],
+      [
+       3,
+       3
+      ],
+      1283,
+      true
+     ],
+     [
+      [
+       3,
+       5
+      ],
+      [
+       3,
+       3
+      ],
+      1436,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 102,
+   "expect": {
+    "chain": [
+     "r",
+     "q"
+    ],
+    "counts": [
+     1,
+     2
+    ],
+    "report": [
+     2,
+     3
+    ],
+    "search": [
+     3,
+     5
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      20,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      912,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      [
+       2,
+       3
+      ],
+      4068,
+      false
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 121,
+   "expect": {
+    "chain": [
+     "r",
+     "q",
+     "u"
+    ],
+    "counts": [
+     2,
+     5,
+     9
+    ],
+    "report": [
+     3,
+     2,
+     10
+    ],
+    "search": [
+     5,
+     2,
+     19
+    ],
+    "points": [
+     [
+      [
+       1,
+       1,
+       1
+      ],
+      [
+       1,
+       1,
+       1
+      ],
+      9,
+      true
+     ],
+     [
+      [
+       2,
+       2,
+       2
+      ],
+      [
+       2,
+       2,
+       2
+      ],
+      1654,
+      true
+     ],
+     [
+      [
+       3,
+       2,
+       3
+      ],
+      [
+       3,
+       2,
+       3
+      ],
+      3337,
+      false
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 172,
+   "expect": {
+    "chain": [
+     "r",
+     "q",
+     "u"
+    ],
+    "counts": [
+     2,
+     5,
+     4
+    ],
+    "report": [
+     3,
+     3,
+     5
+    ],
+    "search": [
+     5,
+     3,
+     9
+    ],
+    "points": [
+     [
+      [
+       1,
+       1,
+       1
+      ],
+      [
+       1,
+       1,
+       1
+      ],
+      22,
+      true
+     ]
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "T6",
+       {
+        "id": "id_0"
+       }
+      ],
+      [
+       "receive",
+       "T6",
+       {
+        "id": "id_0"
+       }
+      ]
+     ],
+     "stuck": true,
+     "rounds": null,
+     "unbound": [],
+     "unextended": [
+      {
+       "id": "id_0"
+      }
+     ]
+    },
+    "exact": true,
+    "capacities": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "seed": 180,
+   "expect": {
+    "chain": [
+     "r",
+     "q",
+     "u"
+    ],
+    "counts": [
+     0,
+     2,
+     6
+    ],
+    "report": [
+     3,
+     2,
+     2
+    ],
+    "search": [
+     3,
+     2,
+     2
+    ],
+    "points": [
+     [
+      [
+       1,
+       1,
+       1
+      ],
+      [
+       1,
+       1,
+       1
+      ],
+      10,
+      true
+     ],
+     [
+      [
+       2,
+       2,
+       2
+      ],
+      [
+       2,
+       2,
+       2
+      ],
+      4990,
+      false
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 183,
+   "expect": {
+    "chain": [
+     "r",
+     "q",
+     "u"
+    ],
+    "counts": [
+     1,
+     3,
+     1
+    ],
+    "report": [
+     2,
+     4,
+     2
+    ],
+    "search": [
+     3,
+     7,
+     3
+    ],
+    "points": [
+     [
+      [
+       1,
+       1,
+       1
+      ],
+      [
+       1,
+       1,
+       1
+      ],
+      9,
+      true
+     ],
+     [
+      [
+       2,
+       2,
+       2
+      ],
+      [
+       2,
+       2,
+       2
+      ],
+      705,
+      true
+     ],
+     [
+      [
+       3,
+       3,
+       3
+      ],
+      [
+       2,
+       3,
+       2
+      ],
+      4286,
+      false
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 197,
+   "expect": {
+    "chain": [
+     "r",
+     "q",
+     "u"
+    ],
+    "counts": [
+     0,
+     3,
+     4
+    ],
+    "report": [
+     1,
+     4,
+     3
+    ],
+    "search": [
+     1,
+     7,
+     3
+    ],
+    "points": [
+     [
+      [
+       1,
+       1,
+       1
+      ],
+      [
+       1,
+       1,
+       1
+      ],
+      11,
+      true
+     ],
+     [
+      [
+       1,
+       2,
+       2
+      ],
+      [
+       1,
+       2,
+       2
+      ],
+      113,
+      true
+     ],
+     [
+      [
+       1,
+       3,
+       3
+      ],
+      [
+       1,
+       3,
+       3
+      ],
+      1607,
+      true
+     ],
+     [
+      [
+       1,
+       4,
+       3
+      ],
+      [
+       1,
+       4,
+       3
+      ],
+      3269,
+      false
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 217,
+   "expect": {
+    "chain": [
+     "r",
+     "q",
+     "u"
+    ],
+    "counts": [
+     0,
+     1,
+     2
+    ],
+    "report": [
+     3,
+     3,
+     3
+    ],
+    "search": [
+     3,
+     3,
+     5
+    ],
+    "points": [
+     [
+      [
+       1,
+       1,
+       1
+      ],
+      [
+       1,
+       1,
+       1
+      ],
+      16,
+      true
+     ],
+     [
+      [
+       2,
+       2,
+       2
+      ],
+      [
+       2,
+       2,
+       2
+      ],
+      3192,
+      true
+     ],
+     [
+      [
+       3,
+       3,
+       3
+      ],
+      [
+       3,
+       3,
+       3
+      ],
+      1792,
+      false
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  }
+ ],
+ "siblings": [
+  {
+   "seed": 1,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "report": [
+     1,
+     1
+    ],
+    "search": [
+     1,
+     1
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      13,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 2,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     3,
+     2
+    ],
+    "report": [
+     3,
+     3
+    ],
+    "search": [
+     3,
+     3
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      7,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      19,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      [
+       3,
+       3
+      ],
+      67,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 3,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "report": [
+     3,
+     1
+    ],
+    "search": [
+     5,
+     1
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      5,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      [
+       2,
+       1
+      ],
+      7,
+      true
+     ],
+     [
+      [
+       3,
+       1
+      ],
+      [
+       3,
+       1
+      ],
+      15,
+      true
+     ],
+     [
+      [
+       4,
+       1
+      ],
+      [
+       3,
+       1
+      ],
+      11,
+      true
+     ],
+     [
+      [
+       5,
+       1
+      ],
+      [
+       3,
+       1
+      ],
+      11,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 5,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "report": [
+     2,
+     1
+    ],
+    "search": [
+     2,
+     1
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      5,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      [
+       2,
+       1
+      ],
+      14,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 6,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "report": [
+     3,
+     3
+    ],
+    "search": [
+     5,
+     3
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      8,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      21,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      [
+       3,
+       3
+      ],
+      70,
+      true
+     ],
+     [
+      [
+       4,
+       3
+      ],
+      [
+       3,
+       3
+      ],
+      46,
+      true
+     ],
+     [
+      [
+       5,
+       3
+      ],
+      [
+       3,
+       3
+      ],
+      46,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 7,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "report": [
+     1,
+     3
+    ],
+    "search": [
+     1,
+     3
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      5,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      [
+       1,
+       2
+      ],
+      7,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      [
+       1,
+       3
+      ],
+      16,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 11,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     6,
+     2
+    ],
+    "report": [
+     7,
+     2
+    ],
+    "search": [
+     13,
+     2
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      7,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      19,
+      true
+     ],
+     [
+      [
+       3,
+       2
+      ],
+      [
+       3,
+       2
+      ],
+      31,
+      true
+     ],
+     [
+      [
+       4,
+       2
+      ],
+      [
+       4,
+       2
+      ],
+      46,
+      true
+     ],
+     [
+      [
+       5,
+       2
+      ],
+      [
+       5,
+       2
+      ],
+      64,
+      true
+     ],
+     [
+      [
+       6,
+       2
+      ],
+      [
+       6,
+       2
+      ],
+      85,
+      true
+     ],
+     [
+      [
+       7,
+       2
+      ],
+      [
+       7,
+       2
+      ],
+      119,
+      true
+     ],
+     [
+      [
+       8,
+       2
+      ],
+      [
+       7,
+       2
+      ],
+      117,
+      true
+     ],
+     [
+      [
+       9,
+       2
+      ],
+      [
+       7,
+       2
+      ],
+      120,
+      true
+     ],
+     [
+      [
+       10,
+       2
+      ],
+      [
+       7,
+       2
+      ],
+      123,
+      true
+     ],
+     [
+      [
+       11,
+       2
+      ],
+      [
+       7,
+       2
+      ],
+      126,
+      true
+     ],
+     [
+      [
+       12,
+       2
+      ],
+      [
+       7,
+       2
+      ],
+      129,
+      true
+     ],
+     [
+      [
+       13,
+       2
+      ],
+      [
+       7,
+       2
+      ],
+      132,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 12,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     0
+    ],
+    "report": [
+     3,
+     1
+    ],
+    "search": [
+     3,
+     1
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      12,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      [
+       2,
+       1
+      ],
+      32,
+      true
+     ],
+     [
+      [
+       3,
+       1
+      ],
+      [
+       3,
+       1
+      ],
+      451,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 13,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     4,
+     4
+    ],
+    "report": [
+     2,
+     2
+    ],
+    "search": [
+     2,
+     2
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      11,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      46,
+      true
+     ]
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Row",
+       {
+        "r": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Row",
+       {
+        "r": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Row",
+       {
+        "r": "v2",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Row",
+       {
+        "r": "v2",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Column",
+       {
+        "s": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Column",
+       {
+        "s": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Column",
+       {
+        "s": "v2",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Column",
+       {
+        "s": "v2",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Close",
+       {
+        "r": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Close",
+       {
+        "r": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Close",
+       {
+        "r": "v2",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Close",
+       {
+        "r": "v2",
+        "t": "t_0"
+       }
+      ]
+     ],
+     "stuck": true,
+     "rounds": null,
+     "unbound": [
+      [
+       {
+        "r": "v1",
+        "s": "v1",
+        "t": "t_0"
+       },
+       [
+        "answer"
+       ]
+      ],
+      [
+       {
+        "r": "v2",
+        "s": "v1",
+        "t": "t_0"
+       },
+       [
+        "answer"
+       ]
+      ],
+      [
+       {
+        "r": "v1",
+        "s": "v2",
+        "t": "t_0"
+       },
+       [
+        "answer"
+       ]
+      ],
+      [
+       {
+        "r": "v2",
+        "s": "v2",
+        "t": "t_0"
+       },
+       [
+        "answer"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "exact": true,
+    "capacities": [
+     2,
+     2
+    ]
+   }
+  },
+  {
+   "seed": 14,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     3,
+     2
+    ],
+    "report": [
+     3,
+     1
+    ],
+    "search": [
+     3,
+     1
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      19,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      [
+       2,
+       1
+      ],
+      91,
+      true
+     ],
+     [
+      [
+       3,
+       1
+      ],
+      [
+       3,
+       1
+      ],
+      331,
+      true
+     ]
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Row",
+       {
+        "r": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Row",
+       {
+        "r": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Row",
+       {
+        "r": "v2",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Row",
+       {
+        "r": "v2",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Row",
+       {
+        "r": "v3",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Row",
+       {
+        "r": "v3",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Column",
+       {
+        "s": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Column",
+       {
+        "s": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Close",
+       {
+        "r": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Close",
+       {
+        "r": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "NotifyB",
+       {
+        "r": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "NotifyB",
+       {
+        "r": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Close",
+       {
+        "r": "v2",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Close",
+       {
+        "r": "v2",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "NotifyB",
+       {
+        "r": "v2",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "NotifyB",
+       {
+        "r": "v2",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Close",
+       {
+        "r": "v3",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Close",
+       {
+        "r": "v3",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "NotifyB",
+       {
+        "r": "v3",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "NotifyB",
+       {
+        "r": "v3",
+        "t": "t_0"
+       }
+      ]
+     ],
+     "stuck": true,
+     "rounds": null,
+     "unbound": [
+      [
+       {
+        "r": "v1",
+        "s": "v1",
+        "t": "t_0"
+       },
+       [
+        "answer"
+       ]
+      ],
+      [
+       {
+        "r": "v2",
+        "s": "v1",
+        "t": "t_0"
+       },
+       [
+        "answer"
+       ]
+      ],
+      [
+       {
+        "r": "v3",
+        "s": "v1",
+        "t": "t_0"
+       },
+       [
+        "answer"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "exact": true,
+    "capacities": [
+     3,
+     1
+    ]
+   }
+  },
+  {
+   "seed": 15,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     4,
+     4
+    ],
+    "report": [
+     2,
+     1
+    ],
+    "search": [
+     2,
+     1
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      11,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      [
+       2,
+       1
+      ],
+      16,
+      true
+     ]
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Row",
+       {
+        "r": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Row",
+       {
+        "r": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Row",
+       {
+        "r": "v2",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Row",
+       {
+        "r": "v2",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Column",
+       {
+        "s": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Column",
+       {
+        "s": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Close",
+       {
+        "s": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Close",
+       {
+        "s": "v1",
+        "t": "t_0"
+       }
+      ]
+     ],
+     "stuck": true,
+     "rounds": null,
+     "unbound": [
+      [
+       {
+        "r": "v1",
+        "s": "v1",
+        "t": "t_0"
+       },
+       [
+        "answer"
+       ]
+      ],
+      [
+       {
+        "r": "v2",
+        "s": "v1",
+        "t": "t_0"
+       },
+       [
+        "answer"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "exact": true,
+    "capacities": [
+     2,
+     1
+    ]
+   }
+  },
+  {
+   "seed": 16,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "report": [
+     1,
+     1
+    ],
+    "search": [
+     1,
+     1
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      35,
+      true
+     ]
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Column",
+       {
+        "s": "s_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Column",
+       {
+        "s": "s_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Close",
+       {
+        "s": "s_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Close",
+       {
+        "s": "s_0",
+        "t": "t_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": null,
+     "unbound": [],
+     "unextended": [
+      {
+       "t": "t_0"
+      },
+      {
+       "s": "s_0",
+       "t": "t_0"
+      }
+     ]
+    },
+    "exact": false,
+    "capacities": [
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "seed": 17,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     3,
+     2
+    ],
+    "report": [
+     3,
+     1
+    ],
+    "search": [
+     3,
+     1
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      7,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      [
+       2,
+       1
+      ],
+      13,
+      true
+     ],
+     [
+      [
+       3,
+       1
+      ],
+      [
+       3,
+       1
+      ],
+      45,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 18,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "report": [
+     3,
+     3
+    ],
+    "search": [
+     5,
+     5
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      11,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      46,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      [
+       3,
+       3
+      ],
+      282,
+      true
+     ]
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Supply",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Supply",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Row",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Row",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Close",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Close",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": null,
+     "unbound": [],
+     "unextended": [
+      {
+       "t": "t_0"
+      },
+      {
+       "r": "r_0",
+       "t": "t_0"
+      }
+     ]
+    },
+    "exact": false,
+    "capacities": [
+     3,
+     3
+    ]
+   }
+  },
+  {
+   "seed": 19,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "report": [
+     3,
+     2
+    ],
+    "search": [
+     3,
+     2
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      21,
+      true
+     ]
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Row",
+       {
+        "r": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Row",
+       {
+        "r": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Close",
+       {
+        "r": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Close",
+       {
+        "r": "v1",
+        "t": "t_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": null,
+     "unbound": [],
+     "unextended": [
+      {
+       "t": "t_0"
+      },
+      {
+       "r": "v1",
+       "t": "t_0"
+      }
+     ]
+    },
+    "exact": false,
+    "capacities": [
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "seed": 20,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "report": [
+     2,
+     1
+    ],
+    "search": [
+     2,
+     1
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      7,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      [
+       2,
+       1
+      ],
+      28,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 22,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "report": [
+     1,
+     3
+    ],
+    "search": [
+     1,
+     3
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      6,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      [
+       1,
+       2
+      ],
+      7,
+      true
+     ],
+     [
+      [
+       1,
+       3
+      ],
+      [
+       1,
+       3
+      ],
+      9,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 25,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     0
+    ],
+    "report": [
+     3,
+     1
+    ],
+    "search": [
+     3,
+     1
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      8,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      [
+       2,
+       1
+      ],
+      14,
+      true
+     ],
+     [
+      [
+       3,
+       1
+      ],
+      [
+       3,
+       1
+      ],
+      48,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 26,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "report": [
+     1,
+     2
+    ],
+    "search": [
+     1,
+     2
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      5,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      [
+       1,
+       2
+      ],
+      13,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 27,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "report": [
+     3,
+     3
+    ],
+    "search": [
+     3,
+     3
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      10,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      24,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      [
+       3,
+       3
+      ],
+      48,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 29,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "report": [
+     3,
+     3
+    ],
+    "search": [
+     3,
+     5
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      7,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      19,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      [
+       3,
+       3
+      ],
+      131,
+      true
+     ],
+     [
+      [
+       3,
+       4
+      ],
+      [
+       3,
+       3
+      ],
+      75,
+      true
+     ],
+     [
+      [
+       3,
+       5
+      ],
+      [
+       3,
+       3
+      ],
+      75,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 30,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "report": [
+     1,
+     2
+    ],
+    "search": [
+     1,
+     2
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      6,
+      true
+     ],
+     [
+      [
+       1,
+       2
+      ],
+      [
+       1,
+       2
+      ],
+      7,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 32,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     5,
+     2
+    ],
+    "report": [
+     2,
+     3
+    ],
+    "search": [
+     2,
+     5
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      16,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      91,
+      true
+     ],
+     [
+      [
+       2,
+       3
+      ],
+      [
+       2,
+       3
+      ],
+      471,
+      true
+     ]
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Open",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Column",
+       {
+        "s": "s_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Column",
+       {
+        "s": "s_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Close",
+       {
+        "s": "s_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Close",
+       {
+        "s": "s_0",
+        "t": "t_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": null,
+     "unbound": [],
+     "unextended": [
+      {
+       "t": "t_0"
+      },
+      {
+       "s": "s_0",
+       "t": "t_0"
+      }
+     ]
+    },
+    "exact": false,
+    "capacities": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "seed": 33,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "report": [
+     2,
+     3
+    ],
+    "search": [
+     2,
+     3
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      6,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      11,
+      true
+     ],
+     [
+      [
+       2,
+       3
+      ],
+      [
+       2,
+       3
+      ],
+      13,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 34,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "report": [
+     1,
+     1
+    ],
+    "search": [
+     1,
+     1
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      35,
+      true
+     ]
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Row",
+       {
+        "r": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Row",
+       {
+        "r": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Close",
+       {
+        "r": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Close",
+       {
+        "r": "v1",
+        "t": "t_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": null,
+     "unbound": [],
+     "unextended": [
+      {
+       "t": "t_0"
+      },
+      {
+       "r": "v1",
+       "t": "t_0"
+      }
+     ]
+    },
+    "exact": false,
+    "capacities": [
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "seed": 36,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "report": [
+     2,
+     2
+    ],
+    "search": [
+     2,
+     2
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      6,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      12,
+      true
+     ]
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Supply",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Supply",
+       {
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Row",
+       {
+        "r": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Row",
+       {
+        "r": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Row",
+       {
+        "r": "v2",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Row",
+       {
+        "r": "v2",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Column",
+       {
+        "s": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Column",
+       {
+        "s": "v1",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Column",
+       {
+        "s": "v2",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Column",
+       {
+        "s": "v2",
+        "t": "t_0"
+       }
+      ]
+     ],
+     "stuck": true,
+     "rounds": null,
+     "unbound": [
+      [
+       {
+        "r": "v1",
+        "s": "v1",
+        "t": "t_0"
+       },
+       [
+        "answer"
+       ]
+      ],
+      [
+       {
+        "r": "v1",
+        "s": "v2",
+        "t": "t_0"
+       },
+       [
+        "answer"
+       ]
+      ],
+      [
+       {
+        "r": "v2",
+        "s": "v1",
+        "t": "t_0"
+       },
+       [
+        "answer"
+       ]
+      ],
+      [
+       {
+        "r": "v2",
+        "s": "v2",
+        "t": "t_0"
+       },
+       [
+        "answer"
+       ]
+      ]
+     ],
+     "unextended": []
+    },
+    "exact": true,
+    "capacities": [
+     2,
+     2
+    ]
+   }
+  },
+  {
+   "seed": 38,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     2,
+     2
+    ],
+    "report": [
+     3,
+     3
+    ],
+    "search": [
+     5,
+     3
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      10,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      36,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      [
+       3,
+       3
+      ],
+      269,
+      true
+     ],
+     [
+      [
+       4,
+       3
+      ],
+      [
+       3,
+       3
+      ],
+      216,
+      true
+     ],
+     [
+      [
+       5,
+       3
+      ],
+      [
+       3,
+       3
+      ],
+      260,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 39,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "report": [
+     1,
+     1
+    ],
+    "search": [
+     1,
+     1
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      35,
+      true
+     ]
+    ],
+    "witness": {
+     "run": [
+      [
+       "send",
+       "Row",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Row",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "send",
+       "Close",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ],
+      [
+       "receive",
+       "Close",
+       {
+        "r": "r_0",
+        "t": "t_0"
+       }
+      ]
+     ],
+     "stuck": false,
+     "rounds": null,
+     "unbound": [],
+     "unextended": [
+      {
+       "t": "t_0"
+      },
+      {
+       "r": "r_0",
+       "t": "t_0"
+      }
+     ]
+    },
+    "exact": false,
+    "capacities": [
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "seed": 40,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "report": [
+     3,
+     3
+    ],
+    "search": [
+     3,
+     3
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      10,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      24,
+      true
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      [
+       3,
+       3
+      ],
+      48,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 44,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     0,
+     0
+    ],
+    "report": [
+     2,
+     1
+    ],
+    "search": [
+     2,
+     1
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      19,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      [
+       2,
+       1
+      ],
+      56,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  },
+  {
+   "seed": 46,
+   "expect": {
+    "kinds": [
+     "r",
+     "s"
+    ],
+    "counts": [
+     4,
+     5
+    ],
+    "report": [
+     2,
+     1
+    ],
+    "search": [
+     2,
+     1
+    ],
+    "points": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      7,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      [
+       2,
+       1
+      ],
+      18,
+      true
+     ]
+    ],
+    "witness": null,
+    "exact": false,
+    "capacities": null
+   }
+  }
+ ]
 }

@@ -14,15 +14,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -122,15 +120,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -230,15 +226,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -317,15 +311,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -432,15 +424,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -552,15 +542,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -676,15 +664,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -788,15 +774,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -899,15 +883,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -1014,15 +996,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -1130,15 +1110,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -1241,15 +1219,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -1352,15 +1328,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -1464,15 +1438,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -1576,15 +1548,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -1688,15 +1658,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -1802,15 +1770,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -1914,15 +1880,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -2027,15 +1991,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -2141,15 +2103,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -2253,15 +2213,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -2365,15 +2323,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -2476,15 +2432,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -2587,15 +2541,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -2699,15 +2651,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -2811,15 +2761,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -2925,15 +2873,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -3036,15 +2982,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -3149,15 +3093,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -3260,15 +3202,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -3370,15 +3310,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -3491,15 +3429,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -3613,15 +3549,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -3725,15 +3659,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -3836,15 +3768,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -3947,15 +3877,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -4058,15 +3986,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -4170,15 +4096,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -4281,15 +4205,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -4394,15 +4316,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -4507,15 +4427,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -4633,15 +4551,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -4744,15 +4660,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -4858,15 +4772,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -4966,15 +4878,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -5078,15 +4988,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -5190,15 +5098,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -5301,15 +5207,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -5417,15 +5321,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -5531,15 +5433,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -5645,15 +5545,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             },
@@ -5664,15 +5562,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -5775,15 +5671,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             },
@@ -5794,15 +5688,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               },
               "signature": "x"
@@ -5906,15 +5798,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             },
@@ -5925,15 +5815,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -6036,15 +5924,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             },
@@ -6055,15 +5941,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -6166,15 +6050,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             },
@@ -6185,15 +6067,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -6296,15 +6176,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             },
@@ -6318,7 +6196,7 @@
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -6421,15 +6299,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             },
@@ -6440,9 +6316,7 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
@@ -6548,15 +6422,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             },
@@ -6567,9 +6439,7 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
@@ -6675,15 +6545,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             },
@@ -6694,9 +6562,7 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
@@ -6896,7 +6762,7 @@
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -6999,15 +6865,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             },
@@ -7021,7 +6885,7 @@
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -7121,9 +6985,7 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
@@ -7226,15 +7088,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -7334,15 +7194,13 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ]
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ]
               }
             }
@@ -7442,16 +7300,14 @@
               "safe": {
                 "shown": true,
                 "by": [
-                  "transfer",
-                  "mutual visibility",
-                  "exposed pairs"
+                  "transfer"
                 ],
                 "note": "x"
               },
               "completes": {
                 "verdict": "proved",
                 "by": [
-                  "one level"
+                  "one enactment"
                 ],
                 "note": "x"
               }
@@ -7541,7 +7397,7 @@
     },
     {
       "name": "a text that is not JSON",
-      "text": "{\"head\": {\"hash\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verdicts\": [{\"protocol\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\", \"mutual visibility\", \"exposed pairs\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one level\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}",
+      "text": "{\"head\": {\"hash\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verdicts\": [{\"protocol\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}",
       "answer": "refused",
       "breaks": [
         "DOC-1"
@@ -7549,7 +7405,7 @@
     },
     {
       "name": "a text with a member written twice",
-      "text": "{\"head\": {}, \"head\": {\"hash\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verdicts\": [{\"protocol\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\", \"mutual visibility\", \"exposed pairs\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one level\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}}",
+      "text": "{\"head\": {}, \"head\": {\"hash\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verdicts\": [{\"protocol\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}}",
       "answer": "refused",
       "breaks": [
         "DOC-2"
@@ -7557,7 +7413,7 @@
     },
     {
       "name": "a text with a member written twice inside the body",
-      "text": "{\"head\": {\"hash\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verdicts\": [{\"protocol\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\", \"mutual visibility\", \"exposed pairs\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one level\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}}",
+      "text": "{\"head\": {\"hash\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verdicts\": [{\"protocol\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}}",
       "answer": "refused",
       "breaks": [
         "DOC-2"
@@ -7565,7 +7421,7 @@
     },
     {
       "name": "a text with the word NaN",
-      "text": "{\"head\": {\"hash\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verdicts\": [{\"protocol\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\", \"mutual visibility\", \"exposed pairs\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one level\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}, \"more\": NaN}",
+      "text": "{\"head\": {\"hash\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verdicts\": [{\"protocol\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}, \"more\": NaN}",
       "answer": "refused",
       "breaks": [
         "DOC-1",
@@ -7575,7 +7431,7 @@
     },
     {
       "name": "a text with the word Infinity",
-      "text": "{\"head\": {\"hash\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verdicts\": [{\"protocol\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\", \"mutual visibility\", \"exposed pairs\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one level\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}, \"more\": Infinity}",
+      "text": "{\"head\": {\"hash\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verdicts\": [{\"protocol\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}, \"more\": Infinity}",
       "answer": "refused",
       "breaks": [
         "DOC-1",
@@ -7585,7 +7441,7 @@
     },
     {
       "name": "a text with the word -Infinity",
-      "text": "{\"head\": {\"hash\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verdicts\": [{\"protocol\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\", \"mutual visibility\", \"exposed pairs\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one level\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}, \"more\": -Infinity}",
+      "text": "{\"head\": {\"hash\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verdicts\": [{\"protocol\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}, \"more\": -Infinity}",
       "answer": "refused",
       "breaks": [
         "DOC-1",
@@ -7595,7 +7451,7 @@
     },
     {
       "name": "a text with a number that no double holds",
-      "text": "{\"head\": {\"hash\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verdicts\": [{\"protocol\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\", \"mutual visibility\", \"exposed pairs\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one level\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}, \"more\": 1e400}",
+      "text": "{\"head\": {\"hash\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verdicts\": [{\"protocol\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}, \"more\": 1e400}",
       "answer": "refused",
       "breaks": [
         "DOC-3",
@@ -7604,7 +7460,7 @@
     },
     {
       "name": "a text with half of a surrogate pair in the head",
-      "text": "{\"head\": {\"hash\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verdicts\": [{\"protocol\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verifier\": \"flint\\ud800-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\", \"mutual visibility\", \"exposed pairs\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one level\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}}",
+      "text": "{\"head\": {\"hash\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verdicts\": [{\"protocol\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verifier\": \"flint\\ud800-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}}",
       "answer": "refused",
       "breaks": [
         "DOC-4"
@@ -7612,7 +7468,7 @@
     },
     {
       "name": "a text with half of a surrogate pair in the body",
-      "text": "{\"head\": {\"hash\": \"sha256:523bbf7abf0a7461bbf5275337751f0781f9555e668e1d755bd3b75dd1a6f2e2\", \"verdicts\": [{\"protocol\": \"sha256:523bbf7abf0a7461bbf5275337751f0781f9555e668e1d755bd3b75dd1a6f2e2\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\", \"mutual visibility\", \"exposed pairs\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one level\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"enum\", \"values\": [\"r\\ud800ed\"]}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}}",
+      "text": "{\"head\": {\"hash\": \"sha256:523bbf7abf0a7461bbf5275337751f0781f9555e668e1d755bd3b75dd1a6f2e2\", \"verdicts\": [{\"protocol\": \"sha256:523bbf7abf0a7461bbf5275337751f0781f9555e668e1d755bd3b75dd1a6f2e2\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"enum\", \"values\": [\"r\\ud800ed\"]}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}}",
       "answer": "refused",
       "breaks": [
         "CONF-4",
@@ -7623,12 +7479,12 @@
     },
     {
       "name": "a text nested 64 deep",
-      "text": "{\"head\": {\"hash\": \"sha256:09ddfe46cd65bcdf528382f1b59039cbe32c4be4d5018ce181b2b55f7d03bb69\", \"verdicts\": [{\"protocol\": \"sha256:09ddfe46cd65bcdf528382f1b59039cbe32c4be4d5018ce181b2b55f7d03bb69\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\", \"mutual visibility\", \"exposed pairs\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one level\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"list\", \"item\": {\"type\": \"list\", \"item\": {\"type\": \"scalar\", \"name\": \"String\"}}}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}}",
+      "text": "{\"head\": {\"hash\": \"sha256:09ddfe46cd65bcdf528382f1b59039cbe32c4be4d5018ce181b2b55f7d03bb69\", \"verdicts\": [{\"protocol\": \"sha256:09ddfe46cd65bcdf528382f1b59039cbe32c4be4d5018ce181b2b55f7d03bb69\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"list\", \"item\": {\"type\": \"list\", \"item\": {\"type\": \"scalar\", \"name\": \"String\"}}}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}}",
       "answer": "accepted"
     },
     {
       "name": "a text nested 65 deep",
-      "text": "{\"head\": {\"hash\": \"sha256:77926f7f2fd709a1556c7eed84a058ac684f06f8aa0448b694b61538c1831c0e\", \"verdicts\": [{\"protocol\": \"sha256:77926f7f2fd709a1556c7eed84a058ac684f06f8aa0448b694b61538c1831c0e\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\", \"mutual visibility\", \"exposed pairs\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one level\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}}",
+      "text": "{\"head\": {\"hash\": \"sha256:77926f7f2fd709a1556c7eed84a058ac684f06f8aa0448b694b61538c1831c0e\", \"verdicts\": [{\"protocol\": \"sha256:77926f7f2fd709a1556c7eed84a058ac684f06f8aa0448b694b61538c1831c0e\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}}",
       "answer": "refused",
       "breaks": [
         "DOC-5"

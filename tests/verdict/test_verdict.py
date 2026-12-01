@@ -6,6 +6,11 @@ budget, whether safety is shown and by what, and whether completion is
 proved, refuted or not established.  It travels in the head of the protocol
 document, in a list.  The loader refuses a document with no verdict that
 shows its protocol safe, and does not look at completion.
+
+Since 2026-12-01 the verdict is for agents that each keep a record: one
+check shows safety (``transfer``, the search with the histories of LoST),
+and completion is decided by the same search.  ``test_peer_verdict.py`` holds
+what the verdict says to the engine.
 """
 
 from __future__ import annotations
@@ -93,96 +98,59 @@ def test_a_verdict_names_its_protocol_its_verifier_and_what_it_found() -> None:
         "protocol": REVIEW.content_hash,
         "verifier": VERIFIER,
         "budget": BUDGET,
-        "safe": {"shown": True, "by": ["transfer", "mutual visibility", "exposed pairs"]},
+        "safe": {"shown": True, "by": ["transfer"]},
         "completes": {"verdict": "proved", "by": ["one round"]},
     }
 
 
-def test_completion_is_decided_on_one_record_also_when_the_protocol_is_not_safe_under_lost() -> None:
-    """``EitherOpens`` is not safe under LoST; mutual visibility shows it
-    safe on one line.  Until 2026-11-30 the verdict on completion was carried
-    over from LoST, so there was none here.  It is decided on one record
-    now (:mod:`flint.verifier.completion`)."""
+def test_two_roles_that_can_each_open_are_not_shown_safe_and_completion_is_not_decided() -> None:
+    """``EitherOpens``: the buyer and the seller can each mint ``id`` before
+    either has the other's message.  Until 2026-12-01 mutual visibility
+    showed it safe on one record.  With a record for each agent it is not
+    safe, and completion is decided for a protocol that is shown safe."""
     record = verdict(EITHER_OPENS, max_states=BUDGET)
-    assert record["safe"] == {"shown": True, "by": ["mutual visibility", "exposed pairs"]}
-    assert record["completes"] == {"verdict": "proved", "by": ["one level"]}
+    assert sorted(record["safe"]) == ["shown", "under_lost"] and record["safe"]["shown"] is False
+    assert record["safe"]["under_lost"].startswith("Safety: unsafe: Bid mints 'id'")
+    assert record["completes"] == {
+        "verdict": "not established",
+        "why": "The protocol is not shown safe. Completion is decided for a protocol that is shown safe.",
+    }
 
 
 def test_a_verdict_that_does_not_show_safety_says_what_was_found() -> None:
     record = verdict(MIXED_PAIRS, max_states=BUDGET)
     assert record["safe"]["shown"] is False
-    assert record["safe"]["exposed"] == [["Qa", "Qb", "q"]]
-    assert isinstance(record["safe"]["under_lost"], str) and record["safe"]["under_lost"]
-    assert record["completes"] == {"verdict": "proved", "by": ["one level"]}    # decided whether or not safety is shown
-    assert sorted(record["safe"]) == ["exposed", "shown", "under_lost"]
+    assert isinstance(record["safe"]["under_lost"], str) and "a second value of 'p'" in record["safe"]["under_lost"]
+    assert record["completes"]["verdict"] == "not established"
+    assert sorted(record["safe"]) == ["shown", "under_lost"]
 
 
-# -- completion: decided on one record ----------------------------------------------------------
+# -- completion: decided for agents that each keep a record ------------------------------------
 
 
 def test_a_protocol_with_one_level_of_keys_is_decided_by_its_sets_of_messages() -> None:
     """``Relay`` has one key and it is external: each message is sent at
     most once, and each set of sent messages leads to a done one."""
-    assert verdict(RELAY, max_states=BUDGET)["completes"] == {"verdict": "proved", "by": ["one level"]}
+    assert verdict(RELAY, max_states=BUDGET)["completes"] == {"verdict": "proved", "by": ["one enactment"]}
 
 
-def _reaches_done(protocol: Protocol, seed: dict[str, Any], transactions: list[dict[str, Any]], cap: int = 2_000) -> bool:
-    """Whether some line of *protocol* built from *transactions* is done."""
-    start = Engine(protocol).initial_record(seed)
-    seen = {json.dumps(start, sort_keys=True)}
-    queue = [start]
-    while queue:
-        record = queue.pop()
-        if Engine(protocol).done(record):
-            return True
-        for transaction in transactions:
-            result = Engine(protocol).step(record, transaction)
-            if result["outcome"]["outcome"] != "accepted":
-                continue
-            after = result["record"]
-            key = json.dumps({"seed": after["seed"], "slots": sorted(json.dumps(s, sort_keys=True) for s in after["slots"])})
-            assert after["protocol"] == protocol.content_hash
-            if key not in seen:
-                assert len(seen) < cap
-                seen.add(key)
-                queue.append(after)
-    return False
-
-
-def test_a_protocol_that_completes_under_lost_and_never_on_one_line_is_refuted() -> None:
-    """``RetryCross``: safe and complete under LoST, where ``E`` and ``F`` of
-    one round can cross.  On one line whichever is sent first blocks the
-    other, so ``Win`` never has both and no line is done.  The verdict says
-    ``refuted``, with the shortest run to a record from which no done record
-    is reached: the first record, so the run has no message."""
+def test_a_protocol_that_needs_two_messages_that_cross_is_proved() -> None:
+    """``RetryCross``: ``E`` and ``F`` of one round can cross, and ``Win``
+    needs the two.  Until 2026-12-01 the verdict was for one record, where
+    whichever is sent first blocks the other: ``refuted``.  With a record for
+    each agent the protocol completes."""
     found = verdict(RETRY_CROSS, max_states=BUDGET)
-    assert found["safe"]["shown"] is True and "transfer" in found["safe"]["by"]
-    assert found["completes"] == {"verdict": "refuted", "by": ["rounds"], "seed": {}, "run": []}
-
+    assert found["safe"] == {"shown": True, "by": ["transfer"]}
+    assert found["completes"] == {"verdict": "proved", "by": ["histories"]}
+    # in one record for every role, F after E in the same round is refused
     H = RETRY_CROSS.content_hash
-
-    def tx(message: str, r: str | None = None, **out: str) -> dict[str, Any]:
-        """A transaction of a round: the task ``t`` and the round ``r`` read."""
-        return {"protocol": H, "message": message, "keys": {"t": "T"} if r is None else {"t": "T", "r": r}, "out": out}
-
-    # Open mints the task and Start mints the round: a minted key is under ``out``.
-    palette = [{"protocol": H, "message": "Open", "keys": {}, "out": {"t": "T"}}, tx("Finish", g="G")]
-    for r in ("1", "2"):
-        start = {"protocol": H, "message": "Start", "keys": {"t": "T"}, "out": {"r": r}}
-        palette += [start, tx("E", r, p="P"), tx("F", r, q="Q"), tx("Win", r)]
-    # the palette is live: a round can be opened and E or F sent in it, so the walk below is not empty
     record = Engine(RETRY_CROSS).initial_record({})
-    for transaction in (palette[0], palette[2], palette[3]):
-        result = Engine(RETRY_CROSS).step(record, transaction)
-        assert result["outcome"]["outcome"] == "accepted", transaction
+    for message, keys, out in (("Open", {}, {"t": "T"}), ("Start", {"t": "T"}, {"r": "1"}), ("E", {"t": "T", "r": "1"}, {"p": "P"})):
+        result = Engine(RETRY_CROSS).step(record, {"protocol": H, "message": message, "keys": keys, "out": out})
+        assert result["outcome"]["outcome"] == "accepted", message
         record = result["record"]
-    assert Engine(RETRY_CROSS).step(record, palette[4])["outcome"]["outcome"] == "refused"      # F after E, same round
-    assert not _reaches_done(RETRY_CROSS, {}, palette)
-    # the walk can find done where there is one
-    assert _reaches_done(REVIEW, {"id": "I", "spec": "S"}, [
-        {"protocol": REVIEW.content_hash, "message": "Submit", "keys": {"id": "I"}, "out": {"r": "1", "code": "c"}},
-        {"protocol": REVIEW.content_hash, "message": "Review", "keys": {"id": "I", "r": "1"}, "out": {"verdict": "v"}},
-    ])
+    blocked = Engine(RETRY_CROSS).decide(record, {"protocol": H, "message": "F", "keys": {"t": "T", "r": "1"}, "out": {"q": "Q"}})
+    assert blocked == {"outcome": "refused", "reasons": [{"parameter": "p", "reason": "must be unknown"}]}
 
 
 # -- the head ------------------------------------------------------------------------------------
@@ -256,7 +224,7 @@ def test_one_verdict_that_shows_safety_is_enough_and_completion_is_not_looked_at
     not_shown = {**shown, "verifier": "another/1", "safe": {"shown": False}}
     refuted = {**shown, "verifier": "a-third/1", "completes": {"verdict": "refuted"}}
     assert load(ProtocolDocument(REVIEW, {"verdicts": [not_shown, refuted]}).to_json()).name == "Review"
-    assert load(ProtocolDocument(EITHER_OPENS, {"verdicts": [verdict(EITHER_OPENS, max_states=BUDGET)]}).to_json()).name == "EitherOpens"
+    assert load(ProtocolDocument(RELAY, {"verdicts": [verdict(RELAY, max_states=BUDGET)]}).to_json()).name == "Relay"
 
 
 # -- every fixture through the verifier and the loader -------------------------------------------
@@ -292,12 +260,15 @@ def test_what_the_fixtures_come_to() -> None:
     were 49 fixtures until 2026-11-29; the four that broke key integrity are
     refused charters since (``MSG-8``), and none of them was shown safe.
     Until 2026-11-30 completion was proved for 36 of the 44 and refuted for
-    none; it is decided on one record now, for each of them."""
+    none.  Until 2026-12-01 the verdict was for one record: 44 shown safe.
+    With a record for each agent, 42 are: the two protocols of
+    ``ping-pong-chain.charter`` were shown safe by mutual visibility, and the
+    search with the histories of LoST does not finish for them."""
     records = [verdict(protocol, max_states=BUDGET) for _, protocol in CORPUS]
     shown = [r for r in records if r["safe"]["shown"]]
     words = [r["completes"]["verdict"] for r in shown]
-    assert (len(records), len(shown)) == (45, 44)
-    assert (words.count("proved"), words.count("refuted"), words.count("not established")) == (39, 5, 0)
+    assert (len(records), len(shown)) == (45, 42)
+    assert (words.count("proved"), words.count("refuted"), words.count("not established")) == (37, 5, 0)
 
 
 def test_a_budget_is_a_whole_number_however_it_is_written() -> None:

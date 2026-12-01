@@ -605,8 +605,8 @@ Example: a head.
  "instructions": {"RequestReturn": "Open a return for an item on an order."},
  "verdicts": [{"protocol": "sha256:8ad5482c2e43c0d71c8bccb8a4bd5ffb15829b6f52e4d8baecf2901c2a425e2a",
                "verifier": "flint-reference/0.1", "budget": 3000,
-               "safe": {"shown": true, "by": ["transfer", "exposed pairs"]},
-               "completes": {"verdict": "proved", "by": ["one level"]}}]}
+               "safe": {"shown": true, "by": ["transfer"]},
+               "completes": {"verdict": "proved", "by": ["one enactment"]}}]}
 ```
 
 Note: the head is not part of the hash. A change of an instruction, an entry of a role type, an annotation or a verdict does not change the identity of the protocol.
@@ -625,7 +625,7 @@ Note: an item of `verdicts` that has not the form of a verdict breaks a rule of 
 
 ## 8. Safety, completion, the verdict and the loader
 
-**Status of this section:** draft of 2026-11-29, in two passes. The first: the form of a verdict (8.1) and what a loader does with it (8.2). The second: what the words "safe" and "completes" say of a protocol (8.3), and the property SAF-1 with its basis (8.4). Richard has not reviewed the text. **Since 2026-12-01 sections 8.3 and 8.4 are behind section 9.** They are about one record of a whole enactment and about section 9 as it was until that day: "safe" as "no transaction has the outcome `conflict`", the property SAF-1, the rule OUT-11, and the six ways that decide completion. Section 9 is now for agents that each keep a record, and in it the outcome `conflict` is a second value. The draft `section-8-for-peers.md` has sections 8.3 and 8.4 for that section; it takes their place when the reference verifier follows it. Until then the reference verifier writes the verdict that sections 8.3 and 8.4 describe here.
+**Status of this section:** draft of 2026-11-29 for the form of a verdict (8.1) and what a loader does with it (8.2). Sections 8.3 and 8.4 were written again on 2026-12-01 for agents that each keep a record, from the draft `section-8-for-peers.md`, when the reference verifier followed it (Richard: "Yes, write them", then "Yes, start it"). The two sections as they were, for one record of a whole enactment, are at commit `afc2d70`. Richard has not reviewed the text. The draft says which choices Claude made.
 
 A verifier examines a protocol and makes a verdict. A verdict is a JSON object. The head of a protocol document contains a list of verdicts (DOC-17). A loader reads them.
 
@@ -654,8 +654,8 @@ Example: a verdict.
 ```json
 {"protocol": "sha256:8ad5482c2e43c0d71c8bccb8a4bd5ffb15829b6f52e4d8baecf2901c2a425e2a",
  "verifier": "flint-reference/0.1", "budget": 3000,
- "safe": {"shown": true, "by": ["transfer", "exposed pairs"]},
- "completes": {"verdict": "proved", "by": ["one level"]}}
+ "safe": {"shown": true, "by": ["transfer"]},
+ "completes": {"verdict": "proved", "by": ["one enactment"]}}
 ```
 
 Note: the strings in `by` of `safe` are the names of the checks that showed the protocol safe. The strings in `by` of `completes` are the names of the checks that proved that the protocol completes. The verifier chooses the names. A loader does not compare them with a list.
@@ -700,11 +700,18 @@ These terms are definitions. They are not rules. Each term is about one protocol
 | Term | Definition | Source |
 |---|---|---|
 | first record | A record that has no slot. | ours |
-| next record | For a record, and a transaction whose outcome for that record is `accepted`: the record that ENG-2 gives. | ours |
-| reached from | A record *B* is reached from a record *A* when *B* is *A*, or when *B* is a next record of a record that is reached from *A*. | ours |
-| reached record | A record that is reached from a first record. | ours |
-| safe | A protocol is safe when no transaction has the outcome `conflict` for a reached record. | ours |
-| completes | A protocol completes when, from each reached record, a record is reached for which the answer of DON-1 is `true`. | ours |
+| next record | For a record, and a transaction or a sent message whose outcome for that record is `accepted`: the record that ENG-2 gives. | ours |
+| enactment value | One value for each entry key of the protocol. Each message has each entry key (MSG-9), and thus each transaction and each sent message has an enactment value. | ours |
+| peer state | For one seed, and one enactment value that has the seed's value for each external key: one record for each role, which is the record of the agent of that role, and a set of sent messages. | ours |
+| start | The peer state in which each record is the first record with the seed, and the set has no sent message. | ours |
+| send | A step from one peer state to the next. The agent of a role gives an engine its record and a transaction of a message whose sender is the role, with the enactment value. If the outcome is `accepted`, the agent has the next record, and the outcome, as a sent message (section 9.9), is one more member of the set. | LoST III-A, III-E |
+| deliver | A step from one peer state to the next. The agent of the receiver of a sent message of the set gives an engine its record and that sent message. If the outcome is `accepted`, the agent has the next record. A sent message can be delivered at any time after it is sent, in any order with the others, more than once, or never. | LoST III-B, III-D |
+| reached from | A peer state *B* is reached from a peer state *A* when *B* is *A*, or when a send or a delivery gives *B* from a peer state that is reached from *A*. | ours |
+| reached peer state | A peer state that is reached from a start. | ours |
+| second production | Two sent messages of one peer state, not equal, whose messages both have a parameter as an output: for a non-key, with equal values of each key of its home; for a key, with equal values of the key and of each key that both messages have. | LoST III, before III-A |
+| safe | A protocol is safe when no reached peer state has a second production. | LoST III; Singh 2012, Definition 14 |
+| record of the enactment | For a peer state: the record that has the seed and, as its slots, each sent message of the set, once. | ours |
+| completes | A safe protocol completes when, from each reached peer state, a peer state is reached for whose record of the enactment the answer of DON-1 is `true`. | Singh 2012, Definition 15 |
 
 The table gives the statement that a verifier makes with each value.
 
@@ -712,83 +719,117 @@ The table gives the statement that a verifier makes with each value.
 |---|---|---|
 | `shown` of `safe` | `true` | The protocol is safe. |
 | `shown` of `safe` | `false` | No statement. The verifier did not show that the protocol is safe. It did not show that the protocol is not safe. |
-| `verdict` of `completes` | `proved` | The protocol completes. |
-| `verdict` of `completes` | `refuted` | The protocol does not complete. |
+| `verdict` of `completes` | `proved` | The protocol is safe, and it completes. |
+| `verdict` of `completes` | `refuted` | The protocol is safe, and it does not complete. |
 | `verdict` of `completes` | `not established` | No statement. |
 
 Note: a statement is the statement of the verifier that the verdict names. This document has no rule for a verifier (section 3.2). The caller decides which verifier to trust.
 
-Note: the two definitions are about every first record and every transaction. Thus they are about every value of every type. A verifier cannot try each value. Section 8.4 gives a condition on the declarations of a protocol that is sufficient for safety.
+Note: the definitions are about every seed, every enactment value and every transaction. Thus they are about every value of every type. A verifier cannot try each value.
 
-Note: the two definitions are about one record, which is one enactment. No function of an engine reads two records.
+Note: the enactment value of a peer state has the seed's value for each external key. A message with another value for an external key is refused for each record that has the seed (OUT-7), so with such an enactment value nothing is ever sent, and the definition would ask whether the first record is done. Example: `t` is an external key, `g` is required, and the one message is `a -> b.Finish { in t; out g; }`. The seed has `T` for `t`. With the enactment value `J`, `Finish` is refused and no state is done; with `T`, the protocol completes. The first draft let the seed and the enactment value be chosen freely, and it was wrong. proved: a proof by hand, by the proof reader (`docs/theory/peer_completion_proofs.md`, section 2, `SeedMismatch`). run: her `experiments/peer_completion/check.py`.
 
-Note: an engine does not read a verdict. OUT-10 applies to every protocol. For a safe protocol, no reached record gives the outcome `conflict`.
+Note: the definitions are about one enactment. Two enactments do not meet: an agent keeps one record for each enactment, a message of one enactment changes no outcome for the record of another, and two sent messages of two enactments are never a second production. Thus a statement about each enactment by itself is a statement about a run with any number of enactments. proved: a proof by hand, by the proof reader, 2026-12-01 (`docs/theory/enactment_key_proofs.md`, sections 3 and 4). No machine checked the proof.
+
+Note: a peer state has one agent for each role, and each agent has its own record. A caller can keep the messages of several agents in one record (section 9). The definitions do not change for that: for a safe protocol, such a record is those agents with each message between them delivered at the moment it is sent, and each run of that kind is a run of the definitions. proved: a proof by hand, by the proof reader (`docs/theory/enactment_key_proofs.md`, section 6 (b)). No machine checked the proof.
+
+Note: "safe" is about the messages that are sent, not about their values. Two messages that both produce one parameter under the same keys are a second production also when the two values are equal. LoST says it of one enactment: one message at most with the same `out` parameter is sent (LoST III, before III-A). read: in the platform's transcription.
+
+Note: what "safe" gives is the property `UNI-2` of section 9. In a safe protocol no delivery has the outcome `conflict`, and the records of the agents have a union that is a record. So the record of the enactment keeps each rule of section 9.1, and DON-1 has an answer for it. proved: a proof by hand, by the proof reader, 2026-12-01 (`docs/theory/peer_records_proofs.md`, sections 5 (a) and 6; `docs/theory/enactment_key_proofs.md`, section 4). No machine checked the proofs.
+
+Note: "safe" is more than "no outcome is `conflict`". A protocol can reach a second production while no engine gives the outcome `conflict`: when the two messages go to two receivers, or when the two values are equal. Thus no agent sees every failure of safety, and an engine cannot stand in for a verifier. Example: `a` sends `p` to `c`, and `b` sends `p` to `d`, under the same key. proved: the same answer, section 5 (b) (`SplitReceivers`). run: `experiments/peer_records/draft_checks.py`.
+
+Note: an engine does not read a verdict. OUT-10 and RCV-5 apply to every protocol.
+
+Note: "completes" is defined for a safe protocol. For a protocol that is not safe, the sent messages can have two values for one parameter. Then they make no record (REC-13), and DON-1 has no answer.
+
+Note: whether an enactment is done is a fact about the messages that were sent. It does not depend on which of them were delivered: each sent message is in the record of its sender. proved: `docs/theory/peer_records_proofs.md`, section 6 (c). No machine checked the proof. The same for a list of sent messages of which some were never delivered: `docs/theory/peer_completion_proofs.md`, section 1.
+
+Note: a send can change whether an enactment is done in the two directions. A message that completes a round makes it done. A message that begins a new round makes it not done, until that round has each required parameter. proved: the same answer, section 1 (d) (`UnseenRound`). run: her `check.py`: 32 steps of that protocol go from a done state to a state that is not done.
+
+Note: no agent needs to know that an enactment is done (LoST III-G). The function of section 9.7 answers for the record that it is given. For the record of one agent, the answer can be `false` when the enactment is done, and `true` when it is not. proved: the same answer, section 6 (d) (`Purchase`, `UnseenRound`). A party that must know whether an enactment is done collects the sent messages of the agents; their union is a record (`UNI-2`).
 
 Note: a protocol can be safe and not complete. A loader accepts a document whose protocol is not shown to complete (section 8.2).
 
-Note: "completes" says that a done record can be reached. It does not say that the agents reach one. Each agent decides which message it sends.
+Note: "completes" says that a done state can be reached. It does not say that the agents reach one. Each agent decides which message it sends, and the definition lets each sent message be delivered. A message that is never delivered can keep an enactment from being done; this document does not say how a message moves (section 2).
 
-Note: each transaction that an engine accepts is made from a message template of its sender (section 9.6; the note of OUT-11 gives the basis). Thus, when a protocol completes, a done record can be reached with transactions that are made from message templates only.
+Note: each transaction that an engine accepts is made from exactly one message template of its sender (section 9.6). Thus, when a protocol completes, a done state can be reached with transactions that are made from message templates only. proved: `docs/theory/peer_records_proofs.md`, section 8, and `docs/theory/enactment_key_proofs.md`, section 6 (a). No machine checked the proofs.
+
+Note: "completes" is the liveness of Singh's paper of 2012 (Definition 15), for one enactment: each state that sends and receptions reach can be made complete by more sends and receptions. read: in the platform's notes on the paper, not in the paper. A safe protocol completes exactly when it is live with the histories of LoST: the steps that change a state are the same in the two, one for one, and so is "done". The proof needs "safe" only; it does not need the verdict `transfer`. It is about every run of LoST in which each sent message has each of its values. A search that stops at a limit, a search with each message delivered at once, and a search that stops where it reports a conflict do not decide it. proved: a proof by hand, by the proof reader, 2026-12-01 (`docs/theory/peer_completion_proofs.md`, sections 1 and 2). No machine checked the proof. run: her `check.py`, on 11 protocols and 1,133 states: each send and each delivery has the same answer by the draft's rules and by LoST's rules in `history.py`, and "done" computed from the sent messages is `is_done` of the histories.
+
+Note: how this differs from one record. Until 2026-12-01 this section was about one record of a whole enactment (the text is at commit `afc2d70`). The runs of that text are the runs of this section in which each message is delivered at the moment it is sent. The table gives what is known. In it, "on one record" is the sense of that text.
+
+| | Known | Basis |
+|---|---|---|
+| Shown safe here, and safe on one record | Each protocol with the verdict `transfer` is safe on one record. | proved: `docs/theory/safe_and_completes_proofs.md`, sections 5 and 6, for section 9 as it was until 2026-12-01. |
+| Safe on one record, and not safe here | Such protocols exist. In `Order`, the buyer cancels and the seller ships, each before it has the other's message. | run: `experiments/peer_completion/walk.py`; 2 of the 62 protocols walked (`Order`, `EitherOpens`). Until 2026-12-01 the reference verifier showed the two safe on one record, by the checks `mutual visibility` and `exposed pairs`, which went. |
+| Completes here, and not on one record | Such a protocol exists: `RetryCross`. Its last message needs two messages that cross. | proved: `docs/theory/peer_completion_proofs.md`, section 3 (c), for the definitions of this section; `docs/theory/forked_line_proofs.md`, section 2, for the histories of LoST. |
+| Completes on one record, and not here | Such a protocol exists: `CrossStuck`, below. Also with types of one value each (`CrossStuckFinite`). | proved: a proof by hand, by the proof reader (`docs/theory/peer_completion_proofs.md`, section 4 (b)). run: the walk, which has every peer state of it (31), her `check.py`, and the reference verifier, which wrote `proved` for one record and writes `refuted` now. |
+| When the two agree | For a safe protocol they agree when this is true of the declarations: for each message *m*, and each message *n* that the sender of *m* receives, *n* has no parameter that *m* adorns `out` or `nil`. The condition is sufficient. It is not necessary. | proved: the same answer, section 4. run: the walk asserts it for the 18 protocols that have the condition, are safe in the walk and whose walk closed. |
+| A protocol with finitely many messages for one enactment | If it completes here, it completes on one record. The reverse is not true (`CrossStuckFinite`). | proved: the same answer, section 4 (c). |
+
+Example: the protocol `CrossStuck`. Each of two roles can take the first step, and each step forbids the other. The parameters `x` and `y` are nilable, and `g` is required.
+
+```text
+a -> b.Open { out id; }
+a -> b.A    { in id; nil y; out x; }
+b -> a.B    { in id; nil x; out y; }
+a -> b.G    { in id; in x; nil y; out g; }
+a -> b.G2   { in id; in y; nil x; out g; }
+```
+
+On one record, one of `A` and `B` is sent, because the other role has it at once; then `a` sends `G` or `G2`, and the record is done. Here, `a` sends `A` and `b` sends `B`, each before it has the other's message. When `B` arrives, `a` has `x` and `y`, and it can send neither `G` nor `G2`: no state after that is done. The protocol is safe, and it does not complete. One more message for the case that the two crossed mends it (`G3`, with `x` and `y` as inputs; `CrossMended` completes in the walk).
 
 ### 8.4 A property of safe protocols
 
-This term is a definition.
+The property of safe protocols is `UNI-2` of section 9. It is a property (section 1.5). It is not a rule.
 
-| Term | Definition | Source |
-|---|---|---|
-| mutually visible | Two messages are mutually visible when they have the same sender, or when the sender of each message is the receiver of the other message. | ours |
+Until 2026-12-01 this section had the property `SAF-1`. It said that a protocol is safe when each two messages that produce one parameter are mutually visible: they have the same sender, or the sender of each is the receiver of the other. That is true for one record, where each message is received at the moment it is sent. It is not true for agents that each keep a record, and the property went.
 
-**SAF-1.** A protocol is safe if, for each parameter, each two messages that have the parameter as an output are mutually visible.
+Example: the protocol `Order`. `Cancel` and `Ship` both produce `outcome`. The sender of each is the receiver of the other, so the two are mutually visible. The buyer sends `Cancel` and the seller sends `Ship`, each before the other's message arrives. The two are a second production.
 
-SAF-1 is a property (section 1.5). It is not a rule. The table gives its basis.
+```text
+buyer -> seller.Place  { out id; out item; }
+buyer -> seller.Cancel { in id; in item; out outcome; }
+seller -> buyer.Ship   { in id; in item; out outcome; }
+```
 
-| Part | Basis |
-|---|---|
-| The statement, for one sequence of messages in which each sender decides with the messages that it sent or received. | proved: a proof by hand, by the proof reader, 2026-11-24 (`docs/theory/one_line_safety_proofs.md`, section 1). No machine checked the proof. Claude followed the proof against the code of those rules. |
-| The statement, for the functions of section 9. | proved: a proof by hand, by the proof reader, 2026-11-29 (`docs/theory/safe_and_completes_proofs.md`, sections 1, 2 and 4). No machine checked the proof. Claude followed those sections against the text of section 9. run: `tests/verdict/test_section_8_safety.py`: 41 protocols, 948 records, and no outcome `conflict`. The bounds: one first record for each protocol, two values for each key, one value for each other parameter, and at most 400 records for a protocol. |
+run: `experiments/peer_completion/walk.py`: of the 13 peer states of `Order` with one value of each parameter, 4 have a second production; the reference verifier's search with the histories of LoST says unsafe.
 
-Note: the proof of 2026-11-29 is for section 9 without OUT-11. OUT-11 changes one outcome from `accepted` to `refused`, and it changes no other outcome. Thus each record that is reached with OUT-11 is reached without it, and no outcome becomes `conflict`: a protocol that is safe without OUT-11 is safe with it, and SAF-1 is true with OUT-11. Basis: proved: a proof by hand, by the proof reader, 2026-11-30 (`docs/theory/mint_once_proofs.md`, section 1). No machine checked the proof. Claude followed it against the text of section 9. run: the same test, with the same figures before and after OUT-11. The reverse is not true: a protocol can be safe with OUT-11 and not safe without it (the same section, `ExclusiveMint`).
+Note: the condition "the two messages have the same sender" stays sufficient for those two messages: an agent sees each message that it sent. This document has no property for it, because the reference verifier does not use it by itself.
 
-Note: a key that a message mints is an output of the message (section 5.5). SAF-1 applies to keys also.
-
-Note: the proof of SAF-1 uses key integrity. Each protocol has key integrity (MSG-8).
-
-Note: the condition is sufficient. It is not necessary. A protocol can be safe when two of its messages have the same output and are not mutually visible: for example, when one role chooses. That role sends the first message, or it sends an input that the second message needs, and it cannot do both.
-
-Note: the reference verifier has the name `flint-reference/0.1`. It writes three names in `by` of `safe`. Each name is a check. The table gives the basis of each check. Each proof is a proof by hand, and no machine checked it.
+Note: the reference verifier has the name `flint-reference/0.1`. It writes one name in `by` of `safe`. The proof is a proof by hand, and no machine checked it.
 
 | Name | The check | Basis |
 |---|---|---|
-| `mutual visibility` | The condition of SAF-1. | SAF-1. |
-| `transfer` | A search found no second value for a parameter when each role decides with its own history, and a message can arrive late (LoST III-A). | `docs/theory/forked_line_proofs.md`, section 1. The proof uses a rule of the platform whose proof is not in this repository. For the functions of section 9: `docs/theory/safe_and_completes_proofs.md`, sections 5 and 6. |
-| `exposed pairs` | For each two messages that have the same output and are not mutually visible, a search found no run in which the two give a second value. | `docs/theory/one_line_safety_proofs.md`, sections 2 and 3. Claude did not check the part about the search. For the functions of section 9: `docs/theory/safe_and_completes_proofs.md`, sections 5 and 6. |
+| `transfer` | A search for one enactment found no second production, and no message that mints a key that another role has minted, when each role decides with its own history and a message can arrive late (LoST III-A). | proved: `docs/theory/peer_records_proofs.md`, section 5 (a), and `docs/theory/enactment_key_proofs.md`, section 5 (a): a protocol with this verdict is safe, for any number of enactments. |
 
-Note: the reference verifier decides completion on one record, for three shapes of protocol. It writes one name in `by` of `completes`: the way that decided. The table gives each way. Each proof is a proof by hand, by the proof reader, and no machine checked it (`docs/theory/one_record_solver_proofs.md`, `docs/theory/round_mint_solver_proofs.md` and `docs/theory/one_line_walk_proofs.md`, 2026-11-30). Claude followed the proofs for `one level`, `rounds` and `every value` against the text of section 9, and for `round messages` the proofs that a step is a transaction that an engine accepts and of "done"; Claude read the proofs for `one round` and `chosen round` and the proof of the numbers of `round messages`.
-
-| Name | The protocol | What the verifier examined |
-|---|---|---|
-| `one level` | Each message has each key of the protocol. No message has a key as an input and another key as an output. | Each set of messages that an engine can accept, one after the other. The record before the first message is one of them. Each set leads to a set whose record is done. |
-| `one round` | The keys are the entry keys and one more key, the key of a round. Each message has each entry key. No message that has the key of a round mints an entry key. A check on the declarations finds no message of a round that can change what a message without that key can send. | The same, with one round. |
-| `rounds` | The same shape. The check finds such a message, and the key of a round has a type of infinitely many values. | *D* is the count of pairs of a parameter and a role: a message of a round has the parameter as an input and the role as its receiver, and the parameter is not external and is an entry key or has a home of entry keys only. Each set with *c* rounds, for *c* up to 1 + *D*, leads to a done set that has max(1, *c*) + *D* rounds or fewer. |
-| `round messages` | Exactly one key is not an entry key, the key of a round, and the protocol does not have the shape of `one round`: a message has only some of the entry keys, or a message that has the key of a round mints an entry key. The key of a round has a type of infinitely many values. | *S* is the count of messages that have the key of a round. Each set with *c* rounds, for *c* up to *S*, leads to a done set that has *c* + *S* − *u* rounds or fewer, where *u* is the count of those messages that the set has. |
-| `chosen round` | The shape of `round messages`, with a key of a round of any type. One message starts a round, and it mints no entry key. Each other message that has the key of a round mints an entry key, and each two of them mint one in common: a record has one of them at most (OUT-11). At each done set with one round, a second round that has only its start is whole and has each required parameter of a round. | The same as for `one level`, with one round. |
-| `every value` | A protocol with a key of a round. The key has a type of 32 values or fewer, and neither `one round` nor `chosen round` decided. | The same as for `one level`, with one round for each value of the type. |
-
-Note: with `refuted`, the reference verifier also writes `by`, and a run to a record from which no done record is reached. The member `seed` is the seed of a first record. The member `run` is a list of transactions, in the order in which an engine accepts them, each without its member `protocol`. The verifier makes the run with an engine before it writes it.
-
-Note: the reference verifier writes `not established`, with a sentence in the member `why`, in three cases. The protocol has none of the shapes: two or more keys are not entry keys, or each key is an entry key and the messages do not all have each key. Or the key of a round has a type of finitely many values, more than 32, and neither `one round` nor `chosen round` decided. Or the verifier would examine more sets than `budget`.
-
-Note: a type has finitely many values in the sense of section 6.3. `Integer`, `Float`, `Date`, `DateTime`, `UUID` and a `Decimal` with digits have finitely many values. `String` has infinitely many.
-
-Note: a protocol in which a message of a round mints an entry key is decided by `chosen round`, by `round messages` or by `every value`. The check of `one round` is not made for it: for such a protocol that check is wrong in the two directions (`docs/theory/round_mint_solver_proofs.md`, section 5). The check of `chosen round` is the check of the same section, part (c). OUT-11 changes which such protocols complete, in the two directions: `docs/theory/mint_once_proofs.md`, section 4, has one that completes only without OUT-11 and one that completes only with it.
-
-Note: the verdict on completion is not made from a search with the histories of LoST. A protocol can complete there and not on one record (`RetryCross` of `docs/theory/forked_line_proofs.md`, section 2). Until 2026-11-30 the reference verifier took that verdict over under three conditions; for two protocols it wrote `proved` and the protocol does not complete (`docs/theory/one_record_solver_proofs.md`, sections 2 and 4).
-
-run: `tests/verdict/test_completion.py`. For 74 protocols, at each set that an engine reaches with two rounds: a step of the reference verifier is a transaction that the engine accepts, and no other, and the two agree on "done". Each run of a `refuted` is accepted by the engine.
+Note: the check is sufficient. It is not necessary. The search can report a conflict for a protocol in which no second production is reached (`PartialPickW` of `docs/theory/enactment_key_proofs.md`, section 5 (b)). For such a protocol the verifier writes `false` under `shown`, which is no statement.
 
 Note: each search of the reference verifier examines at most `budget` states. A search that stops at that limit shows nothing.
 
-Note: `tests/verdict/test_section_8_safety.py` walks the records of each protocol that the reference verifier shows safe, and of each protocol whose completion it proved. No walked record gives `conflict`, and each walked record reaches a done record. That is the basis "run", inside the same bounds.
+Note: the reference verifier decides completion with the same search, for a protocol that it shows safe. It writes one name in `by` of `completes`: the way that decided. For a protocol that it does not show safe it writes `not established`.
+
+| Name | The protocol | What the verifier examined |
+|---|---|---|
+| `one enactment` | Each message has each key of the protocol. | Each set of sent messages that the agents can reach. Each can still be made complete. |
+| `one round` | The protocol has a key of a round, and no message of a round can change what a message without that key can send. | The same, with one round. |
+| `histories` | Another protocol with a key of a round, of the shapes that the constraints of the verifier cover. | A walk over what each role has sent and received, up to a number of rounds. |
+| `search` | A protocol of a shape that the constraints do not cover. | The states of a search, up to a number of rounds that is proved for the shape. |
+| `one path`, `one child of the task`, `series` | A chain of keys, each minted under the one before it; or two kinds of round. | The sets with one child of each parent; or with one child of the task; or a series of such sets. |
+| `first record` | Only with `refuted`. | No role can send a message from the first record, and the first record is not done. |
+
+Note: with `refuted`, the reference verifier also writes `by`, the member `seed`, which is the seed of the first records, and the member `run`: a run to a state from which no done state is reached. The run is a list of steps. A step with `move` equal to `send` has `message`, `keys` and `out`, which are a transaction without its member `protocol`. A step with `move` equal to `receive` has `message` and `keys`: the agent of the receiver receives that sent message. The verifier makes the run with an engine before it writes it: each agent has a record, each send is accepted for the record of its sender, each receipt for the record of its receiver, and at the end the sent messages do not make a done record.
+
+Note: the search judges each state in which one or more message was sent. The first records are judged apart: when the search finds no failure, the protocol completes if the first record is done or a role can send a message from it. Basis: argued, by Claude: the state after that message is a state that the search judged.
+
+Note: the reference verifier writes `not established`, with a sentence in the member `why`, in three cases. The protocol is not shown safe. Or a search did not finish within `budget`. Or the verifier has no number of rounds that decides completion for the shape of the protocol.
+
+Basis of the verdict on completion, in three parts. (1) That each way decides whether the protocol is live with the histories of LoST: proofs by hand in the notes of the platform that the code was borrowed from (`docs/theory/verifying_by_constraints_proofs.md`, `docs/theory/liveness_and_search_proofs.md` and `docs/theory/how_many_siblings_are_enough.md` of that checkout), and `docs/theory/key_shapes_proofs.md` here. The first three are not in this repository, and Claude did not read them against this code. No machine checked the proofs. (2) That a safe protocol is live with the histories of LoST exactly when it completes: proved: a proof by hand, by the proof reader, 2026-12-01 (`docs/theory/peer_completion_proofs.md`, section 2), for an enactment value that has the seed's value for each external key. No machine checked the proof. (3) run: `tests/verdict/test_peer_verdict.py`. For 51 protocols, an engine walks every peer state of one enactment, with two values of each key that is not an entry key: 5,247 states, and each walk closes. No protocol that is shown safe reaches a second production. For the 34 protocols with a verdict on completion in whose walk no key can run out of values, `proved` is "each state reaches a done state" and `refuted` is "some state reaches none". Each run of a `refuted` is accepted by the engine, step by step.
+
+Note: the code that decides completion was in the verifier until 2026-11-30, was removed at commit `62e4247` when the verdict was for one record, and came back as it was on 2026-12-01 (Richard: "Yes, start it"). Its own tests and vectors came back with it (`tests/wire/test_liveness.py`, `test_chain_liveness.py`, `test_one_child.py`).
+
+Note: until 2026-12-01 the reference verifier decided completion on one record, in six ways (`one level`, `one round`, `rounds`, `round messages`, `chosen round`, `every value`). The verdict does not use them. The name `one round` is now the name of a way of the search.
 
 ## 9. The engine
 

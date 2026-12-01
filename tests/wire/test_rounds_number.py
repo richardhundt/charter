@@ -3,8 +3,7 @@
 
 ``vectors/rounds.json`` holds one case per protocol with the whole result:
 the key tree, every breach, each candidate pair kept or left out with its
-way, the count, the number for safety and the basis.  Until 2026-11-30 it
-also held two numbers for liveness under LoST, which went with that code.
+way, the count, the numbers and the basis.
 """
 
 from __future__ import annotations
@@ -47,6 +46,8 @@ def _result(r: Rounds) -> dict[str, Any]:
                 "pairs": [[p.value, p.role, None if p.way is None else str(p.way)] for p in c.pairs],
                 "count": c.count,
                 "safety": c.safety,
+                "liveness_search": c.liveness_search,
+                "liveness_report": c.liveness_report,
             }
             for c in r.keys
         ],
@@ -74,10 +75,10 @@ def test_the_studys_numbers(name: str, number: int) -> None:
 
 
 def test_finite_round_key() -> None:
-    """``Finite`` (the study, "The number"): D = 2, so safety needs 1 + D = 3
-    rounds of the key's four values."""
+    """``Finite`` (the study, "The number"): D = 2, so the search reaches
+    1 + 2D = 5 rounds, and states are reported up to the key's four values."""
     (c,) = rounds(_protocol("Finite")).keys
-    assert (c.count, c.safety) == (2, 3)
+    assert (c.count, c.safety, c.liveness_search, c.liveness_report) == (2, 3, 5, 4)
 
 
 @pytest.mark.parametrize("name", ["Purchase", "Pair", "OneKeyEverywhere", "PairEverywhere", "MintedAbove"])
@@ -95,7 +96,7 @@ def test_an_outside_key_with_one_key_under_it_is_proved_with_a_count_of_zero(nam
     r = rounds(_protocol(name))
     assert r.basis is Basis.PROVED and r.breaches == ()
     [c] = r.keys
-    assert (c.count, c.safety) == (0, 1)
+    assert (c.count, c.safety, c.liveness_search, c.liveness_report) == (0, 1, 1, 1)
 
 
 @pytest.mark.parametrize(
@@ -113,7 +114,8 @@ def test_no_number(name: str) -> None:
 
 
 def test_the_module_reads_the_model_only() -> None:
-    """No history, search, engine or verifier: only the model."""
+    """No history, search, engine or verifier: only the model, and the size of
+    a type from ``synthetic``."""
     source = (ROOT / "src/flint/verifier/rounds.py").read_text()
     imports = [line.split()[1] for line in source.splitlines() if line.startswith(("from flint", "import flint", "from ."))]
-    assert imports == ["flint.model.models", "flint.model.protocol"]
+    assert imports == ["flint.model.models", "flint.model.protocol", "flint.verifier.synthetic"]
