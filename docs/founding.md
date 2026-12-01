@@ -268,6 +268,21 @@ Also given up: safety shown by the check on the declarations (`SAF-1`, mutual vi
 
 5,238 tests pass (5,277 before); the seven slow tests were not run.
 
+**Written again, 2026-12-01: Appendix A of the specification, for agents that each keep a record** (Richard: "Yes, write it", to "Write Appendix A again for the peer model next?"). Committed before it: the check of `MSG-9`, at `11a6c1b`. Text only; no code changed.
+
+*read, before the text:* the LoST paper, section III and its subsections A to G with Algorithms 1 to 3, in the platform's transcription. The places of the BSPL paper that the appendix names were not read again, but for the row of `MSG-9`; the appendix says so.
+
+| Part | What changed |
+|---|---|
+| A.2, the rules that depart | Nothing: `MSG-3`, `MSG-9`, `REC-3`, `OUT-10`. |
+| A.3, six new rows | What is checked of the state (`REC-10`, `REC-13`, `REC-14`: a record is given at each call, a store is not). Who moves a message (an adapter forwards and notifies; an engine returns an outcome). A value from outside the protocol (the seed, `OUT-12`). The values of the inputs (the sender gives them in LoST; the engine takes what the sender has seen). What a sender knows (the term "agrees" leaves out the outputs that are not keys; in LoST such a message passes Algorithm 3 and fails when it is inserted). What a role can send (the message templates). |
+| A.3, one row written again | Whether an enactment is complete. It said that a record has the whole enactment, which is false since the peer model: the answer is about the record that is given, and for the record of one agent it can differ from the answer for the enactment, as in LoST III-G. |
+| A.3, a new note | Three things that are the same as in LoST and that a reader can take for differences: receiving at any time, a message that arrives twice, and a second production with an equal value. |
+
+*Three of the six new rows are not new differences.* The values of the inputs, what a sender knows and what a role can send were differences before the peer model too, and the appendix of 2026-11-30 did not have them. Claude found them when it read section III against section 9 for this writing.
+
+*What rests on what.* Each row's column for the papers is read from the text of the paper. Each reason but that of `MSG-9` is proposed by Claude, and the appendix says so. The tests that read the specification pass (11 files, 510 tests); the whole suite was not run, because only the text of the appendix changed.
+
 **The finish line.** The definition of version 0.1 stands. Its content changes: sections 8.3, 8.4, 9 and 10.4 and Appendix A are written again, the engine follows section 9, and the proof reader answers one question or two (the twelfth was sent and answered on 2026-12-01). The specification, the engine, the README and principle 3 still describe one record until that work is done.
 
 ## What Richard decided
