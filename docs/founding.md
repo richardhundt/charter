@@ -283,6 +283,20 @@ Also given up: safety shown by the check on the declarations (`SAF-1`, mutual vi
 
 *What rests on what.* Each row's column for the papers is read from the text of the paper. Each reason but that of `MSG-9` is proposed by Claude, and the appendix says so. The tests that read the specification pass (11 files, 510 tests); the whole suite was not run, because only the text of the appendix changed.
 
+**The README brought over, 2026-12-01** (Richard: "Yes, do it", to "Bring the README body and principle 3 over to the peer model next?"). Committed before it: Appendix A, at `4ba26db`. Text only.
+
+*What changed in the README.* The first paragraph says that each agent keeps its own record. The example has an agent that sends and an agent that receives; it was run as it is written, with the charter of the returns desk. The three sentences under it speak of a record of one agent, of how a message moves, and of one record for agents that a caller runs together; a fourth says what a verdict is. "Not BSPL" no longer says "one line of succession in place of asynchronous local histories": the enactment is LoST's, and what the project adds is the engine with no data store, the record that the caller keeps, the verdict that a loader asks for, and the vectors. The layout names the two drafts, and says that the index of the experiments gives the commit at which each script runs.
+
+*The principles, changed on Richard's word the same day* ("Yes, change them", to "Change principles 2, 3, 9 and 11 to the wording I propose?"). They are his rules; Claude put the wording to him first.
+
+| Principle | Was | Is |
+|---|---|---|
+| 3, the caller owns the truth | "The engine's guarantees are statements about the sequence it was handed. Whether that sequence is what happened, and whether it is the only one, is the caller's claim. Branching a state to simulate is a normal use." | "The engine's guarantees are statements about the record it was handed. Whether that record has what the agent sent and received, and whether the agent sends from one copy of it, is the caller's claim. Copying a record to simulate is a normal use." |
+| 11, fail loud | "refuted (with the line that sticks)" | "refuted (with the run that sticks)" |
+| 2 and 9 | `step` and `enabled` | `step`, `receive` and `enabled`, in the three places that name the functions of the engine |
+
+The second sentence of principle 3 keeps the one demand that the peer model puts on a deployment: an agent sends from one copy of its own record. Two copies of one agent's record can each accept a send that the other would refuse. The tripwires are as they were.
+
 **The finish line.** The definition of version 0.1 stands. Its content changes: sections 8.3, 8.4, 9 and 10.4 and Appendix A are written again, the engine follows section 9, and the proof reader answers one question or two (the twelfth was sent and answered on 2026-12-01). The specification, the engine, the README and principle 3 still describe one record until that work is done.
 
 ## What Richard decided
