@@ -234,6 +234,24 @@ Also given up: safety shown by the check on the declarations (`SAF-1`, mutual vi
 
 5,631 tests pass (4,582 before); the seven slow tests were not run. The suite takes about seven minutes where it took three and a half: the restored tests are slow.
 
+**Removed, 2026-12-01: the checks of the verifier for one record** (Richard: "Yes, remove them", to "Remove the unused one-record checks next?"). Committed before it: the verdict for peers, at `70a14b7`, which has the removed code.
+
+| Went | What it was | Lines |
+|---|---|---|
+| `src/flint/verifier/completion.py` | The decision of completion on one record of a whole enactment, in six ways (stages A and B of 2026-11-30). | 686 |
+| `src/flint/verifier/line_safety.py` | Safety on one record: the checks `mutual visibility` and `exposed pairs`. | 236 |
+| The parameter `only` of the safety constraints | It asked about some pairs of producers, for `exposed pairs`. Nothing else passed it. | 26 |
+| `tests/verdict/test_completion.py`, `tests/wire/test_line_safety.py` | The tests of the two modules. | 1,228 |
+| `tests/verdict/test_section_8_safety.py` | Sections 8.3 and 8.4 as they were, read on one record: the condition of `SAF-1`, and two claims of the sixth proof question. | 627 |
+
+*Kept, and moved.* The two tests of key integrity as section 5.5 reads were in the last of those files; they are in `tests/wire/test_key_integrity_reading.py`. The test of the three forms of the member `completes` is in `tests/verdict/test_verdict.py`. The note of `TPL-3`, that each send that an engine accepts for an agent has exactly one message template, was tested on one record; it is now tested at each state of the walk of peers (`tests/verdict/test_peer_verdict.py`, 51 protocols).
+
+*A correction.* Claude told Richard that `verifier/domain.py` would go with the two modules. It stays. It says how many values a type has, which is not about one record; the new test of the verdict uses it, and so does a script of the proof reader for the twelfth answer. Its head says what it is for now. Left as it is, and known: the verifier has two counts of the values of a type, this one and `synthetic.domain_size`, which the search uses and which is wrong for several scalars of finitely many values.
+
+*What the proofs of the removed code are now.* The eighth, ninth and tenth answers of the proof reader are about completion on one record. They stand as proved for that, and no code uses them: [proofs-and-code.md](proofs-and-code.md) says so at its head. The proof reader's script for the tenth answer (`experiments/round_mint_solver/check.py`) imports the removed module; it runs at `70a14b7` and not after.
+
+5,277 tests pass (5,631 before); the seven slow tests were not run. Source: 14,472 lines (15,408 before).
+
 **The finish line.** The definition of version 0.1 stands. Its content changes: sections 8.3, 8.4, 9 and 10.4 and Appendix A are written again, the engine follows section 9, and the proof reader answers one question or two (the twelfth was sent and answered on 2026-12-01). The specification, the engine, the README and principle 3 still describe one record until that work is done.
 
 ## What Richard decided

@@ -1,10 +1,11 @@
 """How many values a type has (the specification's section 6.3).
 
-The decision of completion (:mod:`flint.verifier.completion`) needs this for
-the key of a round.  A type of infinitely many values always has a new
-value.  A type of finitely many values can run out, and then every value has
-to be walked (``docs/theory/one_line_walk_proofs.md``, section 8, and
-``docs/theory/one_record_solver_proofs.md``, section 4).
+A type of infinitely many values always has a new value.  A type of finitely
+many values can run out (``docs/theory/one_line_walk_proofs.md``, section 8).
+It was written for the decision of completion on one record, which went on
+2026-12-01.  The verdict does not use it: the search has a count of its own
+(:func:`flint.verifier.synthetic.domain_size`).  ``tests/verdict/test_peer_verdict.py``
+uses it to know whether a walk can run out of the values of a key.
 
 Three answers:
 

@@ -166,6 +166,10 @@ class PeerWalk:
     """For each state, the states that one send or one delivery gives."""
     refused_deliveries: list[str]
     """The outcome of each delivery that was not accepted."""
+    without_one_template: list[dict[str, Any]]
+    """Each accepted transaction for which the sender is not offered exactly
+    one message template with its message, its keys and the values that it
+    read."""
 
     def __init__(self, protocol: Protocol) -> None:
         self.protocol = protocol
@@ -187,6 +191,7 @@ class PeerWalk:
         self.first = self.engine.initial_record(self.seed)
         self.sent_messages: dict[str, dict[str, Any]] = {}
         self.refused_deliveries = []
+        self.without_one_template = []
         self._transactions = self._every_transaction()
         self._walk()
 
@@ -234,9 +239,16 @@ class PeerWalk:
         """The states that one accepted send gives."""
         found = []
         for at, transaction in self._transactions:
-            outcome = self.engine.decide(self.record(records[at]), transaction)
+            mine = self.record(records[at])
+            outcome = self.engine.decide(mine, transaction)
             if outcome["outcome"] != "accepted":
                 continue
+            offered = [
+                template for template in self.engine.enabled(mine, self.roles[at])
+                if template["message"] == transaction["message"] and template["keys"] == transaction["keys"]
+            ]
+            if len(offered) != 1 or offered[0]["in"] != outcome["in"]:
+                self.without_one_template.append(transaction)
             message = self.engine.sent_message(outcome)
             key = json.dumps(message, sort_keys=True)
             self.sent_messages[key] = message
@@ -358,6 +370,14 @@ def test_what_the_verdict_says_of_completion_is_what_the_walk_finds(where: str, 
         return
     whole = walk.reach_a_done_state() == set(range(len(walk.states)))
     assert whole == (completes["verdict"] == "proved"), where
+
+
+@pytest.mark.parametrize(("where", "protocol"), PROTOCOLS, ids=IDS)
+def test_each_send_that_an_engine_accepts_for_an_agent_has_exactly_one_message_template(where: str, protocol: Protocol) -> None:
+    """The note of ``TPL-3`` (section 9.6), for the record of one agent, at
+    each state of the walk: the template has the message and the input keys
+    of the transaction, and its ``in`` is the ``in`` of the outcome."""
+    assert _walk_of(where, protocol).without_one_template == [], where
 
 
 def test_the_walk_decides_for_these_many_protocols() -> None:

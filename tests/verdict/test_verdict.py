@@ -153,6 +153,56 @@ def test_a_protocol_that_needs_two_messages_that_cross_is_proved() -> None:
     assert blocked == {"outcome": "refused", "reasons": [{"parameter": "p", "reason": "must be unknown"}]}
 
 
+PING_PONG = _one("""protocol PingPong {
+  roles { pinger: Agent; ponger: Agent; }
+  bindings { session: String @key; n: String @key; reply: String; }
+  messages {
+    pinger -> ponger.Start { out session; }
+    pinger -> ponger.Ping  { in session; out n; }
+    ponger -> pinger.Pong  { in session; in n; out reply; }
+  }
+}""")
+MORE_WORK = _one("""protocol MoreWork {
+  roles { a: Agent; b: Agent; }
+  bindings { t: String @key @external; r: String @key; q: String; stop: String @nilable; }
+  messages {
+    a -> b.Start  { in t; out r; }
+    a -> b.Finish { in t; in r; nil stop; out q; }
+    a -> b.Stop   { in t; out stop; }
+  }
+}""")
+BOTH_NEEDED = _one("""protocol BothNeeded {
+  roles { a: Agent; b: Agent; c: Agent; }
+  bindings { id: String @key @external; p: String; u: String; v: String; }
+  messages { a -> b.X { in id; out p; out u; }  c -> b.Y { in id; out p; out v; } }
+}""")
+
+
+def test_the_member_completes_of_a_verdict() -> None:
+    """The three forms that the reference verifier writes, each a form that
+    VER-5 permits (``check_verdict``).  A loader reads none of ``seed``,
+    ``run`` and ``why``.  The run of a ``refuted`` has the receipts too, and
+    a protocol that is not shown safe has no verdict on completion."""
+    proved = verdict(PING_PONG, max_states=BUDGET)
+    refuted = verdict(MORE_WORK, max_states=BUDGET)
+    none = verdict(BOTH_NEEDED, max_states=BUDGET)
+    for record in (proved, refuted, none):
+        check_verdict(record)
+    assert proved["completes"] == {"verdict": "proved", "by": ["one round"]}
+    assert refuted["completes"] == {
+        "verdict": "refuted", "by": ["one round"], "seed": {"t": "t_0"},
+        "run": [
+            {"move": "send", "message": "Stop", "keys": {"t": "t_0"}, "out": {"stop": "stop_0"}},
+            {"move": "receive", "message": "Stop", "keys": {"t": "t_0"}},
+        ],
+    }
+    assert none["safe"]["shown"] is False
+    assert none["completes"] == {
+        "verdict": "not established",
+        "why": "The protocol is not shown safe. Completion is decided for a protocol that is shown safe.",
+    }
+
+
 # -- the head ------------------------------------------------------------------------------------
 
 

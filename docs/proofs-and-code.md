@@ -2,6 +2,8 @@
 
 Status: 2026-11-30, after the removal of the code for liveness under LoST. Written on Richard's word that day: "it matters to me that we can snapshot our thinking and get back to it at a later date."
 
+**Since 2026-12-01 this note is a record of what was built for one record.** Richard decided that day that each agent keeps its own record. The verdict is now for that (`src/flint/verifier/verdict.py`; sections 8.3 and 8.4 of the specification), and the code of the first table below went: `verifier/completion.py` and `verifier/line_safety.py`, with their tests, are in the history of the repository at commit `70a14b7`. Each result below stands as proved for one record of a whole enactment. None is used by code now, so each is on the shelf. The code for liveness under LoST, which the first sentence says was removed, is back and decides completion.
+
 This note puts each result of the proof reader about the reference verifier beside the code that uses it and the test that holds the code. The second table is the shelf: results that are proved and that no code uses. Nothing on the shelf is needed for version 0.1 (see "The finish line" in [founding.md](founding.md)).
 
 Each proof is a proof by hand, by the proof reader. No machine checked one. "Followed" says that Claude went through the proof against the rules of section 9 of the specification. "Read" says that Claude read it and did not derive it.

@@ -829,7 +829,7 @@ Basis of the verdict on completion, in three parts. (1) That each way decides wh
 
 Note: the code that decides completion was in the verifier until 2026-11-30, was removed at commit `62e4247` when the verdict was for one record, and came back as it was on 2026-12-01 (Richard: "Yes, start it"). Its own tests and vectors came back with it (`tests/wire/test_liveness.py`, `test_chain_liveness.py`, `test_one_child.py`).
 
-Note: until 2026-12-01 the reference verifier decided completion on one record, in six ways (`one level`, `one round`, `rounds`, `round messages`, `chosen round`, `every value`). The verdict does not use them. The name `one round` is now the name of a way of the search.
+Note: until 2026-12-01 the reference verifier decided completion on one record, in six ways (`one level`, `one round`, `rounds`, `round messages`, `chosen round`, `every value`). They went with the verdict for one record; the code is in the history of the repository at commit `70a14b7`. The name `one round` is now the name of a way of the search.
 
 ## 9. The engine
 
