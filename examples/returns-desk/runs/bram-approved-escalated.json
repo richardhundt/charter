@@ -308,6 +308,7 @@
         "keys": {
           "returnId": "R-5530"
         },
+        "in": {},
         "out": {
           "item": "Rain jacket, medium",
           "orderId": "O-5530",
@@ -319,6 +320,10 @@
         "keys": {
           "returnId": "R-5530"
         },
+        "in": {
+          "item": "Rain jacket, medium",
+          "reason": "It arrived with a broken main zip that will not close past the chest."
+        },
         "out": {
           "decision": "approved",
           "label": "DHL-RET-0002"
@@ -329,6 +334,9 @@
         "keys": {
           "returnId": "R-5530"
         },
+        "in": {
+          "label": "DHL-RET-0002"
+        },
         "out": {
           "shippedAt": "2026-11-03T09:00:00.000000Z"
         }
@@ -338,6 +346,9 @@
         "keys": {
           "returnId": "R-5530"
         },
+        "in": {
+          "shippedAt": "2026-11-03T09:00:00.000000Z"
+        },
         "out": {
           "receivedAt": "2026-11-05T11:15:00.000000Z"
         }
@@ -346,6 +357,9 @@
         "message": "Escalate",
         "keys": {
           "returnId": "R-5530"
+        },
+        "in": {
+          "receivedAt": "2026-11-05T11:15:00.000000Z"
         },
         "out": {
           "amount": "134.50",
@@ -357,6 +371,10 @@
         "keys": {
           "returnId": "R-5530"
         },
+        "in": {
+          "amount": "134.50",
+          "escalation": "Damaged on arrival: refund in full, with postage"
+        },
         "out": {
           "authorization": "FIN-0077"
         }
@@ -365,6 +383,9 @@
         "message": "Refunded",
         "keys": {
           "returnId": "R-5530"
+        },
+        "in": {
+          "amount": "134.50"
         },
         "out": {
           "settlement": "refunded",

@@ -1,10 +1,10 @@
 """One record, as the rules read it.
 
-A record holds a seed and slots.  The rules ask more of it than it writes
-down: the value that a message read, the row that a slot stands for, what a
-role has seen.  :class:`Reading` holds one record with the rules of its
-protocol and answers those questions.  It is made for one call of the engine
-and kept by nobody.
+A record holds a seed and slots.  A slot is one message with each of its
+values: its keys, what it read and what it produced.  The rules ask of a
+record what a role has seen and which value it has seen for a parameter.
+:class:`Reading` holds one record with the rules of its protocol and answers
+those questions.  It is made for one call of the engine and kept by nobody.
 """
 
 from __future__ import annotations
@@ -20,13 +20,13 @@ from flint.model.names import sorted_names
 from flint.model.values import same_value
 
 RECORD_MEMBERS = frozenset({"protocol", "seed", "slots"})
-SLOT_MEMBERS = frozenset({"message", "keys", "out"})
+SLOT_MEMBERS = frozenset({"message", "keys", "in", "out"})
 """The members of a record and of a slot: exactly these."""
 
 Row = Mapping[str, Any]
 """A row: the value of each parameter that one message carries, or the
-seed.  A slot stands for a row: its keys, what it produced, and what it
-read."""
+seed.  The row of a slot is the members of its ``keys``, of its ``in`` and
+of its ``out``."""
 
 
 @dataclass(frozen=True)
@@ -55,11 +55,11 @@ class Reading:
     A record is the caller's to hand in whole.  What is wrong with its form
     is not an outcome of a transaction: the constructor refuses it with
     :class:`~flint.engine.errors.InvalidRecord`, which names the rule that
-    the record breaks (``REC-1`` to ``REC-8`` of the specification).  A
-    record has one value for each entry key: a slot that has another value
-    is a slot of another enactment, and the record is refused in the same
-    way (``REC-11``).  Whether a value is a value of its type is not looked
-    at (``REC-9``).
+    the record breaks (``REC-1`` to ``REC-8`` and ``REC-11`` to ``REC-14``
+    of the specification).  A record has one value for each entry key
+    (``REC-11``), one value for a parameter under the keys of its home
+    (``REC-13``), and no slot twice (``REC-14``).  Whether a value is a
+    value of its type is not looked at (``REC-9``).
     """
 
     rules: Rules
@@ -76,8 +76,11 @@ class Reading:
             self._check_rec_5(slot)
             self._check_rec_6(rules, slot)
             self._check_rec_7(rules, slot)
+            self._check_rec_12(rules, slot)
             self._check_rec_8(rules, slot)
         self._check_rec_11(rules, seed, slots)
+        self._check_rec_13(rules, seed, slots)
+        self._check_rec_14(slots)
         self.rules = rules
         self.seed = seed
         self.slots = slots
@@ -115,9 +118,10 @@ class Reading:
 
     @staticmethod
     def _check_rec_5(slot: object) -> None:
-        """REC-5: a slot has exactly ``message``, ``keys`` and ``out``."""
+        """REC-5: a slot has exactly ``message``, ``keys``, ``in`` and
+        ``out``."""
         if not isinstance(slot, Mapping) or set(slot) != SLOT_MEMBERS:
-            raise InvalidRecord("REC-5", "the record: a slot is an object with exactly 'message', 'keys' and 'out'")
+            raise InvalidRecord("REC-5", "the record: a slot is an object with exactly 'message', 'keys', 'in' and 'out'")
 
     @staticmethod
     def _check_rec_6(rules: Rules, slot: Mapping[str, Any]) -> None:
@@ -145,6 +149,16 @@ class Reading:
             )
 
     @staticmethod
+    def _check_rec_12(rules: Rules, slot: Mapping[str, Any]) -> None:
+        """REC-12: the ``in`` of a slot has a member for each non-key that
+        the message reads and no other."""
+        name, read = slot["message"], slot["in"]
+        if not isinstance(read, Mapping) or set(read) != set(rules.messages[name].read):
+            raise InvalidRecord(
+                "REC-12", f"the record: a slot of '{name}' has a value for each non-key the message reads and no other"
+            )
+
+    @staticmethod
     def _check_rec_11(rules: Rules, seed: Mapping[str, Any], slots: list[Mapping[str, Any]]) -> None:
         """REC-11: the record has one value for each entry key.  The value
         is the seed's, for an external key, or else that of the first slot
@@ -162,41 +176,76 @@ class Reading:
                         "REC-11", f"the record: a slot of '{slot['message']}' has another value for the entry key '{key}' than the record has"
                     )
 
-    def lookup(self, parameter: str, keys: Mapping[str, Any]) -> Looked:
-        """Whether the non-key *parameter* has a value for a message at
-        *keys*, and the value: the seed's for an external parameter,
-        otherwise the one produced at the same values of the keys of its
-        home."""
+    @staticmethod
+    def _check_rec_13(rules: Rules, seed: Mapping[str, Any], slots: list[Mapping[str, Any]]) -> None:
+        """REC-13: the record has one value at most for a parameter under
+        the keys of its home."""
+        found = Reading._second_value(rules, seed, slots)
+        if found is not None:
+            raise InvalidRecord("REC-13", f"the record: {found}")
+
+    @staticmethod
+    def _second_value(rules: Rules, seed: Mapping[str, Any], slots: list[Mapping[str, Any]]) -> str | None:
+        """What breaks REC-13 in these slots, in words, or nothing.  A row
+        that has an external non-key has the seed's value.  Two rows that
+        have another non-key, with equal values for each key of its home,
+        have equal values for it.  Each slot is compared with each slot
+        before it."""
+        rows = [{**slot["keys"], **slot["in"], **slot["out"]} for slot in slots]
+        for i in range(len(rows)):
+            row = rows[i]
+            for parameter in row:
+                if parameter in rules.keys:
+                    continue
+                if parameter in rules.external:
+                    if not same_value(row[parameter], seed[parameter]):
+                        return f"a slot of '{slots[i]['message']}' has another value for '{parameter}' than the seed"
+                    continue
+                home = rules.home[parameter]
+                for j in range(i):
+                    earlier = rows[j]
+                    if parameter in earlier and same_at(earlier, row, home) and not same_value(earlier[parameter], row[parameter]):
+                        return f"two slots have two values for '{parameter}' under the same keys of its home"
+        return None
+
+    @staticmethod
+    def _check_rec_14(slots: list[Mapping[str, Any]]) -> None:
+        """REC-14: no two slots of the record are equal."""
+        for i in range(len(slots)):
+            for j in range(i):
+                if same_value(slots[i], slots[j]):
+                    raise InvalidRecord("REC-14", f"the record: two slots of '{slots[i]['message']}' are equal")
+
+    def seen_value(self, view: list[Row], parameter: str, keys: Mapping[str, Any]) -> Looked:
+        """The value that a role has seen for the non-key *parameter* at
+        *keys*, where *view* is what the role has seen: the seed's for an
+        external parameter; otherwise the value in a row of the view that
+        has the parameter and has the value of *keys* for each key of its
+        home.  The record has one such value at most (``REC-13``)."""
         if parameter in self.rules.external:
             return Looked(True, self.seed[parameter])
         home = self.rules.home[parameter]
         if not has_all(keys, home):
             return NOT_FOUND    # its home has a key that this message has yet to mint
-        for slot in self.slots:
-            if parameter in slot["out"] and same_at(slot["keys"], keys, home):
-                return Looked(True, slot["out"][parameter])
+        for row in view:
+            if parameter in row and same_at(row, keys, home):
+                return Looked(True, row[parameter])
         return NOT_FOUND
 
-    def read_values(self, message: str, keys: Mapping[str, Any]) -> Values:
+    def read_values(self, view: list[Row], message: str, keys: Mapping[str, Any]) -> Values:
         """The value of each non-key that *message* reads at *keys*, for
-        those that have a value."""
+        those that the role whose *view* this is has seen a value for."""
         read: Values = {}
         for parameter in self.rules.messages[message].read:
-            looked = self.lookup(parameter, keys)
+            looked = self.seen_value(view, parameter, keys)
             if looked.found:
                 read[parameter] = looked.value
         return read
 
-    def row(self, slot: Slot) -> Row:
-        """The row that *slot* stands for: its keys, what it produced, and
-        what it read.  A value that it read is looked up.  In a record that
-        the engine made it is found, since the message was accepted.  In a
-        record made some other way it can be missing, and the row then has
-        null for it."""
-        row = {**slot["keys"], **slot["out"]}
-        for parameter in self.rules.messages[slot["message"]].read:
-            row[parameter] = self.lookup(parameter, slot["keys"]).value
-        return row
+    @staticmethod
+    def row(slot: Slot) -> Row:
+        """The row of *slot*: its keys, what it read and what it produced."""
+        return {**slot["keys"], **slot["in"], **slot["out"]}
 
     def rows(self) -> list[Row]:
         """Every row in the record: the seed, when the protocol has an
@@ -232,18 +281,19 @@ class Reading:
                 return Looked(True, slot["keys"][key])
         return NOT_FOUND
 
-    def keys_held(self) -> set[str]:
-        """The name of every key that the record has a value of."""
-        held = set(self.seed)
-        for slot in self.slots:
-            held |= set(slot["keys"])
-        return held
-
     def has_slot(self, message: str, keys: Mapping[str, Any], out: Mapping[str, Any]) -> bool:
-        """Whether a slot of the record is exactly this message with these
-        keys and these produced values."""
+        """Whether a slot of the record is this message with these keys and
+        these produced values (``OUT-5``, for a transaction)."""
         for slot in self.slots:
             if slot["message"] == message and same_value(slot["keys"], keys) and same_value(slot["out"], out):
+                return True
+        return False
+
+    def has_equal_slot(self, slot: Slot) -> bool:
+        """Whether a slot of the record is equal to *slot*: the same
+        message, and equal ``keys``, ``in`` and ``out`` (``REC-14``)."""
+        for held in self.slots:
+            if same_value(held, slot):
                 return True
         return False
 

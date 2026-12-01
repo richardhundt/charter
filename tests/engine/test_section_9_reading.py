@@ -1,13 +1,15 @@
 """The specification's section 9, read literally, gives what the engine gives.
 
-``Reading9`` is the text of sections 9.3, 9.4 (OUT-5, OUT-7, OUT-8, OUT-10,
-OUT-11), 9.6 and 9.7 of ``docs/specification.md`` written out as it reads,
-from the protocol model alone.  It imports nothing of ``flint.engine``.  The
-test walks records of every charter fixture, and of seven small protocols
-that are not safe, that have a required external parameter, or in which a
-message of a round mints an entry key, with the reference engine, and
-compares at each record: the message templates of each role, the
-outcome of many transactions, and whether the record is done.
+``Reading9`` is the text of sections 9.1 (REC-11, REC-13, REC-14), 9.3, 9.4
+(OUT-5, OUT-7, OUT-8, OUT-10, OUT-12), 9.6, 9.7 and 9.9 (RCV-5) of
+``docs/specification.md`` written out as it reads, from the protocol model
+alone.  It imports nothing of ``flint.engine``.  The test walks records of
+every charter fixture, and of seven small protocols that are not safe, that
+have a required external parameter, or in which a message of a round mints
+an entry key, with the reference engine, and compares at each record: the
+message templates of each role, the outcome of many transactions, the
+outcome of each message of the walk when it is received, and whether the
+record is done.  A walked record is one record for every role.
 
 So a change of the engine that the text does not have, or a change of the
 text that the engine does not have, fails here.  The engine itself is held
@@ -15,10 +17,12 @@ to the verifier's reference rules by ``tests/engine/test_engine.py``.
 
 A second test does the same on records that are written by hand: random
 slots, most of which no engine makes.  An engine refuses a record that has
-two values for an entry key (``REC-11``), and for each other record the text
-and the engine give the same answers.  So the two are held together for
-every record of the right form, and not only for a record that an engine
-made.
+two values for an entry key (``REC-11``), two values for a parameter under
+the keys of its home (``REC-13``) or a slot twice (``REC-14``), and the text
+says the same of that record.  For each other record the text and the engine
+give the same answers, for transactions and for sent messages.  So the two
+are held together for every record of the right form, and not only for a
+record that an engine made.
 
 Bounded: at most 40 records and 400 transactions for a protocol, and 100
 seconds in all; for the records written by hand, 150 a protocol and 100
@@ -85,24 +89,49 @@ class Reading9:
                 return False
         return True
 
+    def keeps_rec_13(self, record):
+        """REC-13: one value at most for a parameter under the keys of its home.  For a non-key that is not external: two
+        rows that each have a value for it, and equal values for each key of its home, have equal values for it.  For an
+        external non-key: each row that has a value for it has the value of the seed."""
+        rows = [self.row_of(record, slot) for slot in record["slots"]]
+        for row in rows:
+            for parameter in row:
+                if parameter in self.keys:
+                    continue
+                if parameter in self.external:
+                    if not same_value(row[parameter], record["seed"][parameter]):
+                        return False
+                    continue
+                for other in rows:
+                    if parameter in other and all(same_value(other[k], row[k]) for k in self.home[parameter]):
+                        if not same_value(other[parameter], row[parameter]):
+                            return False
+        return True
+
+    def keeps_rec_14(self, record):
+        """REC-14: two slots are not equal: the same message and equal values under ``keys``, ``in`` and ``out``."""
+        return not any(self.equal_slots(a, b) for a, b in itertools.combinations(record["slots"], 2))
+
+    @staticmethod
+    def equal_slots(a, b):
+        return a["message"] == b["message"] and all(same_value(a[part], b[part]) for part in ("keys", "in", "out"))
+
     # -- 9.3 ---------------------------------------------------------------------
-    def value_at(self, record, parameter, keys):
-        """The value of a non-key at keys: (found, value)."""
+    def seen_value(self, record, seen, parameter, keys):
+        """The value that a role has seen for a non-key at keys, where *seen* is what the role has seen: (found, value)."""
         if parameter in self.external:
             return True, record["seed"][parameter]
         home = self.home[parameter]
         if not all(k in keys for k in home):
             return False, None
-        for slot in record["slots"]:
-            if parameter in slot["out"] and all(same_value(slot["keys"][k], keys[k]) for k in home):
-                return True, slot["out"][parameter]
+        for row in seen:
+            if parameter in row and all(k in row and same_value(row[k], keys[k]) for k in home):
+                return True, row[parameter]
         return False, None
 
     def row_of(self, record, slot):
-        row = {**slot["keys"], **slot["out"]}
-        for parameter in self.of(slot["message"], Adornment.IN, False):
-            row[parameter] = self.value_at(record, parameter, slot["keys"])[1]
-        return row
+        """The row of a slot: the members of ``keys``, of ``in`` and of ``out``."""
+        return {**slot["keys"], **slot["in"], **slot["out"]}
 
     def rows(self, record):
         rows = [record["seed"]] if self.external else []
@@ -170,49 +199,72 @@ class Reading9:
         for slot in record["slots"]:
             if slot["message"] == name and same_value(slot["keys"], keys) and same_value(slot["out"], out):
                 return {"outcome": "duplicate"}
-        # OUT-8: what the sender knows
+        # OUT-8: what the sender knows.  The candidate has the value that the sender has seen for each input.
+        seen = self.seen(record, message.sender)
         read = {}
         for parameter in self.of(name, Adornment.IN, False):
-            found, value = self.value_at(record, parameter, keys)
+            found, value = self.seen_value(record, seen, parameter, keys)
             if found:
                 read[parameter] = value
         candidate = {**keys, **out, **read}
-        reasons = self.reasons(self.seen(record, message.sender), name, candidate)
+        reasons = self.reasons(seen, name, candidate)
         if reasons:
             return {"outcome": "refused", "reasons": reasons}
         # OUT-10: collisions
-        collisions = []
-        minted = self.of(name, Adornment.OUT, True)
-        for slot in record["slots"]:
-            shared = [k for k in slot["keys"] if k in keys]
-            if not all(same_value(slot["keys"][k], keys[k]) for k in shared):
-                continue
-            collided = [p for p in out if p in slot["out"]]
-            collided += [k for k in minted if k in self.of(slot["message"], Adornment.OUT, True)]
-            for parameter in sorted_names(collided):
-                collisions.append({"parameter": parameter, "message": slot["message"], "keys": dict(slot["keys"])})
+        collisions = self.collisions(record, candidate)
         if collisions:
             return {"outcome": "conflict", "collisions": collisions}
-        # OUT-11: an entry key is minted once
-        has_a_value = set(record["seed"])
-        for slot in record["slots"]:
-            has_a_value |= set(slot["keys"])
-        reasons = [{"parameter": k, "reason": "already minted"} for k in minted if k in self.entry and k in has_a_value]
-        if reasons:
-            return {"outcome": "refused", "reasons": reasons}
         return {"outcome": "accepted", "message": name, "keys": keys, "in": read, "out": out}
+
+    def collisions(self, record, values):
+        """OUT-10: a slot collides with a message on a parameter when (1) the parameter is not a key and is not external,
+        (2) the message has a value for it, (3) the row of the slot has a value for it, (4) for each key of its home the
+        row and the message have equal values, and (5) the two values of the parameter are not equal."""
+        collisions = []
+        for slot in record["slots"]:
+            row = self.row_of(record, slot)
+            for parameter in sorted_names(values):
+                if parameter in self.keys or parameter in self.external or parameter not in row:
+                    continue
+                if all(same_value(row[k], values[k]) for k in self.home[parameter]) and not same_value(row[parameter], values[parameter]):
+                    collisions.append({"parameter": parameter, "message": slot["message"], "keys": dict(slot["keys"])})
+        return collisions
+
+    # -- 9.9: the outcome of a sent message whose form is right ----------------------
+    def received(self, record, sent):
+        name = sent["message"]
+        slot = {
+            "message": name,
+            "keys": {k: normalize_value(sent["keys"][k], self.types[k]) for k in self.keys_of(name)},
+            "in": {p: normalize_value(sent["in"][p], self.types[p]) for p in self.of(name, Adornment.IN, False)},
+            "out": {p: normalize_value(sent["out"][p], self.types[p]) for p in self.of(name, Adornment.OUT, False)},
+        }
+        # OUT-7 and OUT-12: another enactment, another seed; the reasons by the name of the parameter (ORD-1)
+        reasons = {}
+        for key in self.keys_of(name):
+            if key in self.entry:
+                found, value = self.held(record, key)
+                if found and not same_value(value, slot["keys"][key]):
+                    reasons[key] = "another enactment"
+        for parameter in slot["in"]:
+            if parameter in self.external and not same_value(slot["in"][parameter], record["seed"][parameter]):
+                reasons[parameter] = "another seed"
+        if reasons:
+            return {"outcome": "refused", "reasons": [{"parameter": n, "reason": reasons[n]} for n in sorted_names(reasons)]}
+        # duplicate: the record has a slot that is equal to the sent message (REC-14)
+        if any(self.equal_slots(held, slot) for held in record["slots"]):
+            return {"outcome": "duplicate"}
+        collisions = self.collisions(record, self.row_of(record, slot))
+        if collisions:
+            return {"outcome": "conflict", "collisions": collisions}
+        return {"outcome": "accepted", "message": name, "keys": slot["keys"], "in": slot["in"], "out": slot["out"]}
 
     # -- 9.6 ---------------------------------------------------------------------
     def templates(self, record, role):
         seen = self.seen(record, role)
-        has_a_value = set(record["seed"])
-        for slot in record["slots"]:
-            has_a_value |= set(slot["keys"])
         found = []
         for name in sorted_names(self.messages):
             if self.messages[name].sender != role:
-                continue
-            if any(k in self.entry and k in has_a_value for k in self.of(name, Adornment.OUT, True)):
                 continue
             taken = self.of(name, Adornment.IN, True)
             choices = []
@@ -226,12 +278,19 @@ class Reading9:
                 keys = dict(zip(taken, chosen))
                 read = {}
                 for parameter in self.of(name, Adornment.IN, False):
-                    ok, value = self.value_at(record, parameter, keys)
+                    ok, value = self.seen_value(record, seen, parameter, keys)
                     if ok:
                         read[parameter] = value
                 if len(read) != len(self.of(name, Adornment.IN, False)):
                     continue
-                if self.reasons(seen, name, {**keys, **read}):
+                # statement 4: for each entry key that the message mints and that the record has a value for, that value
+                held = {}
+                for key in self.of(name, Adornment.OUT, True):
+                    if key in self.entry:
+                        has, value = self.held(record, key)
+                        if has:
+                            held[key] = value
+                if self.reasons(seen, name, {**keys, **read, **held}):
                     continue
                 supply = sorted_names(mp.name for mp in self.messages[name].parameters if mp.adornment is Adornment.OUT)
                 found.append({"protocol": record["protocol"], "message": name, "keys": keys, "in": read, "supply": supply})
@@ -339,6 +398,7 @@ def protocols():
 
 count: dict[str, int] = {}
 outcomes: dict[str, int] = {}
+received: dict[str, int] = {}
 reasons_given: dict[str, int] = {}
 differences: list[list[Any]] = []
 _started = [0.0]
@@ -350,6 +410,12 @@ def _deadline() -> float:
 
 def note(kind, where, a, b):
     differences.append([kind, where, json.dumps(a)[:300], json.dumps(b)[:300]])
+
+
+def _other(protocol, name):
+    """A value of the parameter that the walk gives to no message."""
+    kind = protocol.parameter(name).type
+    return normalize_value(synthetic_value(kind, name, 99), kind)
 
 
 def walk(where, protocol):
@@ -391,7 +457,7 @@ def walk(where, protocol):
                 for n in (0, 1, len(record["slots"]) + 2):
                     out = {mp.name: synthetic_value(protocol.parameter(mp.name).type, mp.name, n) for mp in m.parameters if mp.adornment is Adornment.OUT}
                     candidates.append({"protocol": record["protocol"], "message": m.name, "keys": dict(zip(taken, chosen)), "out": out})
-                # a key that the message mints, with the value that the record has for it (OUT-11)
+                # a key that the message mints, with the value that the record has for it
                 again = {mp.name: values_of[mp.name][0] for mp in m.parameters if mp.adornment is Adornment.OUT and mp.name in values_of}
                 if again:
                     out = {mp.name: synthetic_value(protocol.parameter(mp.name).type, mp.name, 0) for mp in m.parameters if mp.adornment is Adornment.OUT}
@@ -416,11 +482,24 @@ def walk(where, protocol):
                 if key not in seen_records and len(seen_records) <= RECORDS:
                     seen_records.append(key)
                     queue.append(after)
+                # the same message as a sent message: for the record before it, for the record after it, for the first
+                # record, and with another value for each non-key, which can be a second value
+                sent = {"protocol": record["protocol"], **{part: theirs[part] for part in ("message", "keys", "in", "out")}}
+                other = {**sent, "in": {n: _other(protocol, n) for n in sent["in"]}, "out": {n: _other(protocol, n) for n in sent["out"]}}
+                for target, message in ((record, sent), (after, sent), (start, sent), (after, other), (record, other)):
+                    count["sent messages compared"] = count.get("sent messages compared", 0) + 1
+                    given = engine.receive(target, message)
+                    received[given["outcome"]] = received.get(given["outcome"], 0) + 1
+                    for reason in given.get("reasons", []):
+                        reasons_given[reason["reason"]] = reasons_given.get(reason["reason"], 0) + 1
+                    if reading.received(target, message) != given:
+                        note("received", f"{where} {message['message']}", reading.received(target, message), given)
 
 
 def test_the_text_of_section_9_read_literally_gives_what_the_engine_gives() -> None:
     count.clear()
     outcomes.clear()
+    received.clear()
     reasons_given.clear()
     differences.clear()
     _started[0] = time.time()
@@ -433,9 +512,14 @@ def test_the_text_of_section_9_read_literally_gives_what_the_engine_gives() -> N
     assert count["role views compared"] >= 2000 and count["transactions compared"] >= 9000
     assert count.get("records that are done", 0) >= 250 and count["done compared"] > count["records that are done"]
     assert count.get("protocols with a required external parameter", 0) >= 3
-    for outcome in ("accepted", "refused", "duplicate", "conflict"):
+    for outcome in ("accepted", "refused", "duplicate"):
         assert outcomes.get(outcome, 0) >= 30, (outcome, outcomes)
-    for reason in ("unknown", "already known", "must be unknown", "another enactment"):
+    # A transaction has the outcome conflict only when its sender has not seen the other value: it is rare.
+    assert outcomes.get("conflict", 0) >= 15, outcomes
+    assert count["sent messages compared"] >= 9000
+    for outcome in ("accepted", "refused", "duplicate", "conflict"):
+        assert received.get(outcome, 0) >= 100, (outcome, received)
+    for reason in ("unknown", "already known", "must be unknown", "another enactment", "another seed"):
         assert reasons_given.get(reason, 0) >= 5, (reason, reasons_given)
 
 
@@ -443,11 +527,13 @@ def _transaction(protocol, message, keys, out):
     return {"protocol": protocol.content_hash, "message": message, "keys": keys, "out": out}
 
 
-def test_the_text_of_out_11_read_literally_gives_what_the_engine_gives() -> None:
-    """The walk above gives a new value to each key that a message mints, so
-    inside its bounds it does not meet the reason ``already minted``.  Here
-    are the rows of the table in the note of OUT-11, each one compared: a
-    message of a second round that mints the entry key ``pick`` again."""
+def test_the_text_gives_what_the_engine_gives_for_a_message_that_mints_an_entry_key_again() -> None:
+    """The walk above gives a new value to each key that a message mints.
+    Here a message of a second round mints the entry key ``pick`` with the
+    value that the record has, and with another value.  No rule says that a
+    record mints an entry key once: the rule ``OUT-11`` went on 2026-12-01.
+    A role that has not seen the first mint can mint the same value again,
+    in one record for every role."""
     from flint.ail import Compiler, parse_charter
     protocol = Compiler().compile_one(parse_charter(UNSAFE), "OneRoundWins", UNSAFE)
     engine, reading = Engine(protocol), Reading9(protocol)
@@ -461,8 +547,8 @@ def test_the_text_of_out_11_read_literally_gives_what_the_engine_gives() -> None
     rows = [
         (("Pick", {"id": "I", "r": "1"}, {"pick": "Q"}), "refused", "another enactment"),
         (("Pick", {"id": "I", "r": "2"}, {"pick": "P"}), "duplicate", None),
-        (("Whole", {}, {"id": "I", "pick": "P"}), "conflict", None),
-        (("Pick", {"id": "I", "r": "1"}, {"pick": "P"}), "refused", "already minted"),
+        (("Whole", {}, {"id": "I", "pick": "P"}), "accepted", None),
+        (("Pick", {"id": "I", "r": "1"}, {"pick": "P"}), "accepted", None),
         (("Pick", {"id": "I", "r": "3"}, {"pick": "P"}), "refused", "unknown"),
     ]
     closed = engine.apply(record, engine.decide(record, _transaction(protocol, "Close", {"id": "I", "pick": "P"}, {"result": "ok"})))
@@ -476,7 +562,10 @@ def test_the_text_of_out_11_read_literally_gives_what_the_engine_gives() -> None
     assert known == {"outcome": "refused", "reasons": [{"parameter": "pick", "reason": "already known"}]}
     for role in ("a", "b", "c"):
         assert reading.templates(record, role) == engine.enabled(record, role)
-    assert reading.templates(record, "b") == [] and reading.done(closed) and engine.done(closed)
+    # b is offered Pick for the round that has none; c, which has seen nothing, is offered Whole
+    assert [(o["message"], o["keys"]) for o in reading.templates(record, "b")] == [("Pick", {"id": "I", "r": "1"})]
+    assert [o["message"] for o in reading.templates(record, "c")] == ["Whole"]
+    assert reading.done(closed) and engine.done(closed)
 
 
 HAND_WRITTEN = 150
@@ -489,25 +578,34 @@ def _value(protocol, name, n):
 
 
 def _records_written_by_hand(protocol, reading, chance):
-    """Records of the right form (REC-1 to REC-9) with one to four slots: each
-    a message of the protocol, one of two values for each key, and one value
-    for each output.  Three records of four have one value for each entry
-    key, so that an engine answers for them (REC-11); in the fourth each
-    entry key has one of two values, as each other key has.  Each record
-    once."""
+    """Records of the right form (REC-1 to REC-9, REC-12) with one to four
+    slots: each a message of the protocol, one of two values for each key,
+    and a value for each input and each output that is not a key.  Three
+    records of four have one value for each entry key and one value for
+    each non-key, so that an engine answers for most of them; in the fourth
+    each entry key and each non-key has one of two values, so that it can
+    break REC-11 or REC-13.  A record can have a slot twice (REC-14).  Each
+    record once."""
     seed = {p.name: _value(protocol, p.name, 0) for p in protocol.parameters if p.external}
     made: set[str] = set()
     for _ in range(HAND_WRITTEN * 4):
         slots = []
         of_one_enactment = chance.randint(1, 4) > 1
-        for _ in range(chance.randint(1, 4)):
+        for _ in range(chance.randint(1, 5)):
             message = chance.choice(protocol.messages)
             keys = {}
             for key in reading.keys_of(message.name):
                 which = 0 if of_one_enactment and key in reading.entry else chance.choice((0, 0, 1))
                 keys[key] = _value(protocol, key, which)
-            out = {name: _value(protocol, name, 0) for name in reading.of(message.name, Adornment.OUT, False)}
-            slots.append({"message": message.name, "keys": keys, "out": out})
+            which_value = 0 if of_one_enactment else chance.choice((0, 0, 1))
+            read = {name: _value(protocol, name, which_value) for name in reading.of(message.name, Adornment.IN, False)}
+            out = {name: _value(protocol, name, which_value) for name in reading.of(message.name, Adornment.OUT, False)}
+            slot = {"message": message.name, "keys": keys, "in": read, "out": out}
+            if slot in slots and chance.randint(1, 6) > 1:
+                continue    # most records have no slot twice
+            slots.append(slot)
+        if len(slots) == 0:
+            continue
         record = {"protocol": protocol.content_hash, "seed": seed, "slots": slots}
         written = json.dumps(record, sort_keys=True)
         if written not in made:
@@ -534,10 +632,13 @@ def test_the_text_gives_what_the_engine_gives_for_a_record_written_by_hand() -> 
             try:
                 done = engine.done(record)
             except InvalidRecord as refused:
-                assert refused.rules == ["REC-11"] and not reading.keeps_rec_11(record), where
+                [rule] = refused.rules
+                kept = {"REC-11": reading.keeps_rec_11, "REC-13": reading.keeps_rec_13, "REC-14": reading.keeps_rec_14}[rule](record)
+                assert not kept, (where, rule)
                 add("records refused")
+                add(rule)
                 continue
-            assert reading.keeps_rec_11(record), where
+            assert reading.keeps_rec_11(record) and reading.keeps_rec_13(record) and reading.keeps_rec_14(record), where
             add("done" if done else "not done")
             if done != reading.done(record):
                 different.append(["done", where, record])
@@ -556,9 +657,25 @@ def test_the_text_gives_what_the_engine_gives_for_a_record_written_by_hand() -> 
                     add(theirs["outcome"])
                     if theirs != reading.outcome(record, transaction):
                         different.append(["outcome", where, transaction, record])
+                    # the same message as a sent message, with one of two values for each non-key
+                    sent = {
+                        "protocol": protocol.content_hash, "message": message.name,
+                        "keys": {key: _value(protocol, key, n) for key in reading.keys_of(message.name)},
+                        "in": {name: _value(protocol, name, n) for name in reading.of(message.name, Adornment.IN, False)},
+                        "out": {name: _value(protocol, name, n) for name in reading.of(message.name, Adornment.OUT, False)},
+                    }
+                    given = engine.receive(record, sent)
+                    add("received " + given["outcome"])
+                    if given != reading.received(record, sent):
+                        different.append(["received", where, sent, record])
     assert different == [], different[:3]
     # Something of each kind was compared, and records of the two kinds were met.
-    assert seen["records"] >= 6500 and seen["records refused"] >= 1500 and seen["role views"] >= 12000
-    assert seen["done"] >= 1500 and seen["not done"] >= 2000
-    for outcome in ("accepted", "refused", "duplicate", "conflict"):
+    assert seen["records"] >= 6500 and seen["records refused"] >= 1500 and seen["role views"] >= 8000
+    assert seen["done"] >= 1000 and seen["not done"] >= 1500
+    for rule in ("REC-11", "REC-13", "REC-14"):
+        assert seen.get(rule, 0) >= 300, (rule, seen)
+    for outcome in ("accepted", "refused", "duplicate"):
         assert seen.get(outcome, 0) >= 30, (outcome, seen)
+    assert seen.get("conflict", 0) >= 10, seen
+    for outcome in ("accepted", "refused", "duplicate", "conflict"):
+        assert seen.get("received " + outcome, 0) >= 300, (outcome, seen)

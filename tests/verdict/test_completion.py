@@ -371,6 +371,24 @@ PROTOCOLS = _protocols()
 SHAPED = [(where, protocol) for where, protocol in PROTOCOLS if shape(protocol) is not None]
 """The protocols that have one of the two shapes."""
 
+ENGINE_DIFFERS = frozenset({
+    "KeyKnowledge", "BothNeeded", "ChargedStarts", "ChosenRound", "ChosenRoundOfUuids", "GuardedBridge", "HeldEntryStamp",
+    "JointStart", "LaterMint", "Quotes", "QuotesItemAtOpening", "SeveralMints", "SharpTwo", "ThreePicks",
+})
+"""The protocols for which the decision of completion on one record no
+longer has the steps of the engine.  Since 2026-12-01 the engine is for
+agents that each keep a record (section 9 of the specification): the rule
+that a record mints an entry key once (``OUT-11``) is gone, and a conflict is
+a second value and not a second production.  The decision of completion is
+still the one for one record of a whole enactment, with the engine as it was
+(section 8.4 as it stands; ``docs/section-8-for-peers.md`` says what replaces
+it).  In these fourteen a message of a round mints an entry key, or two
+roles can each produce one parameter.  They are left out of the comparison
+with the engine until the verifier follows the draft; the decision itself is
+still tested for them below."""
+SAME_STEPS = [(where, protocol) for where, protocol in SHAPED if protocol.name not in ENGINE_DIFFERS]
+"""The protocols with a shape whose steps are compared with the engine."""
+
 
 # -- the engine, set by set ---------------------------------------------------------------------
 
@@ -467,7 +485,7 @@ class EngineSets:
         return good
 
 
-@pytest.mark.parametrize(("where", "protocol"), SHAPED, ids=[where for where, _ in SHAPED])
+@pytest.mark.parametrize(("where", "protocol"), SAME_STEPS, ids=[where for where, _ in SAME_STEPS])
 def test_a_step_is_a_transaction_that_the_engine_accepts_and_done_is_don_1(where: str, protocol: Protocol) -> None:
     """The ninth answer's claim 1, run: at each set that the engine reaches
     with two rounds (the comparison is inside ``EngineSets``)."""
@@ -477,8 +495,8 @@ def test_a_step_is_a_transaction_that_the_engine_accepts_and_done_is_don_1(where
 
 def test_the_comparison_with_the_engine_is_made_on_these_many_sets() -> None:
     """So that a change that empties the comparison is seen."""
-    assert len(SHAPED) >= 55
-    total = sum(len(EngineSets.of(protocol, 2).records) for _, protocol in SHAPED)
+    assert len(SHAPED) - len(SAME_STEPS) == len(ENGINE_DIFFERS) and len(SAME_STEPS) >= 55
+    total = sum(len(EngineSets.of(protocol, 2).records) for _, protocol in SAME_STEPS)
     assert total >= 900
 
 
@@ -728,7 +746,7 @@ def test_the_decision_agrees_with_the_engine(where: str, protocol: Protocol) -> 
             assert found.run is None and found.why is None
         case other:
             raise AssertionError(f"{where}: {other!r} is not a decision")
-    if found.by not in (By.ONE_LEVEL, By.ONE_ROUND, By.CHOSEN_ROUND):
+    if found.by not in (By.ONE_LEVEL, By.ONE_ROUND, By.CHOSEN_ROUND) or protocol.name in ENGINE_DIFFERS:
         return
     sets = EngineSets.of(protocol, 1)
     whole = sets.lead_to_a_done_set() == set(sets.records)

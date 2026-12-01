@@ -114,7 +114,7 @@ def test_the_engine_keeps_the_places_and_two_spellings_are_one_message() -> None
     first = Engine(PRICED).step(record, {"protocol": PRICED.content_hash, "message": "Quote", "keys": {}, "out": {"orderId": "o-1", "amount": "9.9"}})
     assert first["outcome"]["outcome"] == "accepted"
     assert first["outcome"]["out"] == {"amount": "9.90"}
-    assert first["record"]["slots"] == [{"message": "Quote", "keys": {"orderId": "o-1"}, "out": {"amount": "9.90"}}]
+    assert first["record"]["slots"] == [{"message": "Quote", "keys": {"orderId": "o-1"}, "in": {}, "out": {"amount": "9.90"}}]
     again = {"protocol": PRICED.content_hash, "message": "Quote", "keys": {}, "out": {"orderId": "o-1", "amount": "9.90"}}
     assert Engine(PRICED).decide(first["record"], again) == {"outcome": "duplicate"}
     other = {"protocol": PRICED.content_hash, "message": "Quote", "keys": {}, "out": {"orderId": "o-1", "amount": "9.91"}}

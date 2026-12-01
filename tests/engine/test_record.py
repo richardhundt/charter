@@ -1,7 +1,8 @@
 """A record of the wrong form is refused, with the rule that it breaks.
 
 The specification's section 9.1: a record has a form (``REC-1`` to
-``REC-8``), and every engine refuses a record that breaks one of those rules
+``REC-8``, and ``REC-12`` for the values that a slot read), and every engine
+refuses a record that breaks one of those rules
 (``REC-10``), with the answer ``{"record": "refused", "rules": [...]}``.  The
 values inside a record are the caller's to keep (``REC-9``): no engine has to
 check that each is a value of its type, and the reference does not (Richard,
@@ -11,6 +12,10 @@ A record has one value for each entry key.  A slot that has another value
 than the seed, or than a slot before it, is a slot of another enactment, and
 every engine refuses the record (``REC-11``; Richard, 2026-11-30: "Yes, build
 it" for the external keys, then "Yes, every entry key").
+
+Since 2026-12-01 a slot has each value of its message, and a record has one
+value at most for a parameter under the keys of its home (``REC-13``) and no
+slot twice (``REC-14``).
 """
 
 from __future__ import annotations
@@ -53,10 +58,11 @@ def _without(record: dict[str, Any], member: str) -> None:
     del record[member]
 
 
-CHECKED = (1, 2, 3, 4, 5, 6, 7, 8, 11)
-"""The rules of a record that an engine checks, by number: the form, and that
-each slot is of the seed's enactment.  ``REC-9`` is not checked, and
-``REC-10`` says what an engine does."""
+CHECKED = (1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14)
+"""The rules of a record that an engine checks, by number: the form, that
+each slot is of the seed's enactment, that a parameter has one value under
+the keys of its home, and that no slot is there twice.  ``REC-9`` is not
+checked, and ``REC-10`` says what an engine does."""
 
 # The rule, what is wrong, and the change to a good record that makes it so.
 CASES: list[tuple[str, str, Callable[[dict[str, Any]], Any]]] = [
@@ -73,6 +79,11 @@ CASES: list[tuple[str, str, Callable[[dict[str, Any]], Any]]] = [
     ("REC-7", "a slot without a key of its message", lambda r: r["slots"][0].update(keys={})),
     ("REC-8", "a slot with an output that its message has not", lambda r: r["slots"][0]["out"].update(n=1)),
     ("REC-11", "a slot with another value for an entry key than the seed", lambda r: r["slots"][0]["keys"].update(id="R-2")),
+    ("REC-12", "a slot with an input that its message has not", lambda r: r["slots"][0]["in"].update(n=1)),
+    ("REC-12", "a slot whose inputs are no object", lambda r: r["slots"][0].update({"in": []})),
+    ("REC-13", "two slots with two values for one parameter", lambda r: r["slots"].append(
+        {"message": "Right", "keys": {"id": "R-1"}, "in": {}, "out": {"p": "from b"}})),
+    ("REC-14", "a slot twice", lambda r: r["slots"].append(copy.deepcopy(r["slots"][0]))),
 ]
 
 
@@ -89,6 +100,7 @@ def test_every_function_that_takes_a_record_refuses_one_of_the_wrong_form(
     for call in (
         lambda: ENGINE.decide(record, RIGHT),
         lambda: ENGINE.step(record, RIGHT),
+        lambda: ENGINE.receive(record, {**RIGHT, "in": {}}),
         lambda: ENGINE.enabled(record, "b"),
         lambda: ENGINE.done(record),
     ):
@@ -145,7 +157,7 @@ def test_each_rule_of_a_records_form_has_one_check_named_by_its_identifier() -> 
 def test_the_rules_of_a_record_are_rules_of_the_specification() -> None:
     text = (ROOT / "docs" / "specification.md").read_text(encoding="utf-8")
     written = set(re.findall(r"^\*\*(REC-[0-9]+)\.\*\*", text, flags=re.MULTILINE))
-    assert written == {f"REC-{n}" for n in range(1, 12)}
+    assert written == {f"REC-{n}" for n in range(1, 15)}
     assert {rule for rule, _, _ in CASES} == {f"REC-{n}" for n in CHECKED}
 
 
@@ -162,11 +174,14 @@ ORDER = """protocol Order {
 def test_a_record_has_one_value_for_an_entry_key_that_a_message_mints() -> None:
     """``id`` is an entry key that ``Ask`` mints; the seed has no value for
     it.  A record with a second ``Ask`` at another value is refused by each
-    function, with ``REC-11``.  The same value twice is one value."""
+    function, with ``REC-11``.  The same slot twice is refused too, with
+    ``REC-14``."""
     protocol = Compiler().compile_one(parse_charter(ORDER), "Order", ORDER)
     engine = Engine(protocol)
     ask = {"protocol": protocol.content_hash, "message": "Ask", "keys": {}, "out": {"id": "A", "item": "apples"}}
     quote = {"protocol": protocol.content_hash, "message": "Quote", "keys": {"id": "A"}, "out": {"price": "2"}}
+    more = {"protocol": protocol.content_hash, "message": "Quote", "keys": {"id": "A"}, "out": {"price": "3"}}
+    sent = {"protocol": protocol.content_hash, "message": "Quote", "keys": {"id": "A"}, "in": {"item": "apples"}, "out": {"price": "2"}}
     record = engine.initial_record({})
     for transaction in (ask, quote):
         record = engine.apply(record, engine.decide(record, transaction))
@@ -175,20 +190,20 @@ def test_a_record_has_one_value_for_an_entry_key_that_a_message_mints() -> None:
     assert engine.decide(record, second) == {"outcome": "refused", "reasons": [{"parameter": "id", "reason": "another enactment"}]}
 
     two_orders = copy.deepcopy(record)
-    two_orders["slots"].append({"message": "Ask", "keys": {"id": "B"}, "out": {"item": "pears"}})
-    for call in (
-        lambda: engine.decide(two_orders, quote),
-        lambda: engine.step(two_orders, quote),
-        lambda: engine.enabled(two_orders, "b"),
-        lambda: engine.done(two_orders),
-    ):
-        with pytest.raises(InvalidRecord) as refused:
-            call()
-        assert refused.value.answer() == {"record": "refused", "rules": ["REC-11"]}
-
+    two_orders["slots"].append({"message": "Ask", "keys": {"id": "B"}, "in": {}, "out": {"item": "pears"}})
     same_twice = copy.deepcopy(record)
-    same_twice["slots"].append({"message": "Ask", "keys": {"id": "A"}, "out": {"item": "apples"}})
-    assert engine.done(same_twice) in (True, False)    # answered: the record has one value for the key
+    same_twice["slots"].append({"message": "Ask", "keys": {"id": "A"}, "in": {}, "out": {"item": "apples"}})
+    for wrong, rule in ((two_orders, "REC-11"), (same_twice, "REC-14")):
+        for call in (
+            lambda: engine.decide(wrong, more),
+            lambda: engine.step(wrong, more),
+            lambda: engine.receive(wrong, sent),
+            lambda: engine.enabled(wrong, "b"),
+            lambda: engine.done(wrong),
+        ):
+            with pytest.raises(InvalidRecord) as refused:
+                call()
+            assert refused.value.answer() == {"record": "refused", "rules": [rule]}
 
 
 def test_a_role_that_the_protocol_has_not_is_refused_with_its_rule() -> None:
@@ -211,7 +226,8 @@ def test_section_9_has_these_rules() -> None:
     written = re.findall(r"^\*\*([A-Z]+-[0-9]+)\.\*\*", section, flags=re.MULTILINE)
     assert len(written) == len(set(written))
     expected = (
-        [f"REC-{n}" for n in range(1, 12)] + [f"TRN-{n}" for n in range(1, 7)] + [f"OUT-{n}" for n in range(1, 12)]
+        [f"REC-{n}" for n in range(1, 15)] + [f"TRN-{n}" for n in range(1, 7)] + [f"OUT-{n}" for n in range(1, 11)] + ["OUT-12"]
         + ["ENG-1", "ENG-2"] + ["TPL-1", "TPL-2", "TPL-3"] + ["DON-1"] + [f"ORD-{n}" for n in range(1, 6)]
+        + [f"RCV-{n}" for n in range(1, 7)] + ["UNI-1", "UNI-2"]
     )
     assert sorted(written) == sorted(expected)

@@ -1,8 +1,8 @@
 # Section 9 for the peer model: a draft
 
-**Status:** draft of 2026-12-01, by Claude, on Richard's word of that day ("Yes, record the peer model as decided and start with section 9"). Richard has not reviewed the text.
+**Status:** draft of 2026-12-01, by Claude, on Richard's word of that day ("Yes, record the peer model as decided and start with section 9"). **The rules of section 9 moved into `specification.md` on 2026-12-01, with the engine** (Richard: "Yes, build it"). The text of each rule below is the text that moved; the specification is now the place to read and to change it. What stays only here: the rule `MSG-9` (section 5.5), which the loader does not check yet; the choices that Claude made; and the account of the decision on entry keys. Richard has not reviewed the text.
 
-**Where it is.** This file is beside `specification.md` and not in it. The reference engine and its vectors are for section 9 as it stands, for one record of a whole enactment. When the engine follows this draft, the text moves into the specification.
+**Where it is.** This file is beside `specification.md`. Until the engine followed it, the specification had section 9 for one record of a whole enactment; that text is in the history of the repository at commit `afc2d70`.
 
 **What it rests on.** The eleventh proof question (`theory/peer-records-proof-question.md`) was answered on 2026-12-01: `theory/peer_records_proofs.md`. The proofs are by hand, by the proof reader, and no machine checked them. Claude ran each counterexample of the answer against a reading of this draft's rules (`experiments/peer_records/draft_checks.py`). The founding note says what was checked. The twelfth proof question (`theory/enactment-key-proof-question.md`), about `MSG-9`, was answered the same day: `theory/enactment_key_proofs.md`, also proofs by hand that no machine checked. Its two scripts print what she sent, and Claude ran a check of its own (`experiments/enactment_key/`).
 

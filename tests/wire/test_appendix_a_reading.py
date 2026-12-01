@@ -23,11 +23,11 @@ PAPERS = ("BSPL ", "LoST ", "RFC ")
 
 def _marks() -> dict[str, str]:
     """The mark of each rule: the text in the last brackets of its
-    paragraph.  ``SAF-1`` is a property (section 1.5); it has a basis and no
-    mark, and it is not here."""
+    paragraph.  ``SAF-1``, ``UNI-1`` and ``UNI-2`` are properties (section
+    1.5); each has a basis and no mark, and they are not here."""
     found: dict[str, str] = {}
     for name, body in re.findall(r"^\*\*([A-Z]+-[0-9]+)\.\*\* (.*)$", SPECIFICATION, flags=re.MULTILINE):
-        if name.startswith("SAF-"):
+        if name.startswith(("SAF-", "UNI-")):
             continue
         ends = re.search(r"\[([^\]]*)\]$", body.rstrip())
         assert ends is not None, f"{name} does not end with a source in brackets"

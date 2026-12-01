@@ -1,5 +1,5 @@
 {
-  "description": "Calls of the functions of an engine and the answer to each (CONF-2; the specification, sections 9 and 10). A vector names a protocol of this file, a function (outcome, next record, templates, done), the inputs of the function and the answer. An engine passes a vector when its answer is equal to 'answer' as JSON values. Where 'answer' is the word 'refused', 'breaks' lists every rule that the input breaks, and an engine passes when it refuses the input and names one or more of those rules and no other. 'rules' lists the rules that the vector tests.",
+  "description": "Calls of the functions of an engine and the answer to each (CONF-2; the specification, sections 9 and 10). A vector names a protocol of this file, a function (outcome, next record, templates, done, received), the inputs of the function and the answer. An engine passes a vector when its answer is equal to 'answer' as JSON values. Where 'answer' is the word 'refused', 'breaks' lists every rule that the input breaks, and an engine passes when it refuses the input and names one or more of those rules and no other. 'rules' lists the rules that the vector tests.",
   "protocols": {
     "Race": {
       "form": "flint.protocol/1",
@@ -312,123 +312,6 @@
         }
       ]
     },
-    "OneRoundWins": {
-      "form": "flint.protocol/1",
-      "name": "OneRoundWins",
-      "roles": [
-        {
-          "name": "a",
-          "type": "Agent"
-        },
-        {
-          "name": "b",
-          "type": "Agent"
-        },
-        {
-          "name": "c",
-          "type": "Agent"
-        }
-      ],
-      "parameters": [
-        {
-          "name": "id",
-          "is": "out",
-          "key": true,
-          "type": {
-            "type": "scalar",
-            "name": "String"
-          }
-        },
-        {
-          "name": "pick",
-          "is": "out",
-          "key": true,
-          "type": {
-            "type": "scalar",
-            "name": "String"
-          }
-        },
-        {
-          "name": "r",
-          "is": "out",
-          "key": true,
-          "type": {
-            "type": "scalar",
-            "name": "String"
-          }
-        },
-        {
-          "name": "result",
-          "is": "out",
-          "key": false,
-          "type": {
-            "type": "scalar",
-            "name": "String"
-          }
-        }
-      ],
-      "messages": [
-        {
-          "name": "Close",
-          "sender": "a",
-          "receiver": "b",
-          "in": [
-            "id",
-            "pick"
-          ],
-          "out": [
-            "result"
-          ],
-          "nil": []
-        },
-        {
-          "name": "Open",
-          "sender": "a",
-          "receiver": "b",
-          "in": [],
-          "out": [
-            "id"
-          ],
-          "nil": []
-        },
-        {
-          "name": "Pick",
-          "sender": "b",
-          "receiver": "a",
-          "in": [
-            "id",
-            "r"
-          ],
-          "out": [
-            "pick"
-          ],
-          "nil": []
-        },
-        {
-          "name": "Round",
-          "sender": "a",
-          "receiver": "b",
-          "in": [
-            "id"
-          ],
-          "out": [
-            "r"
-          ],
-          "nil": []
-        },
-        {
-          "name": "Whole",
-          "sender": "c",
-          "receiver": "b",
-          "in": [],
-          "out": [
-            "id",
-            "pick"
-          ],
-          "nil": []
-        }
-      ]
-    },
     "TwoOpenings": {
       "form": "flint.protocol/1",
       "name": "TwoOpenings",
@@ -495,6 +378,139 @@
           "nil": []
         }
       ]
+    },
+    "Desk": {
+      "form": "flint.protocol/1",
+      "name": "Desk",
+      "roles": [
+        {
+          "name": "buyer",
+          "type": "Agent"
+        },
+        {
+          "name": "clerk",
+          "type": "Agent"
+        },
+        {
+          "name": "seller",
+          "type": "Agent"
+        }
+      ],
+      "parameters": [
+        {
+          "name": "id",
+          "is": "in",
+          "key": true,
+          "type": {
+            "type": "scalar",
+            "name": "String"
+          }
+        },
+        {
+          "name": "item",
+          "is": "out",
+          "key": false,
+          "type": {
+            "type": "scalar",
+            "name": "String"
+          }
+        },
+        {
+          "name": "limit",
+          "is": "in",
+          "key": false,
+          "type": {
+            "type": "scalar",
+            "name": "Integer"
+          }
+        },
+        {
+          "name": "memo",
+          "is": "out",
+          "key": false,
+          "type": {
+            "type": "scalar",
+            "name": "String"
+          }
+        },
+        {
+          "name": "price",
+          "is": "out",
+          "key": false,
+          "type": {
+            "type": "scalar",
+            "name": "Decimal",
+            "precision": 8,
+            "scale": 2
+          }
+        }
+      ],
+      "messages": [
+        {
+          "name": "Ask",
+          "sender": "buyer",
+          "receiver": "seller",
+          "in": [
+            "id",
+            "limit"
+          ],
+          "out": [
+            "item"
+          ],
+          "nil": []
+        },
+        {
+          "name": "Echo",
+          "sender": "clerk",
+          "receiver": "buyer",
+          "in": [
+            "id",
+            "item",
+            "memo"
+          ],
+          "out": [],
+          "nil": []
+        },
+        {
+          "name": "Offer",
+          "sender": "clerk",
+          "receiver": "buyer",
+          "in": [
+            "id",
+            "limit"
+          ],
+          "out": [
+            "price"
+          ],
+          "nil": []
+        },
+        {
+          "name": "Quote",
+          "sender": "seller",
+          "receiver": "buyer",
+          "in": [
+            "id",
+            "item"
+          ],
+          "out": [
+            "price"
+          ],
+          "nil": []
+        },
+        {
+          "name": "Tell",
+          "sender": "seller",
+          "receiver": "clerk",
+          "in": [
+            "id",
+            "item"
+          ],
+          "out": [
+            "memo"
+          ],
+          "nil": []
+        }
+      ]
     }
   },
   "vectors": [
@@ -517,6 +533,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -555,6 +572,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -595,6 +613,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -633,6 +652,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -674,6 +694,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -744,6 +765,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             },
@@ -785,6 +807,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -823,6 +846,7 @@
           {
             "message": "Left",
             "keys": {},
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -863,6 +887,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a",
               "n": 1
@@ -904,6 +929,7 @@
             "keys": {
               "id": "R-2"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -944,6 +970,7 @@
             "keys": {
               "id": "R-2"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -972,6 +999,7 @@
             "keys": {
               "id": "C-1"
             },
+            "in": {},
             "out": {
               "item": "apples"
             }
@@ -981,6 +1009,7 @@
             "keys": {
               "id": "C-2"
             },
+            "in": {},
             "out": {
               "item": "pears"
             }
@@ -989,6 +1018,261 @@
       },
       "breaks": [
         "REC-11"
+      ],
+      "answer": "refused"
+    },
+    {
+      "name": "a slot with an input that its message has not",
+      "rules": [
+        "REC-12",
+        "REC-10"
+      ],
+      "protocol": "Race",
+      "function": "outcome",
+      "record": {
+        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "seed": {
+          "id": "R-1"
+        },
+        "slots": [
+          {
+            "message": "Left",
+            "keys": {
+              "id": "R-1"
+            },
+            "in": {
+              "n": 1
+            },
+            "out": {
+              "p": "from a"
+            }
+          }
+        ]
+      },
+      "transaction": {
+        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "message": "Right",
+        "keys": {
+          "id": "R-1"
+        },
+        "out": {
+          "p": "from b"
+        }
+      },
+      "breaks": [
+        "REC-12"
+      ],
+      "answer": "refused"
+    },
+    {
+      "name": "a slot without the value of an input",
+      "rules": [
+        "REC-12",
+        "REC-10"
+      ],
+      "protocol": "Desk",
+      "function": "done",
+      "record": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
+        "slots": [
+          {
+            "message": "Ask",
+            "keys": {
+              "id": "D-1"
+            },
+            "in": {},
+            "out": {
+              "item": "figs"
+            }
+          }
+        ]
+      },
+      "breaks": [
+        "REC-12"
+      ],
+      "answer": "refused"
+    },
+    {
+      "name": "two slots with two values for a parameter under the keys of its home",
+      "rules": [
+        "REC-13",
+        "REC-10"
+      ],
+      "protocol": "Race",
+      "function": "outcome",
+      "record": {
+        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "seed": {
+          "id": "R-1"
+        },
+        "slots": [
+          {
+            "message": "Left",
+            "keys": {
+              "id": "R-1"
+            },
+            "in": {},
+            "out": {
+              "p": "from a"
+            }
+          },
+          {
+            "message": "Right",
+            "keys": {
+              "id": "R-1"
+            },
+            "in": {},
+            "out": {
+              "p": "from b"
+            }
+          }
+        ]
+      },
+      "transaction": {
+        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "message": "Right",
+        "keys": {
+          "id": "R-1"
+        },
+        "out": {
+          "p": "from b"
+        }
+      },
+      "breaks": [
+        "REC-13"
+      ],
+      "answer": "refused"
+    },
+    {
+      "name": "a slot with another value for an external parameter than the seed",
+      "rules": [
+        "REC-13",
+        "REC-10"
+      ],
+      "protocol": "Desk",
+      "function": "templates",
+      "role": "seller",
+      "record": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
+        "slots": [
+          {
+            "message": "Ask",
+            "keys": {
+              "id": "D-1"
+            },
+            "in": {
+              "limit": 11
+            },
+            "out": {
+              "item": "figs"
+            }
+          }
+        ]
+      },
+      "breaks": [
+        "REC-13"
+      ],
+      "answer": "refused"
+    },
+    {
+      "name": "a slot twice",
+      "rules": [
+        "REC-14",
+        "REC-10"
+      ],
+      "protocol": "Race",
+      "function": "outcome",
+      "record": {
+        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "seed": {
+          "id": "R-1"
+        },
+        "slots": [
+          {
+            "message": "Left",
+            "keys": {
+              "id": "R-1"
+            },
+            "in": {},
+            "out": {
+              "p": "from a"
+            }
+          },
+          {
+            "message": "Left",
+            "keys": {
+              "id": "R-1"
+            },
+            "in": {},
+            "out": {
+              "p": "from a"
+            }
+          }
+        ]
+      },
+      "transaction": {
+        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "message": "Right",
+        "keys": {
+          "id": "R-1"
+        },
+        "out": {
+          "p": "from b"
+        }
+      },
+      "breaks": [
+        "REC-14"
+      ],
+      "answer": "refused"
+    },
+    {
+      "name": "a record of the wrong form, given with a sent message",
+      "rules": [
+        "REC-5",
+        "REC-10"
+      ],
+      "protocol": "Race",
+      "function": "received",
+      "record": {
+        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "seed": {
+          "id": "R-1"
+        },
+        "slots": [
+          {
+            "message": "Left",
+            "keys": {
+              "id": "R-1"
+            },
+            "in": {},
+            "out": {
+              "p": "from a"
+            },
+            "extra": 1
+          }
+        ]
+      },
+      "sent": {
+        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "message": "Right",
+        "keys": {
+          "id": "R-1"
+        },
+        "out": {
+          "p": "from b"
+        },
+        "in": {}
+      },
+      "breaks": [
+        "REC-5"
       ],
       "answer": "refused"
     },
@@ -1030,6 +1314,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -1060,6 +1345,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -1100,6 +1386,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -1151,6 +1438,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -1194,6 +1482,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -1237,6 +1526,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -1285,6 +1575,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -1363,6 +1654,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -1413,6 +1705,7 @@
             "keys": {
               "id": "C-1"
             },
+            "in": {},
             "out": {
               "item": "apples"
             }
@@ -1464,6 +1757,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -1517,6 +1811,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -1526,6 +1821,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "box": {
                 "w": 2
@@ -1570,6 +1866,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -1579,6 +1876,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "box": {
                 "w": 2
@@ -1624,6 +1922,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -1666,6 +1965,7 @@
             "keys": {
               "id": "C-1"
             },
+            "in": {},
             "out": {
               "item": "apples"
             }
@@ -1710,6 +2010,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -1719,6 +2020,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "box": {
                 "w": 2
@@ -1805,6 +2107,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -1814,6 +2117,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "box": {
                 "w": 2
@@ -1868,6 +2172,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -1877,6 +2182,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "box": {
                 "w": 2
@@ -1890,6 +2196,9 @@
               "id": "R-1",
               "r": "1"
             },
+            "in": {
+              "p": "from a"
+            },
             "out": {}
           },
           {
@@ -1898,6 +2207,7 @@
               "id": "R-1",
               "r": "1"
             },
+            "in": {},
             "out": {
               "note": "late"
             }
@@ -1944,6 +2254,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -1953,6 +2264,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "box": {
                 "w": 2
@@ -1965,6 +2277,9 @@
             "keys": {
               "id": "R-1",
               "r": "1"
+            },
+            "in": {
+              "p": "from a"
             },
             "out": {}
           }
@@ -2014,6 +2329,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -2044,7 +2360,54 @@
       }
     },
     {
-      "name": "conflict: two outputs that one slot already produced",
+      "name": "accepted: an equal value from a sender that has not seen the first",
+      "rules": [
+        "OUT-10"
+      ],
+      "protocol": "Race",
+      "function": "outcome",
+      "record": {
+        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "seed": {
+          "id": "R-1"
+        },
+        "slots": [
+          {
+            "message": "Left",
+            "keys": {
+              "id": "R-1"
+            },
+            "in": {},
+            "out": {
+              "p": "from a"
+            }
+          }
+        ]
+      },
+      "transaction": {
+        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "message": "Right",
+        "keys": {
+          "id": "R-1"
+        },
+        "out": {
+          "p": "from a"
+        }
+      },
+      "answer": {
+        "outcome": "accepted",
+        "message": "Right",
+        "keys": {
+          "id": "R-1"
+        },
+        "in": {},
+        "out": {
+          "p": "from a"
+        }
+      }
+    },
+    {
+      "name": "conflict: two outputs for which one slot has two other values",
       "rules": [
         "OUT-10",
         "ORD-3"
@@ -2062,6 +2425,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -2071,6 +2435,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "box": {
                 "w": 2
@@ -2114,7 +2479,7 @@
       }
     },
     {
-      "name": "conflict: a key that another message minted with the same value",
+      "name": "accepted: a key that another message minted with the same value",
       "rules": [
         "OUT-10"
       ],
@@ -2131,6 +2496,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -2140,6 +2506,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "box": {
                 "w": 2
@@ -2152,6 +2519,9 @@
             "keys": {
               "id": "R-1",
               "r": "1"
+            },
+            "in": {
+              "p": "from a"
             },
             "out": {}
           }
@@ -2168,17 +2538,14 @@
         }
       },
       "answer": {
-        "outcome": "conflict",
-        "collisions": [
-          {
-            "parameter": "r",
-            "message": "Round",
-            "keys": {
-              "id": "R-1",
-              "r": "1"
-            }
-          }
-        ]
+        "outcome": "accepted",
+        "message": "Lap",
+        "keys": {
+          "id": "R-1",
+          "r": "1"
+        },
+        "in": {},
+        "out": {}
       }
     },
     {
@@ -2200,6 +2567,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -2209,6 +2577,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "box": {
                 "w": 2
@@ -2221,6 +2590,9 @@
             "keys": {
               "id": "R-1",
               "r": "1"
+            },
+            "in": {
+              "p": "from a"
             },
             "out": {}
           }
@@ -2250,479 +2622,89 @@
       }
     },
     {
-      "name": "accepted: a message of a round mints an entry key that the record has no value for",
+      "name": "accepted: an input has the value that the sender has seen, in a message that only read it",
       "rules": [
-        "OUT-11",
-        "OUT-3"
+        "OUT-3",
+        "OUT-8"
       ],
-      "protocol": "OneRoundWins",
+      "protocol": "Desk",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
-        "seed": {},
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
         "slots": [
           {
-            "message": "Open",
+            "message": "Tell",
             "keys": {
-              "id": "W-1"
+              "id": "D-1"
             },
-            "out": {}
-          },
-          {
-            "message": "Round",
-            "keys": {
-              "id": "W-1",
-              "r": "1"
+            "in": {
+              "item": "figs"
             },
-            "out": {}
-          },
-          {
-            "message": "Round",
-            "keys": {
-              "id": "W-1",
-              "r": "2"
-            },
-            "out": {}
+            "out": {
+              "memo": "weigh them"
+            }
           }
         ]
       },
       "transaction": {
-        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
-        "message": "Pick",
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "message": "Echo",
         "keys": {
-          "id": "W-1",
-          "r": "2"
+          "id": "D-1"
         },
-        "out": {
-          "pick": "P"
-        }
+        "out": {}
       },
       "answer": {
         "outcome": "accepted",
-        "message": "Pick",
+        "message": "Echo",
         "keys": {
-          "id": "W-1",
-          "pick": "P",
-          "r": "2"
+          "id": "D-1"
         },
-        "in": {},
+        "in": {
+          "item": "figs",
+          "memo": "weigh them"
+        },
         "out": {}
       }
     },
     {
-      "name": "refused: a message of another round mints the entry key again",
-      "rules": [
-        "OUT-11",
-        "OUT-6",
-        "OUT-2"
-      ],
-      "protocol": "OneRoundWins",
-      "function": "outcome",
-      "record": {
-        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
-        "seed": {},
-        "slots": [
-          {
-            "message": "Open",
-            "keys": {
-              "id": "W-1"
-            },
-            "out": {}
-          },
-          {
-            "message": "Round",
-            "keys": {
-              "id": "W-1",
-              "r": "1"
-            },
-            "out": {}
-          },
-          {
-            "message": "Round",
-            "keys": {
-              "id": "W-1",
-              "r": "2"
-            },
-            "out": {}
-          },
-          {
-            "message": "Pick",
-            "keys": {
-              "id": "W-1",
-              "pick": "P",
-              "r": "2"
-            },
-            "out": {}
-          }
-        ]
-      },
-      "transaction": {
-        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
-        "message": "Pick",
-        "keys": {
-          "id": "W-1",
-          "r": "1"
-        },
-        "out": {
-          "pick": "P"
-        }
-      },
-      "answer": {
-        "outcome": "refused",
-        "reasons": [
-          {
-            "parameter": "pick",
-            "reason": "already minted"
-          }
-        ]
-      }
-    },
-    {
-      "name": "another enactment comes before already minted",
-      "rules": [
-        "OUT-7",
-        "OUT-2"
-      ],
-      "protocol": "OneRoundWins",
-      "function": "outcome",
-      "record": {
-        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
-        "seed": {},
-        "slots": [
-          {
-            "message": "Open",
-            "keys": {
-              "id": "W-1"
-            },
-            "out": {}
-          },
-          {
-            "message": "Round",
-            "keys": {
-              "id": "W-1",
-              "r": "1"
-            },
-            "out": {}
-          },
-          {
-            "message": "Round",
-            "keys": {
-              "id": "W-1",
-              "r": "2"
-            },
-            "out": {}
-          },
-          {
-            "message": "Pick",
-            "keys": {
-              "id": "W-1",
-              "pick": "P",
-              "r": "2"
-            },
-            "out": {}
-          }
-        ]
-      },
-      "transaction": {
-        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
-        "message": "Pick",
-        "keys": {
-          "id": "W-1",
-          "r": "1"
-        },
-        "out": {
-          "pick": "Q"
-        }
-      },
-      "answer": {
-        "outcome": "refused",
-        "reasons": [
-          {
-            "parameter": "pick",
-            "reason": "another enactment"
-          }
-        ]
-      }
-    },
-    {
-      "name": "duplicate comes before already minted",
-      "rules": [
-        "OUT-5",
-        "OUT-2"
-      ],
-      "protocol": "OneRoundWins",
-      "function": "outcome",
-      "record": {
-        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
-        "seed": {},
-        "slots": [
-          {
-            "message": "Open",
-            "keys": {
-              "id": "W-1"
-            },
-            "out": {}
-          },
-          {
-            "message": "Round",
-            "keys": {
-              "id": "W-1",
-              "r": "1"
-            },
-            "out": {}
-          },
-          {
-            "message": "Round",
-            "keys": {
-              "id": "W-1",
-              "r": "2"
-            },
-            "out": {}
-          },
-          {
-            "message": "Pick",
-            "keys": {
-              "id": "W-1",
-              "pick": "P",
-              "r": "2"
-            },
-            "out": {}
-          }
-        ]
-      },
-      "transaction": {
-        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
-        "message": "Pick",
-        "keys": {
-          "id": "W-1",
-          "r": "2"
-        },
-        "out": {
-          "pick": "P"
-        }
-      },
-      "answer": {
-        "outcome": "duplicate"
-      }
-    },
-    {
-      "name": "already known comes before already minted",
+      "name": "refused: the sender has not received the message that has its inputs",
       "rules": [
         "OUT-8",
-        "OUT-2"
+        "ORD-1"
       ],
-      "protocol": "OneRoundWins",
+      "protocol": "Desk",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
-        "seed": {},
-        "slots": [
-          {
-            "message": "Open",
-            "keys": {
-              "id": "W-1"
-            },
-            "out": {}
-          },
-          {
-            "message": "Round",
-            "keys": {
-              "id": "W-1",
-              "r": "1"
-            },
-            "out": {}
-          },
-          {
-            "message": "Round",
-            "keys": {
-              "id": "W-1",
-              "r": "2"
-            },
-            "out": {}
-          },
-          {
-            "message": "Pick",
-            "keys": {
-              "id": "W-1",
-              "pick": "P",
-              "r": "2"
-            },
-            "out": {}
-          },
-          {
-            "message": "Close",
-            "keys": {
-              "id": "W-1",
-              "pick": "P"
-            },
-            "out": {
-              "result": "ok"
-            }
-          }
-        ]
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
+        "slots": []
       },
       "transaction": {
-        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
-        "message": "Pick",
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "message": "Echo",
         "keys": {
-          "id": "W-1",
-          "r": "1"
+          "id": "D-1"
         },
-        "out": {
-          "pick": "P"
-        }
+        "out": {}
       },
       "answer": {
         "outcome": "refused",
         "reasons": [
           {
-            "parameter": "pick",
-            "reason": "already known"
-          }
-        ]
-      }
-    },
-    {
-      "name": "an input that the sender does not know comes before already minted",
-      "rules": [
-        "OUT-8",
-        "OUT-2"
-      ],
-      "protocol": "OneRoundWins",
-      "function": "outcome",
-      "record": {
-        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
-        "seed": {},
-        "slots": [
-          {
-            "message": "Open",
-            "keys": {
-              "id": "W-1"
-            },
-            "out": {}
-          },
-          {
-            "message": "Round",
-            "keys": {
-              "id": "W-1",
-              "r": "1"
-            },
-            "out": {}
-          },
-          {
-            "message": "Round",
-            "keys": {
-              "id": "W-1",
-              "r": "2"
-            },
-            "out": {}
-          },
-          {
-            "message": "Pick",
-            "keys": {
-              "id": "W-1",
-              "pick": "P",
-              "r": "2"
-            },
-            "out": {}
-          }
-        ]
-      },
-      "transaction": {
-        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
-        "message": "Pick",
-        "keys": {
-          "id": "W-1",
-          "r": "3"
-        },
-        "out": {
-          "pick": "P"
-        }
-      },
-      "answer": {
-        "outcome": "refused",
-        "reasons": [
-          {
-            "parameter": "r",
+            "parameter": "item",
             "reason": "unknown"
-          }
-        ]
-      }
-    },
-    {
-      "name": "conflict comes before already minted",
-      "rules": [
-        "OUT-10",
-        "OUT-2",
-        "ORD-3"
-      ],
-      "protocol": "OneRoundWins",
-      "function": "outcome",
-      "record": {
-        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
-        "seed": {},
-        "slots": [
-          {
-            "message": "Open",
-            "keys": {
-              "id": "W-1"
-            },
-            "out": {}
           },
           {
-            "message": "Round",
-            "keys": {
-              "id": "W-1",
-              "r": "1"
-            },
-            "out": {}
-          },
-          {
-            "message": "Round",
-            "keys": {
-              "id": "W-1",
-              "r": "2"
-            },
-            "out": {}
-          },
-          {
-            "message": "Pick",
-            "keys": {
-              "id": "W-1",
-              "pick": "P",
-              "r": "2"
-            },
-            "out": {}
-          }
-        ]
-      },
-      "transaction": {
-        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
-        "message": "Whole",
-        "keys": {},
-        "out": {
-          "id": "W-1",
-          "pick": "P"
-        }
-      },
-      "answer": {
-        "outcome": "conflict",
-        "collisions": [
-          {
-            "parameter": "id",
-            "message": "Open",
-            "keys": {
-              "id": "W-1"
-            }
-          },
-          {
-            "parameter": "pick",
-            "message": "Pick",
-            "keys": {
-              "id": "W-1",
-              "pick": "P",
-              "r": "2"
-            }
+            "parameter": "memo",
+            "reason": "unknown"
           }
         ]
       }
@@ -2747,6 +2729,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -2756,6 +2739,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "box": {
                 "w": 2
@@ -2788,6 +2772,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -2797,6 +2782,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "box": {
                 "w": 2
@@ -2809,6 +2795,9 @@
             "keys": {
               "id": "R-1",
               "r": "1"
+            },
+            "in": {
+              "p": "from a"
             },
             "out": {}
           }
@@ -2832,6 +2821,7 @@
             "keys": {
               "id": "C-1"
             },
+            "in": {},
             "out": {
               "item": "apples"
             }
@@ -2861,6 +2851,7 @@
             "keys": {
               "id": "C-1"
             },
+            "in": {},
             "out": {
               "item": "apples"
             }
@@ -2870,6 +2861,9 @@
             "keys": {
               "id": "C-1",
               "r": "1"
+            },
+            "in": {
+              "item": "apples"
             },
             "out": {
               "price": "2.50"
@@ -2896,6 +2890,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -2925,8 +2920,60 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "the accepted outcome of a sent message adds a slot with each value of the message",
+      "rules": [
+        "ENG-2",
+        "ORD-4"
+      ],
+      "protocol": "Desk",
+      "function": "next record",
+      "record": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
+        "slots": []
+      },
+      "outcome": {
+        "outcome": "accepted",
+        "message": "Tell",
+        "keys": {
+          "id": "D-1"
+        },
+        "in": {
+          "item": "figs"
+        },
+        "out": {
+          "memo": "weigh them"
+        }
+      },
+      "answer": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
+        "slots": [
+          {
+            "message": "Tell",
+            "keys": {
+              "id": "D-1"
+            },
+            "in": {
+              "item": "figs"
+            },
+            "out": {
+              "memo": "weigh them"
             }
           }
         ]
@@ -2950,6 +2997,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -3024,6 +3072,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -3066,6 +3115,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -3075,6 +3125,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "box": {
                 "w": 2
@@ -3088,6 +3139,9 @@
               "id": "R-1",
               "r": "1"
             },
+            "in": {
+              "p": "from a"
+            },
             "out": {}
           },
           {
@@ -3095,6 +3149,9 @@
             "keys": {
               "id": "R-1",
               "r": "2"
+            },
+            "in": {
+              "p": "from a"
             },
             "out": {}
           }
@@ -3188,6 +3245,7 @@
             "keys": {
               "id": "C-1"
             },
+            "in": {},
             "out": {
               "item": "apples"
             }
@@ -3198,174 +3256,79 @@
       "answer": []
     },
     {
-      "name": "a message of a round that mints an entry key, before the record has a value for the key",
+      "name": "a role is offered a message that reads values it has seen in a message that only read one of them",
       "rules": [
         "TPL-3"
       ],
-      "protocol": "OneRoundWins",
+      "protocol": "Desk",
       "function": "templates",
       "record": {
-        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
-        "seed": {},
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
         "slots": [
           {
-            "message": "Open",
+            "message": "Tell",
             "keys": {
-              "id": "W-1"
+              "id": "D-1"
             },
-            "out": {}
-          },
-          {
-            "message": "Round",
-            "keys": {
-              "id": "W-1",
-              "r": "1"
+            "in": {
+              "item": "figs"
             },
-            "out": {}
-          },
-          {
-            "message": "Round",
-            "keys": {
-              "id": "W-1",
-              "r": "2"
-            },
-            "out": {}
+            "out": {
+              "memo": "weigh them"
+            }
           }
         ]
       },
-      "role": "b",
+      "role": "clerk",
       "answer": [
         {
-          "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
-          "message": "Pick",
+          "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+          "message": "Echo",
           "keys": {
-            "id": "W-1",
-            "r": "1"
+            "id": "D-1"
           },
-          "in": {},
-          "supply": [
-            "pick"
-          ]
+          "in": {
+            "item": "figs",
+            "memo": "weigh them"
+          },
+          "supply": []
         },
         {
-          "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
-          "message": "Pick",
+          "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+          "message": "Offer",
           "keys": {
-            "id": "W-1",
-            "r": "2"
+            "id": "D-1"
           },
-          "in": {},
+          "in": {
+            "limit": 10
+          },
           "supply": [
-            "pick"
+            "price"
           ]
         }
       ]
     },
     {
-      "name": "a message of a round that mints an entry key is not offered once the record has a value for the key",
+      "name": "an agent that has received nothing is offered no answer",
       "rules": [
-        "TPL-3",
-        "OUT-11"
+        "TPL-3"
       ],
-      "protocol": "OneRoundWins",
+      "protocol": "Desk",
       "function": "templates",
       "record": {
-        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
-        "seed": {},
-        "slots": [
-          {
-            "message": "Open",
-            "keys": {
-              "id": "W-1"
-            },
-            "out": {}
-          },
-          {
-            "message": "Round",
-            "keys": {
-              "id": "W-1",
-              "r": "1"
-            },
-            "out": {}
-          },
-          {
-            "message": "Round",
-            "keys": {
-              "id": "W-1",
-              "r": "2"
-            },
-            "out": {}
-          },
-          {
-            "message": "Pick",
-            "keys": {
-              "id": "W-1",
-              "pick": "P",
-              "r": "2"
-            },
-            "out": {}
-          }
-        ]
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
+        "slots": []
       },
-      "role": "b",
+      "role": "seller",
       "answer": []
-    },
-    {
-      "name": "one round gave the enactment its entry key, and the other round is not half made",
-      "rules": [
-        "DON-1"
-      ],
-      "protocol": "OneRoundWins",
-      "function": "done",
-      "record": {
-        "protocol": "sha256:a7ee611ac2443c34a4b77e416263eb3041d6c4eb1fa2a61272919e0c1cda1117",
-        "seed": {},
-        "slots": [
-          {
-            "message": "Open",
-            "keys": {
-              "id": "W-1"
-            },
-            "out": {}
-          },
-          {
-            "message": "Round",
-            "keys": {
-              "id": "W-1",
-              "r": "1"
-            },
-            "out": {}
-          },
-          {
-            "message": "Round",
-            "keys": {
-              "id": "W-1",
-              "r": "2"
-            },
-            "out": {}
-          },
-          {
-            "message": "Pick",
-            "keys": {
-              "id": "W-1",
-              "pick": "P",
-              "r": "2"
-            },
-            "out": {}
-          },
-          {
-            "message": "Close",
-            "keys": {
-              "id": "W-1",
-              "pick": "P"
-            },
-            "out": {
-              "result": "ok"
-            }
-          }
-        ]
-      },
-      "answer": true
     },
     {
       "name": "no whole binding yet",
@@ -3385,6 +3348,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -3394,6 +3358,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "box": {
                 "w": 2
@@ -3423,6 +3388,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -3432,6 +3398,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "box": {
                 "w": 2
@@ -3445,6 +3412,9 @@
               "id": "R-1",
               "r": "1"
             },
+            "in": {
+              "p": "from a"
+            },
             "out": {}
           },
           {
@@ -3453,6 +3423,7 @@
               "id": "R-1",
               "r": "1"
             },
+            "in": {},
             "out": {
               "verdict": "ok"
             }
@@ -3479,6 +3450,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "p": "from a"
             }
@@ -3488,6 +3460,7 @@
             "keys": {
               "id": "R-1"
             },
+            "in": {},
             "out": {
               "box": {
                 "w": 2
@@ -3501,6 +3474,9 @@
               "id": "R-1",
               "r": "1"
             },
+            "in": {
+              "p": "from a"
+            },
             "out": {}
           },
           {
@@ -3509,6 +3485,7 @@
               "id": "R-1",
               "r": "1"
             },
+            "in": {},
             "out": {
               "verdict": "ok"
             }
@@ -3518,6 +3495,9 @@
             "keys": {
               "id": "R-1",
               "r": "2"
+            },
+            "in": {
+              "p": "from a"
             },
             "out": {}
           }
@@ -3555,6 +3535,7 @@
             "keys": {
               "id": "C-1"
             },
+            "in": {},
             "out": {
               "item": "apples"
             }
@@ -3564,6 +3545,9 @@
             "keys": {
               "id": "C-1",
               "r": "1"
+            },
+            "in": {
+              "item": "apples"
             },
             "out": {
               "price": "2.50"
@@ -3575,6 +3559,9 @@
               "id": "C-1",
               "r": "1",
               "s": "1"
+            },
+            "in": {
+              "price": "2.50"
             },
             "out": {
               "step": "packed"
@@ -3600,6 +3587,7 @@
             "keys": {
               "id": "C-1"
             },
+            "in": {},
             "out": {
               "item": "apples"
             }
@@ -3609,6 +3597,9 @@
             "keys": {
               "id": "C-1",
               "r": "1"
+            },
+            "in": {
+              "item": "apples"
             },
             "out": {
               "price": "2.50"
@@ -3621,6 +3612,9 @@
               "r": "1",
               "s": "1"
             },
+            "in": {
+              "price": "2.50"
+            },
             "out": {
               "step": "packed"
             }
@@ -3630,6 +3624,9 @@
             "keys": {
               "id": "C-1",
               "r": "2"
+            },
+            "in": {
+              "item": "apples"
             },
             "out": {
               "price": "3.00"
@@ -3655,6 +3652,7 @@
             "keys": {
               "id": "C-1"
             },
+            "in": {},
             "out": {
               "item": "apples"
             }
@@ -3664,6 +3662,9 @@
             "keys": {
               "id": "C-1",
               "r": "1"
+            },
+            "in": {
+              "item": "apples"
             },
             "out": {
               "price": "2.50"
@@ -3689,6 +3690,7 @@
             "keys": {
               "x": "1"
             },
+            "in": {},
             "out": {}
           },
           {
@@ -3696,6 +3698,7 @@
             "keys": {
               "r": "1"
             },
+            "in": {},
             "out": {}
           }
         ]
@@ -3718,6 +3721,7 @@
             "keys": {
               "x": "1"
             },
+            "in": {},
             "out": {}
           },
           {
@@ -3725,6 +3729,7 @@
             "keys": {
               "r": "1"
             },
+            "in": {},
             "out": {}
           },
           {
@@ -3733,11 +3738,982 @@
               "r": "1",
               "x": "1"
             },
+            "in": {},
             "out": {}
           }
         ]
       },
       "answer": true
+    },
+    {
+      "name": "received: accepted, with each value in its normal form",
+      "rules": [
+        "RCV-5",
+        "RCV-6",
+        "OUT-1"
+      ],
+      "protocol": "Desk",
+      "function": "received",
+      "record": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
+        "slots": []
+      },
+      "sent": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "message": "Ask",
+        "keys": {
+          "id": "D-1"
+        },
+        "in": {
+          "limit": 10.0
+        },
+        "out": {
+          "item": "figs"
+        }
+      },
+      "answer": {
+        "outcome": "accepted",
+        "message": "Ask",
+        "keys": {
+          "id": "D-1"
+        },
+        "in": {
+          "limit": 10
+        },
+        "out": {
+          "item": "figs"
+        }
+      }
+    },
+    {
+      "name": "received: a message that arrives before the message that produced its input",
+      "rules": [
+        "RCV-5",
+        "RCV-6"
+      ],
+      "protocol": "Desk",
+      "function": "received",
+      "record": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
+        "slots": []
+      },
+      "sent": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "message": "Tell",
+        "keys": {
+          "id": "D-1"
+        },
+        "in": {
+          "item": "figs"
+        },
+        "out": {
+          "memo": "weigh them"
+        }
+      },
+      "answer": {
+        "outcome": "accepted",
+        "message": "Tell",
+        "keys": {
+          "id": "D-1"
+        },
+        "in": {
+          "item": "figs"
+        },
+        "out": {
+          "memo": "weigh them"
+        }
+      }
+    },
+    {
+      "name": "received: duplicate",
+      "rules": [
+        "RCV-5",
+        "REC-14"
+      ],
+      "protocol": "Desk",
+      "function": "received",
+      "record": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
+        "slots": [
+          {
+            "message": "Ask",
+            "keys": {
+              "id": "D-1"
+            },
+            "in": {
+              "limit": 10
+            },
+            "out": {
+              "item": "figs"
+            }
+          }
+        ]
+      },
+      "sent": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "message": "Ask",
+        "keys": {
+          "id": "D-1"
+        },
+        "in": {
+          "limit": 10
+        },
+        "out": {
+          "item": "figs"
+        }
+      },
+      "answer": {
+        "outcome": "duplicate"
+      }
+    },
+    {
+      "name": "received: duplicate, a value written in another form",
+      "rules": [
+        "RCV-5"
+      ],
+      "protocol": "Desk",
+      "function": "received",
+      "record": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
+        "slots": [
+          {
+            "message": "Ask",
+            "keys": {
+              "id": "D-1"
+            },
+            "in": {
+              "limit": 10
+            },
+            "out": {
+              "item": "figs"
+            }
+          },
+          {
+            "message": "Quote",
+            "keys": {
+              "id": "D-1"
+            },
+            "in": {
+              "item": "figs"
+            },
+            "out": {
+              "price": "5.00"
+            }
+          }
+        ]
+      },
+      "sent": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "message": "Quote",
+        "keys": {
+          "id": "D-1"
+        },
+        "in": {
+          "item": "figs"
+        },
+        "out": {
+          "price": "5.0"
+        }
+      },
+      "answer": {
+        "outcome": "duplicate"
+      }
+    },
+    {
+      "name": "received: refused, another value for an entry key",
+      "rules": [
+        "RCV-5",
+        "OUT-7"
+      ],
+      "protocol": "Desk",
+      "function": "received",
+      "record": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
+        "slots": []
+      },
+      "sent": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "message": "Ask",
+        "keys": {
+          "id": "D-2"
+        },
+        "in": {
+          "limit": 10
+        },
+        "out": {
+          "item": "figs"
+        }
+      },
+      "answer": {
+        "outcome": "refused",
+        "reasons": [
+          {
+            "parameter": "id",
+            "reason": "another enactment"
+          }
+        ]
+      }
+    },
+    {
+      "name": "received: refused, another value for an external parameter than the seed",
+      "rules": [
+        "RCV-5",
+        "OUT-12",
+        "OUT-6"
+      ],
+      "protocol": "Desk",
+      "function": "received",
+      "record": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
+        "slots": []
+      },
+      "sent": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "message": "Ask",
+        "keys": {
+          "id": "D-1"
+        },
+        "in": {
+          "limit": 11
+        },
+        "out": {
+          "item": "figs"
+        }
+      },
+      "answer": {
+        "outcome": "refused",
+        "reasons": [
+          {
+            "parameter": "limit",
+            "reason": "another seed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "received: the two reasons, by the name of the parameter",
+      "rules": [
+        "OUT-12",
+        "OUT-7",
+        "ORD-1"
+      ],
+      "protocol": "Desk",
+      "function": "received",
+      "record": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
+        "slots": []
+      },
+      "sent": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "message": "Ask",
+        "keys": {
+          "id": "D-2"
+        },
+        "in": {
+          "limit": 11
+        },
+        "out": {
+          "item": "figs"
+        }
+      },
+      "answer": {
+        "outcome": "refused",
+        "reasons": [
+          {
+            "parameter": "id",
+            "reason": "another enactment"
+          },
+          {
+            "parameter": "limit",
+            "reason": "another seed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "received: another enactment comes before duplicate",
+      "rules": [
+        "RCV-5"
+      ],
+      "protocol": "Desk",
+      "function": "received",
+      "record": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
+        "slots": [
+          {
+            "message": "Ask",
+            "keys": {
+              "id": "D-1"
+            },
+            "in": {
+              "limit": 10
+            },
+            "out": {
+              "item": "figs"
+            }
+          }
+        ]
+      },
+      "sent": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "message": "Ask",
+        "keys": {
+          "id": "D-2"
+        },
+        "in": {
+          "limit": 10
+        },
+        "out": {
+          "item": "figs"
+        }
+      },
+      "answer": {
+        "outcome": "refused",
+        "reasons": [
+          {
+            "parameter": "id",
+            "reason": "another enactment"
+          }
+        ]
+      }
+    },
+    {
+      "name": "received: conflict, a second value for a parameter",
+      "rules": [
+        "RCV-5",
+        "OUT-10",
+        "OUT-9",
+        "UNI-1"
+      ],
+      "protocol": "Desk",
+      "function": "received",
+      "record": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
+        "slots": [
+          {
+            "message": "Ask",
+            "keys": {
+              "id": "D-1"
+            },
+            "in": {
+              "limit": 10
+            },
+            "out": {
+              "item": "figs"
+            }
+          },
+          {
+            "message": "Quote",
+            "keys": {
+              "id": "D-1"
+            },
+            "in": {
+              "item": "figs"
+            },
+            "out": {
+              "price": "5.00"
+            }
+          }
+        ]
+      },
+      "sent": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "message": "Offer",
+        "keys": {
+          "id": "D-1"
+        },
+        "in": {
+          "limit": 10
+        },
+        "out": {
+          "price": "6.00"
+        }
+      },
+      "answer": {
+        "outcome": "conflict",
+        "collisions": [
+          {
+            "parameter": "price",
+            "message": "Quote",
+            "keys": {
+              "id": "D-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "received: the same slots in another order, the same conflict",
+      "rules": [
+        "UNI-1"
+      ],
+      "protocol": "Desk",
+      "function": "received",
+      "record": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
+        "slots": [
+          {
+            "message": "Quote",
+            "keys": {
+              "id": "D-1"
+            },
+            "in": {
+              "item": "figs"
+            },
+            "out": {
+              "price": "5.00"
+            }
+          },
+          {
+            "message": "Ask",
+            "keys": {
+              "id": "D-1"
+            },
+            "in": {
+              "limit": 10
+            },
+            "out": {
+              "item": "figs"
+            }
+          }
+        ]
+      },
+      "sent": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "message": "Offer",
+        "keys": {
+          "id": "D-1"
+        },
+        "in": {
+          "limit": 10
+        },
+        "out": {
+          "price": "6.00"
+        }
+      },
+      "answer": {
+        "outcome": "conflict",
+        "collisions": [
+          {
+            "parameter": "price",
+            "message": "Quote",
+            "keys": {
+              "id": "D-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "received: accepted, a second production with an equal value",
+      "rules": [
+        "OUT-10",
+        "RCV-5"
+      ],
+      "protocol": "Desk",
+      "function": "received",
+      "record": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
+        "slots": [
+          {
+            "message": "Ask",
+            "keys": {
+              "id": "D-1"
+            },
+            "in": {
+              "limit": 10
+            },
+            "out": {
+              "item": "figs"
+            }
+          },
+          {
+            "message": "Quote",
+            "keys": {
+              "id": "D-1"
+            },
+            "in": {
+              "item": "figs"
+            },
+            "out": {
+              "price": "5.00"
+            }
+          }
+        ]
+      },
+      "sent": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "message": "Offer",
+        "keys": {
+          "id": "D-1"
+        },
+        "in": {
+          "limit": 10
+        },
+        "out": {
+          "price": "5.00"
+        }
+      },
+      "answer": {
+        "outcome": "accepted",
+        "message": "Offer",
+        "keys": {
+          "id": "D-1"
+        },
+        "in": {
+          "limit": 10
+        },
+        "out": {
+          "price": "5.00"
+        }
+      }
+    },
+    {
+      "name": "received: conflict with a slot that has the value as an input",
+      "rules": [
+        "OUT-10"
+      ],
+      "protocol": "Desk",
+      "function": "received",
+      "record": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
+        "slots": [
+          {
+            "message": "Tell",
+            "keys": {
+              "id": "D-1"
+            },
+            "in": {
+              "item": "figs"
+            },
+            "out": {
+              "memo": "weigh them"
+            }
+          }
+        ]
+      },
+      "sent": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "message": "Ask",
+        "keys": {
+          "id": "D-1"
+        },
+        "in": {
+          "limit": 10
+        },
+        "out": {
+          "item": "pears"
+        }
+      },
+      "answer": {
+        "outcome": "conflict",
+        "collisions": [
+          {
+            "parameter": "item",
+            "message": "Tell",
+            "keys": {
+              "id": "D-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "received: a slot of the record of another agent, which this record has not",
+      "rules": [
+        "UNI-2",
+        "RCV-5"
+      ],
+      "protocol": "Desk",
+      "function": "received",
+      "record": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
+        "slots": [
+          {
+            "message": "Ask",
+            "keys": {
+              "id": "D-1"
+            },
+            "in": {
+              "limit": 10
+            },
+            "out": {
+              "item": "figs"
+            }
+          }
+        ]
+      },
+      "sent": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "message": "Quote",
+        "keys": {
+          "id": "D-1"
+        },
+        "in": {
+          "item": "figs"
+        },
+        "out": {
+          "price": "5.00"
+        }
+      },
+      "answer": {
+        "outcome": "accepted",
+        "message": "Quote",
+        "keys": {
+          "id": "D-1"
+        },
+        "in": {
+          "item": "figs"
+        },
+        "out": {
+          "price": "5.00"
+        }
+      }
+    },
+    {
+      "name": "received: a slot of the record of another agent, which this record has",
+      "rules": [
+        "UNI-2",
+        "RCV-5"
+      ],
+      "protocol": "Desk",
+      "function": "received",
+      "record": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
+        "slots": [
+          {
+            "message": "Ask",
+            "keys": {
+              "id": "D-1"
+            },
+            "in": {
+              "limit": 10
+            },
+            "out": {
+              "item": "figs"
+            }
+          },
+          {
+            "message": "Quote",
+            "keys": {
+              "id": "D-1"
+            },
+            "in": {
+              "item": "figs"
+            },
+            "out": {
+              "price": "5.00"
+            }
+          },
+          {
+            "message": "Tell",
+            "keys": {
+              "id": "D-1"
+            },
+            "in": {
+              "item": "figs"
+            },
+            "out": {
+              "memo": "weigh them"
+            }
+          }
+        ]
+      },
+      "sent": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "message": "Ask",
+        "keys": {
+          "id": "D-1"
+        },
+        "in": {
+          "limit": 10
+        },
+        "out": {
+          "item": "figs"
+        }
+      },
+      "answer": {
+        "outcome": "duplicate"
+      }
+    },
+    {
+      "name": "a sent message that is no object",
+      "rules": [
+        "RCV-1",
+        "OUT-4"
+      ],
+      "protocol": "Desk",
+      "function": "received",
+      "record": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
+        "slots": []
+      },
+      "sent": "Ask",
+      "answer": {
+        "outcome": "malformed",
+        "problems": [
+          {
+            "problem": "wrong type",
+            "at": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "a sent message without its inputs and with a member more",
+      "rules": [
+        "RCV-1",
+        "ORD-2"
+      ],
+      "protocol": "Desk",
+      "function": "received",
+      "record": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
+        "slots": []
+      },
+      "sent": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "message": "Ask",
+        "keys": {
+          "id": "D-1"
+        },
+        "out": {
+          "item": "figs"
+        },
+        "extra": 1
+      },
+      "answer": {
+        "outcome": "malformed",
+        "problems": [
+          {
+            "problem": "missing",
+            "at": [
+              "in"
+            ]
+          },
+          {
+            "problem": "not expected",
+            "at": [
+              "extra"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a sent message for another protocol",
+      "rules": [
+        "RCV-2"
+      ],
+      "protocol": "Desk",
+      "function": "received",
+      "record": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
+        "slots": []
+      },
+      "sent": {
+        "protocol": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "message": "Ask",
+        "keys": {
+          "id": "D-1"
+        },
+        "in": {
+          "limit": 10
+        },
+        "out": {
+          "item": "figs"
+        }
+      },
+      "answer": {
+        "outcome": "malformed",
+        "problems": [
+          {
+            "problem": "another protocol",
+            "at": [
+              "protocol"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a sent message for a message that the protocol has not",
+      "rules": [
+        "RCV-2"
+      ],
+      "protocol": "Desk",
+      "function": "received",
+      "record": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
+        "slots": []
+      },
+      "sent": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "message": "Nope",
+        "keys": {
+          "id": "D-1"
+        },
+        "in": {
+          "limit": 10
+        },
+        "out": {
+          "item": "figs"
+        }
+      },
+      "answer": {
+        "outcome": "malformed",
+        "problems": [
+          {
+            "problem": "unknown message",
+            "at": [
+              "message"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a sent message with wrong names and wrong types under keys, in and out",
+      "rules": [
+        "RCV-3",
+        "RCV-4",
+        "ORD-2"
+      ],
+      "protocol": "Desk",
+      "function": "received",
+      "record": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "seed": {
+          "id": "D-1",
+          "limit": 10
+        },
+        "slots": []
+      },
+      "sent": {
+        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "message": "Quote",
+        "keys": {
+          "id": 7,
+          "zz": 1
+        },
+        "in": {},
+        "out": {
+          "price": 5,
+          "aa": 1
+        }
+      },
+      "answer": {
+        "outcome": "malformed",
+        "problems": [
+          {
+            "problem": "not expected",
+            "at": [
+              "keys",
+              "zz"
+            ]
+          },
+          {
+            "problem": "missing",
+            "at": [
+              "in",
+              "item"
+            ]
+          },
+          {
+            "problem": "not expected",
+            "at": [
+              "out",
+              "aa"
+            ]
+          },
+          {
+            "problem": "wrong type",
+            "at": [
+              "keys",
+              "id"
+            ]
+          },
+          {
+            "problem": "wrong type",
+            "at": [
+              "out",
+              "price"
+            ]
+          }
+        ]
+      }
     }
   ]
 }

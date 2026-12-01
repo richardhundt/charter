@@ -28,6 +28,17 @@ each accepted transaction has a template.
 Two records that have the same slots in another order are walked once.  No
 rule that accepts or refuses a message reads the order of the slots
 (the note of section 9.1).
+
+Since 2026-12-01 section 9 is for agents that each keep a record, and the
+engine follows it.  Sections 8.3 and 8.4 are still the text for one record
+of a whole enactment (``docs/section-8-for-peers.md`` is the draft that
+replaces them when the verifier follows).  A walked record here is one
+record for every role.  What went from this file with the rule ``OUT-11``:
+the tests that a record mints an entry key once and that one round of many
+is chosen.  What went with the meaning of ``conflict``: the test that the
+walk finds the conflict of a protocol that is not safe.  A conflict is now a
+second value and not a second production, and the walk has one value for
+each parameter that is not a key.
 """
 
 from __future__ import annotations
@@ -403,17 +414,6 @@ def test_no_walked_record_of_a_protocol_that_the_reference_verifier_shows_safe_g
         assert not walk.conflicts, (where, walk.conflicts[0])
 
 
-@pytest.mark.parametrize("name", ["ThirdProducer", "ThirdMinter"])
-def test_the_walk_finds_the_conflict_of_a_protocol_that_is_not_safe(name: str) -> None:
-    protocol = _one(EXAMPLES[name])
-    assert not Reading83(_body(protocol)).saf_1_says_safe()
-    assert verdict(protocol, max_states=BUDGET)["safe"]["shown"] is False
-    walk = Walk(protocol)
-    assert walk.closed and walk.conflicts
-    record, transaction = walk.conflicts[0]
-    assert len(record["slots"]) == 1 and record["slots"][0]["message"] != transaction["message"]
-
-
 def test_the_condition_of_saf_1_is_not_necessary() -> None:
     """``TokenChoice``: X and Y produce ``p`` and are not mutually visible.
     No walked record gets a conflict, and the reference verifier shows the
@@ -509,14 +509,19 @@ WITH_KEY_INTEGRITY = PROTOCOLS
 """Each protocol has key integrity (MSG-8).  Until 2026-11-29 four charter
 fixtures had none, and the three claims were run on the other 50."""
 
+SHOWN_SAFE = [(where, protocol) for where, protocol in PROTOCOLS if verdict(protocol, max_states=BUDGET)["safe"]["shown"]]
+"""The protocols that the reference verifier shows safe.  Since 2026-12-01
+the engine accepts a second production with an equal value, so a walked
+record of a protocol that is not safe can have one."""
+
 
 def test_the_three_claims_are_run_on_fifty_protocols() -> None:
     assert len(PROTOCOLS) == 50
 
 
-@pytest.mark.parametrize(("where", "protocol"), WITH_KEY_INTEGRITY, ids=[where for where, _ in WITH_KEY_INTEGRITY])
+@pytest.mark.parametrize(("where", "protocol"), SHOWN_SAFE, ids=[where for where, _ in SHOWN_SAFE])
 def test_a_walked_record_has_no_second_production_and_one_value_for_each_input(where: str, protocol: Protocol) -> None:
-    """Claims 1 and 2: on a reached record no two slots are a second
+    """Claims 1 and 2, for a protocol that is shown safe: on a reached record no two slots are a second
     production, so "the value of a parameter at keys" is one value; and the
     inputs of a slot, read from a later record, are the ``in`` of the outcome
     that made the slot."""
@@ -632,76 +637,6 @@ message produces the required ``item``."""
 MINTS_AN_ENTRY_KEY_IN_A_ROUND = {"ChosenRound": CHOSEN_ROUND, "HeldEntryStamp": HELD_ENTRY_STAMP, "LaterMint": LATER_MINT}
 """Each has a message that mints an entry key and that has a key that is not
 an entry key.  No charter fixture has such a message that can be sent."""
-
-
-def test_a_record_mints_an_entry_key_once() -> None:
-    """``OUT-11`` (Richard, 2026-11-30: "Yes, build it").  After ``Stamp``
-    of round 0 the record has a value for the entry key ``k``.  TPL-3,
-    statement 2, then leaves out ``Stamp``, which mints ``k``, and OUT-11
-    refuses ``Stamp`` of round 1 with the same value.  Until that day the
-    engine accepted it: the proof reader's counterexample to claim 8.  The
-    protocol is safe and it does not complete: round 1 stays half made."""
-    protocol = _one(HELD_ENTRY_STAMP)
-    assert Reading83(_body(protocol)).saf_1_says_safe()
-    engine = Engine(protocol)
-    record = engine.initial_record({})
-    steps = [
-        ("Seed", {}, {"t": "T"}),
-        ("Start", {"t": "T"}, {"r": "0"}),
-        ("Start", {"t": "T"}, {"r": "1"}),
-        ("Stamp", {"t": "T", "r": "0"}, {"k": "K"}),
-    ]
-    for message, keys, out in steps:
-        offered = [(t["message"], t["keys"]) for t in engine.enabled(record, "a")]
-        assert (message, keys) in offered
-        outcome = engine.decide(record, {"protocol": record["protocol"], "message": message, "keys": keys, "out": out})
-        assert outcome["outcome"] == "accepted"
-        record = Engine.apply(record, outcome)
-    assert not engine.done(record)
-    assert all(template["message"] != "Stamp" for template in engine.enabled(record, "a"))
-    assert engine.enabled(record, "b") == []
-    last = {"protocol": record["protocol"], "message": "Stamp", "keys": {"t": "T", "r": "1"}, "out": {"k": "K"}}
-    assert engine.decide(record, last) == {"outcome": "refused", "reasons": [{"parameter": "k", "reason": "already minted"}]}
-    walk = Walk(protocol)
-    assert walk.closed and not walk.conflicts
-    here = Walk._slots_as_a_set(record)
-    assert here in walk.records and here not in walk.reach_a_done_record()
-
-
-@pytest.mark.parametrize("name", sorted(MINTS_AN_ENTRY_KEY_IN_A_ROUND))
-def test_each_accepted_transaction_has_a_message_template(name: str) -> None:
-    """The note of OUT-11, on three protocols in which a message of a round
-    mints an entry key: the walk meets the reason ``already minted``, and
-    each transaction with the outcome ``accepted`` is made from a message
-    template of its sender.  Each is safe by SAF-1, and no walked record
-    gets a conflict."""
-    protocol = _one(MINTS_AN_ENTRY_KEY_IN_A_ROUND[name])
-    assert Reading83(_body(protocol)).saf_1_says_safe()
-    senders = {m["name"]: m["sender"] for m in _body(protocol)["messages"]}
-    engine = Engine(protocol)
-    walk = Walk(protocol)
-    assert walk.closed and not walk.conflicts
-    accepted, minted_again = 0, 0
-    for record, transaction, outcome in walk.tried:
-        minted_again += any(reason["reason"] == "already minted" for reason in outcome.get("reasons", []))
-        if outcome["outcome"] != "accepted":
-            continue
-        accepted += 1
-        templates = engine.enabled(record, senders[transaction["message"]])
-        same = [t for t in templates if t["message"] == transaction["message"] and t["keys"] == transaction["keys"]]
-        assert len(same) == 1 and same[0]["in"] == outcome["in"], (name, transaction)
-    assert accepted > 0 and minted_again > 0, name
-
-
-def test_one_round_of_many_is_chosen_and_the_protocol_completes_on_the_walk() -> None:
-    """What OUT-11 lets a protocol say (its note): the first ``Pick`` gives
-    the enactment its ``pick``, no record has a second one, and each walked
-    record reaches a done record."""
-    walk = Walk(_one(CHOSEN_ROUND))
-    assert walk.closed and not walk.conflicts
-    assert walk.reach_a_done_record() == set(walk.records)
-    picks = [sum(slot["message"] == "Pick" for slot in record["slots"]) for record in walk.records.values()]
-    assert max(picks) == 1
 
 
 def test_the_opening_message_that_makes_the_key_an_entry_key_is_a_path_of_its_own() -> None:

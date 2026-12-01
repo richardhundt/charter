@@ -15,9 +15,9 @@ from flint.engine.rules import MessageRules, Rules, has_all, has_any
 from flint.engine.types import (
     ACCEPTED,
     ALREADY_KNOWN,
-    ALREADY_MINTED,
     ANOTHER_ENACTMENT,
     ANOTHER_PROTOCOL,
+    ANOTHER_SEED,
     CONFLICT,
     DUPLICATE,
     MALFORMED,
@@ -34,6 +34,8 @@ from flint.engine.types import (
     Problem,
     Reason,
     Record,
+    SentMessage,
+    Slot,
     Step,
     Template,
     Transaction,
@@ -47,10 +49,11 @@ from flint.model.normal_form import normalize_value
 from flint.model.values import among, same_value
 
 TRANSACTION_MEMBERS = frozenset({"protocol", "message", "keys", "out"})
+SENT_MEMBERS = frozenset({"protocol", "message", "keys", "in", "out"})
 TEMPLATE_MEMBERS = frozenset({"protocol", "message", "keys", "in", "supply"})
 ACCEPTED_MEMBERS = frozenset({"outcome", "message", "keys", "in", "out"})
-"""The members of a transaction, of a message template and of an accepted
-outcome: exactly these."""
+"""The members of a transaction, of a sent message, of a message template
+and of an accepted outcome: exactly these."""
 
 
 class Engine:
@@ -63,6 +66,10 @@ class Engine:
 
     ``step`` calls ``decide`` and ``apply`` as methods, so a subclass that
     wraps one of them, to write a log for one, wraps every step.
+
+    A record is what one caller has of one enactment.  It can have the
+    messages of one agent, or of several.  An agent sends a message with
+    ``decide``, and receives one with ``receive``.
     """
 
     protocol: Protocol
@@ -113,25 +120,25 @@ class Engine:
         if role not in {declared.name for declared in self.protocol.roles}:
             raise UnknownRole(f"{role!r} is not a role of protocol '{self.protocol.name}'")
         view = reading.view(role)
-        keys_held = reading.keys_held()
         templates: list[Template] = []
         for name in self.rules.message_names:
             if self.rules.messages[name].sender != role:
                 continue
-            if len(self._entry_keys_minted_again(name, keys_held)) > 0:
-                continue
             templates.extend(self._templates_of(reading, view, name))
         return templates
 
-    def _entry_keys_minted_again(self, message: str, keys_held: set[str]) -> list[str]:
-        """A record mints an entry key once: the entry keys that *message*
-        mints and that the record has a value for already, by name.  Such a
-        message is not offered (``TPL-3``) and not accepted (``OUT-11``)."""
-        again: list[str] = []
-        for key in self.rules.messages[message].minted:
-            if key in self.rules.entry and key in keys_held:
-                again.append(key)
-        return again
+    def _held_entry_keys(self, reading: Reading, message: MessageRules) -> Values:
+        """The value that the record has for each entry key that *message*
+        mints, for those that the record has a value for.  A record has one
+        value for each entry key, so this is the one value of the key that
+        the engine can accept (``TPL-3``, statement 4)."""
+        held: Values = {}
+        for key in message.minted:
+            if key in self.rules.entry:
+                looked = reading.held(key)
+                if looked.found:
+                    held[key] = looked.value
+        return held
 
     def _templates_of(self, reading: Reading, view: list[Row], name: str) -> list[Template]:
         """The templates of the message *name* for the role whose *view*
@@ -147,11 +154,12 @@ class Engine:
             keys: Values = {}
             for i in range(len(taken)):
                 keys[taken[i]] = chosen[i]
-            read = reading.read_values(name, keys)
+            read = reading.read_values(view, name, keys)
             reads_all = has_all(read, message.read)
             if not reads_all:
                 continue
-            if len(self._reasons(view, message, {**keys, **read})) > 0:
+            candidate = {**keys, **read, **self._held_entry_keys(reading, message)}
+            if len(self._reasons(view, message, candidate)) > 0:
                 continue
             templates.append({
                 "protocol": rules.hash, "message": name, "keys": keys, "in": read, "supply": list(message.supplied),
@@ -188,8 +196,8 @@ class Engine:
         # The message as its slot would hold it: every key it carries, read
         # or minted, together; and the non-keys it produces.
         given = {**transaction["keys"], **transaction["out"]}   # type: ignore[index]
-        keys = {key: normalize_value(given[key], rules.types[key]) for key in message.carried_keys}
-        out = {produced: normalize_value(given[produced], rules.types[produced]) for produced in message.produced}
+        keys = self._in_normal_form(given, message.carried_keys)
+        out = self._in_normal_form(given, message.produced)
 
         reasons = self._of_another_enactment(reading, name, keys)
         if len(reasons) > 0:
@@ -198,45 +206,87 @@ class Engine:
         if reading.has_slot(name, keys, out):
             return {"outcome": DUPLICATE}
 
-        # The candidate: the transaction with what it reads looked up.
-        read = reading.read_values(name, keys)
+        # The candidate: the transaction with the values that its sender has
+        # seen for what it reads.
+        view = reading.view(message.sender)
+        read = reading.read_values(view, name, keys)
         candidate = {**keys, **out, **read}
-        reasons = self._reasons(reading.view(message.sender), message, candidate)
+        reasons = self._reasons(view, message, candidate)
         if len(reasons) > 0:
             return {"outcome": REFUSED, "reasons": reasons}
 
-        collisions = self._collisions(reading, name, keys)
+        collisions = self._collisions(reading, candidate)
         if len(collisions) > 0:
             return {"outcome": CONFLICT, "collisions": collisions}
 
-        reasons = self._of_a_second_mint(reading, name)
-        if len(reasons) > 0:
-            return {"outcome": REFUSED, "reasons": reasons}
-
         return {"outcome": ACCEPTED, "message": name, "keys": keys, "in": read, "out": out}
+
+    def receive(self, record: object, sent: object) -> Outcome:
+        """The outcome of the sent message *sent* as of *record*, the record
+        of an agent that receives it (``RCV-5``).  No rule here reads what a
+        role knows: an agent can receive a message at any time, also before
+        the message that produced one of its inputs.  A record whose form is
+        wrong is an error and not an outcome."""
+        rules = self.rules
+        reading = Reading(rules, record)
+        problems = self._sent_problems(sent)
+        if len(problems) > 0:
+            return {"outcome": MALFORMED, "problems": problems}
+
+        name = sent["message"]   # type: ignore[index]  # its form has no problem
+        message = rules.messages[name]
+        slot: Slot = {
+            "message": name,
+            "keys": self._in_normal_form(sent["keys"], message.carried_keys),   # type: ignore[index]
+            "in": self._in_normal_form(sent["in"], message.read),   # type: ignore[index]
+            "out": self._in_normal_form(sent["out"], message.produced),   # type: ignore[index]
+        }
+
+        reasons = self._of_another_enactment(reading, name, slot["keys"]) + self._of_another_seed(reading, slot["in"])
+        if len(reasons) > 0:
+            return {"outcome": REFUSED, "reasons": _by_parameter(reasons)}
+
+        if reading.has_equal_slot(slot):
+            return {"outcome": DUPLICATE}
+
+        collisions = self._collisions(reading, Reading.row(slot))
+        if len(collisions) > 0:
+            return {"outcome": CONFLICT, "collisions": collisions}
+
+        return {"outcome": ACCEPTED, "message": name, "keys": slot["keys"], "in": slot["in"], "out": slot["out"]}
+
+    def sent_message(self, outcome: Outcome) -> SentMessage:
+        """What a sender passes on after *outcome*, an ``accepted`` outcome
+        of ``decide``: the message with each of its values, and the hash of
+        the protocol.  An *outcome* that is not ``accepted`` is an error."""
+        _check_outcome(outcome)
+        if outcome["outcome"] != ACCEPTED:
+            raise InvalidOutcome("a sent message is made from an accepted outcome")
+        _check_accepted(outcome)
+        return {
+            "protocol": self.rules.hash, "message": outcome["message"], "keys": dict(outcome["keys"]),
+            "in": dict(outcome["in"]), "out": dict(outcome["out"]),
+        }
 
     @staticmethod
     def apply(record: Record, outcome: Outcome) -> Record:
-        """The record after *outcome*: for ``accepted``, *record* with the
-        slot of the accepted message appended (its name, its keys and what
-        it produced); for any other outcome, *record* as it is.  No rule is
+        """The record after *outcome*, an outcome of ``decide`` or of
+        ``receive``: for ``accepted``, *record* with the slot of the accepted
+        message appended (its name, its keys, what it read and what it
+        produced); for any other outcome, *record* as it is.  No rule is
         run and no protocol is read, so a kept list of accepted outcomes is
         replayed by folding this over it.  A *record* or an *outcome* whose
         form is wrong is an error: the form is checked, member by member,
         and what a member holds is not."""
         Reading._check_rec_1(record)
         Reading._check_rec_4(record["slots"])
-        if not isinstance(outcome, Mapping) or outcome.get("outcome") not in OUTCOMES:
-            raise InvalidOutcome(f"an outcome: an object whose 'outcome' is one of {', '.join(OUTCOMES)} is expected")
+        _check_outcome(outcome)
         if outcome["outcome"] != ACCEPTED:
             return record
-        if set(outcome) != ACCEPTED_MEMBERS:
-            raise InvalidOutcome(
-                "an accepted outcome: an object with exactly 'outcome', 'message', 'keys', 'in' and 'out' is expected"
-            )
-        if not isinstance(outcome["keys"], Mapping) or not isinstance(outcome["out"], Mapping):
-            raise InvalidOutcome("an accepted outcome: its 'keys' and its 'out' are objects")
-        slot = {"message": outcome["message"], "keys": dict(outcome["keys"]), "out": dict(outcome["out"])}
+        _check_accepted(outcome)
+        slot: Slot = {
+            "message": outcome["message"], "keys": dict(outcome["keys"]), "in": dict(outcome["in"]), "out": dict(outcome["out"]),
+        }
         return {"protocol": record["protocol"], "seed": record["seed"], "slots": [*record["slots"], slot]}
 
     def step(self, record: object, transaction: object) -> Step:
@@ -264,35 +314,68 @@ class Engine:
             "protocol": template["protocol"], "message": template["message"], "keys": dict(template["keys"]), "out": dict(values),
         }
 
-    # -- the stages of decide ----------------------------------------------------------
+    # -- the stages of decide and of receive --------------------------------------------
 
     def _problems(self, transaction: object) -> list[Problem]:
         """Everything wrong with the form of *transaction*, each as a
         problem.  The order: the members of the transaction itself; then,
         when those are right, the names under ``keys`` and under ``out``;
-        then the types of the values, those of ``keys`` first, each list in
-        the order of the message's parameters."""
-        rules = self.rules
-        problems = _member_problems(transaction, TRANSACTION_MEMBERS, [])
+        then the types of the values, those of ``keys`` first, each list by
+        name."""
+        problems = self._head_problems(transaction, TRANSACTION_MEMBERS)
         if len(problems) > 0:
             return problems
-        if transaction["protocol"] != rules.hash:   # type: ignore[index]
-            # Nothing else in it can be read against this protocol.
+        message = self.rules.messages[transaction["message"]]   # type: ignore[index]
+        return self._part_problems(transaction, [("keys", message.taken), ("out", message.supplied)])   # type: ignore[arg-type]
+
+    def _sent_problems(self, sent: object) -> list[Problem]:
+        """Everything wrong with the form of the sent message *sent*
+        (``RCV-1`` to ``RCV-4``), in the order of a transaction's problems,
+        with ``keys``, then ``in``, then ``out``."""
+        problems = self._head_problems(sent, SENT_MEMBERS)
+        if len(problems) > 0:
+            return problems
+        message = self.rules.messages[sent["message"]]   # type: ignore[index]
+        return self._part_problems(sent, [("keys", message.carried_keys), ("in", message.read), ("out", message.produced)])   # type: ignore[arg-type]
+
+    def _head_problems(self, given: object, members: frozenset[str]) -> list[Problem]:
+        """What is wrong with *given* before its message is known: its
+        members, which are to be exactly *members*; then the protocol that
+        it names; then the message that it names.  The first of the three
+        that has a problem is the answer: nothing after it can be read."""
+        problems = _member_problems(given, members, [])
+        if len(problems) > 0:
+            return problems
+        if given["protocol"] != self.rules.hash:   # type: ignore[index]
             return [problem(ANOTHER_PROTOCOL, ["protocol"])]
-        name = transaction["message"]   # type: ignore[index]
-        if not isinstance(name, str) or name not in rules.messages:
+        name = given["message"]   # type: ignore[index]
+        if not isinstance(name, str) or name not in self.rules.messages:
             return [problem(UNKNOWN_MESSAGE, ["message"])]
-        message = rules.messages[name]
-        problems = _member_problems(transaction["keys"], message.taken, ["keys"])     # type: ignore[index]
-        problems += _member_problems(transaction["out"], message.supplied, ["out"])   # type: ignore[index]
-        for member, names in (("keys", message.taken), ("out", message.supplied)):
-            given = transaction[member]     # type: ignore[index]
+        return []
+
+    def _part_problems(self, given: Mapping[str, Any], parts: list[tuple[str, list[str]]]) -> list[Problem]:
+        """What is wrong with the *parts* of *given*, each a member and the
+        names that belong under it: first the names under each member, then
+        the types of the values under each member, each list by name."""
+        problems: list[Problem] = []
+        for member, names in parts:
+            problems += _member_problems(given[member], names, [member])
+        for member, names in parts:
+            values = given[member]
             for parameter in names:
-                if isinstance(given, Mapping) and parameter in given:
-                    found = type_problem(given[parameter], rules.types[parameter], [member, parameter])
+                if isinstance(values, Mapping) and parameter in values:
+                    found = type_problem(values[parameter], self.rules.types[parameter], [member, parameter])
                     if found is not None:
                         problems.append(found)
         return problems
+
+    def _in_normal_form(self, given: Mapping[str, Any], names: list[str]) -> Values:
+        """The value that *given* has under each of *names*, in its normal
+        form (section 6 of the specification)."""
+        values: Values = {}
+        for name in names:
+            values[name] = normalize_value(given[name], self.rules.types[name])
+        return values
 
     def _of_another_enactment(self, reading: Reading, message: str, keys: Values) -> list[Reason]:
         """One enactment in a record: an entry key has one value in it.  A
@@ -306,15 +389,14 @@ class Engine:
                     reasons.append({"parameter": key, "reason": ANOTHER_ENACTMENT})
         return reasons
 
-    def _of_a_second_mint(self, reading: Reading, message: str) -> list[Reason]:
-        """A record mints an entry key once (``OUT-11``): a reason for each
-        entry key that *message* mints and that the record has a value for.
-        It is asked after every other rule, so a transaction that is a
-        duplicate, that its sender may not send, or that collides keeps
-        that outcome."""
+    def _of_another_seed(self, reading: Reading, read: Values) -> list[Reason]:
+        """A sent message is of a record with the same seed (``OUT-12``): a
+        reason for each external parameter, not a key, that the message
+        read with another value than the seed has."""
         reasons: list[Reason] = []
-        for key in self._entry_keys_minted_again(message, reading.keys_held()):
-            reasons.append({"parameter": key, "reason": ALREADY_MINTED})
+        for parameter in read:
+            if parameter in self.rules.external and not same_value(read[parameter], reading.seed[parameter]):
+                reasons.append({"parameter": parameter, "reason": ANOTHER_SEED})
         return reasons
 
     def _reasons(self, view: list[Row], message: MessageRules, candidate: Row) -> list[Reason]:
@@ -355,23 +437,30 @@ class Engine:
                 return False
         return True
 
-    def _collisions(self, reading: Reading, name: str, keys: Values) -> list[Collision]:
-        """A second production by the message *name*: of a non-key at its
-        home, or of a key by a message that mints it and has the same value
-        for every key both carry.  By slot, in the order of the record; for
-        one slot, by the name of the parameter."""
-        message = self.rules.messages[name]
+    def _collisions(self, reading: Reading, values: Row) -> list[Collision]:
+        """Each slot of the record that has another value than the message
+        with these *values* for a parameter, under the keys of the home of
+        the parameter (``OUT-10``).  By slot, in the order of the record;
+        for one slot, by the name of the parameter."""
         collisions: list[Collision] = []
         for slot in reading.slots:
-            other = self.rules.messages[slot["message"]]
-            shared = [key for key in other.carried_keys if key in keys]
-            if not same_at(slot["keys"], keys, shared):
-                continue
-            collided = [produced for produced in message.produced if produced in slot["out"]]
-            collided += [key for key in message.minted if key in other.minted]
-            for parameter in sorted_names(collided):
-                collisions.append({"parameter": parameter, "message": other.name, "keys": dict(slot["keys"])})
+            for parameter in sorted_names(self._collided(Reading.row(slot), values)):
+                collisions.append({"parameter": parameter, "message": slot["message"], "keys": dict(slot["keys"])})
         return collisions
+
+    def _collided(self, row: Row, values: Row) -> list[str]:
+        """The parameters on which *row*, the row of a slot, collides with
+        a message that has these *values*: a non-key that is not external,
+        that both have a value for, with equal values for each key of its
+        home and with two values that are not equal.  A message that has a
+        parameter has each key of its home (``MSG-8``)."""
+        collided: list[str] = []
+        for parameter in values:
+            if parameter in self.rules.keys or parameter in self.rules.external or parameter not in row:
+                continue
+            if same_at(row, values, self.rules.home[parameter]) and not same_value(row[parameter], values[parameter]):
+                collided.append(parameter)
+        return collided
 
     # -- whether an enactment is done ---------------------------------------------------
 
@@ -446,6 +535,28 @@ def _member_problems(given: object, expected: Iterable[str], at: list[Any]) -> l
     missing = [problem(MISSING, [*at, name]) for name in sorted_names(expected - set(given))]
     extra = [problem(NOT_EXPECTED, [*at, name]) for name in sorted_names(str(n) for n in set(given) - expected)]
     return missing + extra
+
+
+def _check_outcome(outcome: object) -> None:
+    """An outcome is an object whose ``outcome`` is one of the five words."""
+    if not isinstance(outcome, Mapping) or outcome.get("outcome") not in OUTCOMES:
+        raise InvalidOutcome(f"an outcome: an object whose 'outcome' is one of {', '.join(OUTCOMES)} is expected")
+
+
+def _check_accepted(outcome: Mapping[str, Any]) -> None:
+    """An accepted outcome has exactly its five members, and its ``keys``,
+    its ``in`` and its ``out`` are objects."""
+    if set(outcome) != ACCEPTED_MEMBERS:
+        raise InvalidOutcome("an accepted outcome: an object with exactly 'outcome', 'message', 'keys', 'in' and 'out' is expected")
+    for member in ("keys", "in", "out"):
+        if not isinstance(outcome[member], Mapping):
+            raise InvalidOutcome("an accepted outcome: its 'keys', its 'in' and its 'out' are objects")
+
+
+def _by_parameter(reasons: list[Reason]) -> list[Reason]:
+    """*reasons* in the order of the names of their parameters (``ORD-1``)."""
+    by_name = {reason["parameter"]: reason for reason in reasons}
+    return [by_name[name] for name in sorted_names(by_name)]
 
 
 def _combinations(choices: list[list[Any]]) -> list[list[Any]]:

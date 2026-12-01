@@ -20,6 +20,9 @@ has every peer state: every accepted send, and every delivery in any order.
 It prints also the verdict of the reference verifier: safety under LoST, completion on one record, and
 the checks that show the protocol safe (`transfer` is safety under LoST; the other two are for one record).
 "not safe (n)" is: n states of the walk have a second production.
+The last column is the check on the declarations of the thirteenth answer, section 4 (`no_late_blocker`).
+Where it holds, for a walk that closed with no second production, the script asserts that the answer
+for peers and the answer with each message delivered at once are equal.
 
 Two values of a key of a round can give out: a state can be stuck in the walk because no third
 value exists.  The column "values left" says whether that can be the reason.
@@ -76,6 +79,20 @@ def lacking(protocol) -> bool:
 
 def ident(value) -> str:
     return json.dumps(value, sort_keys=True)
+
+
+def no_late_blocker(protocol) -> bool:
+    """The check on the declarations of the thirteenth answer, section 4: for each message m and each
+    message n that the sender of m receives, n has no parameter (as an input or as an output) that m
+    adorns `out` or `nil`.  For a safe protocol it is sufficient for "completes" for peers and
+    "completes" with each message delivered at once to agree."""
+    from flint.model.models import Adornment
+    for m in protocol.messages:
+        forbidden = {c.name for c in m.parameters if c.adornment in (Adornment.OUT, Adornment.NIL)}
+        for n in protocol.messages:
+            if n.receiver == m.sender and forbidden & {c.name for c in n.parameters if c.adornment is not Adornment.NIL}:
+                return False
+    return True
 
 
 def walk(p) -> dict:
@@ -228,9 +245,12 @@ for name, p in walked.items():
     else:
         peers = "completes" if not t["stuck"] else f"stuck in {t['stuck']}"
     one = "-" if t["doubles"] or not t["closed"] else ("completes" if not t["one record stuck"] else f"stuck in {t['one record stuck']}")
+    check = no_late_blocker(p)
+    if check and not t["doubles"] and t["closed"]:
+        assert (not t["stuck"]) == (not t["one record stuck"]), (name, "the check on the declarations holds, and the two answers differ")
     rows.append((name, t, lost.verdict.value, record_verdict, peers, one))
     print(f"{name:22} states {t['states']:6}  under LoST: {lost.verdict.value:8} peers, in the walk: {peers:16} one record, in the walk: {one:13} verifier, one record: {record_verdict:16} safe by: {record_safe:42}"
-          f" settled states that need a late delivery {t['late only']:4}  values left: {t['values left']}")
+          f" settled states that need a late delivery {t['late only']:4}  values left: {t['values left']:3}  check on the declarations: {'holds' if check else 'fails'}")
     if t["stuck"] and not t["doubles"] and t["closed"]:
         print(f"{'':22} a stuck state with the fewest sent messages: {', '.join(t['example'])}")
 print(f"walks: {time.monotonic() - started:.0f} s")

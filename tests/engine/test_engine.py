@@ -1,9 +1,11 @@
-"""The engine (``flint.engine``): ``decide``, ``apply`` and ``step``.
+"""The engine (``flint.engine``): ``decide``, ``receive``, ``apply`` and ``step``.
 
 Decided on 2026-11-25 (``docs/founding.md``, "Direction"): the record is a
-seed and slots; a slot is a message's name, the keys it carries and the
-values it produced; ``decide`` gives one of five outcomes; ``apply`` appends
+seed and slots; ``decide`` gives one of five outcomes; ``apply`` appends
 the slot of an accepted message; ``step`` is ``apply`` after ``decide``.
+Decided on 2026-12-01 ("The peer model"): each agent keeps its own record; a
+slot is a message with each of its values (its keys, what it read and what
+it produced); an agent receives a message with ``receive``.
 
 Three kinds of test:
 
@@ -11,10 +13,11 @@ Three kinds of test:
 * the engine held to the reference rules (``flint.verifier.history``, LoST's rules on
   role histories): on every one-line run of every charter fixture, at a small
   palette, each transaction gets the outcome the reference rules give, and
-  the engine's record has one slot for each message of the run.  That this should hold is
-  ``docs/theory/slot_rebuild_proofs.md`` (a hand proof); this is the run;
+  the engine's record has one slot for each message of the run.  A line is
+  one record for every role, with each message received when it is sent;
 * each rule of the engine that the reference rules do not have: one
-  enactment on a line, the form of a transaction, the form of a record.
+  enactment in a record, the form of a transaction, the form of a record;
+* two agents with a record each: what one sends, the other receives.
 """
 
 from __future__ import annotations
@@ -66,9 +69,16 @@ def _t(protocol: Protocol, message: str, keys: dict[str, Any], out: dict[str, An
     return {"protocol": protocol.content_hash, "message": message, "keys": keys, "out": out}
 
 
+CODE = {"1": "commit 9f3c1e7", "2": "commit 4b8d2a0"}
+"""The code that ``Submit`` produced in each round."""
+
+
 def _slot(message: str, r: str, **out: Any) -> dict[str, Any]:
-    """A slot of the record: every key the message carries, and the non-keys it produced."""
-    return {"message": message, "keys": {"id": "PR-482", "r": r}, "out": out}
+    """A slot of the record: every key the message carries, the non-keys it
+    read and the non-keys it produced.  ``Submit`` reads ``spec``, from the
+    seed; ``Review`` reads the ``code`` of its round."""
+    read = {"spec": SEED["spec"]} if message == "Submit" else {"code": CODE[r]}
+    return {"message": message, "keys": {"id": "PR-482", "r": r}, "in": read, "out": out}
 
 
 def _tx(message: str, r: str, **out: Any) -> dict[str, Any]:
@@ -117,12 +127,19 @@ def test_a_minted_key_is_under_out_in_the_transaction_and_under_keys_in_the_slot
         "outcome": "accepted", "message": "Submit", "keys": {"id": "PR-482", "r": "1"},
         "in": {"spec": SEED["spec"]}, "out": {"code": "commit 9f3c1e7"},
     }
-    assert result["record"]["slots"] == [{"message": "Submit", "keys": {"id": "PR-482", "r": "1"}, "out": {"code": "commit 9f3c1e7"}}]
-    # the form a slot has is not a transaction: the minted key is in the wrong place
-    assert Engine(REVIEW).decide(start, {"protocol": H, **result["record"]["slots"][0]}) == {
+    slot = {"message": "Submit", "keys": {"id": "PR-482", "r": "1"}, "in": {"spec": SEED["spec"]}, "out": {"code": "commit 9f3c1e7"}}
+    assert result["record"]["slots"] == [slot]
+    # the form a slot has is not a transaction: it has the values that the message read
+    assert Engine(REVIEW).decide(start, {"protocol": H, **slot}) == {
+        "outcome": "malformed", "problems": [{"problem": "not expected", "at": ["in"]}],
+    }
+    # without them, the minted key is in the wrong place
+    assert Engine(REVIEW).decide(start, {"protocol": H, "message": "Submit", "keys": slot["keys"], "out": slot["out"]}) == {
         "outcome": "malformed",
         "problems": [{"problem": "not expected", "at": ["keys", "r"]}, {"problem": "missing", "at": ["out", "r"]}],
     }
+    # a slot with the hash of the protocol is a sent message: what the sender passes on
+    assert Engine(REVIEW).sent_message(result["outcome"]) == {"protocol": H, **slot}
 
 
 def test_accepted_carries_the_message_with_what_it_read_filled_in() -> None:
@@ -342,7 +359,7 @@ def test_values_are_held_in_their_normal_form() -> None:
     record = Engine(priced).initial_record({})
     quote = _t(priced, "Quote", {}, {"id": "0F3C7D9E-1B2A-4C5D-8E6F-7A8B9C0D1E2F", "amount": "9.990"})
     record = Engine(priced).step(record, quote)["record"]
-    assert record["slots"] == [{"message": "Quote", "keys": {"id": "0f3c7d9e-1b2a-4c5d-8e6f-7a8b9c0d1e2f"}, "out": {"amount": "9.99"}}]
+    assert record["slots"] == [{"message": "Quote", "keys": {"id": "0f3c7d9e-1b2a-4c5d-8e6f-7a8b9c0d1e2f"}, "in": {}, "out": {"amount": "9.99"}}]
     again = _t(priced, "Quote", {}, {"id": "0f3c7d9e-1b2a-4c5d-8e6f-7a8b9c0d1e2f", "amount": "09.99"})
     assert Engine(priced).decide(record, again) == {"outcome": "duplicate"}
     # A Decimal is a string: the same amount as a JSON number is of the wrong type.
@@ -403,43 +420,27 @@ ONE_ROUND_WINS = """protocol OneRoundWins {
 ``Pick`` is a message of a round, and it mints ``pick``."""
 
 
-def _refused(parameter: str, reason: str) -> dict[str, Any]:
-    return {"outcome": "refused", "reasons": [{"parameter": parameter, "reason": reason}]}
-
-
-def test_a_record_mints_an_entry_key_once() -> None:
-    """``OUT-11`` (Richard, 2026-11-30: "Yes, build it").  One round gives
-    the enactment its ``pick``; the same message in another round is
-    refused, and it is not offered.  The rules before ``OUT-11`` keep their
-    outcomes: the table of the note of ``OUT-11``, row by row."""
-    protocol = _one(ONE_ROUND_WINS)
-    engine = Engine(protocol)
-    record = engine.initial_record({})
-    for message, keys, out in (("Open", {}, {"id": "I"}), ("Round", {"id": "I"}, {"r": "1"}), ("Round", {"id": "I"}, {"r": "2"})):
-        record = engine.step(record, _t(protocol, message, keys, out))["record"]
-    offered = [(template["message"], template["keys"]) for template in engine.enabled(record, "b")]
-    assert offered == [("Pick", {"id": "I", "r": "1"}), ("Pick", {"id": "I", "r": "2"})]
-
-    picked = engine.step(record, _t(protocol, "Pick", {"id": "I", "r": "2"}, {"pick": "P"}))["record"]
-    assert len(picked["slots"]) == 4
-    assert engine.enabled(picked, "b") == []
-    in_round_1 = {"id": "I", "r": "1"}
-    assert engine.decide(picked, _t(protocol, "Pick", in_round_1, {"pick": "Q"})) == _refused("pick", "another enactment")
-    assert engine.decide(picked, _t(protocol, "Pick", {"id": "I", "r": "2"}, {"pick": "P"})) == {"outcome": "duplicate"}
-    assert engine.decide(picked, _t(protocol, "Pick", in_round_1, {"pick": "P"})) == _refused("pick", "already minted")
-    # a round that was never opened: what the sender knows comes first (the proof reader, 2026-11-30)
-    assert engine.decide(picked, _t(protocol, "Pick", {"id": "I", "r": "3"}, {"pick": "P"})) == _refused("r", "unknown")
-    # c has seen nothing: its Whole collides with the slots that minted id and pick
-    rival = engine.decide(picked, _t(protocol, "Whole", {}, {"id": "I", "pick": "P"}))
-    assert rival == {"outcome": "conflict", "collisions": [
-        {"parameter": "id", "message": "Open", "keys": {"id": "I"}},
-        {"parameter": "pick", "message": "Pick", "keys": {"id": "I", "pick": "P", "r": "2"}},
-    ]}
-
-    closed = engine.step(picked, _t(protocol, "Close", {"id": "I", "pick": "P"}, {"result": "ok"}))["record"]
-    assert len(closed["slots"]) == 5 and engine.done(closed)
-    # b received Close, a row with id and pick and no round: now b knows pick for a candidate of round 1
-    assert engine.decide(closed, _t(protocol, "Pick", in_round_1, {"pick": "P"})) == _refused("pick", "already known")
+def test_a_message_that_mints_an_entry_key_is_judged_with_the_value_that_the_record_has() -> None:
+    """``TPL-3``, statement 4.  A record has one value for each entry key.
+    A role that has seen that value is not offered the message that mints
+    it; a role that has not seen it is offered the message, and the one
+    value that the engine accepts from it is the value of the record."""
+    either = _one("""protocol EitherOpens {
+      roles { buyer: Agent; seller: Agent; clerk: Agent; }
+      bindings { id: String @key; price: String; memo: String; }
+      messages {
+        buyer -> seller.Bid { out id; out price; }
+        clerk -> seller.Log { out id; out memo; }
+      }
+    }""")
+    engine = Engine(either)
+    record = engine.step(engine.initial_record({}), _t(either, "Bid", {}, {"id": "A", "price": "10"}))["record"]
+    assert engine.enabled(record, "buyer") == []
+    assert [template["message"] for template in engine.enabled(record, "clerk")] == ["Log"]
+    assert engine.decide(record, _t(either, "Log", {}, {"id": "B", "memo": "m"})) == {
+        "outcome": "refused", "reasons": [{"parameter": "id", "reason": "another enactment"}],
+    }
+    assert engine.decide(record, _t(either, "Log", {}, {"id": "A", "memo": "m"}))["outcome"] == "accepted"
 
 
 def test_the_entry_keys_are_what_the_model_says_and_nothing_else_works_them_out() -> None:
@@ -452,7 +453,7 @@ def test_the_entry_keys_are_what_the_model_says_and_nothing_else_works_them_out(
     defined: list[str] = []
     for path in sorted((ROOT / "src" / "flint").rglob("*.py")):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if isinstance(node, ast.FunctionDef) and "entry_keys" in node.name and node.name != "_entry_keys_minted_again":
+            if isinstance(node, ast.FunctionDef) and "entry_keys" in node.name and node.name != "_held_entry_keys":
                 defined.append(f"{path.name}:{node.name}")
     assert defined == ["protocol.py:entry_keys"]
 
@@ -481,15 +482,27 @@ def test_true_and_1_are_two_values_and_1_and_1_point_0_are_one() -> None:
     ({"protocol": H, "seed": {"id": "PR-482"}, "slots": []}, "the record: the seed has a value for each external parameter and no other"),
     ({"protocol": H, "seed": SEED, "slots": {}}, "the record: 'slots' is a list"),
     ({"protocol": H, "seed": SEED, "slots": [{"message": "Submit", "keys": {"id": "PR-482", "r": "1"}}]},
-     "the record: a slot is an object with exactly 'message', 'keys' and 'out'"),
-    ({"protocol": H, "seed": SEED, "slots": [{"message": "Merge", "keys": {}, "out": {}}]}, "the record: a slot names 'Merge'"),
-    ({"protocol": H, "seed": SEED, "slots": [{"message": "Submit", "keys": {"id": "PR-482"}, "out": {"code": "c"}}]},
+     "the record: a slot is an object with exactly 'message', 'keys', 'in' and 'out'"),
+    ({"protocol": H, "seed": SEED, "slots": [{"message": "Merge", "keys": {}, "in": {}, "out": {}}]}, "the record: a slot names 'Merge'"),
+    ({"protocol": H, "seed": SEED, "slots": [{"message": "Submit", "keys": {"id": "PR-482"}, "in": {}, "out": {"code": "c"}}]},
      "the record: a slot of 'Submit' has a value for each key the message carries and no other"),
-    ({"protocol": H, "seed": SEED, "slots": [{"message": "Submit", "keys": {"id": "PR-482", "r": "1"}, "out": {"code": "c", "spec": "x"}}]},
+    ({"protocol": H, "seed": SEED, "slots": [{"message": "Submit", "keys": {"id": "PR-482", "r": "1"}, "in": {}, "out": {"code": "c"}}]},
+     "the record: a slot of 'Submit' has a value for each non-key the message reads and no other"),
+    ({"protocol": H, "seed": SEED, "slots": [_slot("Submit", "1", code="c", spec="x")]},
      "the record: a slot of 'Submit' has a value for each non-key the message produces and no other"),
+    ({"protocol": H, "seed": SEED, "slots": [
+        {"message": "Submit", "keys": {"id": "PR-482", "r": "1"}, "in": {"spec": "another spec"}, "out": {"code": "c"}}]},
+     "the record: a slot of 'Submit' has another value for 'spec' than the seed"),
+    ({"protocol": H, "seed": SEED, "slots": [
+        _slot("Submit", "1", code="c"),
+        {"message": "Review", "keys": {"id": "PR-482", "r": "1"}, "in": {"code": "d"}, "out": {"verdict": "ok"}}]},
+     "the record: two slots have two values for 'code' under the same keys of its home"),
+    ({"protocol": H, "seed": SEED, "slots": [_slot("Submit", "1", code="c"), _slot("Submit", "1", code="c")]},
+     "the record: two slots of 'Submit' are equal"),
 ], ids=["a list", "no slots", "no protocol", "another protocol", "a seed short of a value", "slots not a list",
         "a slot short of a member",
-        "a slot of an unknown message", "a slot short of a key", "a slot with a value it only read"])
+        "a slot of an unknown message", "a slot short of a key", "a slot short of a value it read",
+        "a slot with an output it has not", "a slot with another value than the seed", "two values under one home", "a slot twice"])
 def test_a_record_whose_form_is_wrong_is_an_error_not_an_outcome(record: Any, sentence: str) -> None:
     with pytest.raises(ValueError, match=sentence):
         Engine(REVIEW).decide(record, _tx("Submit", "1", code="c"))
@@ -585,12 +598,12 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
         carried = [a.name for a in m.parameters if a.adornment is not Adornment.NIL]
         for chosen in product(*(domains[name] if name not in rules.external else [seed[name]] for name in carried)):
             rows.append(Instance(m.name, dict(zip(carried, chosen, strict=True))))
-    outputs = [{a.name for a in messages[t.message].parameters if a.adornment is Adornment.OUT} for t in rows]
 
     def trimmed(t: Instance) -> dict[str, Any]:
         return {
             "message": t.message,
             "keys": {k: t.values[k] for k in rules.messages[t.message].carried_keys},
+            "in": {p: t.values[p] for p in rules.messages[t.message].read},
             "out": {p: t.values[p] for p in rules.messages[t.message].produced},
         }
 
@@ -608,12 +621,17 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
     for index, t in enumerate(rows):
         groups.setdefault(json.dumps(handed_in(t), sort_keys=True), (handed_in(t), []))[1].append(index)
 
-    def doubles(line: tuple[int, ...], i: int) -> bool:
+    def collides(line: tuple[int, ...], i: int) -> bool:
+        """Whether a row of the line has another value than the row *i* for a
+        non-key that is not external, under the keys of its home (``OUT-10``)."""
         t = rows[i]
-        return any(
-            outputs[i] & outputs[j] and all(rows[j].values[k] == t.values[k] for k in keys.intersection(rows[j].values, t.values))
-            for j in line
-        )
+        for j in line:
+            for name, value in t.values.items():
+                if name in keys or name in rules.external or name not in rows[j].values:
+                    continue
+                if all(rows[j].values[k] == t.values[k] for k in rules.home[name]) and rows[j].values[name] != value:
+                    return True
+        return False
 
     met = dict.fromkeys(("accepted", "duplicate", "refused", "conflict", "offers"), 0)
     seen = {frozenset[int]()}
@@ -628,7 +646,8 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
         record = {"protocol": rules.hash, "seed": seed, "slots": [trimmed(t) for t in on_line]}
         # done, and what each role may send, as the reference rules give them
         assert engine.done(record) is is_done(protocol, views), (protocol.name, record["slots"])
-        bound = set(seed) | {k for t in on_line for k in t.values if k in keys}
+        # the one value that the line has for each entry key that it has a value for
+        held = {k: t.values[k] for t in on_line for k in t.values if k in rules.entry}
         for role in protocol.roles:
             templates = engine.enabled(record, role.name)
             assert all(o["protocol"] == rules.hash and o["supply"] == rules.messages[o["message"]].supplied for o in templates), protocol.name
@@ -636,8 +655,10 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
             expected = sorted(
                 json.dumps([c.message, dict(c.inputs)], sort_keys=True)
                 for c in enabled_candidates(protocol, views[role.name], role.name)
-                # one enactment on a line: the engine does not offer to mint an entry key the line has
-                if not any(k in rules.entry and k in bound for k in rules.messages[c.message].minted)
+                # one enactment on a line: a message that mints an entry key that the line has
+                # is judged with that value (TPL-3, statement 4)
+                if is_enabled(protocol, views[role.name], Instance(
+                    c.message, {**c.inputs, **{k: held[k] for k in rules.messages[c.message].minted if k in held}}))
             )
             assert offered == expected, (protocol.name, role.name, record["slots"])
             met["offers"] += len(offered)
@@ -662,7 +683,7 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
                     why = {b.parameter: _WHY[b.reason] for b in blockers(protocol, views[sender], same)}
                     expected = [{"parameter": p, "reason": why[p]} for p in sorted_names(why)]
                     assert outcome["reasons"] == expected, (protocol.name, transaction)
-            elif doubles(line, enabled[0]):
+            elif collides(line, enabled[0]):
                 assert kind == "conflict", (protocol.name, transaction, outcome)
             else:
                 [i] = enabled
@@ -677,9 +698,11 @@ def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str
 
 
 def _reads(engine: Engine, record: dict[str, Any], transaction: dict[str, Any]) -> dict[str, Any]:
-    """The values the record has for what *transaction* reads."""
+    """The values that the sender of *transaction* has seen for what it reads."""
     keys = {**transaction["keys"], **transaction["out"]}
-    return Reading(engine.rules, record).read_values(transaction["message"], keys)
+    reading = Reading(engine.rules, record)
+    sender = engine.rules.messages[transaction["message"]].sender
+    return reading.read_values(reading.view(sender), transaction["message"], keys)
 
 
 @pytest.mark.parametrize(("where", "protocol"), CORPUS, ids=[w for w, _ in CORPUS])
@@ -757,7 +780,7 @@ def test_apply_and_fill_refuse_a_wrong_form_in_words() -> None:
     # the form before 2026-11-27, with the message as an object of its own, is refused
     with pytest.raises(ValueError, match="an accepted outcome: an object with exactly"):
         Engine.apply(record, {"outcome": "accepted", "message": {"message": "Open", "keys": {}, "in": {}, "out": {}}})
-    with pytest.raises(ValueError, match="an accepted outcome: its 'keys' and its 'out' are objects"):
+    with pytest.raises(ValueError, match="an accepted outcome: its 'keys', its 'in' and its 'out' are objects"):
         Engine.apply(record, {"outcome": "accepted", "message": "Open", "keys": [], "in": {}, "out": {}})
     with pytest.raises(ValueError, match="a message template: its 'keys' is an object"):
         Engine.fill({"protocol": "p", "message": "Open", "keys": ["a"], "in": {}, "supply": []}, {})
@@ -780,4 +803,110 @@ def test_the_outcomes_and_the_reasons_are_two_closed_sets() -> None:
     from flint.engine import Engine, OUTCOMES, REASONS
 
     assert OUTCOMES == ("accepted", "duplicate", "refused", "malformed", "conflict")
-    assert REASONS == ("unknown", "already known", "must be unknown", "another enactment", "already minted")
+    assert REASONS == ("unknown", "already known", "must be unknown", "another enactment", "another seed")
+
+
+# -- two agents with a record each (2026-12-01) -----------------------------------------------------
+
+ORDER = _one("""protocol Order {
+  roles { buyer: Agent; seller: Agent; }
+  bindings { id: String @key; item: String; outcome: String; }
+  messages {
+    buyer -> seller.Place { out id; out item; }
+    buyer -> seller.Cancel { in id; in item; out outcome; }
+    seller -> buyer.Ship { in id; in item; out outcome; }
+  }
+}""")
+
+
+def _sent(engine: Engine, record: dict[str, Any], transaction: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The record of a sender after *transaction* is accepted, and what it passes on."""
+    outcome = engine.decide(record, transaction)
+    assert outcome["outcome"] == "accepted", outcome
+    return engine.apply(record, outcome), engine.sent_message(outcome)
+
+
+def test_an_agent_sends_from_its_own_record_and_another_receives() -> None:
+    """Each agent keeps a record.  What one engine accepts from the sender is
+    the sent message; the receiver hands it to ``receive`` with its record.
+    A message that arrives again is a ``duplicate``."""
+    engine = Engine(ORDER)
+    buyer, seller = engine.initial_record({}), engine.initial_record({})
+    buyer, place = _sent(engine, buyer, _t(ORDER, "Place", {}, {"id": "1", "item": "fig"}))
+    assert place == {"protocol": ORDER.content_hash, "message": "Place", "keys": {"id": "1"}, "in": {}, "out": {"item": "fig"}}
+    assert engine.enabled(seller, "seller") == []                # the seller has seen nothing yet
+
+    outcome = engine.receive(seller, place)
+    assert outcome == {"outcome": "accepted", "message": "Place", "keys": {"id": "1"}, "in": {}, "out": {"item": "fig"}}
+    seller = engine.apply(seller, outcome)
+    assert seller == buyer                                       # the two records have the same slot
+    assert engine.receive(seller, place) == {"outcome": "duplicate"}
+    assert [template["message"] for template in engine.enabled(seller, "seller")] == ["Ship"]
+
+
+def test_two_messages_that_cross_are_both_accepted_where_they_are_sent_and_a_conflict_where_they_arrive() -> None:
+    """``Order`` is not safe for two agents: the buyer cancels and the seller
+    ships, each before it has the other's message.  Each engine accepts its
+    own agent's message.  The second value is found when a message arrives.
+    In one record for the two, the second message is refused: its sender has
+    seen the first."""
+    engine = Engine(ORDER)
+    buyer, place = _sent(engine, engine.initial_record({}), _t(ORDER, "Place", {}, {"id": "1", "item": "fig"}))
+    seller = engine.apply(engine.initial_record({}), engine.receive(engine.initial_record({}), place))
+    cancel_it = _t(ORDER, "Cancel", {"id": "1"}, {"outcome": "cancelled"})
+    ship_it = _t(ORDER, "Ship", {"id": "1"}, {"outcome": "shipped"})
+    one_record = engine.step(buyer, cancel_it)["record"]
+    assert engine.decide(one_record, ship_it) == {"outcome": "refused", "reasons": [{"parameter": "outcome", "reason": "already known"}]}
+
+    buyer, cancel = _sent(engine, buyer, cancel_it)
+    seller, ship = _sent(engine, seller, ship_it)
+    collision = {"outcome": "conflict", "collisions": [{"parameter": "outcome", "message": "Cancel", "keys": {"id": "1"}}]}
+    assert engine.receive(buyer, ship) == collision
+    assert engine.apply(buyer, collision) is buyer
+    assert engine.receive(seller, cancel)["collisions"] == [{"parameter": "outcome", "message": "Ship", "keys": {"id": "1"}}]
+
+
+def test_a_message_can_arrive_before_the_message_that_produced_its_input() -> None:
+    """Receiving reads nothing of what a role knows.  ``Review`` has the
+    ``code`` of its round as an input; the slot keeps the value, so the
+    record of the receiver has it without ``Submit``."""
+    engine = Engine(REVIEW)
+    review = {"protocol": H, "message": "Review", "keys": {"id": "PR-482", "r": "1"}, "in": {"code": "c"}, "out": {"verdict": "ok"}}
+    record = engine.apply(engine.initial_record(SEED), engine.receive(engine.initial_record(SEED), review))
+    assert record["slots"] == [{"message": "Review", "keys": {"id": "PR-482", "r": "1"}, "in": {"code": "c"}, "out": {"verdict": "ok"}}]
+    # the Submit of that round, with another code, is a second value for it
+    submit = {"protocol": H, "message": "Submit", "keys": {"id": "PR-482", "r": "1"}, "in": {"spec": SEED["spec"]}, "out": {"code": "d"}}
+    assert engine.receive(record, submit) == {
+        "outcome": "conflict", "collisions": [{"parameter": "code", "message": "Review", "keys": {"id": "PR-482", "r": "1"}}],
+    }
+    assert engine.receive(record, {**submit, "out": {"code": "c"}})["outcome"] == "accepted"
+
+
+def test_a_sent_message_of_another_enactment_or_of_another_seed_is_refused() -> None:
+    engine = Engine(REVIEW)
+    record = engine.initial_record(SEED)
+    submit = {"protocol": H, "message": "Submit", "keys": {"id": "PR-482", "r": "1"}, "in": {"spec": SEED["spec"]}, "out": {"code": "c"}}
+    assert engine.receive(record, {**submit, "keys": {"id": "PR-1", "r": "1"}}) == {
+        "outcome": "refused", "reasons": [{"parameter": "id", "reason": "another enactment"}],
+    }
+    assert engine.receive(record, {**submit, "in": {"spec": "another spec"}}) == {
+        "outcome": "refused", "reasons": [{"parameter": "spec", "reason": "another seed"}],
+    }
+    assert engine.receive(record, {**submit, "keys": {"id": "PR-1", "r": "1"}, "in": {"spec": "another spec"}})["reasons"] == [
+        {"parameter": "id", "reason": "another enactment"}, {"parameter": "spec", "reason": "another seed"},
+    ]
+
+
+def test_a_sent_message_of_the_wrong_form_is_malformed_with_every_problem() -> None:
+    engine = Engine(REVIEW)
+    record = engine.initial_record(SEED)
+    assert engine.receive(record, []) == {"outcome": "malformed", "problems": [{"problem": "wrong type", "at": []}]}
+    assert engine.receive(record, _tx("Submit", "1", code="c")) == {"outcome": "malformed", "problems": [{"problem": "missing", "at": ["in"]}]}
+    wrong = {"protocol": H, "message": "Review", "keys": {"id": 7}, "in": {"code": "c", "zz": 1}, "out": {"verdict": 3}}
+    assert engine.receive(record, wrong) == {"outcome": "malformed", "problems": [
+        {"problem": "missing", "at": ["keys", "r"]}, {"problem": "not expected", "at": ["in", "zz"]},
+        {"problem": "wrong type", "at": ["keys", "id"]}, {"problem": "wrong type", "at": ["out", "verdict"]},
+    ]}
+    with pytest.raises(ValueError, match="a sent message is made from an accepted outcome"):
+        engine.sent_message({"outcome": "duplicate"})
+

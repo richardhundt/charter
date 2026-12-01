@@ -4,7 +4,7 @@ answer (the specification's section 10; Richard, 2026-11-28: "Yes, one call").
 ``vectors/engine.json`` holds them for an implementation in another language.
 Write it with ``python tests/engine/test_vectors.py --write``.
 
-A vector names the protocol, one of the four functions of an engine, the
+A vector names the protocol, one of the five functions of an engine, the
 inputs of that function, the answer, and the rules of section 9 that it
 tests.  The answer is what the reference engine gives; the file holds it, so
 a change of the engine that changes an answer fails here until the file is
@@ -13,10 +13,11 @@ written again on purpose.  Every rule of section 9 has one or more vectors.
 The four protocols are made for the vectors.  ``Race`` has no safe verdict:
 two roles can each produce the same value, which is what a ``conflict`` needs.
 An engine reads a protocol and asks for no verdict; a loader does that.
-``OneRoundWins`` has an entry key that a message of a round mints, which is
-what ``OUT-11`` needs (Richard, 2026-11-30: "Yes, build it").
 ``TwoOpenings`` has two entry keys that two opening messages mint, so that a
-record can have a whole binding and no task (``DON-1``).
+record can have a whole binding and no task (``DON-1``).  ``Desk`` is for
+agents that each keep a record (Richard, 2026-12-01: "Yes, build it"): it
+has an external parameter that is not a key, two roles that can each produce
+the price, and a message that passes on a value that its sender only read.
 """
 
 from __future__ import annotations
@@ -79,23 +80,6 @@ protocol Chain {
   }
 }
 
-protocol OneRoundWins {
-  roles { a: Agent; b: Agent; c: Agent; }
-  bindings {
-    id: String @key;
-    r: String @key;
-    pick: String @key;
-    result: String;
-  }
-  messages {
-    a -> b.Open { out id; }
-    c -> b.Whole { out id; out pick; }
-    a -> b.Round { in id; out r; }
-    b -> a.Pick { in id; in r; out pick; }
-    a -> b.Close { in id; in pick; out result; }
-  }
-}
-
 protocol TwoOpenings {
   roles { a: Agent; b: Agent; }
   bindings {
@@ -108,10 +92,28 @@ protocol TwoOpenings {
     a -> b.Join { in x; in r; }
   }
 }
+
+protocol Desk {
+  roles { buyer: Agent; seller: Agent; clerk: Agent; }
+  bindings {
+    id: String @key @external;
+    limit: Integer @external;
+    item: String;
+    price: Decimal(8, 2);
+    memo: String;
+  }
+  messages {
+    buyer -> seller.Ask { in id; in limit; out item; }
+    seller -> buyer.Quote { in id; in item; out price; }
+    clerk -> buyer.Offer { in id; in limit; out price; }
+    seller -> clerk.Tell { in id; in item; out memo; }
+    clerk -> buyer.Echo { in id; in item; in memo; }
+  }
+}
 """
 
-OUTCOME, NEXT_RECORD, TEMPLATES, DONE = "outcome", "next record", "templates", "done"
-FUNCTIONS = (OUTCOME, NEXT_RECORD, TEMPLATES, DONE)
+OUTCOME, NEXT_RECORD, TEMPLATES, DONE, RECEIVED = "outcome", "next record", "templates", "done", "received"
+FUNCTIONS = (OUTCOME, NEXT_RECORD, TEMPLATES, DONE, RECEIVED)
 REFUSED = "refused"
 
 
@@ -119,11 +121,11 @@ def _protocol(name: str) -> Protocol:
     return Compiler().compile_one(parse_charter(CHARTERS), name, CHARTERS)
 
 
-PROTOCOLS = {"Race": _protocol("Race"), "Chain": _protocol("Chain"), "OneRoundWins": _protocol("OneRoundWins"),
-             "TwoOpenings": _protocol("TwoOpenings")}
+PROTOCOLS = {"Race": _protocol("Race"), "Chain": _protocol("Chain"), "TwoOpenings": _protocol("TwoOpenings"),
+             "Desk": _protocol("Desk")}
 ENGINES = {name: Engine(protocol) for name, protocol in PROTOCOLS.items()}
 RACE, CHAIN = PROTOCOLS["Race"].content_hash, PROTOCOLS["Chain"].content_hash
-ONE_ROUND_WINS = PROTOCOLS["OneRoundWins"].content_hash
+DESK = PROTOCOLS["Desk"].content_hash
 TWO_OPENINGS = PROTOCOLS["TwoOpenings"].content_hash
 
 
@@ -135,8 +137,8 @@ def _chain(message: str, keys: dict[str, Any], out: dict[str, Any]) -> dict[str,
     return {"protocol": CHAIN, "message": message, "keys": keys, "out": out}
 
 
-def _wins(message: str, keys: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
-    return {"protocol": ONE_ROUND_WINS, "message": message, "keys": keys, "out": out}
+def _desk(message: str, out: dict[str, Any]) -> dict[str, Any]:
+    return {"protocol": DESK, "message": message, "keys": {"id": "D-1"}, "out": out}
 
 
 def _two(message: str, keys: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
@@ -170,13 +172,24 @@ QUOTE_1 = _chain("Quote", {"id": "C-1"}, {"r": "1", "price": "2.5"})
 QUOTE_2 = _chain("Quote", {"id": "C-1"}, {"r": "2", "price": "3"})
 TAKE_1 = _chain("Take", {"id": "C-1", "r": "1"}, {"s": "1", "step": "packed"})
 
-OPEN = _wins("Open", {}, {"id": "W-1"})
-WINS_ROUND_1 = _wins("Round", {"id": "W-1"}, {"r": "1"})
-WINS_ROUND_2 = _wins("Round", {"id": "W-1"}, {"r": "2"})
-PICK_2 = _wins("Pick", {"id": "W-1", "r": "2"}, {"pick": "P"})
-PICK_1_SAME = _wins("Pick", {"id": "W-1", "r": "1"}, {"pick": "P"})
-PICK_1_OTHER = _wins("Pick", {"id": "W-1", "r": "1"}, {"pick": "Q"})
-WINS_CLOSE = _wins("Close", {"id": "W-1", "pick": "P"}, {"result": "ok"})
+DESK_SEED = {"id": "D-1", "limit": 10}
+
+
+def _sent(record: dict[str, Any], transaction: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """For ``Desk``: the record of a sender after *transaction* is accepted,
+    and the sent message that it passes on."""
+    engine = ENGINES["Desk"]
+    outcome = engine.decide(record, transaction)
+    assert outcome["outcome"] == "accepted", (transaction, outcome)
+    return copy.deepcopy(engine.apply(record, outcome)), copy.deepcopy(engine.sent_message(outcome))
+
+
+def _received(record: dict[str, Any], sent: dict[str, Any]) -> dict[str, Any]:
+    """For ``Desk``: the record of a receiver after *sent* is accepted."""
+    engine = ENGINES["Desk"]
+    outcome = engine.receive(record, sent)
+    assert outcome["outcome"] == "accepted", (sent, outcome)
+    return copy.deepcopy(engine.apply(record, outcome))
 
 
 def _changed(record: dict[str, Any], change: Any) -> dict[str, Any]:
@@ -203,9 +216,17 @@ def _cases() -> list[dict[str, Any]]:
     quoted = _after("Chain", {}, ASK, QUOTE_1)
     taken = _after("Chain", {}, ASK, QUOTE_1, TAKE_1)
     second_quote = _after("Chain", {}, ASK, QUOTE_1, TAKE_1, QUOTE_2)
-    two_wins_rounds = _after("OneRoundWins", {}, OPEN, WINS_ROUND_1, WINS_ROUND_2)
-    picked = _after("OneRoundWins", {}, OPEN, WINS_ROUND_1, WINS_ROUND_2, PICK_2)
-    picked_and_closed = _after("OneRoundWins", {}, OPEN, WINS_ROUND_1, WINS_ROUND_2, PICK_2, WINS_CLOSE)
+    # Desk: three agents, each with a record of its own.
+    nobody = _after("Desk", DESK_SEED)
+    buyer_asked, sent_ask = _sent(nobody, _desk("Ask", {"item": "figs"}))
+    seller_has_ask = _received(nobody, sent_ask)
+    seller_quoted, sent_quote = _sent(seller_has_ask, _desk("Quote", {"price": "5"}))
+    seller_told, sent_tell = _sent(seller_quoted, _desk("Tell", {"memo": "weigh them"}))
+    clerk_has_tell = _received(nobody, sent_tell)
+    _, sent_offer = _sent(clerk_has_tell, _desk("Offer", {"price": "6"}))
+    _, sent_offer_same = _sent(clerk_has_tell, _desk("Offer", {"price": "5.00"}))
+    buyer_has_quote = _received(buyer_asked, sent_quote)
+    quote_then_ask = _changed(buyer_has_quote, lambda r: r["slots"].reverse())
     two_openings = _after("TwoOpenings", {}, _two("Open", {}, {"x": "1"}), _two("Ticket", {}, {"r": "1"}))
     joined = _after("TwoOpenings", {}, _two("Open", {}, {"x": "1"}), _two("Ticket", {}, {"r": "1"}), _two("Join", {"x": "1", "r": "1"}, {}))
     accepted_round = ENGINES["Race"].decide(counted, ROUND_1)
@@ -218,6 +239,8 @@ def _cases() -> list[dict[str, Any]]:
             more = {"transaction": RIGHT}
         if function == TEMPLATES:
             more = {"role": role}
+        if function == RECEIVED:
+            more = {"sent": {**RIGHT, "in": {}}}
         return {"name": name, "rules": [rule, "REC-10"], "protocol": "Race", "function": function,
                 "record": _changed(left, change), **more, "breaks": [rule]}
 
@@ -242,8 +265,19 @@ def _cases() -> list[dict[str, Any]]:
                        lambda r: r["slots"][0]["keys"].update(id="R-2"), DONE),
         {"name": "two slots with two values for an entry key that a message mints", "rules": ["REC-11", "REC-10"],
          "protocol": "Chain", "function": DONE,
-         "record": _changed(asked, lambda r: r["slots"].append({"message": "Ask", "keys": {"id": "C-2"}, "out": {"item": "pears"}})),
+         "record": _changed(asked, lambda r: r["slots"].append(
+             {"message": "Ask", "keys": {"id": "C-2"}, "in": {}, "out": {"item": "pears"}})),
          "breaks": ["REC-11"]},
+        refused_record("a slot with an input that its message has not", "REC-12", lambda r: r["slots"][0]["in"].update(n=1)),
+        {"name": "a slot without the value of an input", "rules": ["REC-12", "REC-10"], "protocol": "Desk", "function": DONE,
+         "record": _changed(seller_has_ask, lambda r: r["slots"][0].update({"in": {}})), "breaks": ["REC-12"]},
+        refused_record("two slots with two values for a parameter under the keys of its home", "REC-13",
+                       lambda r: r["slots"].append({"message": "Right", "keys": {"id": "R-1"}, "in": {}, "out": {"p": "from b"}})),
+        {"name": "a slot with another value for an external parameter than the seed", "rules": ["REC-13", "REC-10"],
+         "protocol": "Desk", "function": TEMPLATES, "role": "seller",
+         "record": _changed(seller_has_ask, lambda r: r["slots"][0]["in"].update(limit=11)), "breaks": ["REC-13"]},
+        refused_record("a slot twice", "REC-14", lambda r: r["slots"].append(copy.deepcopy(r["slots"][0]))),
+        refused_record("a record of the wrong form, given with a sent message", "REC-5", lambda r: r["slots"][0].update(extra=1), RECEIVED),
         refused_record("a record of the wrong form, asked for templates", "REC-4", lambda r: r.update(slots={}), TEMPLATES, role="c"),
         refused_record("a record of the wrong form, asked whether it is done", "REC-3", lambda r: r.update(seed={}), DONE),
 
@@ -289,28 +323,18 @@ def _cases() -> list[dict[str, Any]]:
          "protocol": "Race", "function": OUTCOME, "record": one_round, "transaction": CLOSE_1},
         {"name": "conflict: a second value from a sender that has not seen the first", "rules": ["OUT-9", "OUT-10", "OUT-2"],
          "protocol": "Race", "function": OUTCOME, "record": left, "transaction": RIGHT},
-        {"name": "conflict: two outputs that one slot already produced", "rules": ["OUT-10", "ORD-3"], "protocol": "Race",
+        {"name": "accepted: an equal value from a sender that has not seen the first", "rules": ["OUT-10"],
+         "protocol": "Race", "function": OUTCOME, "record": left, "transaction": _race("Right", ID, {"p": "from a"})},
+        {"name": "conflict: two outputs for which one slot has two other values", "rules": ["OUT-10", "ORD-3"], "protocol": "Race",
          "function": OUTCOME, "record": counted, "transaction": TALLY},
-        {"name": "conflict: a key that another message minted with the same value", "rules": ["OUT-10"], "protocol": "Race",
+        {"name": "accepted: a key that another message minted with the same value", "rules": ["OUT-10"], "protocol": "Race",
          "function": OUTCOME, "record": one_round, "transaction": LAP_1},
         {"name": "accepted: the same message mints another value of the key", "rules": ["OUT-10", "OUT-3"], "protocol": "Race",
          "function": OUTCOME, "record": one_round, "transaction": ROUND_2},
-
-        {"name": "accepted: a message of a round mints an entry key that the record has no value for", "rules": ["OUT-11", "OUT-3"],
-         "protocol": "OneRoundWins", "function": OUTCOME, "record": two_wins_rounds, "transaction": PICK_2},
-        {"name": "refused: a message of another round mints the entry key again", "rules": ["OUT-11", "OUT-6", "OUT-2"],
-         "protocol": "OneRoundWins", "function": OUTCOME, "record": picked, "transaction": PICK_1_SAME},
-        {"name": "another enactment comes before already minted", "rules": ["OUT-7", "OUT-2"], "protocol": "OneRoundWins",
-         "function": OUTCOME, "record": picked, "transaction": PICK_1_OTHER},
-        {"name": "duplicate comes before already minted", "rules": ["OUT-5", "OUT-2"], "protocol": "OneRoundWins",
-         "function": OUTCOME, "record": picked, "transaction": PICK_2},
-        {"name": "already known comes before already minted", "rules": ["OUT-8", "OUT-2"], "protocol": "OneRoundWins",
-         "function": OUTCOME, "record": picked_and_closed, "transaction": PICK_1_SAME},
-        {"name": "an input that the sender does not know comes before already minted", "rules": ["OUT-8", "OUT-2"],
-         "protocol": "OneRoundWins", "function": OUTCOME, "record": picked,
-         "transaction": _wins("Pick", {"id": "W-1", "r": "3"}, {"pick": "P"})},
-        {"name": "conflict comes before already minted", "rules": ["OUT-10", "OUT-2", "ORD-3"], "protocol": "OneRoundWins",
-         "function": OUTCOME, "record": picked, "transaction": _wins("Whole", {}, {"id": "W-1", "pick": "P"})},
+        {"name": "accepted: an input has the value that the sender has seen, in a message that only read it",
+         "rules": ["OUT-3", "OUT-8"], "protocol": "Desk", "function": OUTCOME, "record": clerk_has_tell, "transaction": _desk("Echo", {})},
+        {"name": "refused: the sender has not received the message that has its inputs", "rules": ["OUT-8", "ORD-1"],
+         "protocol": "Desk", "function": OUTCOME, "record": nobody, "transaction": _desk("Echo", {})},
 
         # -- 9.5: the next record ------------------------------------------------------------------
         {"name": "an accepted outcome adds a slot at the end", "rules": ["ENG-2", "ORD-4", "REC-9"], "protocol": "Race",
@@ -319,6 +343,8 @@ def _cases() -> list[dict[str, Any]]:
          "function": NEXT_RECORD, "record": asked, "outcome": ENGINES["Chain"].decide(asked, QUOTE_1)},
         {"name": "an outcome that is not accepted changes nothing", "rules": ["ENG-1"], "protocol": "Race",
          "function": NEXT_RECORD, "record": left, "outcome": conflict},
+        {"name": "the accepted outcome of a sent message adds a slot with each value of the message", "rules": ["ENG-2", "ORD-4"],
+         "protocol": "Desk", "function": NEXT_RECORD, "record": nobody, "outcome": ENGINES["Desk"].receive(nobody, sent_tell)},
 
         # -- 9.6: the message templates of a role ----------------------------------------------------
         {"name": "a role that the protocol has not", "rules": ["TPL-1"], "protocol": "Race", "function": TEMPLATES,
@@ -336,14 +362,12 @@ def _cases() -> list[dict[str, Any]]:
         {"name": "a message that mints an entry key is not offered once the record has one", "rules": ["TPL-3"],
          "protocol": "Chain", "function": TEMPLATES, "record": asked, "role": "a"},
 
-        {"name": "a message of a round that mints an entry key, before the record has a value for the key", "rules": ["TPL-3"],
-         "protocol": "OneRoundWins", "function": TEMPLATES, "record": two_wins_rounds, "role": "b"},
-        {"name": "a message of a round that mints an entry key is not offered once the record has a value for the key",
-         "rules": ["TPL-3", "OUT-11"], "protocol": "OneRoundWins", "function": TEMPLATES, "record": picked, "role": "b"},
+        {"name": "a role is offered a message that reads values it has seen in a message that only read one of them",
+         "rules": ["TPL-3"], "protocol": "Desk", "function": TEMPLATES, "record": clerk_has_tell, "role": "clerk"},
+        {"name": "an agent that has received nothing is offered no answer", "rules": ["TPL-3"], "protocol": "Desk",
+         "function": TEMPLATES, "record": nobody, "role": "seller"},
 
         # -- 9.7: whether a record is done -------------------------------------------------------------
-        {"name": "one round gave the enactment its entry key, and the other round is not half made", "rules": ["DON-1"],
-         "protocol": "OneRoundWins", "function": DONE, "record": picked_and_closed},
         {"name": "no whole binding yet", "rules": ["DON-1"], "protocol": "Race", "function": DONE, "record": counted},
         {"name": "each required parameter has a value", "rules": ["DON-1"], "protocol": "Race", "function": DONE, "record": closed},
         {"name": "a second round leaves a required parameter without a value", "rules": ["DON-1"], "protocol": "Race",
@@ -358,6 +382,48 @@ def _cases() -> list[dict[str, Any]]:
          "protocol": "TwoOpenings", "function": DONE, "record": two_openings},
         {"name": "a row that has each entry key gives the task", "rules": ["DON-1"], "protocol": "TwoOpenings", "function": DONE,
          "record": joined},
+
+        # -- 9.9: receiving a message ------------------------------------------------------------------
+        {"name": "received: accepted, with each value in its normal form", "rules": ["RCV-5", "RCV-6", "OUT-1"], "protocol": "Desk",
+         "function": RECEIVED, "record": nobody, "sent": _changed(sent_ask, lambda s: s["in"].update(limit=10.0))},
+        {"name": "received: a message that arrives before the message that produced its input", "rules": ["RCV-5", "RCV-6"],
+         "protocol": "Desk", "function": RECEIVED, "record": nobody, "sent": sent_tell},
+        {"name": "received: duplicate", "rules": ["RCV-5", "REC-14"], "protocol": "Desk", "function": RECEIVED,
+         "record": seller_has_ask, "sent": sent_ask},
+        {"name": "received: duplicate, a value written in another form", "rules": ["RCV-5"], "protocol": "Desk", "function": RECEIVED,
+         "record": buyer_has_quote, "sent": _changed(sent_quote, lambda s: s["out"].update(price="5.0"))},
+        {"name": "received: refused, another value for an entry key", "rules": ["RCV-5", "OUT-7"], "protocol": "Desk",
+         "function": RECEIVED, "record": nobody, "sent": _changed(sent_ask, lambda s: s["keys"].update(id="D-2"))},
+        {"name": "received: refused, another value for an external parameter than the seed", "rules": ["RCV-5", "OUT-12", "OUT-6"],
+         "protocol": "Desk", "function": RECEIVED, "record": nobody, "sent": _changed(sent_ask, lambda s: s["in"].update(limit=11))},
+        {"name": "received: the two reasons, by the name of the parameter", "rules": ["OUT-12", "OUT-7", "ORD-1"], "protocol": "Desk",
+         "function": RECEIVED, "record": nobody,
+         "sent": _changed(sent_ask, lambda s: (s["keys"].update(id="D-2"), s["in"].update(limit=11)))},
+        {"name": "received: another enactment comes before duplicate", "rules": ["RCV-5"], "protocol": "Desk", "function": RECEIVED,
+         "record": seller_has_ask, "sent": _changed(sent_ask, lambda s: s["keys"].update(id="D-2"))},
+        {"name": "received: conflict, a second value for a parameter", "rules": ["RCV-5", "OUT-10", "OUT-9", "UNI-1"],
+         "protocol": "Desk", "function": RECEIVED, "record": buyer_has_quote, "sent": sent_offer},
+        {"name": "received: the same slots in another order, the same conflict", "rules": ["UNI-1"], "protocol": "Desk",
+         "function": RECEIVED, "record": quote_then_ask, "sent": sent_offer},
+        {"name": "received: accepted, a second production with an equal value", "rules": ["OUT-10", "RCV-5"], "protocol": "Desk",
+         "function": RECEIVED, "record": buyer_has_quote, "sent": sent_offer_same},
+        {"name": "received: conflict with a slot that has the value as an input", "rules": ["OUT-10"], "protocol": "Desk",
+         "function": RECEIVED, "record": clerk_has_tell, "sent": _changed(sent_ask, lambda s: s["out"].update(item="pears"))},
+        {"name": "received: a slot of the record of another agent, which this record has not", "rules": ["UNI-2", "RCV-5"],
+         "protocol": "Desk", "function": RECEIVED, "record": buyer_asked, "sent": sent_quote},
+        {"name": "received: a slot of the record of another agent, which this record has", "rules": ["UNI-2", "RCV-5"],
+         "protocol": "Desk", "function": RECEIVED, "record": seller_told, "sent": sent_ask},
+        {"name": "a sent message that is no object", "rules": ["RCV-1", "OUT-4"], "protocol": "Desk", "function": RECEIVED,
+         "record": nobody, "sent": "Ask"},
+        {"name": "a sent message without its inputs and with a member more", "rules": ["RCV-1", "ORD-2"], "protocol": "Desk",
+         "function": RECEIVED, "record": nobody, "sent": {**_desk("Ask", {"item": "figs"}), "extra": 1}},
+        {"name": "a sent message for another protocol", "rules": ["RCV-2"], "protocol": "Desk", "function": RECEIVED,
+         "record": nobody, "sent": _changed(sent_ask, lambda s: s.update(protocol="sha256:" + "0" * 64))},
+        {"name": "a sent message for a message that the protocol has not", "rules": ["RCV-2"], "protocol": "Desk",
+         "function": RECEIVED, "record": nobody, "sent": _changed(sent_ask, lambda s: s.update(message="Nope"))},
+        {"name": "a sent message with wrong names and wrong types under keys, in and out", "rules": ["RCV-3", "RCV-4", "ORD-2"],
+         "protocol": "Desk", "function": RECEIVED, "record": nobody,
+         "sent": {"protocol": DESK, "message": "Quote", "keys": {"id": 7, "zz": 1}, "in": {}, "out": {"price": 5, "aa": 1}}},
     ]
 
 
@@ -375,6 +441,8 @@ def _answer(vector: dict[str, Any]) -> Any:
                 return engine.enabled(vector["record"], vector["role"])
             case "done":
                 return engine.done(vector["record"])
+            case "received":
+                return engine.receive(vector["record"], vector["sent"])
             case other:
                 raise AssertionError(f"{other!r} is not a function of an engine")
     except (InvalidRecord, UnknownRole) as refused:
@@ -396,7 +464,7 @@ def build_vectors() -> dict[str, Any]:
     return {
         "description": (
             "Calls of the functions of an engine and the answer to each (CONF-2; the specification, sections 9 and 10). "
-            "A vector names a protocol of this file, a function (outcome, next record, templates, done), the inputs of the "
+            "A vector names a protocol of this file, a function (outcome, next record, templates, done, received), the inputs of the "
             "function and the answer. An engine passes a vector when its answer is equal to 'answer' as JSON values. Where "
             "'answer' is the word 'refused', 'breaks' lists every rule that the input breaks, and an engine passes when it "
             "refuses the input and names one or more of those rules and no other. 'rules' lists the rules that the vector tests."
@@ -416,7 +484,8 @@ def test_the_vectors_file_is_what_the_cases_build() -> None:
 def test_each_vector_has_a_name_of_its_own_and_the_members_of_its_function() -> None:
     names = [vector["name"] for vector in VECTORS]
     assert len(names) == len(set(names))
-    inputs = {"outcome": {"record", "transaction"}, "next record": {"record", "outcome"}, "templates": {"record", "role"}, "done": {"record"}}
+    inputs = {"outcome": {"record", "transaction"}, "next record": {"record", "outcome"}, "templates": {"record", "role"},
+              "done": {"record"}, "received": {"record", "sent"}}
     for vector in VECTORS:
         assert vector["function"] in FUNCTIONS
         expected = {"name", "rules", "protocol", "function", "answer"} | inputs[vector["function"]]
@@ -441,6 +510,8 @@ def test_the_reference_engine_passes_each_vector(vector: dict[str, Any]) -> None
                 given = Engine.apply(written["record"], written["outcome"])
             case "templates":
                 given = engine.enabled(written["record"], written["role"])
+            case "received":
+                given = engine.receive(written["record"], written["sent"])
             case _:
                 given = engine.done(written["record"])
     except (InvalidRecord, UnknownRole) as refused:
@@ -461,17 +532,20 @@ def _rules_of_section_9() -> list[str]:
 def test_every_rule_of_section_9_has_a_vector() -> None:
     tested = {rule for vector in VECTORS for rule in vector["rules"]}
     rules = _rules_of_section_9()
-    assert len(rules) == 39
+    assert len(rules) == 50
     assert sorted(tested) == sorted(rules)
 
 
 def test_each_of_the_five_outcomes_and_each_reason_and_problem_is_an_answer_of_a_vector() -> None:
-    outcomes = {v["answer"]["outcome"] for v in VECTORS if v["function"] == OUTCOME and v["answer"] != REFUSED}
-    assert outcomes == {"accepted", "duplicate", "refused", "malformed", "conflict"}
+    for function in (OUTCOME, RECEIVED):
+        answers = [v["answer"] for v in VECTORS if v["function"] == function and v["answer"] != REFUSED]
+        assert {answer["outcome"] for answer in answers} == {"accepted", "duplicate", "refused", "malformed", "conflict"}
+        problems = {p["problem"] for answer in answers for p in answer.get("problems", [])}
+        assert problems == {"missing", "not expected", "wrong type", "another protocol", "unknown message"}
     reasons = {r["reason"] for v in VECTORS if v["function"] == OUTCOME and v["answer"] != REFUSED for r in v["answer"].get("reasons", [])}
-    assert reasons == {"unknown", "already known", "must be unknown", "another enactment", "already minted"}
-    problems = {p["problem"] for v in VECTORS if v["function"] == OUTCOME and v["answer"] != REFUSED for p in v["answer"].get("problems", [])}
-    assert problems == {"missing", "not expected", "wrong type", "another protocol", "unknown message"}
+    assert reasons == {"unknown", "already known", "must be unknown", "another enactment"}
+    reasons = {r["reason"] for v in VECTORS if v["function"] == RECEIVED and v["answer"] != REFUSED for r in v["answer"].get("reasons", [])}
+    assert reasons == {"another enactment", "another seed"}
     assert {v["answer"] for v in VECTORS if v["function"] == DONE and v["answer"] != REFUSED} == {True, False}
 
 

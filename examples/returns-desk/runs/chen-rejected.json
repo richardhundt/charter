@@ -192,6 +192,7 @@
         "keys": {
           "returnId": "R-5544"
         },
+        "in": {},
         "out": {
           "item": "Headlamp",
           "orderId": "O-5544",
@@ -202,6 +203,10 @@
         "message": "Reject",
         "keys": {
           "returnId": "R-5544"
+        },
+        "in": {
+          "item": "Headlamp",
+          "reason": "It does not switch on at all, with fresh batteries."
         },
         "out": {
           "decision": "rejected",

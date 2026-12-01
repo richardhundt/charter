@@ -160,23 +160,27 @@ def test_done_first_holds_at_the_message_that_settles(protocol):
         assert first["outcome"]["outcome"] == "accepted"
 
 
-def test_the_record_holds_what_each_message_produced_and_nothing_it_read(protocol):
+def test_the_record_holds_each_message_with_what_it_read_and_what_it_produced(protocol):
+    # Since 2026-12-01 a slot has each value of its message: what it read is
+    # under "in".  The run keeps one record for the five roles.
     record = _run(FOLDER / "runs" / "alice-approved-refunded.json")["record"]
     assert record == {
         "protocol": protocol.content_hash,
         "seed": {},
         "slots": [
-            {"message": "RequestReturn", "keys": {"returnId": "R-5521"},
+            {"message": "RequestReturn", "keys": {"returnId": "R-5521"}, "in": {},
              "out": {"orderId": "O-5521", "item": "Trail Runner shoes, size 44",
                      "reason": "A full size too small"}},
             {"message": "Approve", "keys": {"returnId": "R-5521"},
+             "in": {"item": "Trail Runner shoes, size 44", "reason": "A full size too small"},
              "out": {"decision": "approved", "label": "DHL-RET-0001"}},
-            {"message": "Ship", "keys": {"returnId": "R-5521"},
+            {"message": "Ship", "keys": {"returnId": "R-5521"}, "in": {"label": "DHL-RET-0001"},
              "out": {"shippedAt": "2026-11-04T09:00:00.000000Z"}},
-            {"message": "Received", "keys": {"returnId": "R-5521"},
+            {"message": "Received", "keys": {"returnId": "R-5521"}, "in": {"shippedAt": "2026-11-04T09:00:00.000000Z"},
              "out": {"receivedAt": "2026-11-05T15:30:00.000000Z"}},
-            {"message": "Refund", "keys": {"returnId": "R-5521"}, "out": {"amount": "89.90"}},
-            {"message": "Refunded", "keys": {"returnId": "R-5521"},
+            {"message": "Refund", "keys": {"returnId": "R-5521"}, "in": {"receivedAt": "2026-11-05T15:30:00.000000Z"},
+             "out": {"amount": "89.90"}},
+            {"message": "Refunded", "keys": {"returnId": "R-5521"}, "in": {"amount": "89.90"},
              "out": {"transactionId": "TX-5521", "settlement": "refunded"}},
         ],
     }
