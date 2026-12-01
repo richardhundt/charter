@@ -169,8 +169,8 @@ def _report(reading: str, count: str, any_: str) -> dict[str, Any]:
 def test_the_engine_holds_each_number_as_its_double() -> None:
     result = Engine(MEASURE).step(Engine(MEASURE).initial_record({}), _report(LONG, "3.0", "[1.0, 9007199254740993]"))
     assert result["outcome"]["outcome"] == "accepted"
-    [slot] = result["record"]["slots"]
-    assert canonical_json(slot["out"]).decode() == '{"any":[1,9007199254740992],"count":3,"reading":1.2345678901234568e+22}'
+    [cell] = result["record"]["cells"]
+    assert canonical_json(cell["values"]).decode() == '{"any":[1,9007199254740992],"count":3,"reading":1.2345678901234568e+22}'
 
 
 def test_a_message_with_the_same_doubles_is_the_same_message_sent_twice() -> None:

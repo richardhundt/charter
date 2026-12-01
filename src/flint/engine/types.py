@@ -61,16 +61,30 @@ Slot = TypedDict("Slot", {
     "in": Values,
     "out": Values,
 })
-"""A message that was accepted, with each of its values: the keys it
-carries, the non-key values it read and the non-key values it produced."""
+"""A message that a record has, with each of its values: the keys it
+carries, the non-key values it read and the non-key values it produced.  A
+record does not hold a slot in this form: the engine reads it from the
+cells (the specification's section 9.3, "row of a slot")."""
+
+
+class Cell(TypedDict):
+    """What a record has at one set of values of the keys that are not
+    entry keys: the values that live there, each under the name of its
+    parameter, and the names of the messages of the record there."""
+
+    keys: Values
+    values: Values
+    messages: list[str]
 
 
 class Record(TypedDict):
-    """What one caller has of one enactment of a protocol."""
+    """What one caller has of one enactment of a protocol: the seed, the
+    values of the entry keys that are not external, and the cells."""
 
     protocol: str
     seed: Values
-    slots: list[Slot]
+    entry: Values
+    cells: list[Cell]
 
 
 class RoleRefused(TypedDict):
@@ -191,7 +205,7 @@ class Step(TypedDict):
 __all__ = [
     "ACCEPTED", "ALREADY_KNOWN", "ANOTHER_ENACTMENT", "ANOTHER_PROTOCOL", "ANOTHER_SEED", "CONFLICT", "DUPLICATE", "MALFORMED", "MISSING",
     "MUST_BE_UNKNOWN", "NOT_EXPECTED", "OUTCOMES", "PROBLEMS", "REASONS", "REFUSED", "UNKNOWN", "UNKNOWN_MESSAGE", "WRONG_TYPE",
-    "Accepted", "Collision", "Conflict", "Duplicate", "Malformed", "Outcome", "Problem", "Reason", "Record", "RecordRefused",
+    "Accepted", "Cell", "Collision", "Conflict", "Duplicate", "Malformed", "Outcome", "Problem", "Reason", "Record", "RecordRefused",
     "Refused", "RoleRefused",
     "SentMessage", "Slot", "Step", "Template", "Transaction", "Values",
 ]

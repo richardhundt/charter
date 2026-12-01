@@ -1,25 +1,31 @@
 """The specification's section 9, read literally, gives what the engine gives.
 
-``Reading9`` is the text of sections 9.1 (REC-11, REC-13, REC-14), 9.3, 9.4
-(OUT-5, OUT-7, OUT-8, OUT-10, OUT-12), 9.6, 9.7 and 9.9 (RCV-5) of
-``docs/specification.md`` written out as it reads, from the protocol model
-alone.  It imports nothing of ``flint.engine``.  The test walks records of
-every charter fixture, and of four small protocols that are not safe or
-that have a required external parameter, with the reference engine, and
-compares at each record: the
-message templates of each role, the outcome of many transactions, the
-outcome of each message of the walk when it is received, and whether the
-record is done.  A walked record is one record for every role.
+``Reading9`` is the text of sections 9.1 (REC-15 to REC-22), 9.3, 9.4
+(OUT-5, OUT-7, OUT-8, OUT-10, OUT-12), 9.5 (ENG-2), 9.6, 9.7 and 9.9
+(RCV-5) of ``docs/specification.md`` written out as it reads, from the
+protocol model alone.  It imports nothing of ``flint.engine``.  The test
+walks records of every charter fixture, and of four small protocols that are
+not safe or that have a required external parameter, with the reference
+engine, and compares at each record: the message templates of each role,
+the outcome of many transactions, the outcome of each message of the walk
+when it is received, the next record, and whether the record is done.  A
+walked record is one record for every role.
 
 So a change of the engine that the text does not have, or a change of the
 text that the engine does not have, fails here.  The engine itself is held
 to the verifier's reference rules by ``tests/engine/test_engine.py``.
 
-A second test does the same on records that are written by hand: random
-slots, most of which no engine makes.  An engine refuses a record that has
-two values for an entry key (``REC-11``), two values for a parameter under
-the keys of its home (``REC-13``) or a slot twice (``REC-14``), and the text
-says the same of that record.  For each other record the text and the engine
+A record has cells (section 9.1, since 2026-12-01).  The reading finds the
+cell of a value with the equality of section 6, cell by cell; the engine
+finds it by the canonical JSON of the keys.  The two are held together
+here.
+
+A second test does the same on records that are written by hand: cells made
+from random messages, and one record in four with something wrong in it (a
+value or a name taken out, a value or a name in another cell, two cells in
+the other order, a value under ``entry``).  An engine refuses a record that
+breaks one of the rules ``REC-15`` to ``REC-22``, and the text says that the
+record breaks that rule.  For each other record the text and the engine
 give the same answers, for transactions and for sent messages.  So the two
 are held together for every record of the right form, and not only for a
 record that an engine made.
@@ -41,6 +47,7 @@ from typing import Any
 from flint.ail import Charters
 from flint.document import ProtocolDocument
 from flint.engine import Engine, InvalidRecord
+from flint.model.identity import canonical_json
 from flint.model.models import Adornment
 from flint.model.names import sorted_names
 from flint.model.normal_form import normalize_value
@@ -79,38 +86,132 @@ class Reading9:
         return sorted_names(mp.name for mp in self.messages[message].parameters if mp.name in self.keys)
 
     # -- 9.1 ---------------------------------------------------------------------
-    def keeps_rec_11(self, record):
-        """REC-11: for each entry key, the values that the record has for the key are equal: the value in the seed, when the
-        key is external, and the value in ``keys`` of each slot that has the key."""
-        for key in self.entry:
-            values = [record["seed"][key]] if key in self.external else []
-            values += [slot["keys"][key] for slot in record["slots"] if key in slot["keys"]]
-            if not all(same_value(a, b) for a, b in itertools.combinations(values, 2)):
-                return False
-        return True
+    def cell_keys_of_message(self, message):
+        """The cell keys of a message: the keys of the message that are not entry keys."""
+        return [k for k in self.keys_of(message) if k not in self.entry]
 
-    def keeps_rec_13(self, record):
-        """REC-13: one value at most for a parameter under the keys of its home.  For a non-key that is not external: two
-        rows that each have a value for it, and equal values for each key of its home, have equal values for it.  For an
-        external non-key: each row that has a value for it has the value of the seed."""
-        rows = [self.row_of(record, slot) for slot in record["slots"]]
-        for row in rows:
-            for parameter in row:
-                if parameter in self.keys:
-                    continue
-                if parameter in self.external:
-                    if not same_value(row[parameter], record["seed"][parameter]):
-                        return False
-                    continue
-                for other in rows:
-                    if parameter in other and all(same_value(other[k], row[k]) for k in self.home[parameter]):
-                        if not same_value(other[parameter], row[parameter]):
-                            return False
-        return True
+    def cell_keys_of_parameter(self, parameter):
+        """The cell keys of a non-key that is not external: the keys of its home that are not entry keys."""
+        return [k for k in self.home[parameter] if k not in self.entry]
 
-    def keeps_rec_14(self, record):
-        """REC-14: two slots are not equal: the same message and equal values under ``keys``, ``in`` and ``out``."""
-        return not any(self.equal_slots(a, b) for a, b in itertools.combinations(record["slots"], 2))
+    def placed(self, message):
+        """The inputs and outputs of a message that are not keys and not external."""
+        both = self.of(message, Adornment.IN, False) + self.of(message, Adornment.OUT, False)
+        return [p for p in both if p not in self.external]
+
+    def keys_of_slot(self, record, cell, message):
+        """The keys of a slot: the value in the seed, for an external key; the value under ``entry``, for another entry
+        key; the value under ``keys`` of the cell, for each other key."""
+        keys = {}
+        for key in self.keys_of(message):
+            if key in self.external:
+                keys[key] = record["seed"][key]
+            elif key in self.entry:
+                keys[key] = record["entry"][key]
+            else:
+                keys[key] = cell["keys"][key]
+        return keys
+
+    def cell_with_value(self, record, parameter, keys):
+        """REC-20: the record has a value for a parameter at keys *K* when it has a cell whose ``keys`` has, for each
+        cell key of the parameter, a value that is equal to the value of *K* (section 6), and no other member, and that
+        cell has the parameter under ``values``.  The cell, or nothing."""
+        wanted = self.cell_keys_of_parameter(parameter)
+        for cell in record["cells"]:
+            if set(cell["keys"]) == set(wanted) and all(same_value(cell["keys"][k], keys[k]) for k in wanted):
+                if parameter in cell["values"]:
+                    return cell
+        return None
+
+    def named(self, record):
+        """Each slot of the record as (cell, name), in the order of the cells and of their names."""
+        return [(cell, name) for cell in record["cells"] for name in cell["messages"]]
+
+    def slots(self, record):
+        """Each slot with its row (section 9.3): the keys of the slot, and for each input and each output that is not a
+        key, the value in the seed when it is external, and otherwise the value of the record at the keys of the slot."""
+        found = []
+        for cell, name in self.named(record):
+            keys = self.keys_of_slot(record, cell, name)
+            slot = {"message": name, "keys": keys, "in": {}, "out": {}}
+            for part, adornment in (("in", Adornment.IN), ("out", Adornment.OUT)):
+                for parameter in self.of(name, adornment, False):
+                    if parameter in self.external:
+                        slot[part][parameter] = record["seed"][parameter]
+                    else:
+                        slot[part][parameter] = self.cell_with_value(record, parameter, keys)["values"][parameter]
+            found.append(slot)
+        return found
+
+    def comes_before(self, a, b):
+        """REC-22: a cell with fewer members under ``keys`` comes first; two cells with the same number are in the order
+        of the canonical JSON of their ``keys``, the two texts compared as section 7.3 compares names (by UTF-16 code
+        units)."""
+        if len(a["keys"]) != len(b["keys"]):
+            return len(a["keys"]) < len(b["keys"])
+        return canonical_json(a["keys"]).decode("utf-8").encode("utf-16-be") < canonical_json(b["keys"]).decode("utf-8").encode("utf-16-be")
+
+    def broken(self, record):
+        """The rules REC-15 to REC-22 that a record of the form of REC-1 to REC-4 breaks.  The rules that speak of a
+        slot (REC-20, REC-21) are read only for a record that keeps REC-15 to REC-19."""
+        found = set()
+        cells = record["cells"]
+        # REC-15: with no cell, entry has no member; otherwise one for each entry key that is not external, and no other
+        expected = {k for k in self.entry if k not in self.external} if cells else set()
+        if not isinstance(record["entry"], dict) or set(record["entry"]) != expected:
+            found.add("REC-15")
+        for cell in cells:
+            # REC-16: exactly keys, values and messages; two objects and a list
+            if not isinstance(cell, dict) or set(cell) != {"keys", "values", "messages"}:
+                return found | {"REC-16"}
+            if not isinstance(cell["keys"], dict) or not isinstance(cell["values"], dict) or not isinstance(cell["messages"], list):
+                return found | {"REC-16"}
+            # REC-17: each item is the name of a message, and the names under keys are its cell keys
+            for name in cell["messages"]:
+                if name not in self.messages or set(cell["keys"]) != set(self.cell_keys_of_message(name)):
+                    found.add("REC-17")
+            # REC-18: each name under values is a non-key that is not external, and the names under keys are its cell keys
+            for parameter in cell["values"]:
+                if parameter not in self.home or parameter in self.external or set(cell["keys"]) != set(self.cell_keys_of_parameter(parameter)):
+                    found.add("REC-18")
+            # REC-19: one or more message, or one or more value
+            if not cell["messages"] and not cell["values"]:
+                found.add("REC-19")
+        # REC-22: each cell comes before the next, and each name comes before the next
+        if any(not self.comes_before(a, b) for a, b in zip(cells, cells[1:])):
+            found.add("REC-22")
+        for cell in cells:
+            names = cell["messages"]
+            if any(not a.encode("utf-16-be") < b.encode("utf-16-be") for a, b in zip(names, names[1:]) if isinstance(a, str) and isinstance(b, str)):
+                found.add("REC-22")
+        if found:
+            return found
+        # REC-20: for each slot and each input and output that is not a key and not external, the record has a value
+        for cell, name in self.named(record):
+            keys = self.keys_of_slot(record, cell, name)
+            if any(self.cell_with_value(record, parameter, keys) is None for parameter in self.placed(name)):
+                found.add("REC-20")
+        # REC-21: for each cell and each parameter under its values, a slot has the value: its message has the parameter
+        # as an input or as an output, and its keys have an equal value for each name under keys of the cell
+        for cell in cells:
+            for parameter in cell["values"]:
+                has = False
+                for other, name in self.named(record):
+                    keys = self.keys_of_slot(record, other, name)
+                    if parameter in self.placed(name) and all(k in keys and same_value(keys[k], cell["keys"][k]) for k in cell["keys"]):
+                        has = True
+                if not has:
+                    found.add("REC-21")
+        return found
+
+    def next_record_is(self, record, accepted, after):
+        """ENG-2: *after* keeps the rules of section 9.1, has the slots of *record* and one more, the slot of the
+        accepted message with its row, and the same protocol and seed."""
+        if self.broken(after) or after["protocol"] != record["protocol"] or after["seed"] != record["seed"]:
+            return False
+        one_more = {part: accepted[part] for part in ("message", "keys", "in", "out")}
+        wanted = sorted(json.dumps(slot, sort_keys=True) for slot in [*self.slots(record), one_more])
+        return sorted(json.dumps(slot, sort_keys=True) for slot in self.slots(after)) == wanted
 
     @staticmethod
     def equal_slots(a, b):
@@ -134,12 +235,14 @@ class Reading9:
         return {**slot["keys"], **slot["in"], **slot["out"]}
 
     def rows(self, record):
+        """The rows of the record: the row of the seed, and then the row of each slot, in the order of their cells and,
+        in one cell, of its ``messages``."""
         rows = [record["seed"]] if self.external else []
-        return rows + [self.row_of(record, slot) for slot in record["slots"]]
+        return rows + [self.row_of(record, slot) for slot in self.slots(record)]
 
     def seen(self, record, role):
         rows = [record["seed"]] if self.external else []
-        for slot in record["slots"]:
+        for slot in self.slots(record):
             m = self.messages[slot["message"]]
             if role in (m.sender, m.receiver):
                 rows.append(self.row_of(record, slot))
@@ -173,11 +276,11 @@ class Reading9:
 
     # -- 9.4: the outcome of a transaction whose form is right -----------------------
     def held(self, record, key):
+        """OUT-7: the value that the record has for a key is the value in the seed, or else the value under ``entry``."""
         if key in record["seed"]:
             return True, record["seed"][key]
-        for slot in record["slots"]:
-            if key in slot["keys"]:
-                return True, slot["keys"][key]
+        if key in record["entry"]:
+            return True, record["entry"][key]
         return False, None
 
     def outcome(self, record, transaction):
@@ -195,9 +298,10 @@ class Reading9:
                     reasons.append({"parameter": key, "reason": "another enactment"})
         if reasons:
             return {"outcome": "refused", "reasons": reasons}
-        # OUT-5: duplicate
-        for slot in record["slots"]:
-            if slot["message"] == name and same_value(slot["keys"], keys) and same_value(slot["out"], out):
+        # OUT-5: duplicate: a slot of the same message whose row has an equal value for each key and each output that is not a key
+        for slot in self.slots(record):
+            row = self.row_of(record, slot)
+            if slot["message"] == name and all(same_value(row[n], {**keys, **out}[n]) for n in {**keys, **out}):
                 return {"outcome": "duplicate"}
         # OUT-8: what the sender knows.  The candidate has the value that the sender has seen for each input.
         seen = self.seen(record, message.sender)
@@ -221,7 +325,7 @@ class Reading9:
         (2) the message has a value for it, (3) the row of the slot has a value for it, (4) for each key of its home the
         row and the message have equal values, and (5) the two values of the parameter are not equal."""
         collisions = []
-        for slot in record["slots"]:
+        for slot in self.slots(record):
             row = self.row_of(record, slot)
             for parameter in sorted_names(values):
                 if parameter in self.keys or parameter in self.external or parameter not in row:
@@ -251,8 +355,8 @@ class Reading9:
                 reasons[parameter] = "another seed"
         if reasons:
             return {"outcome": "refused", "reasons": [{"parameter": n, "reason": reasons[n]} for n in sorted_names(reasons)]}
-        # duplicate: the record has a slot that is equal to the sent message (REC-14)
-        if any(self.equal_slots(held, slot) for held in record["slots"]):
+        # duplicate: a slot of the message whose row has an equal value for each key, each input and each output
+        if any(self.equal_slots(held, slot) for held in self.slots(record)):
             return {"outcome": "duplicate"}
         collisions = self.collisions(record, self.row_of(record, slot))
         if collisions:
@@ -424,7 +528,7 @@ def walk(where, protocol):
                 note("templates", f"{where} {role}", ours, theirs)
             for template in theirs:
                 for n in (0, 1):
-                    values = {name: synthetic_value(protocol.parameter(name).type, name, n + len(record["slots"])) for name in template["supply"]}
+                    values = {name: synthetic_value(protocol.parameter(name).type, name, n + len(reading.named(record))) for name in template["supply"]}
                     candidates.append(Engine.fill(template, values))
         # transactions that a role was not offered: every message, with keys taken from the values in the record
         values_of = {}
@@ -436,7 +540,7 @@ def walk(where, protocol):
             taken = reading.of(m.name, Adornment.IN, True)
             pools = [values_of.get(k, [])[:2] + [synthetic_value(protocol.parameter(k).type, k, 7)] for k in taken]
             for chosen in itertools.islice(itertools.product(*pools), 6):
-                for n in (0, 1, len(record["slots"]) + 2):
+                for n in (0, 1, len(reading.named(record)) + 2):
                     out = {mp.name: synthetic_value(protocol.parameter(mp.name).type, mp.name, n) for mp in m.parameters if mp.adornment is Adornment.OUT}
                     candidates.append({"protocol": record["protocol"], "message": m.name, "keys": dict(zip(taken, chosen)), "out": out})
                 # a key that the message mints, with the value that the record has for it
@@ -460,6 +564,9 @@ def walk(where, protocol):
                 note("outcome", f"{where} {transaction['message']}", ours, theirs)
             if theirs["outcome"] == "accepted":
                 after = engine.apply(record, theirs)
+                count["next records compared"] = count.get("next records compared", 0) + 1
+                if not reading.next_record_is(record, theirs, after):
+                    note("next record", f"{where} {transaction['message']}", theirs, after)
                 key = json.dumps(after, sort_keys=True)
                 if key not in seen_records and len(seen_records) <= RECORDS:
                     seen_records.append(key)
@@ -498,7 +605,7 @@ def test_the_text_of_section_9_read_literally_gives_what_the_engine_gives() -> N
         assert outcomes.get(outcome, 0) >= 30, (outcome, outcomes)
     # A transaction has the outcome conflict only when its sender has not seen the other value: it is rare.
     assert outcomes.get("conflict", 0) >= 15, outcomes
-    assert count["sent messages compared"] >= 9000
+    assert count["sent messages compared"] >= 9000 and count["next records compared"] >= 1500
     for outcome in ("accepted", "refused", "duplicate", "conflict"):
         assert received.get(outcome, 0) >= 100, (outcome, received)
     for reason in ("unknown", "already known", "must be unknown", "another enactment", "another seed"):
@@ -518,15 +625,82 @@ def _value(protocol, name, n):
     return normalize_value(synthetic_value(kind, name, n), kind)
 
 
+def _in_cells(protocol, reading, seed, slots):
+    """A record written by hand from *slots*, each a message with a value
+    for each of its parameters: the name of each message in the cell of its
+    keys, and each value in the cell of the keys of its home.  A place has
+    one value: where two of the slots have two, the later one stays.  The
+    values of the entry keys are those of the first slot."""
+    cells: dict[str, dict[str, Any]] = {}
+
+    def cell_at(keys):
+        return cells.setdefault(json.dumps(keys, sort_keys=True), {"keys": keys, "values": {}, "messages": []})
+
+    entry = {key: slots[0]["keys"][key] for key in reading.entry if key not in reading.external}
+    for slot in slots:
+        names = cell_at({key: slot["keys"][key] for key in reading.cell_keys_of_message(slot["message"])})["messages"]
+        if slot["message"] not in names:
+            names.append(slot["message"])
+        for part in ("in", "out"):
+            for parameter, value in slot[part].items():
+                if parameter not in reading.external:
+                    cell_at({key: slot["keys"][key] for key in reading.cell_keys_of_parameter(parameter)})["values"][parameter] = value
+    ordered: list[dict[str, Any]] = []
+    for cell in cells.values():
+        cell["messages"].sort(key=lambda name: name.encode("utf-16-be"))
+        at = 0
+        while at < len(ordered) and reading.comes_before(ordered[at], cell):
+            at += 1
+        ordered.insert(at, cell)
+    return {"protocol": protocol.content_hash, "seed": seed, "entry": entry, "cells": ordered}
+
+
+def _made_wrong(record, chance):
+    """*record* with one thing changed by hand.  Most changes break a rule
+    of section 9.1; some leave a record that keeps each rule."""
+    cells = record["cells"]
+    cell = chance.choice(cells)
+    other = chance.choice(cells)
+    match chance.randint(1, 9):
+        case 1:
+            if cell["values"]:
+                del cell["values"][chance.choice(sorted(cell["values"]))]      # a message without a value, or a cell with nothing
+        case 2:
+            if cell["messages"]:
+                cell["messages"].remove(chance.choice(cell["messages"]))        # a value that no message has, or a cell with nothing
+        case 3:
+            cells.reverse()                                                     # the cells in the other order
+        case 4:
+            cell["messages"].reverse()                                          # the names in the other order
+        case 5:
+            record["entry"]["made up"] = 1                                      # a member more under entry
+        case 6:
+            if cell["messages"] and other is not cell:
+                other["messages"].insert(0, cell["messages"][0])                # a message in another cell of the record
+            elif cell["messages"]:
+                cells.append({"keys": {**cell["keys"], "made up": 1}, "values": {}, "messages": [cell["messages"][0]]})   # in a cell with a key more
+        case 7:
+            if cell["values"] and other is not cell:
+                name = chance.choice(sorted(cell["values"]))
+                other["values"].setdefault(name, cell["values"][name])          # a value in another cell of the record
+            elif cell["values"]:
+                name = chance.choice(sorted(cell["values"]))
+                cells.append({"keys": {**cell["keys"], "made up": 1}, "values": {name: cell["values"][name]}, "messages": []})   # in a cell with a key more
+        case 8:
+            cells.append({"keys": dict(cell["keys"]), "values": {}, "messages": []})   # a cell with nothing, at the keys of another
+        case _:
+            record["entry"] = {}                                                # no value for an entry key
+    return record
+
+
 def _records_written_by_hand(protocol, reading, chance):
-    """Records of the right form (REC-1 to REC-9, REC-12) with one to four
-    slots: each a message of the protocol, one of two values for each key,
-    and a value for each input and each output that is not a key.  Three
-    records of four have one value for each entry key and one value for
-    each non-key, so that an engine answers for most of them; in the fourth
-    each entry key and each non-key has one of two values, so that it can
-    break REC-11 or REC-13.  A record can have a slot twice (REC-14).  Each
-    record once."""
+    """Records in cells that are written by hand, from one to five random
+    messages: each a message of the protocol, one of two values for each
+    key, and a value for each input and each output that is not a key.
+    Three records of four have one value for each entry key and one value
+    for each non-key.  One record in four has one thing changed after it is
+    written (:func:`_made_wrong`), so that it can break one of the rules
+    REC-15 to REC-22.  Each record once."""
     seed = {p.name: _value(protocol, p.name, 0) for p in protocol.parameters if p.external}
     made: set[str] = set()
     for _ in range(HAND_WRITTEN * 4):
@@ -537,17 +711,14 @@ def _records_written_by_hand(protocol, reading, chance):
             keys = {}
             for key in reading.keys_of(message.name):
                 which = 0 if of_one_enactment and key in reading.entry else chance.choice((0, 0, 1))
-                keys[key] = _value(protocol, key, which)
+                keys[key] = seed[key] if key in reading.external else _value(protocol, key, which)
             which_value = 0 if of_one_enactment else chance.choice((0, 0, 1))
             read = {name: _value(protocol, name, which_value) for name in reading.of(message.name, Adornment.IN, False)}
             out = {name: _value(protocol, name, which_value) for name in reading.of(message.name, Adornment.OUT, False)}
-            slot = {"message": message.name, "keys": keys, "in": read, "out": out}
-            if slot in slots and chance.randint(1, 6) > 1:
-                continue    # most records have no slot twice
-            slots.append(slot)
-        if len(slots) == 0:
-            continue
-        record = {"protocol": protocol.content_hash, "seed": seed, "slots": slots}
+            slots.append({"message": message.name, "keys": keys, "in": read, "out": out})
+        record = _in_cells(protocol, reading, seed, slots)
+        if chance.randint(1, 4) == 1:
+            record = _made_wrong(record, chance)
         written = json.dumps(record, sort_keys=True)
         if written not in made:
             made.add(written)
@@ -574,12 +745,11 @@ def test_the_text_gives_what_the_engine_gives_for_a_record_written_by_hand() -> 
                 done = engine.done(record)
             except InvalidRecord as refused:
                 [rule] = refused.rules
-                kept = {"REC-11": reading.keeps_rec_11, "REC-13": reading.keeps_rec_13, "REC-14": reading.keeps_rec_14}[rule](record)
-                assert not kept, (where, rule)
+                assert rule in reading.broken(record), (where, rule, record)
                 add("records refused")
                 add(rule)
                 continue
-            assert reading.keeps_rec_11(record) and reading.keeps_rec_13(record) and reading.keeps_rec_14(record), where
+            assert reading.broken(record) == set(), (where, reading.broken(record), record)
             add("done" if done else "not done")
             if done != reading.done(record):
                 different.append(["done", where, record])
@@ -610,11 +780,12 @@ def test_the_text_gives_what_the_engine_gives_for_a_record_written_by_hand() -> 
                     if given != reading.received(record, sent):
                         different.append(["received", where, sent, record])
     assert different == [], different[:3]
-    # Something of each kind was compared, and records of the two kinds were met.
-    assert seen["records"] >= 6500 and seen["records refused"] >= 1500 and seen["role views"] >= 8000
+    # Something of each kind was compared, and records of the two kinds were met.  Fewer records are met than before
+    # 2026-12-01: two lists of the same messages in two orders are one record in cells.
+    assert seen["records"] >= 5500 and seen["records refused"] >= 1500 and seen["role views"] >= 8000
     assert seen["done"] >= 1000 and seen["not done"] >= 1500
-    for rule in ("REC-11", "REC-13", "REC-14"):
-        assert seen.get(rule, 0) >= 300, (rule, seen)
+    for rule in ("REC-15", "REC-17", "REC-18", "REC-19", "REC-20", "REC-21", "REC-22"):
+        assert seen.get(rule, 0) >= 250, (rule, seen)
     for outcome in ("accepted", "refused", "duplicate"):
         assert seen.get(outcome, 0) >= 30, (outcome, seen)
     assert seen.get("conflict", 0) >= 10, seen

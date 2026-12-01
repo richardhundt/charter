@@ -86,7 +86,8 @@ def main() -> int:
     for result in driver.run(record, limit=20):
         outcome, record = result["outcome"], result["record"]
         sent = outcome["message"] if outcome["outcome"] == "accepted" else "-"
-        print(f"{outcome['outcome']:9} {sent:14} slots: {len(record['slots'])}  done: {engine.done(record)}")
+        messages = sum(len(cell["messages"]) for cell in record["cells"])
+        print(f"{outcome['outcome']:9} {sent:14} messages: {messages}  done: {engine.done(record)}")
     return 0 if engine.done(record) else 1
 
 

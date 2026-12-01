@@ -169,10 +169,12 @@ def test_the_reasons_of_a_refusal_are_by_name() -> None:
     ]}
 
 
-def test_the_choices_of_a_key_follow_the_record_and_not_names() -> None:
-    """Two enactments cannot share a line, so the choices of one key are
+def test_the_choices_of_a_key_follow_the_cells_of_the_record() -> None:
+    """Two enactments cannot share a record, so the choices of one key are
     shown on a protocol whose key below the entry key takes several values:
-    they come in the order in which the role first saw them."""
+    they come in the order of the cells of the record (``ORD-5``,
+    ``REC-22``), which is not the order in which the record got them.  The
+    round ``zz`` was accepted first, and the round ``aa`` is offered first."""
     rounds = Charters().compile("""protocol Rounds {
       roles { a: Agent; b: Agent; }
       bindings { id: String @key; r: String @key; note: String; reply: String; }
@@ -184,7 +186,8 @@ def test_the_choices_of_a_key_follow_the_record_and_not_names() -> None:
         ("Ask", {}, {"id": "t"}), ("Round", {"id": "t"}, {"r": "zz", "note": "first"}), ("Round", {"id": "t"}, {"r": "aa", "note": "second"}),
     ):
         record = Engine(rounds).step(record, {"protocol": h, "message": message, "keys": keys, "out": out})["record"]
-    assert [t["keys"]["r"] for t in Engine(rounds).enabled(record, "b")] == ["zz", "aa"]
+    assert [cell["keys"] for cell in record["cells"]] == [{}, {"r": "aa"}, {"r": "zz"}]
+    assert [t["keys"]["r"] for t in Engine(rounds).enabled(record, "b")] == ["aa", "zz"]
 
 
 def test_by_name_is_by_utf_16_code_units_as_rfc_8785_has_it() -> None:

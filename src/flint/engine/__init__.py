@@ -19,19 +19,31 @@ below.  What the engine raises is in :mod:`flint.engine.errors`: an error
 says that a method was handed something that is not what it takes, and it
 is never an outcome.
 
-**The record** is ``{"protocol": ..., "seed": {...}, "slots": [...]}``.  It
-is what one caller has of one enactment of a protocol: the messages of one
-agent, which sent or received each of them, or the messages of several
-agents together.  ``protocol`` is the content hash of that protocol, so a
-record says what it means wherever it is kept or sent.  The seed is one
-value for each external parameter, known to every role.  A slot is
-``{"message": ..., "keys": {...}, "in": {...}, "out": {...}}``: a message
-that was accepted, with each of its values: the keys it carries, the non-key
-values it read and the non-key values it produced.  It holds nothing of who
-sent it or when.  The slots are in the order in which the record got them.
-No rule that accepts or refuses a message reads that order.  Two orders in
-the answers do follow it: the order of the key choices that ``enabled``
-offers, and the order of the collisions in a ``conflict``.
+**The record** is ``{"protocol": ..., "seed": {...}, "entry": {...},
+"cells": [...]}``.  It is what one caller has of one enactment of a
+protocol: the messages of one agent, which sent or received each of them,
+or the messages of several agents together.  ``protocol`` is the content
+hash of that protocol, so a record says what it means wherever it is kept
+or sent.  The seed is one value for each external parameter, known to every
+role.  ``entry`` has the value of each entry key that is not external, once
+the record has a message.  A cell is ``{"keys": {...}, "values": {...},
+"messages": [...]}``: what the record has at one set of values of the keys
+that are not entry keys.  ``values`` has each value that lives at those
+keys, under the name of its parameter, and ``messages`` has the name of
+each message that the record has at those keys.  A record has each value
+once, in the cell of the keys of its home, however many of its messages
+have the value.  It holds nothing of who sent a message or when.
+
+The cells are in one order (fewer keys first, then by the canonical JSON of
+the keys), and the names in a cell are by name.  So two records with the
+same messages are equal, whatever the order in which they got them.
+
+The rules do not read cells.  They read **slots**: a slot is one message of
+the record with each of its values, ``{"message": ..., "keys": {...},
+"in": {...}, "out": {...}}``: the keys it carries, the non-key values it
+read and the non-key values it produced.  The engine reads the slot of each
+name from the cells when it is handed a record
+(:mod:`flint.engine.reading`).  The slots are in the order of their cells.
 
 No place has to hold the whole enactment.  An agent keeps its own record,
 sends with ``decide`` and receives with ``receive``; a message can arrive
@@ -46,8 +58,9 @@ reads, and ``out`` a value for everything the message produces: each key it
 mints and each non-key it produces.  It carries no value for a non-key it
 only reads: the engine fills that in with the value that the sender has
 seen.  A key the message mints is under ``out`` in the transaction, as BSPL
-has it (a minted key is an ``out`` parameter), and under ``keys`` in the
-slot, with the other keys the message carries.
+has it (a minted key is an ``out`` parameter), and under ``keys`` in an
+accepted outcome and in a sent message, with the other keys the message
+carries.
 
 **A sent message** is what a sender passes on and a receiver hands in:
 ``{"protocol": ..., "message": ..., "keys": {...}, "in": {...}, "out":
@@ -61,10 +74,10 @@ out; the engine has no hashing of its own.  A record that names another
 protocol is an error (``InvalidRecord``), as a record of the wrong form is:
 the caller handed in a record that is not this protocol's.  The error names
 the rule of the specification that the record breaks (``REC-1`` to
-``REC-8``; ``REC-11`` for a record that has two values for an entry key;
-``REC-12`` to ``REC-14`` for the values that a slot read, for two values
-of one parameter under the keys of its home, and for a slot that is there
-twice), and its ``answer()`` is the engine's answer for such a
+``REC-4``; ``REC-15`` for the entry keys; ``REC-16`` to ``REC-19`` for a
+cell; ``REC-20`` for a message without one of its values; ``REC-21`` for a
+value that no message has; ``REC-22`` for the order), and its ``answer()``
+is the engine's answer for such a
 record as data: ``{"record": "refused", "rules": [...]}``.  Whether a value
 inside a record is a value of its type is not checked (``REC-9``): the
 engine made the values when it accepted the messages, and the caller keeps
@@ -117,8 +130,8 @@ names, the order the canonical form uses
 
 * The message templates of ``enabled``: by the name of the message; for one
   message, by the choices of its keys, the keys taken by name and the last
-  one varying fastest, the values of a key in the order in which the role
-  first saw them.
+  one varying fastest, the values of a key in the order in which the slots
+  that the role has seen have them.
 * ``supply`` in a template: by name.
 * The reasons of ``refused``: by the name of the parameter.
 * The problems of ``malformed``: what is wrong with the members of the
@@ -126,14 +139,15 @@ names, the order the canonical form uses
   ``out`` (in each, what is missing by name, then what is not expected by
   name); then the values of the wrong type, those under ``keys`` first,
   each by name.  Inside a struct, the fields go by name.
-* The collisions of ``conflict``: by slot, in the order of the record; for
+* The collisions of ``conflict``: by slot, in the order of the slots; for
   one slot, by the name of the parameter.
-* The slots of a record: in the order in which the record got them.
+* The slots of a record: in the order of their cells, and the slots of one
+  cell by the name of the message.
 
 **engine.apply(record, outcome)** gives a record: for ``accepted``, of
-``decide`` or of ``receive``, the record with the
-slot appended, for any other outcome the record as it is.  It reads no
-protocol, so it can be called on the class too.  **engine.step(record,
+``decide`` or of ``receive`` for that record, the record with the message
+added: its name in the cell of its keys, and each of its values in its
+cell.  For any other outcome it gives the record as it is.  **engine.step(record,
 transaction)** is ``apply`` after ``decide``.
 
 **engine.enabled(record, role)** answers what *role* may send now, as a
@@ -173,13 +187,14 @@ LoST gives the agent.  What is proved of these rules is in
 checked.
 
 This package imports the protocol model, its key integrity, the check of a
-value against its type, the one equality of values, and the one order of names.  It does not import the reference
+value against its type, the one equality of values, the canonical JSON, and the one order of names.  It does not import the reference
 rules, the published schemas or any adapter.
 
 Its modules: :mod:`flint.engine.engine` (the class), :mod:`flint.engine.rules`
 (what the rules read of a protocol), :mod:`flint.engine.reading` (one record
-as the rules read it), :mod:`flint.engine.types` and
-:mod:`flint.engine.errors`.
+as the rules read it), :mod:`flint.engine.cells` (where a value and a
+message are in a record, and the record with one more message),
+:mod:`flint.engine.types` and :mod:`flint.engine.errors`.
 """
 
 from flint.engine.engine import Engine

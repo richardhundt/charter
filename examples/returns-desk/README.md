@@ -64,7 +64,7 @@ result = flint.engine.step(protocol, record, flint.engine.fill(template, values)
 record = result["record"]                                   # the next record, built whole by the engine
 ```
 
-A record names its protocol too, so each record in a run says by itself which protocol it is of: `{ "protocol", "seed", "slots" }`.
+A record names its protocol too, so each record in a run says by itself which protocol it is of: `{ "protocol", "seed", "entry", "cells" }`. `entry` has the id of the return. A cell has each value of the return once, under the name of its parameter, and the names of the messages that were accepted. This protocol has one key, so a record of it has one cell.
 
 The engine writes no JSON Schema. The schemas adapter (`flint.adapters.schemas`), a convenience beside the engine, writes a template as one, from the protocol and the template alone:
 
@@ -107,7 +107,7 @@ The platform's returns desk is a tenant of that platform. Flint is the part of i
 | Whether the protocol is safe and completes | the verdict in the document's head |
 | What a role may send next (the agent's choice among `Approve` and `Reject`) | `enabled`; as a schema for a form or one constrained decode, the schemas adapter |
 | Accepting or refusing a message | `decide` |
-| The enactment's record | the record: the protocol's hash, the seed and one slot for each accepted message |
+| The enactment's record | the record: the protocol's hash, the seed, the id of the return, and one cell with each value once and the name of each accepted message |
 | The model provider, the agent's prompt, the stub that answers for the model | outside: whoever fills a role decides what to send |
 | Who may send as which role | outside: a transaction does not say who sent it |
 | The data store, the ontology, the pipeline that reads the emails, grounding | outside |

@@ -22,9 +22,8 @@ class EngineError(ValueError):
 
 class InvalidRecord(EngineError):
     """A record whose form is wrong, or that is of another protocol: it
-    breaks one of the rules ``REC-1`` to ``REC-8`` of the specification.
-    Or a record with two values for an entry key, which breaks ``REC-11``:
-    it has a slot of another enactment.
+    breaks one of the rules ``REC-1`` to ``REC-4`` or ``REC-15`` to
+    ``REC-22`` of the specification.
 
     ``rules`` names the rule that is broken, by its identifier, as a list
     of one.  The text is a sentence for a person and is not part of any

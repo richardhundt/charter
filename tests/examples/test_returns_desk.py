@@ -21,6 +21,7 @@ import flint.document
 import flint.engine
 import flint.model.protocol
 from flint.adapters.schemas import Schemas
+from tests.engine.records import count_of_messages, slots_of
 from tests.support import schema_validator
 
 FOLDER = Path(__file__).parents[2] / "examples" / "returns-desk"
@@ -130,8 +131,11 @@ def test_only_an_accepted_step_changes_the_record(protocol, path):
         assert stepped["outcome"] == step["outcome"]
         after = stepped["record"]
         if step["outcome"]["outcome"] == "accepted":
-            assert after["slots"][:-1] == record["slots"]
-            assert after["slots"][-1]["message"] == step["transaction"]["message"]
+            engine = flint.engine.Engine(protocol)
+            before, grown = slots_of(engine, record), slots_of(engine, after)
+            assert all(slot in grown for slot in before)
+            [added] = [slot for slot in grown if slot not in before]
+            assert added["message"] == step["transaction"]["message"]
         else:
             assert after == record
         record = after
@@ -160,30 +164,34 @@ def test_done_first_holds_at_the_message_that_settles(protocol):
         assert first["outcome"]["outcome"] == "accepted"
 
 
-def test_the_record_holds_each_message_with_what_it_read_and_what_it_produced(protocol):
-    # Since 2026-12-01 a slot has each value of its message: what it read is
-    # under "in".  The run keeps one record for the five roles.
+def test_the_record_holds_each_value_once_and_the_name_of_each_message(protocol):
+    # Since 2026-12-01 a record has cells.  This protocol has one key, the
+    # entry key, so the record has one cell.  The run keeps one record for
+    # the five roles.
     record = _run(FOLDER / "runs" / "alice-approved-refunded.json")["record"]
     assert record == {
         "protocol": protocol.content_hash,
         "seed": {},
-        "slots": [
-            {"message": "RequestReturn", "keys": {"returnId": "R-5521"}, "in": {},
-             "out": {"orderId": "O-5521", "item": "Trail Runner shoes, size 44",
-                     "reason": "A full size too small"}},
-            {"message": "Approve", "keys": {"returnId": "R-5521"},
-             "in": {"item": "Trail Runner shoes, size 44", "reason": "A full size too small"},
-             "out": {"decision": "approved", "label": "DHL-RET-0001"}},
-            {"message": "Ship", "keys": {"returnId": "R-5521"}, "in": {"label": "DHL-RET-0001"},
-             "out": {"shippedAt": "2026-11-04T09:00:00.000000Z"}},
-            {"message": "Received", "keys": {"returnId": "R-5521"}, "in": {"shippedAt": "2026-11-04T09:00:00.000000Z"},
-             "out": {"receivedAt": "2026-11-05T15:30:00.000000Z"}},
-            {"message": "Refund", "keys": {"returnId": "R-5521"}, "in": {"receivedAt": "2026-11-05T15:30:00.000000Z"},
-             "out": {"amount": "89.90"}},
-            {"message": "Refunded", "keys": {"returnId": "R-5521"}, "in": {"amount": "89.90"},
-             "out": {"transactionId": "TX-5521", "settlement": "refunded"}},
-        ],
+        "entry": {"returnId": "R-5521"},
+        "cells": [{
+            "keys": {},
+            "values": {
+                "orderId": "O-5521", "item": "Trail Runner shoes, size 44", "reason": "A full size too small",
+                "decision": "approved", "label": "DHL-RET-0001",
+                "shippedAt": "2026-11-04T09:00:00.000000Z", "receivedAt": "2026-11-05T15:30:00.000000Z",
+                "amount": "89.90", "transactionId": "TX-5521", "settlement": "refunded",
+            },
+            "messages": ["Approve", "Received", "Refund", "Refunded", "RequestReturn", "Ship"],
+        }],
     }
+    # The engine reads each message with what it read and what it produced.
+    slots = {slot["message"]: slot for slot in slots_of(flint.engine.Engine(protocol), record)}
+    assert slots["Approve"] == {
+        "message": "Approve", "keys": {"returnId": "R-5521"},
+        "in": {"item": "Trail Runner shoes, size 44", "reason": "A full size too small"},
+        "out": {"decision": "approved", "label": "DHL-RET-0001"},
+    }
+    assert slots["Refunded"]["in"] == {"amount": "89.90"}
 
 
 def test_an_amount_is_kept_with_its_two_places(protocol):
@@ -320,11 +328,12 @@ def test_a_run_is_a_chain_of_records_each_built_by_the_engine(protocol):
         assert result["outcome"]["outcome"] == "accepted"
         record = result["record"]
         chain.append(record)
-    assert [len(r["slots"]) for r in chain] == [0, 1, 2]
+    assert [count_of_messages(r) for r in chain] == [0, 1, 2]
     assert all(r["protocol"] == protocol.content_hash for r in chain)
     assert flint.engine.Engine(protocol).done(chain[-1]) and not flint.engine.Engine(protocol).done(chain[1])
-    # each record is the one before plus one slot
-    assert all(later["slots"][:-1] == earlier["slots"] for earlier, later in zip(chain, chain[1:], strict=False))
+    # each record has the messages of the one before and one more
+    slots = [slots_of(flint.engine.Engine(protocol), r) for r in chain]
+    assert all(all(slot in later for slot in earlier) for earlier, later in zip(slots, slots[1:], strict=False))
 
 
 def test_the_consumer_script_runs_clean(capsys):

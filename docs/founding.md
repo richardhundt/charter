@@ -351,6 +351,30 @@ Each of the nine candidates keeps the representation. None of the eight rules of
 
 *The question as it went out.* Richard sent it before Claude put the rules of the engine in full ("Sorry, I saw you amendment too late!"). The proof reader read the rules in the working checkout: the proofs cite the specification and the draft by line. The file of the question says which part is not as it was sent.
 
+**The record as cells, built 2026-12-01** (Richard: "Yes, build it", to "Build the record as cells now?", after the fourteenth answer). It is the last item of the layout that he saw for version 0.1, and point 4 of the main thrust.
+
+| Part | What changed |
+|---|---|
+| The specification | Section 9.1 is written again: a record has `protocol`, `seed`, `entry` and `cells` (`REC-1`, `REC-4`, `REC-15` to `REC-22`). The rules of a slot as an object (`REC-5` to `REC-8`, `REC-12`), `REC-11`, `REC-13`, `REC-14` and `ORD-4` went; their identifiers are not used again. `OUT-5`, `OUT-7`, `OUT-9`, `ENG-2`, `RCV-5`, `UNI-1` and `UNI-2` say the same with the row of a slot. Section 9 has 49 rules (it had 50). Section 3, section 10.4 and three rows of Appendix A follow. |
+| The engine | It reads a record in cells at the door: one check for each rule, and then the slot of each message, read from the cells (`src/flint/engine/reading.py`). The function of the next record puts the name and the values in their cells (`src/flint/engine/cells.py`, new). The place of a cell is the canonical JSON of its keys, in each lookup and in the order. Nothing that decides an outcome, the templates or done changed: those read slots, as before. |
+| Its vectors | 96 (they were 85): the vectors of a refused record are written again for the new rules, five more for the next record, one for two messages in two orders, one for a conflict with two slots. |
+| The reference verifier, the driver, the examples | The verifier makes the record of all the sent messages of a run with the engine's next record. The driver did not change. The three recorded runs of the returns desk were replayed and their final records written in cells. |
+| The tests | The second reading of section 9 (`tests/engine/test_section_9_reading.py`) reads cells from the text and finds the cell of a value with the equality of section 6, cell by cell; the engine finds it by the canonical JSON. The two agree on each walked record, on each next record, and on 6,009 records written by hand, of which 2,992 have something wrong and are refused with a rule that the text also finds broken. |
+
+*What no longer happens.* A caller cannot write a record with two values for an entry key or for a parameter under the keys of its home, or with a message twice: the form has one place for each.
+
+*Choices that Claude made in the build*, beside those of the draft: an accepted outcome that does not fit the record (its message is already there, or the record has another value at a place) is an error of the function of the next record, and never a record with two values; that function is no longer callable without an engine, because it reads the protocol; the members of a cell's `values` are not put in an order (a JSON object has none); the tests read the slots of a record with the engine's own reading (`tests/engine/records.py`), and no function for that was added to the engine.
+
+*Not done, and seen.* An engine has no function that gives the messages of a record with their values. A caller that wants to show what `Answer` of a round had needs the protocol. The specification has five functions, and this would be a sixth: it is Richard's to want.
+
+*Measured.* The whole suite: 5,308 tests pass (the seven slow tests not run). A negotiation of 1,000 rounds (2,002 messages into one record) now ends in 42 seconds and gives a record of 110,149 bytes; before the build it did not end in 100 seconds. 300 rounds: 3.9 seconds, 33,275 bytes, which is the number of the draft. The time still grows with the square of the number of messages: each call reads the whole record.
+
+*What rests on what.* That the two forms say the same, that the next record exists and is one, and that no decision changes: proved by hand by the proof reader (the entry above); no machine checked the proofs. That the engine does what section 9 says: run, by the second reading and by the vectors.
+
+*The scripts of the draft.* `experiments/compact_record/` compares the cells with the engine's record as a list of slots. It runs at commit `6a4b29e`, which has the draft and the engine as it was, and not after this build. Run on a copy of that commit, Claude's script and the proof reader's two each print their results file.
+
+*Three commits.* The verifier cleanup is `ff9db8a`, the draft with its question and answer is `6a4b29e`, and the build is the commit after it (Richard: "Commit the working tree changes with a sensible message.").
+
 **The finish line.** The definition of version 0.1 stands. Its content changes: sections 8.3, 8.4, 9 and 10.4 and Appendix A are written again, the engine follows section 9, and the proof reader answers one question or two (the twelfth was sent and answered on 2026-12-01). The specification, the engine, the README and principle 3 still describe one record until that work is done.
 
 ## What Richard decided

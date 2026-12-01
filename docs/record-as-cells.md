@@ -1,6 +1,6 @@
 # The record as cells: a draft
 
-**Status:** draft of 2026-12-01, by Claude, on Richard's word of that day ("Yes, draft it", to "Write the draft of the record as cells, in sorted order?"). Nothing is built. The specification, the engine and the vectors have the record as it was before this draft. Richard has not reviewed the text.
+**Status:** draft of 2026-12-01, by Claude, on Richard's word of that day ("Yes, draft it", to "Write the draft of the record as cells, in sorted order?"). **Built the same day** (Richard: "Yes, build it", after the proof reader's answer): the rules below moved into `specification.md`, and the engine, its vectors, the examples, the driver and the reference verifier follow them. The specification is now the place to read and to change a rule. What stays only here: the measurements, what is given up, the choices that Claude made, and what was run on the draft. Richard has not reviewed the text.
 
 **Where it is.** This file is beside `specification.md`. It gives each rule of section 9 that changes, in full. A rule that it does not name stays as it is in `specification.md`.
 

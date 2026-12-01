@@ -185,7 +185,9 @@ def _run(protocol: Protocol, witness: Witness) -> list[dict[str, Any]]:
                     raise RunNotReplayed(f"protocol '{protocol.name}': the engine answers {outcome} for the receipt of {step.message} at {dict(step.keys)}")
                 records[message.receiver] = engine.apply(records[message.receiver], outcome)
                 steps.append({"move": "receive", "message": step.message, "keys": arrived["keys"]})
-    whole: Record = {"protocol": first["protocol"], "seed": first["seed"], "slots": [_slot(message) for message in sent]}
+    whole: Record = first
+    for message in sent:
+        whole = engine.apply(whole, _accepted(message))
     if engine.done(whole):
         raise RunNotReplayed(f"protocol '{protocol.name}': the run of the search ends in a done state")
     return steps
@@ -216,10 +218,12 @@ def _the_sent_message(engine: Engine, sent: list[SentMessage], step: Step) -> Se
     raise RunNotReplayed(f"protocol '{rules.protocol.name}': the run receives {step.message} at {dict(step.keys)}, which was not sent")
 
 
-def _slot(message: SentMessage) -> dict[str, Any]:
-    """The slot of a sent message: the message without the hash of its
-    protocol."""
-    return {"message": message["message"], "keys": message["keys"], "in": message["in"], "out": message["out"]}
+def _accepted(message: SentMessage) -> Any:
+    """The accepted outcome that a sent message was made from.  The next
+    record of it is the record with the message: a record that has each
+    sent message of a run is made with the engine, one message after the
+    other."""
+    return {"outcome": "accepted", "message": message["message"], "keys": message["keys"], "in": message["in"], "out": message["out"]}
 
 
 __all__ = [

@@ -55,8 +55,14 @@ class MessageRules:
     supplied: list[str]
     """What a sender must supply: the keys it mints and the non-keys it
     produces."""
+    cell_keys: list[str]
+    """The cell keys of the message: the keys it carries that are not entry
+    keys.  A record has the message in the cell of their values."""
+    placed: list[str]
+    """The non-keys that the message reads or produces and that are not
+    external: those whose value a record has in a cell."""
 
-    def __init__(self, message: MessageDefinition, keys: set[str]) -> None:
+    def __init__(self, message: MessageDefinition, keys: set[str], entry: set[str], external: set[str]) -> None:
         by_name = {carried.name: carried for carried in message.parameters}
         self.name = message.name
         self.sender = message.sender
@@ -68,6 +74,8 @@ class MessageRules:
         self.produced = self._names(Adornment.OUT, keys, are_keys=False)
         self.carried_keys = [carried.name for carried in self.parameters if carried.name in keys]
         self.supplied = [carried.name for carried in self.parameters if carried.adornment is Adornment.OUT]
+        self.cell_keys = [key for key in self.carried_keys if key not in entry]
+        self.placed = [name for name in sorted_names(self.read + self.produced) if name not in external]
 
     def _names(self, adornment: Adornment, keys: set[str], *, are_keys: bool) -> list[str]:
         """The names of the parameters that have *adornment* and that are
@@ -105,7 +113,14 @@ class Rules:
     entry: set[str]
     """The entry keys, as the model works them out
     (:meth:`~flint.model.protocol.Protocol.entry_keys`).  A record holds one
-    value of each, and mints each once."""
+    value of each."""
+    minted_entry: list[str]
+    """The entry keys that are not external, by name: those whose value a
+    record has under ``entry``."""
+    cell_keys: dict[str, list[str]]
+    """The cell keys of each non-key that is not external: the keys of its
+    home that are not entry keys, by name.  A record has the value of the
+    parameter in the cell of their values."""
 
     def __init__(self, protocol: Protocol) -> None:
         self.protocol = protocol
@@ -113,12 +128,14 @@ class Rules:
         self.types = {parameter.name: parameter.type for parameter in protocol.parameters}
         self.keys = {parameter.name for parameter in protocol.parameters if parameter.key}
         self.external = {parameter.name for parameter in protocol.parameters if parameter.external}
-        self.messages = {message.name: MessageRules(message, self.keys) for message in protocol.messages}
+        self.entry = set(protocol.entry_keys())
+        self.minted_entry = [key for key in sorted_names(self.entry) if key not in self.external]
+        self.messages = {message.name: MessageRules(message, self.keys, self.entry, self.external) for message in protocol.messages}
         self.message_names = sorted_names(self.messages)
         integrity = protocol.key_integrity()
         self.home = integrity.homes
+        self.cell_keys = {name: [key for key in sorted_names(home) if key not in self.entry] for name, home in self.home.items()}
         self.required = [p.name for p in protocol.parameters if not (p.key or p.private or p.nilable)]
-        self.entry = set(protocol.entry_keys())
 
 
 __all__ = ["MessageRules", "Rules", "has_all", "has_any"]

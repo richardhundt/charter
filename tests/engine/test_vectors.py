@@ -13,6 +13,8 @@ written again on purpose.  Every rule of section 9 has one or more vectors.
 The three protocols are made for the vectors.  ``Race`` has no safe verdict:
 two roles can each produce the same value, which is what a ``conflict`` needs.
 An engine reads a protocol and asks for no verdict; a loader does that.
+A record has cells since 2026-12-01 (Richard: "Yes, build it"; the
+specification's section 9.1).
 Until 2026-12-01 a fourth, ``TwoOpenings``, had two entry keys that two
 opening messages minted; each message has each entry key now (``MSG-9``), and
 a loader refuses it.  ``Desk`` is for
@@ -208,7 +210,9 @@ def _cases() -> list[dict[str, Any]]:
     _, sent_offer = _sent(clerk_has_tell, _desk("Offer", {"price": "6"}))
     _, sent_offer_same = _sent(clerk_has_tell, _desk("Offer", {"price": "5.00"}))
     buyer_has_quote = _received(buyer_asked, sent_quote)
-    quote_then_ask = _changed(buyer_has_quote, lambda r: r["slots"].reverse())
+    only_quote = _received(nobody, sent_quote)
+    two_then_one = _after("Race", ID, LEFT, COUNT, ROUND_2, ROUND_1)
+    only_round_2 = _after("Race", ID, LEFT, COUNT, ROUND_2)
     accepted_round = ENGINES["Race"].decide(counted, ROUND_1)
     conflict = ENGINES["Race"].decide(left, RIGHT)
 
@@ -229,36 +233,53 @@ def _cases() -> list[dict[str, Any]]:
 
     return [
         # -- 9.1: a record of the wrong form is refused -----------------------------------------
+        # ``left`` has one cell: no key, the value of ``p`` and the message ``Left``.
         refused_record("a record with a member more", "REC-1", lambda r: r.update(extra=1)),
         refused_record("a record with no seed", "REC-1", without_seed),
+        {"name": "a record with slots, as a record was until 2026-12-01", "rules": ["REC-1", "REC-10"], "protocol": "Race",
+         "function": DONE,
+         "record": {"protocol": RACE, "seed": ID, "slots": [{"message": "Left", "keys": ID, "in": {}, "out": {"p": "from a"}}]},
+         "breaks": ["REC-1"]},
         refused_record("a record of another protocol", "REC-2", lambda r: r.update(protocol="sha256:" + "0" * 64)),
         refused_record("a seed without an external parameter", "REC-3", lambda r: r.update(seed={})),
         refused_record("a seed with another name", "REC-3", lambda r: r["seed"].update(other=1)),
-        refused_record("slots that are no list", "REC-4", lambda r: r.update(slots={})),
-        refused_record("a slot with a member more", "REC-5", lambda r: r["slots"][0].update(extra=1)),
-        refused_record("a slot of a message that the protocol has not", "REC-6", lambda r: r["slots"][0].update(message="Nope")),
-        refused_record("a slot without a key of its message", "REC-7", lambda r: r["slots"][0].update(keys={})),
-        refused_record("a slot with an output that its message has not", "REC-8", lambda r: r["slots"][0]["out"].update(n=1)),
-        refused_record("a slot with another value for an entry key than the seed", "REC-11",
-                       lambda r: r["slots"][0]["keys"].update(id="R-2")),
-        refused_record("a record with a slot of another enactment, asked whether it is done", "REC-11",
-                       lambda r: r["slots"][0]["keys"].update(id="R-2"), DONE),
-        {"name": "two slots with two values for an entry key that a message mints", "rules": ["REC-11", "REC-10"],
+        refused_record("cells that are no list", "REC-4", lambda r: r.update(cells={})),
+        refused_record("an external entry key under entry", "REC-15", lambda r: r.update(entry={"id": "R-1"})),
+        {"name": "a record with a cell and without the value of a minted entry key", "rules": ["REC-15", "REC-10"],
+         "protocol": "Chain", "function": DONE, "record": _changed(asked, lambda r: r.update(entry={})), "breaks": ["REC-15"]},
+        {"name": "a value for an entry key in a record with no cell", "rules": ["REC-15", "REC-10"], "protocol": "Chain",
+         "function": TEMPLATES, "role": "a", "record": _changed(nothing, lambda r: r.update(entry={"id": "C-1"})),
+         "breaks": ["REC-15"]},
+        refused_record("a cell with a member more", "REC-16", lambda r: r["cells"][0].update(extra=1)),
+        refused_record("a cell whose messages are no list", "REC-16", lambda r: r["cells"][0].update(messages={"Left": 1})),
+        refused_record("a cell that names a message that the protocol has not", "REC-17",
+                       lambda r: r["cells"][0]["messages"].append("Nope")),
+        {"name": "a message of the task in the cell of a round", "rules": ["REC-17", "REC-10"], "protocol": "Race", "function": DONE,
+         "record": _changed(one_round, lambda r: r["cells"][1]["messages"].insert(0, "Left")), "breaks": ["REC-17"]},
+        {"name": "a value of the task also in the cell of a round", "rules": ["REC-18", "REC-10"], "protocol": "Race",
+         "function": DONE, "record": _changed(one_round, lambda r: r["cells"][1]["values"].update(p="from a")), "breaks": ["REC-18"]},
+        {"name": "a value of an external parameter in a cell", "rules": ["REC-18", "REC-10"], "protocol": "Desk",
+         "function": TEMPLATES, "role": "seller", "record": _changed(seller_has_ask, lambda r: r["cells"][0]["values"].update(limit=10)),
+         "breaks": ["REC-18"]},
+        refused_record("a cell with no message and no value", "REC-19",
+                       lambda r: r["cells"].append({"keys": {"r": "9"}, "values": {}, "messages": []})),
+        refused_record("a message without the value of its output", "REC-20", lambda r: r["cells"][0]["values"].pop("p")),
+        {"name": "a message without the value of an input", "rules": ["REC-20", "REC-10"], "protocol": "Desk", "function": DONE,
+         "record": _changed(clerk_has_tell, lambda r: r["cells"][0]["values"].pop("item")), "breaks": ["REC-20"]},
+        {"name": "a message of a round whose value is in the cell of another round", "rules": ["REC-20", "REC-10"],
          "protocol": "Chain", "function": DONE,
-         "record": _changed(asked, lambda r: r["slots"].append(
-             {"message": "Ask", "keys": {"id": "C-2"}, "in": {}, "out": {"item": "pears"}})),
-         "breaks": ["REC-11"]},
-        refused_record("a slot with an input that its message has not", "REC-12", lambda r: r["slots"][0]["in"].update(n=1)),
-        {"name": "a slot without the value of an input", "rules": ["REC-12", "REC-10"], "protocol": "Desk", "function": DONE,
-         "record": _changed(seller_has_ask, lambda r: r["slots"][0].update({"in": {}})), "breaks": ["REC-12"]},
-        refused_record("two slots with two values for a parameter under the keys of its home", "REC-13",
-                       lambda r: r["slots"].append({"message": "Right", "keys": {"id": "R-1"}, "in": {}, "out": {"p": "from b"}})),
-        {"name": "a slot with another value for an external parameter than the seed", "rules": ["REC-13", "REC-10"],
-         "protocol": "Desk", "function": TEMPLATES, "role": "seller",
-         "record": _changed(seller_has_ask, lambda r: r["slots"][0]["in"].update(limit=11)), "breaks": ["REC-13"]},
-        refused_record("a slot twice", "REC-14", lambda r: r["slots"].append(copy.deepcopy(r["slots"][0]))),
-        refused_record("a record of the wrong form, given with a sent message", "REC-5", lambda r: r["slots"][0].update(extra=1), RECEIVED),
-        refused_record("a record of the wrong form, asked for templates", "REC-4", lambda r: r.update(slots={}), TEMPLATES, role="c"),
+         "record": _changed(quoted, lambda r: r["cells"][1].update(messages=[]) or r["cells"].append(
+             {"keys": {"r": "2"}, "values": {}, "messages": ["Quote"]})),
+         "breaks": ["REC-20", "REC-21"]},
+        refused_record("a value that no message of the record has", "REC-21", lambda r: r["cells"][0]["values"].update(n=1)),
+        {"name": "two cells in the other order", "rules": ["REC-22", "REC-10"], "protocol": "Race", "function": DONE,
+         "record": _changed(two_open_rounds, lambda r: r["cells"].reverse()), "breaks": ["REC-22"]},
+        {"name": "the messages of a cell in the other order", "rules": ["REC-22", "REC-10"], "protocol": "Race", "function": DONE,
+         "record": _changed(counted, lambda r: r["cells"][0]["messages"].reverse()), "breaks": ["REC-22"]},
+        refused_record("a message twice in a cell", "REC-22", lambda r: r["cells"][0]["messages"].append("Left")),
+        refused_record("two cells at the same keys", "REC-22", lambda r: r["cells"].append(copy.deepcopy(r["cells"][0]))),
+        refused_record("a record of the wrong form, given with a sent message", "REC-16", lambda r: r["cells"][0].update(extra=1), RECEIVED),
+        refused_record("a record of the wrong form, asked for templates", "REC-4", lambda r: r.update(cells={}), TEMPLATES, role="c"),
         refused_record("a record of the wrong form, asked whether it is done", "REC-3", lambda r: r.update(seed={}), DONE),
 
         # -- 9.2 and OUT-4: a transaction of the wrong form is malformed ---------------------------
@@ -307,6 +328,8 @@ def _cases() -> list[dict[str, Any]]:
          "protocol": "Race", "function": OUTCOME, "record": left, "transaction": _race("Right", ID, {"p": "from a"})},
         {"name": "conflict: two outputs for which one slot has two other values", "rules": ["OUT-10", "ORD-3"], "protocol": "Race",
          "function": OUTCOME, "record": counted, "transaction": TALLY},
+        {"name": "conflict: two slots have the other value, in the order of their cells", "rules": ["OUT-10", "ORD-3"],
+         "protocol": "Race", "function": OUTCOME, "record": one_round, "transaction": RIGHT},
         {"name": "accepted: a key that another message minted with the same value", "rules": ["OUT-10"], "protocol": "Race",
          "function": OUTCOME, "record": one_round, "transaction": LAP_1},
         {"name": "accepted: the same message mints another value of the key", "rules": ["OUT-10", "OUT-3"], "protocol": "Race",
@@ -317,14 +340,22 @@ def _cases() -> list[dict[str, Any]]:
          "protocol": "Desk", "function": OUTCOME, "record": nobody, "transaction": _desk("Echo", {})},
 
         # -- 9.5: the next record ------------------------------------------------------------------
-        {"name": "an accepted outcome adds a slot at the end", "rules": ["ENG-2", "ORD-4", "REC-9"], "protocol": "Race",
-         "function": NEXT_RECORD, "record": counted, "outcome": accepted_round},
-        {"name": "the slot has each value in its normal form", "rules": ["ENG-2", "REC-9"], "protocol": "Chain",
+        {"name": "an accepted outcome adds a cell, with the message and the key that it mints", "rules": ["ENG-2", "REC-22", "REC-9"],
+         "protocol": "Race", "function": NEXT_RECORD, "record": counted, "outcome": accepted_round},
+        {"name": "the record has each value in its normal form", "rules": ["ENG-2", "REC-9"], "protocol": "Chain",
          "function": NEXT_RECORD, "record": asked, "outcome": ENGINES["Chain"].decide(asked, QUOTE_1)},
+        {"name": "the first message gives the value of a minted entry key", "rules": ["ENG-2", "REC-15"], "protocol": "Chain",
+         "function": NEXT_RECORD, "record": nothing, "outcome": ENGINES["Chain"].decide(nothing, ASK)},
+        {"name": "a cell is added before a cell that the record has", "rules": ["ENG-2", "REC-22"], "protocol": "Race",
+         "function": NEXT_RECORD, "record": only_round_2, "outcome": ENGINES["Race"].decide(only_round_2, ROUND_1)},
+        {"name": "a value that the record has is not written again", "rules": ["ENG-2", "OUT-10"], "protocol": "Race",
+         "function": NEXT_RECORD, "record": left, "outcome": ENGINES["Race"].decide(left, _race("Right", ID, {"p": "from a"}))},
         {"name": "an outcome that is not accepted changes nothing", "rules": ["ENG-1"], "protocol": "Race",
          "function": NEXT_RECORD, "record": left, "outcome": conflict},
-        {"name": "the accepted outcome of a sent message adds a slot with each value of the message", "rules": ["ENG-2", "ORD-4"],
+        {"name": "the accepted outcome of a sent message adds the message and each of its values", "rules": ["ENG-2"],
          "protocol": "Desk", "function": NEXT_RECORD, "record": nobody, "outcome": ENGINES["Desk"].receive(nobody, sent_tell)},
+        {"name": "two messages in the other order make the same record", "rules": ["UNI-1", "ENG-2"], "protocol": "Desk",
+         "function": NEXT_RECORD, "record": only_quote, "outcome": ENGINES["Desk"].receive(only_quote, sent_ask)},
 
         # -- 9.6: the message templates of a role ----------------------------------------------------
         {"name": "a role that the protocol has not", "rules": ["TPL-1"], "protocol": "Race", "function": TEMPLATES,
@@ -333,8 +364,8 @@ def _cases() -> list[dict[str, Any]]:
          "record": start, "role": "a"},
         {"name": "a message that reads what the role has seen and mints a key", "rules": ["TPL-2", "TPL-3"], "protocol": "Race",
          "function": TEMPLATES, "record": left, "role": "c"},
-        {"name": "one message for two values of a key, in the order in which the role saw them", "rules": ["TPL-3", "ORD-5"],
-         "protocol": "Race", "function": TEMPLATES, "record": two_open_rounds, "role": "a"},
+        {"name": "one message for two values of a key, in the order of the cells", "rules": ["TPL-3", "ORD-5"],
+         "protocol": "Race", "function": TEMPLATES, "record": two_then_one, "role": "a"},
         {"name": "a role that has seen nothing it can answer", "rules": ["TPL-3"], "protocol": "Race", "function": TEMPLATES,
          "record": start, "role": "c"},
         {"name": "a message that mints an entry key, before the first message", "rules": ["TPL-3", "TPL-2"], "protocol": "Chain",
@@ -364,7 +395,7 @@ def _cases() -> list[dict[str, Any]]:
          "function": RECEIVED, "record": nobody, "sent": _changed(sent_ask, lambda s: s["in"].update(limit=10.0))},
         {"name": "received: a message that arrives before the message that produced its input", "rules": ["RCV-5", "RCV-6"],
          "protocol": "Desk", "function": RECEIVED, "record": nobody, "sent": sent_tell},
-        {"name": "received: duplicate", "rules": ["RCV-5", "REC-14"], "protocol": "Desk", "function": RECEIVED,
+        {"name": "received: duplicate", "rules": ["RCV-5"], "protocol": "Desk", "function": RECEIVED,
          "record": seller_has_ask, "sent": sent_ask},
         {"name": "received: duplicate, a value written in another form", "rules": ["RCV-5"], "protocol": "Desk", "function": RECEIVED,
          "record": buyer_has_quote, "sent": _changed(sent_quote, lambda s: s["out"].update(price="5.0"))},
@@ -377,10 +408,8 @@ def _cases() -> list[dict[str, Any]]:
          "sent": _changed(sent_ask, lambda s: (s["keys"].update(id="D-2"), s["in"].update(limit=11)))},
         {"name": "received: another enactment comes before duplicate", "rules": ["RCV-5"], "protocol": "Desk", "function": RECEIVED,
          "record": seller_has_ask, "sent": _changed(sent_ask, lambda s: s["keys"].update(id="D-2"))},
-        {"name": "received: conflict, a second value for a parameter", "rules": ["RCV-5", "OUT-10", "OUT-9", "UNI-1"],
+        {"name": "received: conflict, a second value for a parameter", "rules": ["RCV-5", "OUT-10", "OUT-9"],
          "protocol": "Desk", "function": RECEIVED, "record": buyer_has_quote, "sent": sent_offer},
-        {"name": "received: the same slots in another order, the same conflict", "rules": ["UNI-1"], "protocol": "Desk",
-         "function": RECEIVED, "record": quote_then_ask, "sent": sent_offer},
         {"name": "received: accepted, a second production with an equal value", "rules": ["OUT-10", "RCV-5"], "protocol": "Desk",
          "function": RECEIVED, "record": buyer_has_quote, "sent": sent_offer_same},
         {"name": "received: conflict with a slot that has the value as an input", "rules": ["OUT-10"], "protocol": "Desk",
@@ -412,7 +441,7 @@ def _answer(vector: dict[str, Any]) -> Any:
             case "outcome":
                 return engine.decide(vector["record"], vector["transaction"])
             case "next record":
-                return Engine.apply(vector["record"], vector["outcome"])
+                return engine.apply(vector["record"], vector["outcome"])
             case "templates":
                 return engine.enabled(vector["record"], vector["role"])
             case "done":
@@ -483,7 +512,7 @@ def test_the_reference_engine_passes_each_vector(vector: dict[str, Any]) -> None
             case "outcome":
                 given: Any = engine.decide(written["record"], written["transaction"])
             case "next record":
-                given = Engine.apply(written["record"], written["outcome"])
+                given = engine.apply(written["record"], written["outcome"])
             case "templates":
                 given = engine.enabled(written["record"], written["role"])
             case "received":
@@ -508,8 +537,24 @@ def _rules_of_section_9() -> list[str]:
 def test_every_rule_of_section_9_has_a_vector() -> None:
     tested = {rule for vector in VECTORS for rule in vector["rules"]}
     rules = _rules_of_section_9()
-    assert len(rules) == 50
+    assert len(rules) == 49
     assert sorted(tested) == sorted(rules)
+
+
+def test_two_messages_in_two_orders_make_one_record() -> None:
+    """``UNI-1``: the answer of the vector that adds ``Ask`` after ``Quote``
+    is the record of the vectors that have ``Quote`` after ``Ask``."""
+    [other_order] = [v for v in VECTORS if v["name"] == "two messages in the other order make the same record"]
+    [this_order] = [v for v in VECTORS if v["name"] == "received: conflict, a second value for a parameter"]
+    assert other_order["answer"] == this_order["record"]
+    assert json.dumps(other_order["answer"], sort_keys=True) == json.dumps(this_order["record"], sort_keys=True)
+
+
+def test_a_refused_record_breaks_each_rule_that_its_vector_lists() -> None:
+    """``breaks`` lists every rule that the record breaks.  One vector
+    breaks two: the reference engine names the first that it finds."""
+    two = [v["name"] for v in VECTORS if v.get("breaks") and len(v["breaks"]) > 1]
+    assert two == ["a message of a round whose value is in the cell of another round"]
 
 
 def test_each_of_the_five_outcomes_and_each_reason_and_problem_is_an_answer_of_a_vector() -> None:

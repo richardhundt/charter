@@ -190,6 +190,7 @@ class PeerWalk:
         self.seed = {p.name: self.values[p.name][0] for p in protocol.parameters if p.external}
         self.first = self.engine.initial_record(self.seed)
         self.sent_messages: dict[str, dict[str, Any]] = {}
+        self._records: dict[frozenset[str], dict[str, Any]] = {}
         self.refused_deliveries = []
         self.without_one_template = []
         self._transactions = self._every_transaction()
@@ -209,8 +210,14 @@ class PeerWalk:
         return found
 
     def record(self, slots: frozenset[str]) -> dict[str, Any]:
-        """The record that has these slots, in the order of their text."""
-        return {"protocol": self.first["protocol"], "seed": self.seed, "slots": [self._slot(key) for key in sorted(slots)]}
+        """The record that has these slots: the next record of each, from
+        the first record.  A record is made once for a set of slots."""
+        if slots not in self._records:
+            record = self.first
+            for key in sorted(slots):
+                record = self.engine.apply(record, {"outcome": "accepted", **self._slot(key)})
+            self._records[slots] = record
+        return self._records[slots]
 
     def _slot(self, key: str) -> dict[str, Any]:
         sent = self.sent_messages[key]
@@ -415,8 +422,9 @@ def test_the_run_of_a_refuted_is_a_run_of_agents_with_a_record_each(where: str, 
             outcome = engine.receive(records[message.receiver], arrived)
             assert outcome["outcome"] == "accepted", (where, step, outcome)
             records[message.receiver] = engine.apply(records[message.receiver], outcome)
-    whole = {"protocol": first["protocol"], "seed": first["seed"],
-             "slots": [{part: m[part] for part in ("message", "keys", "in", "out")} for m in sent]}
+    whole = first
+    for m in sent:
+        whole = engine.apply(whole, {"outcome": "accepted", **{part: m[part] for part in ("message", "keys", "in", "out")}})
     assert not engine.done(whole), where
     if completes["by"] == [FIRST_RECORD]:
         assert completes["run"] == [] and all(engine.enabled(first, role.name) == [] for role in protocol.roles)

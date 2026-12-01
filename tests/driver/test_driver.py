@@ -20,6 +20,7 @@ from typing import Any
 
 import pytest
 
+from tests.engine.records import count_of_messages, slots_of
 import flint.ail
 import flint.document
 import flint.driver
@@ -88,10 +89,11 @@ def test_a_return_runs_from_an_empty_record_to_done() -> None:
     results = list(Driver(desk.mappers(REFUND)).run(start, limit=20))
     assert _sent(results) == ["RequestReturn", "Approve", "Ship", "Received", "Refund", "Refunded"]
     records = [start, *(r["record"] for r in results)]
-    # a chain of records: each names the protocol and is the one before plus one slot
+    # a chain of records: each names the protocol and has the messages of the one before and one more
     assert all(r["protocol"] == REFUND.content_hash for r in records)
-    assert [len(r["slots"]) for r in records] == [0, 1, 2, 3, 4, 5, 6]
-    assert all(later["slots"][:-1] == earlier["slots"] for earlier, later in zip(records, records[1:], strict=False))
+    assert [count_of_messages(r) for r in records] == [0, 1, 2, 3, 4, 5, 6]
+    slots = [slots_of(Engine(REFUND), r) for r in records]
+    assert all(all(slot in later for slot in earlier) for earlier, later in zip(slots, slots[1:], strict=False))
     assert [Engine(REFUND).done(r) for r in records] == [False] * 6 + [True]
     # and nothing more happens from the last
     assert Driver(desk.mappers(REFUND)).hop(records[-1]) is None
@@ -243,11 +245,11 @@ def test_nothing_moves_when_no_mapper_has_a_template_or_a_move() -> None:
 def test_a_record_of_a_protocol_no_mapper_is_registered_for_is_an_error() -> None:
     with pytest.raises(ValueError, match="a record of protocol 'sha256:[0-9a-f]{64}': no mapper is registered for that protocol"):
         Driver(desk.mappers(REFUND)).hop(Engine(REVIEW).initial_record(SEED))
-    for wrong in ("record", {"seed": {}, "slots": []}, None):
+    for wrong in ("record", {"seed": {}, "entry": {}, "cells": []}, None):
         with pytest.raises(ValueError, match="a record: an object that names its 'protocol' is expected"):
             Driver(desk.mappers(REFUND)).hop(wrong)
     # an object that names the protocol and is not a record of it is the engine's to refuse
-    with pytest.raises(ValueError, match="the record: an object with exactly 'protocol', 'seed' and 'slots' is expected"):
+    with pytest.raises(ValueError, match="the record: an object with exactly 'protocol', 'seed', 'entry' and 'cells' is expected"):
         Driver(desk.mappers(REFUND)).hop({"protocol": REFUND.content_hash})
 
 

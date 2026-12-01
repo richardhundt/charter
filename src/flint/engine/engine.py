@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+from flint.engine.cells import with_slot
 from flint.engine.errors import InvalidOutcome, InvalidSeed, InvalidTemplate, InvalidValues, UnknownRole
 from flint.engine.reading import Reading, Row, same_at
 from flint.engine.rules import MessageRules, Rules, has_all, has_any
@@ -84,7 +85,7 @@ class Engine:
     def initial_record(self, seed: Mapping[str, Any]) -> Record:
         """The record of an enactment in which nothing has been accepted:
         *seed*, a value of its declared type for each external parameter of
-        the protocol and for no other name, normalised, and no slot.  A seed
+        the protocol and for no other name, normalised, and no cell.  A seed
         that is not that is refused with
         :class:`~flint.engine.errors.InvalidSeed`, which lists every
         problem."""
@@ -100,7 +101,8 @@ class Engine:
         return {
             "protocol": rules.hash,
             "seed": {name: normalize_value(seed[name], rules.types[name]) for name in seed},
-            "slots": [],
+            "entry": {},
+            "cells": [],
         }
 
     # -- what a role may send ------------------------------------------------------
@@ -268,26 +270,41 @@ class Engine:
             "in": dict(outcome["in"]), "out": dict(outcome["out"]),
         }
 
-    @staticmethod
-    def apply(record: Record, outcome: Outcome) -> Record:
+    def apply(self, record: Record, outcome: Outcome) -> Record:
         """The record after *outcome*, an outcome of ``decide`` or of
-        ``receive``: for ``accepted``, *record* with the slot of the accepted
-        message appended (its name, its keys, what it read and what it
-        produced); for any other outcome, *record* as it is.  No rule is
-        run and no protocol is read, so a kept list of accepted outcomes is
-        replayed by folding this over it.  A *record* or an *outcome* whose
-        form is wrong is an error: the form is checked, member by member,
-        and what a member holds is not."""
+        ``receive`` for *record*: for ``accepted``, the record that has the
+        messages of *record* and the accepted message (``ENG-2``): its name
+        in the cell of its keys, and each of its values in its cell; for any
+        other outcome, *record* as it is.  No rule that accepts or refuses
+        a message is run, so a kept list of accepted outcomes is replayed by
+        folding this over it, in any order.  A *record* or an *outcome*
+        whose form is wrong is an error: the form is checked, member by
+        member, and what a member holds is not."""
         Reading._check_rec_1(record)
-        Reading._check_rec_4(record["slots"])
+        Reading._check_rec_4(record["cells"])
+        for cell in record["cells"]:
+            Reading._check_rec_16(cell)
         _check_outcome(outcome)
         if outcome["outcome"] != ACCEPTED:
             return record
         _check_accepted(outcome)
+        self._check_accepted_names(outcome)
         slot: Slot = {
             "message": outcome["message"], "keys": dict(outcome["keys"]), "in": dict(outcome["in"]), "out": dict(outcome["out"]),
         }
-        return {"protocol": record["protocol"], "seed": record["seed"], "slots": [*record["slots"], slot]}
+        return with_slot(self.rules, record, slot)
+
+    def _check_accepted_names(self, outcome: Mapping[str, Any]) -> None:
+        """An accepted outcome names a message of the protocol, and has a
+        value for each key of the message, for each non-key that it reads
+        and for each non-key that it produces, and for no other name."""
+        name = outcome["message"]
+        if not isinstance(name, str) or name not in self.rules.messages:
+            raise InvalidOutcome(f"an accepted outcome: {name!r} is not a message of the protocol")
+        message = self.rules.messages[name]
+        for member, names in (("keys", message.carried_keys), ("in", message.read), ("out", message.produced)):
+            if set(outcome[member]) != set(names):
+                raise InvalidOutcome(f"an accepted outcome of '{name}': its '{member}' has a value for each of {names} and no other")
 
     def step(self, record: object, transaction: object) -> Step:
         """``apply`` after ``decide``: the outcome, and the record after it."""
@@ -440,8 +457,9 @@ class Engine:
     def _collisions(self, reading: Reading, values: Row) -> list[Collision]:
         """Each slot of the record that has another value than the message
         with these *values* for a parameter, under the keys of the home of
-        the parameter (``OUT-10``).  By slot, in the order of the record;
-        for one slot, by the name of the parameter."""
+        the parameter (``OUT-10``).  By slot, in the order of the cells of
+        the record and, in a cell, of its names; for one slot, by the name
+        of the parameter."""
         collisions: list[Collision] = []
         for slot in reading.slots:
             for parameter in sorted_names(self._collided(Reading.row(slot), values)):
@@ -488,8 +506,8 @@ class Engine:
 
     def _has_task(self, rows: list[Row]) -> bool:
         """Whether the record has a task: one row has a value for each entry
-        key.  A record has one value for each entry key (``REC-11``), so
-        it is about one task."""
+        key.  A record has one value for each entry key (in the seed or
+        under ``entry``), so it is about one task."""
         for row in rows:
             if has_all(row, self.rules.entry):
                 return True
@@ -510,8 +528,8 @@ class Engine:
     def _bound(self, rows: list[Row], parameter: str, enactment: Values) -> bool:
         """Whether *parameter* has a value under *enactment*, a binding of
         the whole key (``DON-1``).  An external parameter has: the seed has
-        its value, and the record has one value for each entry key
-        (``REC-11``), so every slot is of the seed's enactment.
+        its value, and the record has one value for each entry key, so
+        every slot is of the seed's enactment.
         Any other has when some row carries the parameter and has the
         enactment's value for each key of the parameter's home."""
         if parameter in self.rules.external:

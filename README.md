@@ -38,7 +38,7 @@ theirs = engine.apply(theirs, outcome)
 engine.done(theirs)                             # about the record that is given
 ```
 
-- A **record** is one JSON document: what one agent has of one enactment, which is the seed and the messages that it sent or received.
+- A **record** is one JSON document: what one agent has of one enactment, which is the seed and the messages that it sent or received. It has each value once, however many messages have the value, and two agents with the same messages have equal records.
 - The engine does no I/O, reads no clock and keeps nothing between calls. Each answer is data.
 - The caller decides everything else: where a record is kept, how a message moves from one agent to another, what is done with an answer.
 - A caller that runs several agents together can keep their messages in one record. Each message between them is then received at the moment it is sent.
@@ -73,6 +73,7 @@ engine.done(theirs)                             # about the record that is given
 | `docs/portability-review.md` | a review of the reference for a port to another language, and what became of each finding |
 | `docs/borrowed.md` | what was copied from the platform, what was changed since, and how each step was checked |
 | `docs/theory/` | the proof questions and the proof reader's answers |
+| `docs/record-as-cells.md` | the draft of the record with each value once, 2026-12-01, with what was measured and what is given up; the rules are in the specification |
 | `docs/section-8-for-peers.md`, `docs/section-9-for-peers.md` | the drafts of sections 8.3, 8.4 and 9 for the peer model, with the choices that were made in them; the rules themselves are in the specification |
 | `src/flint/model/` | the protocol: roles, parameters, messages, types, key integrity, the canonical form and the hash |
 | `src/flint/document/` | the protocol document and the loader |
