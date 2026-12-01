@@ -72,9 +72,6 @@
   "ThreeLevels": {
    "vector": "rounds.json"
   },
-  "TwoEntries": {
-   "vector": "rounds.json"
-  },
   "SiblingKeys": {
    "vector": "history.json"
   },
@@ -429,22 +426,6 @@
      "budget"
     ],
     "text": "Safety: bounded (budget): the search of 2 of q, 2 of r and 2 of s under each parent stopped at its budget of 50 states, with 1 of q, 1 of r and 1 of s under each parent searched to the end"
-   }
-  },
-  {
-   "name": "NoTask",
-   "protocol": "TwoEntries",
-   "max_states": 20000,
-   "why": "No message carries the entry keys id and other together, and they are not @external: a shape of keys with no number: bounded, no number.",
-   "expect": {
-    "round_keys": [
-     "r"
-    ],
-    "safety": [
-     "bounded",
-     "no number"
-    ],
-    "text": "Safety: bounded (no number): the study gives no number of rounds for these keys: a shape of keys the study does not list; nothing found in 2 rounds"
    }
   },
   {

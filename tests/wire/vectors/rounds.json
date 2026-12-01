@@ -463,32 +463,6 @@
     "}"
    ]
   },
-  "MissingAbove": {
-   "charter": [
-    "protocol MissingAbove {",
-    "  roles { a: Agent; b: Agent; }",
-    "  bindings { id: String @key; r: String @key; v: String; }",
-    "  messages {",
-    "    a -> b.Open { out id; }",
-    "    a -> b.Start { in id; out r; }",
-    "    b -> a.Note { in r; out v; }",
-    "  }",
-    "}"
-   ]
-  },
-  "TwoEntries": {
-   "charter": [
-    "protocol TwoEntries {",
-    "  roles { a: Agent; b: Agent; }",
-    "  bindings { id: String @key; other: String @key; r: String @key; }",
-    "  messages {",
-    "    a -> b.Open { out id; }",
-    "    a -> b.Start { in id; out r; }",
-    "    b -> a.Aside { out other; }",
-    "  }",
-    "}"
-   ]
-  },
   "BooleanRound": {
    "charter": [
     "protocol BooleanRound {",
@@ -522,31 +496,6 @@
     "  messages {",
     "    a -> b.Open { out x; out y; out v; }",
     "    b -> a.Reply { in x; in y; in v; out w; }",
-    "  }",
-    "}"
-   ]
-  },
-  "PairPartial": {
-   "charter": [
-    "protocol PairPartial {",
-    "  roles { a: Agent; b: Agent; }",
-    "  bindings { x: String @key; y: String @key; v: String; }",
-    "  messages {",
-    "    a -> b.Open { out x; out y; }",
-    "    b -> a.Note { in y; out v; }",
-    "  }",
-    "}"
-   ]
-  },
-  "EntryGrid": {
-   "charter": [
-    "protocol EntryGrid {",
-    "  roles { a: Agent; b: Agent; }",
-    "  bindings { x: String @key; y: String @key; v: String; }",
-    "  messages {",
-    "    a -> b.OpenX { out x; }",
-    "    a -> b.OpenY { out y; }",
-    "    b -> a.Cell { in x; in y; out v; }",
     "  }",
     "}"
    ]
@@ -1679,67 +1628,6 @@
    }
   },
   {
-   "name": "MissingAbove",
-   "protocol": "MissingAbove",
-   "why": "Note carries r without id, the key above it: not a tree.",
-   "expect": {
-    "entry": [
-     "id"
-    ],
-    "parent": {
-     "r": [
-      "id"
-     ]
-    },
-    "breaches": [
-     [
-      "message carries a key without a key above it",
-      "Note",
-      [
-       [
-        "r"
-       ],
-       [
-        "id"
-       ]
-      ]
-     ]
-    ],
-    "basis": "none",
-    "keys": []
-   }
-  },
-  {
-   "name": "TwoEntries",
-   "protocol": "TwoEntries",
-   "why": "Two entry keys and a key minted under one: a shape 'Key shapes' does not list; no number.",
-   "expect": {
-    "entry": [
-     "id",
-     "other"
-    ],
-    "parent": {
-     "r": [
-      "id"
-     ]
-    },
-    "breaches": [
-     [
-      "a shape of keys the study does not list",
-      "",
-      [
-       [
-        "id",
-        "other"
-       ]
-      ]
-     ]
-    ],
-    "basis": "none",
-    "keys": []
-   }
-  },
-  {
    "name": "BooleanRound",
    "protocol": "BooleanRound",
    "why": "A Boolean round key: two values, smaller than 1 + D = 3, so the numbers are unchanged.",
@@ -1803,76 +1691,6 @@
     "parent": {},
     "breaches": [],
     "basis": "not needed",
-    "keys": []
-   }
-  },
-  {
-   "name": "PairPartial",
-   "protocol": "PairPartial",
-   "why": "Two keys minted together, Note carries y alone: enactments (x1, y1) and (x2, y1) can share what lives under y; no number.",
-   "expect": {
-    "entry": [
-     "x",
-     "y"
-    ],
-    "parent": {},
-    "breaches": [
-     [
-      "message carries two keys of which neither is above the other",
-      "Open",
-      [
-       [
-        "x",
-        "y"
-       ]
-      ]
-     ],
-     [
-      "a shape of keys the study does not list",
-      "Note",
-      [
-       [
-        "x"
-       ]
-      ]
-     ]
-    ],
-    "basis": "none",
-    "keys": []
-   }
-  },
-  {
-   "name": "EntryGrid",
-   "protocol": "EntryGrid",
-   "why": "Two entry keys minted by two messages, Cell carries both: a grid at the entry level; no number.",
-   "expect": {
-    "entry": [
-     "x",
-     "y"
-    ],
-    "parent": {},
-    "breaches": [
-     [
-      "message carries two keys of which neither is above the other",
-      "Cell",
-      [
-       [
-        "x",
-        "y"
-       ]
-      ]
-     ],
-     [
-      "a shape of keys the study does not list",
-      "OpenX",
-      [
-       [
-        "y"
-       ]
-      ]
-     ]
-    ],
-    "basis": "none",
     "keys": []
    }
   },

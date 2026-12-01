@@ -251,6 +251,7 @@ class Protocol:
         self._check_msg_6()
         self._check_msg_7()
         self._check_msg_8()
+        self._check_msg_9()
 
     def _check_pro_2(self) -> None:
         """PRO-2: two or more roles and one or more messages [BSPL L1]."""
@@ -477,6 +478,22 @@ class Protocol:
             first = violations[0]
             raise RuleBroken("MSG-8", first.sentence, first.subject)
 
+    def _check_msg_9(self) -> None:
+        """MSG-9: each message has each entry key of the protocol [departs:
+        BSPL L3, where a message has one key of the declaration or more].
+        The values of the entry keys in a message say which enactment the
+        message is of, and an agent keeps one record for each enactment
+        (Richard, 2026-12-01).  A message has a key as an input or as an
+        output: no message adorns a key nil (``MSG-5``)."""
+        entry = self.entry_keys()
+        for message in self.messages:
+            carried = {parameter.name for parameter in message.parameters}
+            for key in entry:
+                if key not in carried:
+                    raise RuleBroken(
+                        "MSG-9", f"Message '{message.name}' does not have the entry key '{key}'", _about_message(message.name),
+                    )
+
     # -- what a caller asks of a protocol ----------------------------------------
 
     def key_integrity(self) -> KeyIntegrity:
@@ -489,7 +506,8 @@ class Protocol:
         """The entry keys of this protocol, by name (the specification's
         section 4): each key that is external, and each key that is an
         output of a message that has no key among its inputs.  A record has
-        one value for each entry key, and a record mints it once."""
+        one value for each entry key, and each message has each of them
+        (``MSG-9``)."""
         keys = {parameter.name for parameter in self.parameters if parameter.key}
         entry = {parameter.name for parameter in self.parameters if parameter.key and parameter.external}
         for message in self.messages:

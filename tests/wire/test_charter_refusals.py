@@ -82,7 +82,7 @@ CASES: list[tuple[Any, ...]] = [
     ("a message with a parameter the protocol has not", "      in draft;\n", "      in draft;\n      in ghost;\n", ["MSG-2"]),
     ("a parameter twice under one adornment", "      in draft;\n", "      in draft;\n      in draft;\n", ["MSG-2"]),
     ("a parameter under two adornments", "      in draft;\n", "      in draft;\n      nil draft;\n", ["MSG-2", "MSG-3"]),
-    ("a message that carries no key", "      in id;\n", "", ["MSG-4", "MSG-8"]),
+    ("a message that carries no key", "      in id;\n", "", ["MSG-4", "MSG-8", "MSG-9"]),
     ("a key adorned nil", "      in id;\n", "      nil id;\n", ["MSG-5", "MSG-8"]),
     ("an external key adorned out", "id: String @key;", "id: String @key @external;", ["MSG-6"]),
     ("a parameter that no message adorns out", "      out draft;\n", "", ["MSG-7"]),
@@ -90,13 +90,20 @@ CASES: list[tuple[Any, ...]] = [
     ("a message that reads a parameter without a key of its home",
      "    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n",
      "    verdict: String;\n    r: String @key;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out r;\n",
-     ["MSG-8"]),
+     ["MSG-8", "MSG-9"]),
     ("a parameter that two messages produce under different keys",
      "    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n"
      "    reviewer -> author.Decide {\n      in id;\n",
      "    verdict: String;\n    r: String @key;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n"
      "      out verdict;\n    }\n\n    reviewer -> author.Decide {\n      in id;\n      out r;\n",
      ["MSG-8"]),
+    # -- section 5.5: each message has each entry key --
+    ("a message without an entry key",
+     "    verdict: String;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out draft;\n    }\n\n"
+     "    reviewer -> author.Decide {\n      in id;\n      in draft;\n",
+     "    verdict: String;\n    r: String @key;\n  }\n\n  messages {\n    author -> reviewer.Submit {\n      out id;\n      out r;\n"
+     "      out draft;\n    }\n\n    reviewer -> author.Decide {\n      in r;\n",
+     ["MSG-9"]),
     # -- section 6.2: the types that a protocol declares --
     # CHA-8 says that TYP-2 to TYP-4 are rules for each type that the text has.
     ("a decimal whose scale is more than its precision", "verdict: String;", "verdict: Decimal(2, 5);", ["CHA-8", "TYP-2"]),
@@ -284,7 +291,7 @@ COMPILER_RULES = [
     "PRO-2", "PRO-3",
     "ROL-1", "ROL-2", "ROL-3",
     "PAR-1", "PAR-2", "PAR-3", "PAR-4", "PAR-5", "PAR-6", "PAR-7", "PAR-8",
-    "MSG-1", "MSG-2", "MSG-3", "MSG-4", "MSG-5", "MSG-6", "MSG-7", "MSG-8",
+    "MSG-1", "MSG-2", "MSG-3", "MSG-4", "MSG-5", "MSG-6", "MSG-7", "MSG-8", "MSG-9",
     "TYP-2", "TYP-3", "TYP-4",
 ]
 """Every rule that a refusal of a charter names in these vectors: the rules
@@ -368,7 +375,7 @@ def test_one_fault_in_a_protocol_has_the_same_rules_in_a_charter_and_in_a_docume
             of_the_document = [r for r in documents[vector["name"]] if r != "CONF-1"]
             assert of_the_charter == of_the_document, vector["name"]
             shared += 1
-    assert shared == 34
+    assert shared == 35
 
 
 if __name__ == "__main__":

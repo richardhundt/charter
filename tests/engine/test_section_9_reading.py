@@ -4,9 +4,9 @@
 (OUT-5, OUT-7, OUT-8, OUT-10, OUT-12), 9.6, 9.7 and 9.9 (RCV-5) of
 ``docs/specification.md`` written out as it reads, from the protocol model
 alone.  It imports nothing of ``flint.engine``.  The test walks records of
-every charter fixture, and of seven small protocols that are not safe, that
-have a required external parameter, or in which a message of a round mints
-an entry key, with the reference engine, and compares at each record: the
+every charter fixture, and of four small protocols that are not safe or
+that have a required external parameter, with the reference engine, and
+compares at each record: the
 message templates of each role, the outcome of many transactions, the
 outcome of each message of the walk when it is received, and whether the
 record is done.  A walked record is one record for every role.
@@ -356,35 +356,17 @@ protocol Given {
   bindings { id: String @key @external; g: String @external; unused: String @external; r: String @key; p: String; }
   messages { a -> b.Open { in id; in g; out r; out p; } b -> a.More { in id; in r; in g; in p; } }
 }
-protocol GivenMint {
-  roles { a: Agent; b: Agent; }
-  bindings { id: String @key @external; g: String @external; t: String @key; w: String; }
-  messages { a -> b.Start { out t; out w; } b -> a.Tie { in id; in t; in g; in w; } }
-}
 protocol Opens {
   roles { a: Agent; b: Agent; c: Agent; }
   bindings { id: String @key; r: String @key; x: String; y: String; given: String; }
   messages { a -> c.A { out id; out x; } b -> c.B { out id; out y; } c -> a.Round { in id; out r; out given; } }
-}
-protocol HeldEntryStamp {
-  roles { a: Agent; b: Agent; }
-  bindings { t: String @key; k: String @key; r: String @key; }
-  messages { a -> b.Seed { out t; } a -> b.Both { out t; out k; } a -> b.Start { in t; out r; } a -> b.Stamp { in t; in r; out k; } }
-}
-protocol OneRoundWins {
-  roles { a: Agent; b: Agent; c: Agent; }
-  bindings { id: String @key; r: String @key; pick: String @key; result: String; }
-  messages {
-    a -> b.Open { out id; } c -> b.Whole { out id; out pick; } a -> b.Round { in id; out r; }
-    b -> a.Pick { in id; in r; out pick; } a -> b.Close { in id; in pick; out result; }
-  }
 }
 """
 
 
 def protocols():
     from flint.ail import Compiler, parse_charter
-    for name in ("Race", "TwoMints", "Given", "GivenMint", "Opens", "HeldEntryStamp", "OneRoundWins"):
+    for name in ("Race", "TwoMints", "Given", "Opens"):
         yield f"inline:{name}", Compiler().compile_one(parse_charter(UNSAFE), name, UNSAFE)
     for folder in ("tests", "examples", "specs"):
         for path in sorted((ROOT / folder).rglob("*.charter")):
@@ -511,7 +493,7 @@ def test_the_text_of_section_9_read_literally_gives_what_the_engine_gives() -> N
     assert count["protocols"] >= 50 and count["records"] >= 600
     assert count["role views compared"] >= 2000 and count["transactions compared"] >= 9000
     assert count.get("records that are done", 0) >= 250 and count["done compared"] > count["records that are done"]
-    assert count.get("protocols with a required external parameter", 0) >= 3
+    assert count.get("protocols with a required external parameter", 0) >= 2    # 3 until ``GivenMint`` went with ``MSG-9``
     for outcome in ("accepted", "refused", "duplicate"):
         assert outcomes.get(outcome, 0) >= 30, (outcome, outcomes)
     # A transaction has the outcome conflict only when its sender has not seen the other value: it is rare.
@@ -525,47 +507,6 @@ def test_the_text_of_section_9_read_literally_gives_what_the_engine_gives() -> N
 
 def _transaction(protocol, message, keys, out):
     return {"protocol": protocol.content_hash, "message": message, "keys": keys, "out": out}
-
-
-def test_the_text_gives_what_the_engine_gives_for_a_message_that_mints_an_entry_key_again() -> None:
-    """The walk above gives a new value to each key that a message mints.
-    Here a message of a second round mints the entry key ``pick`` with the
-    value that the record has, and with another value.  No rule says that a
-    record mints an entry key once: the rule ``OUT-11`` went on 2026-12-01.
-    A role that has not seen the first mint can mint the same value again,
-    in one record for every role."""
-    from flint.ail import Compiler, parse_charter
-    protocol = Compiler().compile_one(parse_charter(UNSAFE), "OneRoundWins", UNSAFE)
-    engine, reading = Engine(protocol), Reading9(protocol)
-    record = engine.initial_record({})
-    opening = [("Open", {}, {"id": "I"}), ("Round", {"id": "I"}, {"r": "1"}), ("Round", {"id": "I"}, {"r": "2"}),
-               ("Pick", {"id": "I", "r": "2"}, {"pick": "P"})]
-    for message, keys, out in opening:
-        outcome = engine.decide(record, _transaction(protocol, message, keys, out))
-        assert outcome["outcome"] == "accepted" and reading.outcome(record, _transaction(protocol, message, keys, out)) == outcome
-        record = engine.apply(record, outcome)
-    rows = [
-        (("Pick", {"id": "I", "r": "1"}, {"pick": "Q"}), "refused", "another enactment"),
-        (("Pick", {"id": "I", "r": "2"}, {"pick": "P"}), "duplicate", None),
-        (("Whole", {}, {"id": "I", "pick": "P"}), "accepted", None),
-        (("Pick", {"id": "I", "r": "1"}, {"pick": "P"}), "accepted", None),
-        (("Pick", {"id": "I", "r": "3"}, {"pick": "P"}), "refused", "unknown"),
-    ]
-    closed = engine.apply(record, engine.decide(record, _transaction(protocol, "Close", {"id": "I", "pick": "P"}, {"result": "ok"})))
-    assert len(closed["slots"]) == 5
-    for (message, keys, out), word, reason in rows:
-        ours = reading.outcome(record, _transaction(protocol, message, keys, out))
-        assert ours == engine.decide(record, _transaction(protocol, message, keys, out))
-        assert ours["outcome"] == word and [r["reason"] for r in ours.get("reasons", [])] == ([reason] if reason else [])
-    known = reading.outcome(closed, _transaction(protocol, "Pick", {"id": "I", "r": "1"}, {"pick": "P"}))
-    assert known == engine.decide(closed, _transaction(protocol, "Pick", {"id": "I", "r": "1"}, {"pick": "P"}))
-    assert known == {"outcome": "refused", "reasons": [{"parameter": "pick", "reason": "already known"}]}
-    for role in ("a", "b", "c"):
-        assert reading.templates(record, role) == engine.enabled(record, role)
-    # b is offered Pick for the round that has none; c, which has seen nothing, is offered Whole
-    assert [(o["message"], o["keys"]) for o in reading.templates(record, "b")] == [("Pick", {"id": "I", "r": "1"})]
-    assert [o["message"] for o in reading.templates(record, "c")] == ["Whole"]
-    assert reading.done(closed) and engine.done(closed)
 
 
 HAND_WRITTEN = 150

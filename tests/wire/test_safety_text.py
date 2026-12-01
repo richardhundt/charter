@@ -59,7 +59,6 @@ PROTOCOLS: dict[str, dict[str, str]] = {
     "Joint": {"vector": "liveness.json"},
     "StopOther": {"vector": "rounds.json"},
     "ThreeLevels": {"vector": "rounds.json"},
-    "TwoEntries": {"vector": "rounds.json"},
     "SiblingKeys": {"vector": "history.json"},
     "KindWithRounds": {"vector": "liveness.json"},
     "ThreeKinds": {"vector": "chain_safety.json"},
@@ -115,9 +114,6 @@ CASES: list[dict[str, Any]] = [
     {"name": "SearchBudget", "protocol": "KindWithRounds", "max_states": 50,
      "why": "Not covered (a key minted under a round of one of two kinds under the task, a shape left argued), so the "
             "search decides, and stops at its budget: bounded, budget, in the search's words."},
-    {"name": "NoTask", "protocol": "TwoEntries", "max_states": 20_000,
-     "why": "No message carries the entry keys id and other together, and they are not @external: a shape of keys "
-            "with no number: bounded, no number."},
     {"name": "ArguedNumber", "protocol": "ThreeKinds", "max_states": 20_000,
      "why": "Three kinds of round under one task, neither a chain nor two kinds: the basis stays argued: bounded, "
             "argued number."},

@@ -286,6 +286,46 @@ Note: a message can have more keys than the home of a parameter that it mentions
 
 Note: an engine and a verifier do not check key integrity. A loader refuses a protocol document whose protocol does not have key integrity (PRO-1), and a compiler refuses the charter.
 
+**MSG-9.** Each message MUST have each entry key of the protocol among its parameters. [departs: BSPL L₃, where a message has one key of the declaration or more]
+
+Decided by Richard, 2026-12-01 ("So yes, way 1 is the only choice"; `section-9-for-peers.md` has the account). A loader refuses a protocol document whose protocol breaks the rule (PRO-1), and a compiler refuses the charter.
+
+Example: a protocol that keeps the rule. The entry key is `policy`. The key `claim` is not an entry key, because the message that mints it has a key among its inputs. It is the listing of BSPL section 3.4.4 with the names of a charter.
+
+```text
+vendor -> subscriber.Create  { out policy; out details; }
+subscriber -> vendor.Request { in policy; out claim; }
+vendor -> subscriber.Answer  { in policy; in claim; out response; }
+```
+
+Example: a protocol that breaks the rule. The entry key is `id`. The message `Note` has the key `r` of a round and does not have `id`.
+
+```text
+a -> b.Open  { out id; }
+a -> b.Start { in id; out r; }
+b -> a.Note  { in r; out v; }
+```
+
+Note: the values of the entry keys in a message say which enactment the message is of. A caller gives a transaction, or a sent message, to the record that has those values, or to a record with no slot. No rule of an engine does this for the caller. An engine refuses a message that is given to the record of another enactment (OUT-7).
+
+Note: a record that has a slot has a value for each entry key, because the slot has each key of its message (REC-5). Two records with equal seeds and equal values for each entry key are records of one enactment, and `UNI-2` is about such records.
+
+Note: what BSPL says. A message has one key of the declaration or more (BSPL L₃), and the key of a message is the keys of the declaration that the message has (LoST III-C). `MSG-9` asks for more, and thus this document refuses protocols that BSPL permits. The meaning of a protocol that it does not refuse stays. In BSPL an enactment is one binding of all the keys (BSPL section 2, "Uniqueness"). In this document an enactment is one value for each entry key, and each other key tells the rounds of the enactment apart (REC-11). The listings of BSPL sections 3.4.4 and 3.6.2 and Listing 1 of the LoST paper keep `MSG-9`. read: by Claude, in the platform's transcriptions; the other listings of the BSPL paper were not checked against the rule.
+
+Note: what an author loses. Two shapes. (1) A message names a round and not the enactment, as `Note` above. The author adds the entry key as an input, and the protocol says the same thing. (2) Two agents each begin by themselves, and a later message joins the two beginnings: `OpenX` mints `x`, `OpenY` mints `y`, and `Cell` has the two as inputs. With a record for each agent, nothing makes two agents take the same pair of values (`ForkEntry` has this shape). The author gives the protocol one beginning: one message mints the two keys. run: of the 356 protocols that the tests had on 2026-12-01, before a loader checked the rule, four broke it (`MissingAbove`, `PairPartial`; `TwoEntries`, `EntryGrid`), and each of the four was safe on one record only. The four went from the tests with the rule. Of the 20 protocols of the eleventh answer, four break it: `ForkEntry`, `PartialPick`, `HeldEntryStamp` and `Again`.
+
+Basis of the two notes on enactments: proved: a proof by hand, by the proof reader, 2026-12-01 (`docs/theory/enactment_key_proofs.md`, sections 1 and 4). No machine checked the proof. run: `experiments/peer_records/way1_checks.py`, at each state of bounded walks in which each agent keeps a record for each enactment (`way1_checks.txt`); and the proof reader's `experiments/enactment_key/check.py`.
+
+Note: which message begins an enactment (the same answer, section 2). In a protocol with an external key, the entry keys are the external keys, each message has each of them as an input, and the seed gives the enactment its values. In a protocol with no external key, an accepted message either has each entry key as an input, or has no key among its inputs and mints each entry key; the first message that is sent in an enactment is of the second kind. A message that has a key among its inputs and mints an entry key is never accepted. proved: by hand, the proof reader. run: `way1_checks.py` (`Ping` of `PingPongChain`, `Half` of `TwoEntryKeys`).
+
+Note: the record of a receiver can begin with a later message. `Open` mints `id`, and `Use` has `id` as an input. An agent sends `Open` and then `Use`, and `Use` arrives first: the receiver's record begins with `Use` (`FirstReceipt` of the answer). Each message has the whole enactment value, so the record has it from its first slot, whichever message that is. Claude's sentence to Richard, "the first message fixes it", is true of the first message that is sent, and not of the first slot of each record.
+
+Note: two enactments do not meet (the same answer, section 3). For a message that has the seed's values for the external keys, the outcome for the record of its enactment is the outcome for everything that the agent has of the protocol, in one list, with `OUT-7` taken out: the same word, the same reasons, the same collisions and the same `in`. So `MSG-9` with a record for each enactment adds no run and loses none. proved: by hand, the proof reader. run: `way1_checks.py`, and her `menus_corpus.py` (33 protocols, 12,845 transactions and 3,892 received messages compared, no difference).
+
+Note: an engine does not always see a caller's mistake. A record with no slot, for a protocol with no external key, has no value for an entry key, and it accepts the first message of any enactment (the same answer, section 1 (c)).
+
+Note: the message templates are of one record (TPL-3). For the messages that begin a new enactment, a caller asks for the templates of a record with no slot. That is right only for a protocol with no external key. With an external key the seed gives the one enactment, and when the record of that enactment has a slot, the templates of a record with no slot are not to be added: they offer again a message that the record refuses (`ExternalLimit`; the same answer, section 3). The answer gives the exact list of templates for everything an agent has; this document has no rule for it.
+
 ## 6. Types, normal forms and equality of values
 
 **Status of this section:** draft of 2026-11-29. The statements about numbers were decided before (2026-11-27). Richard decided that a loader names the rules TYP-1 to TYP-5 (2026-11-29); he has not reviewed the rest of the text.
@@ -833,7 +873,7 @@ Note: until 2026-12-01 the reference verifier decided completion on one record, 
 
 ## 9. The engine
 
-**Status of this section:** written again on 2026-12-01 for agents that each keep a record, from the draft `section-9-for-peers.md`, on Richard's word of that day ("Yes, build it"). The section as it was until then, for one record of a whole enactment, is in the history of the repository at commit `afc2d70`. Richard decided that each agent keeps its own record, with no place that has the whole enactment, and that each message has each entry key (`MSG-9` of the draft; it is not yet a rule of section 5.5, and a loader does not check it). He decided earlier what an engine does with a record of the wrong form (REC-10) and that a record has one value for each entry key (REC-11). He has not reviewed the text. The vectors for the engine are in `tests/engine/vectors/engine.json`, one or more for each rule of this section. The draft says which choices Claude made and what each note rests on.
+**Status of this section:** written again on 2026-12-01 for agents that each keep a record, from the draft `section-9-for-peers.md`, on Richard's word of that day ("Yes, build it"). The section as it was until then, for one record of a whole enactment, is in the history of the repository at commit `afc2d70`. Richard decided that each agent keeps its own record, with no place that has the whole enactment, and that each message has each entry key (MSG-9, section 5.5). He decided earlier what an engine does with a record of the wrong form (REC-10) and that a record has one value for each entry key (REC-11). He has not reviewed the text. The vectors for the engine are in `tests/engine/vectors/engine.json`, one or more for each rule of this section. The draft says which choices Claude made and what each note rests on.
 
 An engine is a set of functions. Each function takes JSON values and returns a JSON value. An engine is made for one protocol, which this section calls "the protocol".
 
@@ -1162,7 +1202,7 @@ These terms are definitions. Each is about one record.
 
 Note: a record has one value for each entry key (REC-11). Thus a record is about one task: each row that has an entry key has the same value for it. For the same reason an external parameter is bound in each whole binding: each slot that has an external key has the value of the seed for it.
 
-Note: the record has a task only when one row has each entry key. Two rows that have no key in common can give a whole binding when no row has each entry key; the answer for such a record is `false`.
+Note: each row of a slot has each entry key (MSG-9). Thus a record has a task when it has a slot. A record with no slot has a task when the protocol has an external key: the entry keys are then the external keys, and the seed has them (the note of MSG-9 on which message begins an enactment).
 
 Note: statement 2 is the completeness of LoST III-C: each parameter that is not nilable gets a value. Statement 3 says that nothing is left half made: each set of keys that a message started is part of a whole binding.
 
@@ -1335,7 +1375,7 @@ Note: a protocol in a vector file for an engine has no verdict, and it does not 
 
 ## Appendix A. Where the rules depart from BSPL and LoST
 
-**Status of this appendix:** draft of 2026-11-30. On 2026-12-01 the rows that section 9 for agents with a record each made false were corrected: the row of OUT-10 in A.2, and in A.3 the rows on the state of an enactment, on when a role has a message, on the count of enactments and on what happens before a protocol is used; the row on a key that is minted a second time went with the rule that a record mints an entry key once. The appendix is not yet written again for that section: the new rules (REC-12 to REC-14, OUT-12, RCV-1 to RCV-6) are not compared with the papers here. Richard has not reviewed the text.
+**Status of this appendix:** draft of 2026-11-30. On 2026-12-01 the rows that section 9 for agents with a record each made false were corrected: the row of OUT-10 in A.2, and in A.3 the rows on the state of an enactment, on when a role has a message, on the count of enactments and on what happens before a protocol is used; the row on a key that is minted a second time went with the rule that a record mints an entry key once. The row of MSG-9 was added that day. The appendix is not yet written again for section 9: the new rules (REC-12 to REC-14, OUT-12, RCV-1 to RCV-6) are not compared with the papers here. Richard has not reviewed the text.
 
 This appendix is not normative. It is for a reader who knows the two papers. It says where this document differs from them, and it gives a reason for each difference (section 1.7).
 
@@ -1362,6 +1402,7 @@ The table has each rule that has the mark `[departs: …]` (section 1.4).
 | Rule | The paper | This document | Reason |
 |---|---|---|---|
 | MSG-3 | BSPL L₄: the adornment of a parameter is optional. A parameter without an adornment can be `in` or `out` (BSPL §3.5.2). | Each parameter of a message has exactly one adornment. | In BSPL, a reference to the protocol chooses the adornment of a parameter that has none. A protocol in a protocol document has no reference to a protocol, so nothing can choose. |
+| MSG-9 | BSPL L₃: a message has one key of the declaration or more. LoST III-C: the key of a message is the keys of the declaration that the message has. | Each message has each entry key. | The values of the entry keys in a message say which enactment the message is of. An agent then keeps one record for each enactment, and no record has two. |
 | REC-3 | BSPL §3.3: a protocol whose declaration adorns a parameter `in` gets the value from another protocol. A protocol that stands alone adorns each parameter `out`. Only a protocol with no public `in` parameter is enacted (BSPL §4). | A protocol that has external parameters is enacted. The caller gives the value of each external parameter in the seed of the record. | A protocol can be one part of a larger interaction. A value that is made outside the protocol comes in by the seed, and no second protocol is needed to give it. |
 | OUT-10 | LoST III-E, Algorithm 1, lines 8 to 13: an adapter does not insert a message when its store has a message with equal keys and another value for a parameter that the two messages have. The agent makes the check when it sends a message and when it receives one. The two messages are compared on each key that both have. | An engine makes the check at the same two moments. It compares at the keys of the home of the parameter. | A parameter has one value under the keys of its home (REC-13). Two messages of two rounds can each have a value of a parameter whose home is the task; they are compared here, and they are not compared in LoST (`TwoCarriers` of `docs/theory/peer_records_proofs.md`). |
 

@@ -142,15 +142,17 @@ def test_every_named_example_is_covered() -> None:
         "agrees", "known_for", "blockers", "enabled_candidates", "insert", "unbound_parameters", "is_done", "tasks",
         "enactments", "unextended", "never_together", "give",
     }
-    assert {"SiblingKeys", "EntryGrid", "TwoEntries", "PairPartial", "Sib", "Grid", "Seed39", "Seed60"} <= named
+    assert {"SiblingKeys", "Sib", "Grid", "Seed39", "Seed60"} <= named
 
 
 def test_a_task_not_in_the_vector_fails_loud() -> None:
     """Asking for a binding of the entry keys that is no task of the vector
     is a defect of the caller (record 0022)."""
-    case = next(c for c in VECTORS["cases"] if c["id"] == "entrygrid-tasks")
+    case = next(c for c in VECTORS["cases"] if c["id"] == "siblingkeys-tasks")
+    protocol = _protocol("SiblingKeys")
+    no_task = {key: "a value that no message has" for key in protocol.entry_keys()}
     with pytest.raises(ValueError, match="is not a task of the vector"):
-        is_done(_protocol("EntryGrid"), _histories(case), {"x": "x3", "y": "y1"})
+        is_done(protocol, _histories(case), no_task)
 
 
 def test_the_query_records_nothing() -> None:

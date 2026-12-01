@@ -252,6 +252,22 @@ Also given up: safety shown by the check on the declarations (`SAF-1`, mutual vi
 
 5,277 tests pass (5,631 before); the seven slow tests were not run. Source: 14,472 lines (15,408 before).
 
+**Built, 2026-12-01: a loader and a compiler check that each message has each entry key (`MSG-9`)** (Richard: "Yes, add it", to "Add the loader's check that each message has each entry key next?"; the rule itself he decided that day: "So yes, way 1 is the only choice"). Committed before it: the removal of the one-record checks, at `057eeaf`.
+
+*The code.* One check in the model, `_check_msg_9`, after the check of key integrity, in `src/flint/model/protocol.py`. The model makes no protocol that breaks the rule, so a loader refuses the document and a compiler refuses the charter, each with `MSG-9` and the message that lacks the key.
+
+*The text.* `MSG-9` is in section 5.5 of the specification, with its two examples and its notes, moved from the draft of section 9. Appendix A has a row for it: the rule asks more than BSPL L₃. The note of `DON-1` about a task says what the rule makes of it: each row of a slot has each entry key, so a record has a task when it has a slot.
+
+*The vectors.* For a loader: "a message without an entry key", which breaks `MSG-9` alone; and two older vectors now list `MSG-9` beside the rule that they were written for, because the document breaks the two. The same three for a compiler. The engine's vectors lose the protocol `TwoOpenings` and its two vectors for `DON-1`: 85 vectors over three protocols.
+
+*What the rule refuses in the repository.* No charter fixture under `tests/`, `specs/` or `examples/`. Four protocols of the verifier's vector files, which were there as shapes of keys that the verifier gives no number for: `MissingAbove`, `TwoEntries`, `PairPartial`, `EntryGrid`. They went from four vector files with their 43 entries (`rounds.json`, `history.json`, `chain_safety.json`, `safety_text.json`) and from the tests that named them. Three small protocols of the second reading of section 9, and the test of a message that mints an entry key again: with the rule, no engine accepts such a message (the twelfth answer, section 2). 21 charter files under `experiments/`.
+
+*What this does to the scripts of the experiments.* The proof reader's scripts for the eleventh and the twelfth answer read `cases.charter`, which has `ForkEntry`, `PartialPick`, `HeldEntryStamp` and `Again`: the four protocols that the rule is there to refuse. Those scripts, and Claude's `draft_checks.py` and `way1_checks.py`, run at `057eeaf` and not after. Her script for the thirteenth answer has only protocols with the rule, and still prints her results. `experiments/peer_completion/walk.py` passes over a file that does not compile and says so.
+
+*Left as it is, and known.* The verifier has branches for shapes of keys that the rule now forbids (in `verifier/rounds.py`, and the reason "key shape" of `constraints/machine.py`). Some can no longer be reached. They are not removed: which ones needs a reading of that code.
+
+5,238 tests pass (5,277 before); the seven slow tests were not run.
+
 **The finish line.** The definition of version 0.1 stands. Its content changes: sections 8.3, 8.4, 9 and 10.4 and Appendix A are written again, the engine follows section 9, and the proof reader answers one question or two (the twelfth was sent and answered on 2026-12-01). The specification, the engine, the README and principle 3 still describe one record until that work is done.
 
 ## What Richard decided

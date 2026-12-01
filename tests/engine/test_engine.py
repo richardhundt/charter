@@ -405,19 +405,18 @@ def test_a_line_holds_one_enactment() -> None:
     }
 
 
-ONE_ROUND_WINS = """protocol OneRoundWins {
-  roles { a: Agent; b: Agent; c: Agent; }
-  bindings { id: String @key; r: String @key; pick: String @key; result: String; }
+TWO_ENTRY_KEYS = """protocol TwoEntryKeys {
+  roles { a: Agent; b: Agent; }
+  bindings { id: String @key; pick: String @key; r: String @key; result: String; }
   messages {
-    a -> b.Open  { out id; }
-    c -> b.Whole { out id; out pick; }
-    a -> b.Round { in id; out r; }
-    b -> a.Pick  { in id; in r; out pick; }
-    a -> b.Close { in id; in pick; out result; }
+    a -> b.Open  { out id; out pick; }
+    a -> b.Round { in id; in pick; out r; }
+    b -> a.Close { in id; in pick; in r; out result; }
   }
 }"""
-"""``Whole`` has no key among its inputs, so ``pick`` is an entry key.
-``Pick`` is a message of a round, and it mints ``pick``."""
+"""``Open`` has no key among its inputs, so ``id`` and ``pick`` are entry
+keys.  ``Round`` has a key among its inputs, so ``r`` is not.  Each message
+has the two entry keys (``MSG-9``)."""
 
 
 def test_a_message_that_mints_an_entry_key_is_judged_with_the_value_that_the_record_has() -> None:
@@ -447,7 +446,7 @@ def test_the_entry_keys_are_what_the_model_says_and_nothing_else_works_them_out(
     """One definition, in the model: an external key, or a key that is an
     output of a message with no key among its inputs.  The engine and the
     verifier read it from the protocol."""
-    assert _one(ONE_ROUND_WINS).entry_keys() == ["id", "pick"]
+    assert _one(TWO_ENTRY_KEYS).entry_keys() == ["id", "pick"]
     assert REVIEW.entry_keys() == ["id"]
     assert Engine(REVIEW).rules.entry == {"id"}
     defined: list[str] = []
@@ -909,4 +908,21 @@ def test_a_sent_message_of_the_wrong_form_is_malformed_with_every_problem() -> N
     ]}
     with pytest.raises(ValueError, match="a sent message is made from an accepted outcome"):
         engine.sent_message({"outcome": "duplicate"})
+
+
+def test_a_message_without_an_entry_key_is_no_protocol() -> None:
+    """``MSG-9`` (Richard, 2026-12-01: "So yes, way 1 is the only choice"):
+    each message has each entry key, so that the keys of a message say which
+    enactment the message is of.  A charter with a message that names a round
+    and not the enactment is refused, and no engine is made for it."""
+    with pytest.raises(CharterError, match="MSG-9 at line 7, column 5: Message 'Note' does not have the entry key 'id'"):
+        _one("""protocol MissingAbove {
+  roles { a: Agent; b: Agent; }
+  bindings { id: String @key; r: String @key; v: String; }
+  messages {
+    a -> b.Open { out id; }
+    a -> b.Start { in id; out r; }
+    b -> a.Note { in r; out v; }
+  }
+}""")
 

@@ -41,9 +41,6 @@ def _protocol(vector: str, name: str) -> Protocol:
 @pytest.mark.parametrize(
     ("vector", "name", "why"),
     [
-        ("rounds.json", "EntryGrid", Uncovered.KEY_SHAPE),
-        ("rounds.json", "TwoEntries", Uncovered.KEY_SHAPE),
-        ("rounds.json", "PairPartial", Uncovered.KEY_SHAPE),
         ("safety.json", "PingPongChain", Uncovered.KEY_SHAPE),
         ("rounds.json", "MintedAbove", Uncovered.KEY_SHAPE),
     ],

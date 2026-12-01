@@ -77,12 +77,6 @@
   "UnderItself": {
    "vector": "rounds.json"
   },
-  "MissingAbove": {
-   "vector": "rounds.json"
-  },
-  "TwoEntries": {
-   "vector": "rounds.json"
-  },
   "BooleanRound": {
    "vector": "rounds.json"
   },
@@ -90,12 +84,6 @@
    "vector": "rounds.json"
   },
   "PairEverywhere": {
-   "vector": "rounds.json"
-  },
-  "PairPartial": {
-   "vector": "rounds.json"
-  },
-  "EntryGrid": {
    "vector": "rounds.json"
   },
   "Outside": {
@@ -372,15 +360,11 @@
   ],
   "TwoParents": [],
   "UnderItself": [],
-  "MissingAbove": [],
-  "TwoEntries": [],
   "BooleanRound": [
    "r"
   ],
   "OneKeyEverywhere": [],
   "PairEverywhere": [],
-  "PairPartial": [],
-  "EntryGrid": [],
   "Outside": [
    "lineId"
   ],
@@ -473,13 +457,9 @@
   "SenderOfBinding": [],
   "TwoParents": [],
   "UnderItself": [],
-  "MissingAbove": [],
-  "TwoEntries": [],
   "BooleanRound": [],
   "OneKeyEverywhere": [],
   "PairEverywhere": [],
-  "PairPartial": [],
-  "EntryGrid": [],
   "Outside": [],
   "OutsideGate": [],
   "OutsideSplit": [],
@@ -556,13 +536,9 @@
   "SenderOfBinding": [],
   "TwoParents": [],
   "UnderItself": [],
-  "MissingAbove": [],
-  "TwoEntries": [],
   "BooleanRound": [],
   "OneKeyEverywhere": [],
   "PairEverywhere": [],
-  "PairPartial": [],
-  "EntryGrid": [],
   "Outside": [],
   "OutsideGate": [],
   "OutsideSplit": [],

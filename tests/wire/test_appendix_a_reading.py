@@ -52,12 +52,12 @@ def test_each_rule_ends_with_a_mark_of_section_1_4() -> None:
 
 
 def test_appendix_a_lists_each_rule_that_departs_and_no_other() -> None:
-    """The first table of the appendix (A.2).  The three rules, by name, so
+    """The first table of the appendix (A.2).  The four rules, by name, so
     that a mark that changes is seen here."""
     departs = [name for name, mark in _marks().items() if mark.startswith("departs: ")]
     table = APPENDIX_A[APPENDIX_A.index("### A.2 "):APPENDIX_A.index("### A.3 ")]
     listed = re.findall(r"^\| ([A-Z]+-[0-9]+) \|", table, flags=re.MULTILINE)
-    assert departs == ["MSG-3", "REC-3", "OUT-10"]
+    assert departs == ["MSG-3", "MSG-9", "REC-3", "OUT-10"]
     assert sorted(listed) == sorted(departs)
 
 

@@ -145,6 +145,14 @@ def _a_reader_without_the_home(body: dict[str, Any]) -> None:
     _a_second_key(body, "Submit")
 
 
+def _a_message_without_the_entry_key(body: dict[str, Any]) -> None:
+    """``Submit`` mints ``id`` and ``r``, and it has no key among its
+    inputs: the two are entry keys.  ``Decide`` has ``r`` alone, and it reads
+    nothing that has ``id`` in its home, so the protocol has key integrity."""
+    _a_second_key(body, "Submit")
+    _message(body, "Decide").update({"in": ["r"]})
+
+
 def _two_homes(body: dict[str, Any]) -> None:
     """``Decide`` mints ``r`` and produces ``verdict`` under ``id`` and
     ``r``.  ``Submit`` produces ``verdict`` also, under ``id`` alone."""
@@ -193,14 +201,17 @@ BODY_CASES: list[tuple[str, Callable[[dict[str, Any]], Any], list[str]]] = [
     ("a parameter under two adornments", lambda b: _message(b, "Decide").update(nil=["draft"]),
      ["MSG-2", "MSG-3"]),        # the parameter is in the message twice, with two adornments
     ("a message that carries no key", lambda b: _message(b, "Decide").update({"in": ["draft"]}),
-     ["MSG-4", "MSG-8"]),        # and Decide reads draft without id, which is the home of draft
+     ["MSG-4", "MSG-8", "MSG-9"]),        # and Decide reads draft without id, which is the home of draft and the entry key
     ("a key adorned nil", lambda b: _message(b, "Decide").update({"in": ["draft"], "nil": ["id"]}),
      ["MSG-5", "MSG-8"]),        # and a key that is adorned nil is not a key of the message, so the same
     ("an external key adorned out", lambda b: _parameter(b, "id").update({"is": "in"}), ["MSG-6"]),
     ("a parameter that no message adorns out", lambda b: _message(b, "Submit").update(out=["id"]), ["MSG-7"]),
     # -- section 5.5: key integrity --
-    ("a message that reads a parameter without a key of its home", _a_reader_without_the_home, ["MSG-8"]),
+    ("a message that reads a parameter without a key of its home", _a_reader_without_the_home,
+     ["MSG-8", "MSG-9"]),        # and r is an entry key, since Submit has no key among its inputs
     ("a parameter that two messages produce under different keys", _two_homes, ["MSG-8"]),
+    # -- section 5.5: each message has each entry key --
+    ("a message without an entry key", _a_message_without_the_entry_key, ["MSG-9"]),
     # -- section 7.4: the form of the body --
     ("a body with a member that the form does not have", lambda b: b.update(more=1), ["DOC-7"]),
     ("a parameter whose key is the number 1", lambda b: _parameter(b, "verdict").update(key=1), ["DOC-8"]),
@@ -420,7 +431,7 @@ LOADER_RULES = [
     "PRO-2", "PRO-3", "PRO-4",
     "ROL-1", "ROL-2", "ROL-3",
     "PAR-1", "PAR-2", "PAR-3", "PAR-4", "PAR-5", "PAR-6", "PAR-7", "PAR-8",
-    "MSG-1", "MSG-2", "MSG-3", "MSG-4", "MSG-5", "MSG-6", "MSG-7", "MSG-8",
+    "MSG-1", "MSG-2", "MSG-3", "MSG-4", "MSG-5", "MSG-6", "MSG-7", "MSG-8", "MSG-9",
     "TYP-1", "TYP-2", "TYP-3", "TYP-4", "TYP-5",
     *DOCUMENT_RULES,
     *VERDICT_RULES,
@@ -704,5 +715,5 @@ def test_the_checks_of_a_whole_protocol_run_in_the_order_of_the_specification() 
         "_check_typ_5",
         "_check_par_1", "_check_par_7", "_check_par_8",
         "_check_msg_1", "_check_msg_2", "_check_msg_3", "_check_msg_4", "_check_msg_5", "_check_msg_6", "_check_msg_7",
-        "_check_msg_8",
+        "_check_msg_8", "_check_msg_9",
     ]

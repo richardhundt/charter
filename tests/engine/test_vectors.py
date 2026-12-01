@@ -10,11 +10,12 @@ tests.  The answer is what the reference engine gives; the file holds it, so
 a change of the engine that changes an answer fails here until the file is
 written again on purpose.  Every rule of section 9 has one or more vectors.
 
-The four protocols are made for the vectors.  ``Race`` has no safe verdict:
+The three protocols are made for the vectors.  ``Race`` has no safe verdict:
 two roles can each produce the same value, which is what a ``conflict`` needs.
 An engine reads a protocol and asks for no verdict; a loader does that.
-``TwoOpenings`` has two entry keys that two opening messages mint, so that a
-record can have a whole binding and no task (``DON-1``).  ``Desk`` is for
+Until 2026-12-01 a fourth, ``TwoOpenings``, had two entry keys that two
+opening messages minted; each message has each entry key now (``MSG-9``), and
+a loader refuses it.  ``Desk`` is for
 agents that each keep a record (Richard, 2026-12-01: "Yes, build it"): it
 has an external parameter that is not a key, two roles that can each produce
 the price, and a message that passes on a value that its sender only read.
@@ -80,19 +81,6 @@ protocol Chain {
   }
 }
 
-protocol TwoOpenings {
-  roles { a: Agent; b: Agent; }
-  bindings {
-    x: String @key;
-    r: String @key;
-  }
-  messages {
-    a -> b.Open { out x; }
-    a -> b.Ticket { out r; }
-    a -> b.Join { in x; in r; }
-  }
-}
-
 protocol Desk {
   roles { buyer: Agent; seller: Agent; clerk: Agent; }
   bindings {
@@ -121,12 +109,10 @@ def _protocol(name: str) -> Protocol:
     return Compiler().compile_one(parse_charter(CHARTERS), name, CHARTERS)
 
 
-PROTOCOLS = {"Race": _protocol("Race"), "Chain": _protocol("Chain"), "TwoOpenings": _protocol("TwoOpenings"),
-             "Desk": _protocol("Desk")}
+PROTOCOLS = {"Race": _protocol("Race"), "Chain": _protocol("Chain"), "Desk": _protocol("Desk")}
 ENGINES = {name: Engine(protocol) for name, protocol in PROTOCOLS.items()}
 RACE, CHAIN = PROTOCOLS["Race"].content_hash, PROTOCOLS["Chain"].content_hash
 DESK = PROTOCOLS["Desk"].content_hash
-TWO_OPENINGS = PROTOCOLS["TwoOpenings"].content_hash
 
 
 def _race(message: str, keys: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
@@ -139,10 +125,6 @@ def _chain(message: str, keys: dict[str, Any], out: dict[str, Any]) -> dict[str,
 
 def _desk(message: str, out: dict[str, Any]) -> dict[str, Any]:
     return {"protocol": DESK, "message": message, "keys": {"id": "D-1"}, "out": out}
-
-
-def _two(message: str, keys: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
-    return {"protocol": TWO_OPENINGS, "message": message, "keys": keys, "out": out}
 
 
 def _after(protocol: str, seed: dict[str, Any], *transactions: dict[str, Any]) -> dict[str, Any]:
@@ -227,8 +209,6 @@ def _cases() -> list[dict[str, Any]]:
     _, sent_offer_same = _sent(clerk_has_tell, _desk("Offer", {"price": "5.00"}))
     buyer_has_quote = _received(buyer_asked, sent_quote)
     quote_then_ask = _changed(buyer_has_quote, lambda r: r["slots"].reverse())
-    two_openings = _after("TwoOpenings", {}, _two("Open", {}, {"x": "1"}), _two("Ticket", {}, {"r": "1"}))
-    joined = _after("TwoOpenings", {}, _two("Open", {}, {"x": "1"}), _two("Ticket", {}, {"r": "1"}), _two("Join", {"x": "1", "r": "1"}, {}))
     accepted_round = ENGINES["Race"].decide(counted, ROUND_1)
     conflict = ENGINES["Race"].decide(left, RIGHT)
 
@@ -378,10 +358,6 @@ def _cases() -> list[dict[str, Any]]:
          "record": second_quote},
         {"name": "a record that is not done, one message before it is", "rules": ["DON-1"], "protocol": "Chain", "function": DONE,
          "record": quoted},
-        {"name": "two rows give a whole binding, and no row has each entry key: no task", "rules": ["DON-1"],
-         "protocol": "TwoOpenings", "function": DONE, "record": two_openings},
-        {"name": "a row that has each entry key gives the task", "rules": ["DON-1"], "protocol": "TwoOpenings", "function": DONE,
-         "record": joined},
 
         # -- 9.9: receiving a message ------------------------------------------------------------------
         {"name": "received: accepted, with each value in its normal form", "rules": ["RCV-5", "RCV-6", "OUT-1"], "protocol": "Desk",
