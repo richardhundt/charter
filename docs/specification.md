@@ -1,6 +1,6 @@
 # Agent Interaction Language: specification
 
-**Status:** draft of 2026-11-30, in two parts. Written: section 1; sections 2 to 5 of Part I; sections 6 to 10 and Appendix A as drafts; sections 11 to 13 and Appendix B of Part II; sections 14 and 15 as drafts. Richard read the whole text on 2026-12-02: "I've read the specification. Look really good!" The status of each section says what he decided and when; that he read the text does not make a draft more than a draft.
+**Status:** the specification of version 0.1 of the project (Richard, 2026-12-02: "call it 0.1"). Version 0.1 is a draft that someone else can read whole. First draft of 2026-11-30, in two parts. Written: section 1; sections 2 to 5 of Part I; sections 6 to 10 and Appendix A as drafts; sections 11 to 13 and Appendix B of Part II; sections 14 and 15 as drafts. Richard read the whole text on 2026-12-02: "I've read the specification. Look really good!" The status of each section says what he decided and when; that he read the text does not make a draft more than a draft.
 
 ## 1. About this document
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "flint"
-version = "0.0.0"
+version = "0.1.0"
 requires-python = ">=3.13"
 description = "Flint: protocol documents for multi-agent systems, a pure engine that runs them, a reference verifier, and Agent Interaction Language, which compiles to them"
 # No licence yet: see README.md. The package needs nothing but the standard
