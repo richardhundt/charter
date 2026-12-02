@@ -375,12 +375,19 @@ Each of the nine candidates keeps the representation. None of the eight rules of
 
 *Three commits.* The verifier cleanup is `ff9db8a`, the draft with its question and answer is `6a4b29e`, and the build is the commit after it (Richard: "Commit the working tree changes with a sensible message.").
 
-**The finish line.** The definition of version 0.1 stands. Its content changes: sections 8.3, 8.4, 9 and 10.4 and Appendix A are written again, the engine follows section 9, and the proof reader answers one question or two (the twelfth was sent and answered on 2026-12-01). The specification, the engine, the README and principle 3 still describe one record until that work is done.
+**Richard read the specification, 2026-12-02.** His words, after the build of the cells was committed: "I've read the specification. Look really good! Thank you! ❤️". Claude asked whether to record the reading and whether it counts as his review for version 0.1, and said that the line on the reasons of Appendix A would stay unless he confirmed them. His answer: "Yes, record it and I'm happy with the reasons in the appendix".
+
+*What was changed.* In `docs/specification.md`, ten lines and no rule. Nine status lines said that he had not reviewed the text; each says now that he read it on 2026-12-02 and said that it looks really good. The note of Appendix A says that he confirmed the reasons that Claude proposed. The status at the head of the document left out sections 14 and 15; it names them now.
+
+*What it means, and what it does not.* Claude's reading of his "Yes": the reading is his review of the drafts, which was one of the two things left for version 0.1. It is one reading of the whole text by him. It is not a check of each rule against the code or against the proofs: each basis in the text says what a statement rests on, as before. The drafts beside the specification (`section-8-for-peers.md`, `section-9-for-peers.md`, `record-as-cells.md`) still say that he has not reviewed them: he spoke of the specification.
+
+**The finish line.** The definition of version 0.1 stands ("The finish line (2026-11-30)", above). What its content became with the peer model is done: sections 8.3, 8.4, 9 and 10.4 and Appendix A are written again, the engine and the reference verifier follow them, the README and the principles speak of the peer model, the proof reader answered four questions (the eleventh to the fourteenth), and a record has cells (the commits to `2510fd3`). Of the two things that were left for 0.1 on 2026-11-30: Richard's review of the drafts is the reading of 2026-12-02 (the entry before this one); whether the repository is in a state that he accepts, he has not said.
 
 ## What Richard decided
 
 | Decision | His words |
 |---|---|
+| The reasons that Appendix A of the specification gives for each difference from BSPL and LoST are confirmed (2026-12-02) | "I'm happy with the reasons in the appendix", after he read the specification: "I've read the specification. Look really good!" See "Richard read the specification, 2026-12-02". |
 | Each agent keeps its own record; no sequencer (2026-12-01) | "Yes, record the peer model as decided and start with section 9". See "The peer model". |
 | Each message has each entry key; an agent keeps one record for each enactment (2026-12-01) | "So yes, way 1 is the only choice". See "The peer model", the paragraph "Decided, 2026-12-01: each message has each entry key". |
 | The state is one document and the engine is pure on it | "The entire state of an enactment is representable in a single serializable JSON structure … `enabled(state, role) -> messages` is pure on that serializable representation … run this engine without any sort of data store at all." |

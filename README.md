@@ -2,7 +2,7 @@
 
 Flint is a protocol document for multi-party workflows, a pure engine that runs it with no data store, and a reference verifier. Each agent keeps its own record of an enactment; no place holds the whole of it, and no place decides an order. Agent Interaction Language is what an author writes: a charter, which a compiler makes into a protocol document.
 
-**Status, 2026-12-01:** a reference implementation in Python, written to be ported, and a specification that is written in part. Nothing is published. Start with [docs/founding.md](docs/founding.md).
+**Status, 2026-12-02:** a reference implementation in Python, written to be ported, and a specification of which each section is written, several of them as drafts. Richard read the whole specification on 2026-12-02. Nothing is published. Start with [docs/founding.md](docs/founding.md).
 
 **Decided, 2026-12-01: the peer model.** Each agent keeps its own record. Until that day the project had one record for a whole enactment, and whoever kept it decided the order of the messages. The engine, the reference verifier and the specification are for the peer model since then; the founding note has the decision and what was given up. The choices that were made in the two drafts are in [docs/section-9-for-peers.md](docs/section-9-for-peers.md) and [docs/section-8-for-peers.md](docs/section-8-for-peers.md); the rules are in the specification.
 

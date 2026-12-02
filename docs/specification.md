@@ -1,6 +1,6 @@
 # Agent Interaction Language: specification
 
-**Status:** draft of 2026-11-30, in two parts. Written: section 1; sections 2 to 5 of Part I; sections 6 to 10 and Appendix A as drafts; sections 11 to 13 and Appendix B of Part II. Richard has not reviewed the text.
+**Status:** draft of 2026-11-30, in two parts. Written: section 1; sections 2 to 5 of Part I; sections 6 to 10 and Appendix A as drafts; sections 11 to 13 and Appendix B of Part II; sections 14 and 15 as drafts. Richard read the whole text on 2026-12-02: "I've read the specification. Look really good!" The status of each section says what he decided and when; that he read the text does not make a draft more than a draft.
 
 ## 1. About this document
 
@@ -329,7 +329,7 @@ Note: the message templates are of one record (TPL-3). For the messages that beg
 
 ## 6. Types, normal forms and equality of values
 
-**Status of this section:** draft of 2026-11-29. The statements about numbers were decided before (2026-11-27). Richard decided that a loader names the rules TYP-1 to TYP-5 (2026-11-29); he has not reviewed the rest of the text.
+**Status of this section:** draft of 2026-11-29. The statements about numbers were decided before (2026-11-27). Richard decided that a loader names the rules TYP-1 to TYP-5 (2026-11-29); he read the text on 2026-12-02 and said that it looks really good.
 
 A value is a JSON value. Each parameter of a protocol has a type. This section defines numbers, the types, the values of each type, the normal form of a value, and when two values are equal.
 
@@ -507,7 +507,7 @@ Note: an engine compares values in their normal form. Thus two texts of one `Dat
 
 ## 7. The protocol document
 
-**Status of this section:** draft of 2026-11-29. The rules about the text (7.1) were decided before (2026-11-28). A loader names the rules of this section, by the decision of 2026-11-29. Richard has not reviewed the rest of the text.
+**Status of this section:** draft of 2026-11-29. The rules about the text (7.1) were decided before (2026-11-28). A loader names the rules of this section, by the decision of 2026-11-29. Richard read the text on 2026-12-02 and said that it looks really good.
 
 A protocol document is a JSON text that contains one protocol. It has a body and a head. The body is the protocol. The hash of the body is the identity of the protocol. The head contains what travels with the protocol and is not part of its identity.
 
@@ -666,7 +666,7 @@ Note: an item of `verdicts` that has not the form of a verdict breaks a rule of 
 
 ## 8. Safety, completion, the verdict and the loader
 
-**Status of this section:** draft of 2026-11-29 for the form of a verdict (8.1) and what a loader does with it (8.2). Sections 8.3 and 8.4 were written again on 2026-12-01 for agents that each keep a record, from the draft `section-8-for-peers.md`, when the reference verifier followed it (Richard: "Yes, write them", then "Yes, start it"). The two sections as they were, for one record of a whole enactment, are at commit `afc2d70`. Richard has not reviewed the text. The draft says which choices Claude made.
+**Status of this section:** draft of 2026-11-29 for the form of a verdict (8.1) and what a loader does with it (8.2). Sections 8.3 and 8.4 were written again on 2026-12-01 for agents that each keep a record, from the draft `section-8-for-peers.md`, when the reference verifier followed it (Richard: "Yes, write them", then "Yes, start it"). The two sections as they were, for one record of a whole enactment, are at commit `afc2d70`. Richard read the text on 2026-12-02 and said that it looks really good. The draft says which choices Claude made.
 
 A verifier examines a protocol and makes a verdict. A verdict is a JSON object. The head of a protocol document contains a list of verdicts (DOC-17). A loader reads them.
 
@@ -874,7 +874,7 @@ Note: until 2026-12-01 the reference verifier decided completion on one record, 
 
 ## 9. The engine
 
-**Status of this section:** written again on 2026-12-01 for agents that each keep a record, from the draft `section-9-for-peers.md`, on Richard's word of that day ("Yes, build it"). The section as it was until then, for one record of a whole enactment, is in the history of the repository at commit `afc2d70`. Richard decided that each agent keeps its own record, with no place that has the whole enactment, and that each message has each entry key (MSG-9, section 5.5). He decided earlier what an engine does with a record of the wrong form (REC-10) and that a record has one value for each entry key. Since 2026-12-01 a record has cells, with each value once (Richard: "Yes, build it", from the draft `record-as-cells.md`): section 9.1 was written again, and the sentences of sections 9.3 to 9.10 that name a slot. The record as it was until then, a list of slots with each value of each message, is in the history of the repository at commit `d7231ca`. He has not reviewed the text. The vectors for the engine are in `tests/engine/vectors/engine.json`, one or more for each rule of this section. The draft says which choices Claude made and what each note rests on.
+**Status of this section:** written again on 2026-12-01 for agents that each keep a record, from the draft `section-9-for-peers.md`, on Richard's word of that day ("Yes, build it"). The section as it was until then, for one record of a whole enactment, is in the history of the repository at commit `afc2d70`. Richard decided that each agent keeps its own record, with no place that has the whole enactment, and that each message has each entry key (MSG-9, section 5.5). He decided earlier what an engine does with a record of the wrong form (REC-10) and that a record has one value for each entry key. Since 2026-12-01 a record has cells, with each value once (Richard: "Yes, build it", from the draft `record-as-cells.md`): section 9.1 was written again, and the sentences of sections 9.3 to 9.10 that name a slot. The record as it was until then, a list of slots with each value of each message, is in the history of the repository at commit `d7231ca`. He read the text on 2026-12-02 and said that it looks really good. The vectors for the engine are in `tests/engine/vectors/engine.json`, one or more for each rule of this section. The draft says which choices Claude made and what each note rests on.
 
 An engine is a set of functions. Each function takes JSON values and returns a JSON value. An engine is made for one protocol, which this section calls "the protocol".
 
@@ -1343,7 +1343,7 @@ Note: with `MSG-9`, two sent messages of two enactments are never a second produ
 
 ## 10. The form of a vector
 
-**Status of this section:** draft of 2026-11-29. Richard decided that a vector for an engine is one call of one function (2026-11-28); he has not reviewed the text.
+**Status of this section:** draft of 2026-11-29. Richard decided that a vector for an engine is one call of one function (2026-11-28); he read the text on 2026-12-02 and said that it looks really good.
 
 A vector is a JSON object. It has an input and the answer that a conforming implementation gives for that input. Vectors are in vector files.
 
@@ -1426,7 +1426,7 @@ Note: a protocol in a vector file for an engine has no verdict, and it does not 
 
 ## Appendix A. Where the rules depart from BSPL and LoST
 
-**Status of this appendix:** written on 2026-11-30, and again on 2026-12-01 for agents that each keep a record (Richard: "Yes, write it"). read, for the second writing: the LoST paper, section III and its subsections A to G with the three algorithms, in the transcription of the platform that this project began from. The places of the BSPL paper that the appendix names are as they were written on 2026-11-30, but for the row of MSG-9; they were not read again for the second writing. Richard has not reviewed the text.
+**Status of this appendix:** written on 2026-11-30, and again on 2026-12-01 for agents that each keep a record (Richard: "Yes, write it"). read, for the second writing: the LoST paper, section III and its subsections A to G with the three algorithms, in the transcription of the platform that this project began from. The places of the BSPL paper that the appendix names are as they were written on 2026-11-30, but for the row of MSG-9; they were not read again for the second writing. Richard read the text on 2026-12-02 and said that it looks really good.
 
 This appendix is not normative. It is for a reader who knows the two papers. It says where this document differs from them, and it gives a reason for each difference (section 1.7).
 
@@ -1479,7 +1479,7 @@ Most of the rules that make these differences have the mark `[ours]`, because th
 
 Note: three things are the same as in LoST, and a reader of section 9 can take them for differences. An agent can receive a message at any time, also before the message that produced one of its inputs (LoST III-D). A message that arrives a second time changes nothing (LoST III-F). And a second message that produces a parameter with an equal value is inserted by Algorithm 1 and accepted by an engine; that no second production occurs is a condition on the protocol in LoST, and the verdict of a verifier here.
 
-Note: the reason for MSG-9 is Richard's decision of 2026-12-01. The other reasons are proposed by Claude. Richard has not confirmed them.
+Note: the reason for MSG-9 is Richard's decision of 2026-12-01. The other reasons were proposed by Claude. Richard confirmed them on 2026-12-02: "I'm happy with the reasons in the appendix".
 
 Note: a rule whose mark is a place in a paper has the content of the paper at that place. Example: OUT-5 is the test for a duplicate of LoST III-E, Algorithm 1, lines 5 to 6. RCV-5 is Algorithm 2 with Algorithm 1: a message that is received is inserted, with no test of what a role knows.
 
@@ -1535,7 +1535,7 @@ Note: the answer contains no text and no position. An implementation can give a 
 
 ## 14. The charter
 
-**Status of this section:** draft of 2026-11-30. Richard decided that day that a charter is one text, and that `aliases` is the one way to say that several members are one. He has not reviewed the text.
+**Status of this section:** draft of 2026-11-30. Richard decided that day that a charter is one text, and that `aliases` is the one way to say that several members are one. He read the text on 2026-12-02 and said that it looks really good.
 
 A charter is one text. It consists of declarations (Appendix B). A charter uses only what it declares: no declaration comes from another text.
 
@@ -1729,7 +1729,7 @@ The composite has the parameter `itemId` and the role `owner`. Each other member
 
 ## 15. What a compiler makes
 
-**Status of this section:** draft of 2026-11-30. Richard has not reviewed the text.
+**Status of this section:** draft of 2026-11-30. Richard read the text on 2026-12-02 and said that it looks really good.
 
 A compiler makes one protocol document (section 7) for each protocol that a charter declares. This section says what is in the document.
 
