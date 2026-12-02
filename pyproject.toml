@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools >= 76.0.0"]
+requires = ["setuptools >= 77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,8 +7,12 @@ name = "flint"
 version = "0.1.0"
 requires-python = ">=3.13"
 description = "Flint: protocol documents for multi-agent systems, a pure engine that runs them, a reference verifier, and Agent Interaction Language, which compiles to them"
-# No licence yet: see README.md. The package needs nothing but the standard
-# library: the four dependencies that the borrowed code came with are gone.
+# The licence as an SPDX expression, with its file (PEP 639), which
+# setuptools reads from version 77.0.3.
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+# The package needs nothing but the standard library: the four dependencies
+# that the borrowed code came with are gone.
 dependencies = []
 
 [project.optional-dependencies]

@@ -91,4 +91,4 @@ engine.done(theirs)                             # about the record that is given
 
 ## Licence
 
-Not chosen yet.
+Apache License, Version 2.0 (Richard, 2026-12-02). The text is in [LICENSE](LICENSE). It is the licence of the whole repository: the specification, the code, the tests, the vectors and the notes.

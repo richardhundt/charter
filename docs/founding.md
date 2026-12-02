@@ -383,12 +383,24 @@ Each of the nine candidates keeps the representation. None of the eight rules of
 
 *What it means, and what it does not.* Claude's reading of his "Yes": the reading is his review of the drafts, which was one of the two things left for version 0.1. It is one reading of the whole text by him. It is not a check of each rule against the code or against the proofs: each basis in the text says what a statement rests on, as before. The drafts beside the specification (`section-8-for-peers.md`, `section-9-for-peers.md`, `record-as-cells.md`) still say that he has not reviewed them: he spoke of the specification.
 
+**The licence, 2026-12-02.** Richard asked: "Which license should we choose? I'm happy with either Apache or MIT". Claude recommended the Apache License, Version 2.0, and he chose it: "Yes, Apache 2.0".
+
+*Why, as Claude put it to him.* The project is a standard that others are meant to implement. Apache 2.0 has a patent licence from each contributor, which ends for someone who brings a patent claim over the work; MIT says nothing about patents. It also says that a contribution comes in under the same licence, and that it grants no right to the names. The neighbours that he places the project beside use it: A2A is under Apache 2.0, and the Agent Spec under Apache 2.0 or the Universal Permissive License (found on 2026-12-02 with a web search that named nothing of this project; the search gave the pages of their repositories, and Claude did not open the licence files). What is given up against MIT: a short text; use inside a project that is under version 2 of the GPL alone; and a porter has to mark the files that it changed.
+
+*What was done.* `LICENSE` has the text of the licence: 11,358 bytes, byte for byte the text that 14 packages on Richard's machine ship (SHA-256 `cfc7749b…3d30`). It was copied from one of them and not fetched; Claude did not compare it with the text at apache.org. `pyproject.toml` names the licence and its file, and asks for setuptools 77.0.3 or later, which reads those two members; no build was run, because the environment of the tests has no setuptools. The README says that the licence is for the whole repository, the specification and the vectors with the code.
+
+*Not done, and his to say.* The licence does not name a holder of the copyright: no `NOTICE` file and no line at the head of a source file. Apache 2.0 needs neither. And a licence covers what its giver has the right to license: the first code was copied from the platform, and Claude cannot see who holds it.
+
+*The branch.* The same day, on his word, `main` was moved forward to version 0.1 and the branch `borrow-engine` was removed, here and on his forge (`origin`). Work goes on `main`, or on a branch from it.
+
 **The finish line.** The definition of version 0.1 stands ("The finish line (2026-11-30)", above). What its content became with the peer model is done: sections 8.3, 8.4, 9 and 10.4 and Appendix A are written again, the engine and the reference verifier follow them, the README and the principles speak of the peer model, the proof reader answered four questions (the eleventh to the fourteenth), and a record has cells (the commits to `2510fd3`). Of the two things that were left for 0.1 on 2026-11-30: Richard's review of the drafts is the reading of 2026-12-02 (the entry before this one), and he accepted the state of the repository the same day: "I accept the state of the repository, call it 0.1". Version 0.1 is reached ("The finish line (2026-11-30)", at its head).
 
 ## What Richard decided
 
 | Decision | His words |
 |---|---|
+| The licence is the Apache License, Version 2.0 (2026-12-02) | "Which license should we choose? I'm happy with either Apache or MIT", and then "Yes, Apache 2.0". See "The licence, 2026-12-02". |
+| The work is on `main`; the branch `borrow-engine` is retired (2026-12-02) | "Retire the `borrow-engine` branch. We can branch again from `main` for future work." |
 | The repository as it is on 2026-12-02 is version 0.1 | "I accept the state of the repository, call it 0.1". See "The finish line (2026-11-30)". |
 | The reasons that Appendix A of the specification gives for each difference from BSPL and LoST are confirmed (2026-12-02) | "I'm happy with the reasons in the appendix", after he read the specification: "I've read the specification. Look really good!" See "Richard read the specification, 2026-12-02". |
 | Each agent keeps its own record; no sequencer (2026-12-01) | "Yes, record the peer model as decided and start with section 9". See "The peer model". |
