@@ -1,0 +1,316 @@
+/* Palette and typography tokens (light & dark schemes) */
+
+:root,
+[data-md-color-scheme="default"] {
+  --flint-paper: #f2f5f5;
+  --flint-sheet: #fbfcfc;
+  --flint-sheet-low: #f5f7f8;
+  --flint-inset: #edf1f2;
+  --flint-ink: #13202b;
+  --flint-muted: #52616d;
+  --flint-rule: #c7d0d4;
+  --flint-line: #dde4e7;
+  --flint-mark: #d3e2f2;
+  --flint-accent: #2e6ea6;
+  --flint-on-accent: #fbfcfc;
+  --flint-wash: rgba(46, 110, 166, 0.10);
+  --flint-edge: rgba(255, 255, 255, 0.90);
+  --flint-signal: #b0163a;
+  --flint-signal-tint: #f8e4e8;
+
+  /* Material variable mapping */
+  --md-default-bg-color: var(--flint-paper);
+  --md-default-fg-color: var(--flint-ink);
+  --md-default-fg-color--light: var(--flint-muted);
+  --md-default-fg-color--lighter: #6e7d89;
+  --md-default-fg-color--lightest: var(--flint-line);
+
+  --md-primary-fg-color: var(--flint-sheet);
+  --md-primary-fg-color--light: var(--flint-sheet);
+  --md-primary-fg-color--dark: var(--flint-sheet-low);
+  --md-primary-bg-color: var(--flint-ink);
+  --md-primary-bg-color--light: var(--flint-muted);
+
+  --md-accent-fg-color: var(--flint-accent);
+  --md-accent-fg-color--transparent: var(--flint-wash);
+  --md-accent-bg-color: var(--flint-on-accent);
+
+  --md-typeset-color: var(--flint-ink);
+  --md-typeset-a-color: var(--flint-accent);
+  --md-typeset-mark-color: var(--flint-mark);
+  --md-typeset-del-color: var(--flint-signal-tint);
+  --md-typeset-table-color: var(--flint-line);
+
+  --md-code-fg-color: var(--flint-ink);
+  --md-code-bg-color: var(--flint-inset);
+  --md-code-hl-color: var(--flint-mark);
+  --md-code-hl-number-color: var(--flint-accent);
+  --md-code-hl-string-color: #1f6b5c;
+  --md-code-hl-keyword-color: var(--flint-accent);
+  --md-code-hl-comment-color: var(--flint-muted);
+
+  --md-footer-bg-color: var(--flint-sheet-low);
+  --md-footer-bg-color--dark: var(--flint-inset);
+  --md-footer-fg-color: var(--flint-ink);
+  --md-footer-fg-color--light: var(--flint-muted);
+  --md-footer-fg-color--lighter: var(--flint-muted);
+}
+
+[data-md-color-scheme="slate"] {
+  --flint-paper: #10171c;
+  --flint-sheet: #182229;
+  --flint-sheet-low: #131b21;
+  --flint-inset: #0d1317;
+  --flint-ink: #e6ecef;
+  --flint-muted: #9dabb5;
+  --flint-rule: #30404a;
+  --flint-line: #243138;
+  --flint-mark: #21405c;
+  --flint-accent: #7db4e6;
+  --flint-on-accent: #0d1317;
+  --flint-wash: rgba(125, 180, 230, 0.10);
+  --flint-edge: rgba(255, 255, 255, 0.05);
+  --flint-signal: #ff7d94;
+  --flint-signal-tint: #3a1a24;
+
+  /* Material variable mapping */
+  --md-default-bg-color: var(--flint-paper);
+  --md-default-fg-color: var(--flint-ink);
+  --md-default-fg-color--light: var(--flint-muted);
+  --md-default-fg-color--lighter: #778792;
+  --md-default-fg-color--lightest: var(--flint-line);
+
+  --md-primary-fg-color: var(--flint-sheet);
+  --md-primary-fg-color--light: var(--flint-sheet);
+  --md-primary-fg-color--dark: var(--flint-sheet-low);
+  --md-primary-bg-color: var(--flint-ink);
+  --md-primary-bg-color--light: var(--flint-muted);
+
+  --md-accent-fg-color: var(--flint-accent);
+  --md-accent-fg-color--transparent: var(--flint-wash);
+  --md-accent-bg-color: var(--flint-on-accent);
+
+  --md-typeset-color: var(--flint-ink);
+  --md-typeset-a-color: var(--flint-accent);
+  --md-typeset-mark-color: var(--flint-mark);
+  --md-typeset-del-color: var(--flint-signal-tint);
+  --md-typeset-table-color: var(--flint-line);
+
+  --md-code-fg-color: var(--flint-ink);
+  --md-code-bg-color: var(--flint-inset);
+  --md-code-hl-color: var(--flint-mark);
+  --md-code-hl-number-color: var(--flint-accent);
+  --md-code-hl-string-color: #7cc9b6;
+  --md-code-hl-keyword-color: var(--flint-accent);
+  --md-code-hl-comment-color: var(--flint-muted);
+
+  --md-footer-bg-color: var(--flint-sheet-low);
+  --md-footer-bg-color--dark: var(--flint-inset);
+  --md-footer-fg-color: var(--flint-ink);
+  --md-footer-fg-color--light: var(--flint-muted);
+  --md-footer-fg-color--lighter: var(--flint-muted);
+}
+
+/* Subtle top radial wash on the page canvas */
+body {
+  background: radial-gradient(70rem 34rem at 78% -6rem, var(--flint-wash), transparent 70%),
+    var(--flint-paper);
+  background-attachment: fixed;
+}
+
+/* Architectural flat header & tabs (no heavy Material drop shadow) */
+.md-header {
+  background-color: var(--flint-sheet);
+  color: var(--flint-ink);
+  border-bottom: 1px solid var(--flint-line);
+  box-shadow: none;
+}
+
+.md-header--shadow {
+  box-shadow: 0 1px 0 var(--flint-line);
+}
+
+.md-tabs {
+  background-color: var(--flint-sheet-low);
+  color: var(--flint-muted);
+  border-bottom: 1px solid var(--flint-line);
+}
+
+.md-tabs__link {
+  opacity: 0.85;
+  font-weight: 500;
+}
+
+.md-tabs__link--active,
+.md-tabs__link:hover {
+  color: var(--flint-ink);
+  opacity: 1;
+}
+
+/* Search bar styling on light/dark flat header */
+.md-search__form {
+  background-color: var(--flint-inset);
+  border: 1px solid var(--flint-line);
+  border-radius: 6px;
+}
+
+.md-search__form:hover {
+  background-color: var(--flint-inset);
+  border-color: var(--flint-rule);
+}
+
+.md-search__input,
+.md-search__input::placeholder,
+.md-search__icon {
+  color: var(--flint-muted);
+}
+
+.md-search__input:focus {
+  color: var(--flint-ink);
+}
+
+/* Typography refinement */
+.md-typeset {
+  font-size: 0.85rem;
+  line-height: 1.65;
+}
+
+.md-typeset h1,
+.md-typeset h2 {
+  font-weight: 500;
+  letter-spacing: -0.024em;
+  color: var(--flint-ink);
+}
+
+.md-typeset h1 {
+  font-size: 2.15em;
+  line-height: 1.15;
+  margin-bottom: 0.9em;
+}
+
+.md-typeset h2 {
+  border-bottom: 1px solid var(--flint-line);
+  padding-bottom: 0.35em;
+  margin-top: 2em;
+}
+
+.md-typeset h3 {
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+/* Inline code & code blocks */
+.md-typeset code {
+  border: 1px solid var(--flint-line);
+  border-radius: 4px;
+  padding: 0.08em 0.35em;
+  font-size: 0.86em;
+}
+
+.md-typeset pre > code {
+  border: 1px solid var(--flint-line);
+  border-radius: 8px;
+  padding: 0.95em 1.15em;
+  background-color: var(--flint-inset);
+}
+
+/* Tables on elevated sheet surface */
+.md-typeset table:not([class]) {
+  background-color: var(--flint-sheet);
+  border: 1px solid var(--flint-line);
+  border-radius: 8px;
+  box-shadow: inset 0 1px 0 var(--flint-edge);
+  font-size: 0.82rem;
+}
+
+.md-typeset table:not([class]) th {
+  background-color: var(--flint-sheet-low);
+  color: var(--flint-ink);
+  font-weight: 500;
+  border-bottom: 1px solid var(--flint-rule);
+}
+
+.md-typeset table:not([class]) td {
+  border-top: 1px solid var(--flint-line);
+}
+
+/* Sidebar navigation polish */
+.md-nav__link--active,
+.md-nav__link:focus,
+.md-nav__link:hover {
+  color: var(--flint-accent);
+}
+
+.md-nav__item--active > .md-nav__link {
+  font-weight: 500;
+}
+
+/* Admonitions matching signal & accent tokens */
+.md-typeset .admonition,
+.md-typeset details {
+  background-color: var(--flint-sheet);
+  border-color: var(--flint-line);
+  border-left-width: 3px;
+  border-left-color: var(--flint-accent);
+  box-shadow: inset 0 1px 0 var(--flint-edge);
+  border-radius: 8px;
+}
+
+.md-typeset .admonition.warning,
+.md-typeset .admonition.danger,
+.md-typeset details.warning,
+.md-typeset details.danger {
+  border-left-color: var(--flint-signal);
+}
+
+/* Landing page feature grid */
+.flint-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.9rem;
+  margin: 1.5rem 0 2rem;
+}
+
+.flint-card {
+  background: linear-gradient(180deg, var(--flint-sheet), var(--flint-sheet-low));
+  border: 1px solid var(--flint-line);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 var(--flint-edge);
+  padding: 1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  text-decoration: none !important;
+  color: inherit !important;
+  transition: border-color 0.15s ease;
+}
+
+.flint-card:hover {
+  border-color: var(--flint-accent);
+}
+
+.flint-card__label {
+  font-family: var(--md-code-font-family);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--flint-accent);
+}
+
+.flint-card__title {
+  font-weight: 500;
+  font-size: 1rem;
+  color: var(--flint-ink);
+}
+
+.flint-card__body {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--flint-muted);
+}
+
+/* Footer hairline */
+.md-footer {
+  border-top: 1px solid var(--flint-line);
+}

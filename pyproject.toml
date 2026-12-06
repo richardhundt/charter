@@ -25,6 +25,7 @@ test = [
 
 [project.urls]
 Repository = "https://github.com/richardhundt/flint-lang"
+Documentation = "https://richardhundt.github.io/flint-lang/"
 
 [tool.setuptools.packages.find]
 where = ["src"]

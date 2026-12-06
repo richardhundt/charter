@@ -5,3 +5,4 @@ _venv/
 .DS_Store
 .pytest_cache/
 *.egg-info/
+site/
