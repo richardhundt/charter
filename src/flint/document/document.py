@@ -1,11 +1,10 @@
-"""A protocol document: a protocol and the head that travels with it.
+"""Protocol document container pairing a :class:`Protocol` with its ``head``.
 
-:class:`ProtocolDocument` holds the two together.  It reads a document
+:class:`ProtocolDocument` parses and validates documents
 (:meth:`~ProtocolDocument.from_json`, :meth:`~ProtocolDocument.from_text`),
-checks the head against the protocol when it is made, and writes the
-document (:meth:`~ProtocolDocument.to_json`).  The typed dictionaries of
-:mod:`flint.document.types` describe the JSON value that is read and
-written.
+verifies head metadata against the protocol at construction time, and
+serializes back to JSON (:meth:`~ProtocolDocument.to_json`). JSON object shapes
+are typed in :mod:`flint.document.types`.
 """
 
 from __future__ import annotations
@@ -51,14 +50,25 @@ from flint.model.values import (
 )
 
 HEAD_CONTENT = ("roleTypes", "instructions", "annotations", "verdicts")
-"""The members of a head beside its hash."""
+"""Optional head keys besides ``hash``."""
 
 
 def annotation_refusal(name: object, argument: object) -> str | None:
-    """Why a passed-through annotation is refused, if it is: its name is of
-    one part (:func:`flint.model.models.is_part`) and none of the built-in
-    marks of a parameter, and its argument, when it has one, is a JSON
-    value.  ``None`` stands for no argument."""
+    """Validate a pass-through parameter annotation and return a refusal reason,
+    or ``None`` if valid.
+
+    Requires ``name`` to be a single-part identifier
+    (:func:`flint.model.models.is_part`) outside
+    :data:`~flint.model.models.BUILTIN_ANNOTATIONS`, and ``argument`` to be
+    either ``None`` (no argument) or a valid JSON value.
+
+    Args:
+        name: Candidate annotation name (without leading ``@``).
+        argument: Optional annotation argument, or ``None``.
+
+    Returns:
+        Error message string if invalid, otherwise ``None``.
+    """
     if not is_part(name):
         return f"an annotation's name is {PART_FORM}, not {name!r}"
     if name in BUILTIN_ANNOTATIONS:
@@ -69,16 +79,14 @@ def annotation_refusal(name: object, argument: object) -> str | None:
 
 
 MAX_DEPTH = 64
-"""The depth of nesting of a protocol document is this or less (the
-specification's ``DOC-5``).  The document's own
-object is at depth 1."""
+"""Maximum permitted JSON nesting depth for a protocol document (``DOC-5``);
+the root document object is at depth 1."""
 
 TOO_DEEP_FOR_A_DOCUMENT = f"the document: it is nested deeper than {MAX_DEPTH}"
 
 
 def _rule_of_the_text(fault: TextFault) -> str:
-    """The rule of the specification's section 7.1 that a text with *fault*
-    breaks."""
+    """Map a JSON text parsing :class:`TextFault` to its spec section 7.1 rule ID."""
     match fault:
         case TextFault.NOT_JSON:
             return DOC_1
@@ -93,11 +101,25 @@ def _rule_of_the_text(fault: TextFault) -> str:
 
 
 def parse_document_text(text: str) -> object:
-    """The JSON value that *text* holds, or a refusal that names the rule
-    the text breaks: text that is not JSON (``DOC-1``), a member written
-    twice in one object (``DOC-2``), a number that is not a finite double
-    (``DOC-3``), a string with half of a surrogate pair (``DOC-4``), or a
-    text that is nested deeper than the host's parser reads (``DOC-5``)."""
+    """Parse JSON ``text`` into a Python value, mapping parser faults to
+    ``DOC-1``..``DOC-5`` :class:`~flint.model.models.RuleBroken` exceptions.
+
+    Enforces:
+        - ``DOC-1``: valid JSON syntax.
+        - ``DOC-2``: no duplicate keys within an object.
+        - ``DOC-3``: all numbers representable as finite IEEE-754 doubles.
+        - ``DOC-4``: no unpaired UTF-16 surrogates in strings.
+        - ``DOC-5``: nesting depth within host parser limits.
+
+    Args:
+        text: Raw JSON text of a protocol document.
+
+    Returns:
+        Decoded JSON value.
+
+    Raises:
+        RuleBroken: If ``text`` violates any of ``DOC-1``..``DOC-5``.
+    """
     try:
         return parse_json_text(text)
     except TextRefused as refused:
@@ -105,38 +127,44 @@ def parse_document_text(text: str) -> object:
 
 
 class ProtocolDocument:
-    """A protocol and the head of its document.
+    """Immutable-by-convention pairing of a :class:`Protocol` and its head metadata.
 
-    The protocol is the body and nothing else.  The head holds what travels
-    with it and is not part of its identity: the entries of role types, the
-    instructions of messages, the passed-through annotations of parameters,
-    and verdicts.  The constructor checks each of them against the protocol
-    and copies it.  What breaks a rule is refused with
-    :class:`~flint.model.models.RuleBroken`.
+    The protocol carries only canonical body semantics; the head carries
+    non-identity metadata (role-type entries, message instructions,
+    pass-through parameter annotations, and verifier verdicts). The constructor
+    validates and copies all head entries against ``protocol``, raising
+    :class:`~flint.model.models.RuleBroken` on any violation.
+
+    Attributes:
+        protocol: Canonical protocol model.
+        role_types: Role-type metadata entries keyed by role-type name.
+        instructions: Message instructions keyed by message name.
+        annotations: Pass-through parameter annotations keyed by parameter name
+            then annotation name, mapped to their JSON argument or ``None``.
+        verdicts: Validated verifier verdicts targeting ``protocol``.
     """
 
     protocol: Protocol
     role_types: dict[str, dict[str, Entry]]
-    """The entries of a role type's declaration, by the type's name."""
+    """Role-type metadata entries keyed by role-type name."""
     instructions: dict[str, str]
-    """The instruction of a message, by the message's name."""
+    """Message instructions keyed by message name."""
     annotations: dict[str, dict[str, Any]]
-    """The passed-through annotations of a parameter, by the parameter's
-    name and then the annotation's, each with its JSON argument or ``None``
-    for none."""
+    """Pass-through parameter annotations keyed by parameter name then
+    annotation name (argument value or ``None``)."""
     verdicts: list[Verdict]
-    """What verifiers have said of the protocol."""
+    """Verifier verdicts attached to this protocol."""
 
     def __init__(self, protocol: Protocol, head: HeadContent | None = None) -> None:
         given = read_members({} if head is None else head, "the head", DOC_13, required=(), optional=HEAD_CONTENT)
         if nests_deeper_than({"head": given, "body": protocol.to_body()}, MAX_DEPTH):
-            # What a compiler makes is a protocol document too: a type or an
-            # argument of an annotation that is nested too deep is refused
-            # here, and not later by a loader.
+            # Enforce DOC-5 at construction time too so compiler-built documents
+            # with overly deep types or annotation arguments fail immediately
+            # rather than downstream in a loader.
             raise RuleBroken(DOC_5, TOO_DEEP_FOR_A_DOCUMENT)
         if holds_half_of_a_pair(given):
-            # The body has no hash with such a string; the head is not
-            # hashed, so it is looked at here.
+            # Body strings are already checked during hashing; head is unhashed
+            # and must be checked explicitly for unpaired surrogates (DOC-4).
             raise RuleBroken(DOC_4, f"the head: {HALF_OF_A_PAIR}")
         self.protocol = protocol
         self.role_types = self._read_role_types(given.get("roleTypes", {}))
@@ -144,25 +172,32 @@ class ProtocolDocument:
         self.annotations = self._read_annotations(given.get("annotations", {}))
         self.verdicts = self._read_verdicts(given.get("verdicts", []))
 
-    # -- reading ---------------------------------------------------------------
+    # -- Parsing ---------------------------------------------------------------
 
     @classmethod
     def from_json(cls, document: object) -> ProtocolDocument:
-        """The document that the JSON value *document* is.
+        """Validate and construct a :class:`ProtocolDocument` from a parsed JSON value.
 
-        Refused when the value is not a head and a body, when the body is
-        refused (:meth:`flint.model.protocol.Protocol.from_body`), when the
-        head is refused (the constructor), and when the head's hash is not
-        the hash of the body.
+        Args:
+            document: Parsed JSON value expected to be ``{"head": ..., "body": ...}``.
+
+        Returns:
+            Validated :class:`ProtocolDocument`.
+
+        Raises:
+            RuleBroken: If nesting exceeds :data:`MAX_DEPTH` (``DOC-5``), the
+                top-level envelope or head structure is invalid (``DOC-6``,
+                ``DOC-13``..``DOC-17``), body parsing fails, or ``head.hash``
+                does not match ``protocol.content_hash`` (``DOC-13``).
         """
         if nests_deeper_than(document, MAX_DEPTH):
-            # First of all: nothing below reads deeper than this.
+            # Check depth first so downstream traversal never recurses deeper than MAX_DEPTH.
             raise RuleBroken(DOC_5, TOO_DEEP_FOR_A_DOCUMENT)
         members = read_members(document, "the document", DOC_6, required=("head", "body"))
         head = read_members(members["head"], "the head", DOC_13, required=("hash",), optional=HEAD_CONTENT)
         protocol = Protocol.from_body(members["body"])
         content = {name: value for name, value in head.items() if name != "hash"}
-        read = cls(protocol, content)    # type: ignore[arg-type]  # the constructor checks it
+        read = cls(protocol, content)    # type: ignore[arg-type]  # validated by __init__
         if head["hash"] != protocol.content_hash:
             raise RuleBroken(
                 DOC_13, f"the head: the hash {head['hash']!r} is not the hash of the body, {protocol.content_hash!r}"
@@ -171,17 +206,33 @@ class ProtocolDocument:
 
     @classmethod
     def from_text(cls, text: str) -> ProtocolDocument:
-        """The document that the JSON *text* writes.  A member written twice
-        in one object is refused, naming it."""
+        """Parse and validate a :class:`ProtocolDocument` from raw JSON ``text``.
+
+        Rejects duplicate object keys (``DOC-2``) and all other text/document
+        violations.
+
+        Args:
+            text: Raw JSON string.
+
+        Returns:
+            Validated :class:`ProtocolDocument`.
+
+        Raises:
+            RuleBroken: On any ``DOC-*`` or ``VER-*`` violation.
+        """
         return cls.from_json(parse_document_text(text))
 
-    # -- writing ---------------------------------------------------------------
+    # -- Serialization ---------------------------------------------------------
 
     def head(self) -> Head:
-        """The head as it is written: the hash of the body, then each other
-        member that holds something.  A role type with no entry, an
-        instruction that is the empty string and a parameter with no
-        annotation are left out."""
+        """Build the serialized ``head`` object.
+
+        Always includes ``hash`` and omits empty sections, role types with no
+        entries, and messages with empty-string instructions.
+
+        Returns:
+            Canonical :class:`Head` mapping.
+        """
         head: Head = {"hash": self.protocol.content_hash}
         role_types = {name: entries for name, entries in self.role_types.items() if len(entries) > 0}
         if len(role_types) > 0:
@@ -196,16 +247,24 @@ class ProtocolDocument:
         return head
 
     def to_json(self) -> Document:
-        """The document as a JSON value: the head, and the canonical form of
-        the protocol as the body."""
+        """Serialize the document as ``{"head": ..., "body": ...}``."""
         return {"head": self.head(), "body": self.protocol.to_body()}
 
-    # -- verdicts --------------------------------------------------------------
+    # -- Verdicts --------------------------------------------------------------
 
     def with_verdict(self, verdict: Verdict) -> ProtocolDocument:
-        """This document with *verdict* added to its verdicts.  A verdict
-        whose form is wrong, or that is about another protocol, is
-        refused."""
+        """Return a new :class:`ProtocolDocument` with ``verdict`` appended.
+
+        Args:
+            verdict: Verdict object targeting ``self.protocol``.
+
+        Returns:
+            New :class:`ProtocolDocument` containing the additional verdict.
+
+        Raises:
+            RuleBroken: If ``verdict`` violates ``VER-1``..``VER-5`` or targets
+                a different protocol hash (``DOC-17``).
+        """
         return ProtocolDocument(self.protocol, {
             "roleTypes": self.role_types,
             "instructions": self.instructions,
@@ -214,18 +273,17 @@ class ProtocolDocument:
         })
 
     def is_shown_safe(self) -> bool:
-        """Whether one of the verdicts shows the protocol safe."""
+        """Return ``True`` if any attached verdict attests safety for this protocol."""
         for verdict in self.verdicts:
             if shows_safe(verdict, self.protocol.content_hash):
                 return True
         return False
 
-    # -- the checks of the head, one for each member -----------------------------
+    # -- Head section validators -----------------------------------------------
 
     def _read_role_types(self, given: object) -> dict[str, dict[str, Entry]]:
-        """The entries of role types.  A type that is named is one the
-        protocol declares; the name of an entry is of one part, and its
-        value is true, false, a finite number or a string."""
+        """Validate ``head.roleTypes`` (``DOC-14``): declared role-type names,
+        single-part entry keys, and bool/finite-number/string entry values."""
         by_type = read_object(given, "the head, 'roleTypes'", DOC_14)
         for name, entries in by_type.items():
             read_object(entries, f"the head, the role type '{name}'", DOC_14)
@@ -247,8 +305,8 @@ class ProtocolDocument:
         return {name: dict(entries) for name, entries in by_type.items()}
 
     def _read_instructions(self, given: object) -> dict[str, str]:
-        """The instructions.  Each is a string, of a message the protocol
-        has."""
+        """Validate ``head.instructions`` (``DOC-15``): string values keyed by
+        declared message names."""
         by_message = read_object(given, "the head, 'instructions'", DOC_15)
         for name, text in by_message.items():
             if not isinstance(text, str):
@@ -260,9 +318,9 @@ class ProtocolDocument:
         return dict(by_message)
 
     def _read_annotations(self, given: object) -> dict[str, dict[str, Any]]:
-        """The passed-through annotations.  Each is one
-        (:func:`annotation_refusal`), of a parameter the protocol has, and a
-        parameter that is listed carries at least one."""
+        """Validate ``head.annotations`` (``DOC-16``): non-empty maps of valid
+        pass-through annotations (:func:`annotation_refusal`) keyed by declared
+        parameter names."""
         by_parameter = read_object(given, "the head, 'annotations'", DOC_16)
         for name, carried in by_parameter.items():
             read_object(carried, f"the head, the annotations of '{name}'", DOC_16)
@@ -281,9 +339,8 @@ class ProtocolDocument:
         return {name: dict(carried) for name, carried in by_parameter.items()}
 
     def _read_verdicts(self, given: object) -> list[Verdict]:
-        """The verdicts: a list (``DOC-17``).  Each has the form of
-        :mod:`flint.document.verdict` (``VER-1`` to ``VER-5``) and is about
-        this protocol (``DOC-17``)."""
+        """Validate ``head.verdicts`` (``DOC-17``): list of verdicts satisfying
+        ``VER-1``..``VER-5`` and matching ``self.protocol.content_hash``."""
         protocol_hash = self.protocol.content_hash
         verdicts: list[Verdict] = []
         for verdict in read_list(given, "the head, 'verdicts'", DOC_17):
@@ -296,9 +353,9 @@ class ProtocolDocument:
                     DOC_17, f"the head: a verdict is about {verdict['protocol']!r}, not this protocol, {protocol_hash!r}"
                 )
             read = dict(verdict)
-            # The budget in the one form of a whole number, however it was written.
-            read["budget"] = number_form(double_of(read["budget"]))     # type: ignore[arg-type]  # the form was checked above
-            verdicts.append(read)    # type: ignore[arg-type]  # its form was checked above
+            # Normalize budget to canonical integer form regardless of JSON number syntax.
+            read["budget"] = number_form(double_of(read["budget"]))     # type: ignore[arg-type]  # validated above
+            verdicts.append(read)    # type: ignore[arg-type]  # validated above
         return verdicts
 
 

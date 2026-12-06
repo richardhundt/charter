@@ -1,9 +1,8 @@
-"""What refuses a charter.
+"""Source spans and exception types for AIL parsing, compilation, and printing.
 
-A refusal names the rule of the specification that is broken, as the
-refusal of a protocol document does (:class:`flint.model.models.RuleBroken`).
-Where the place in the text is known, it holds a :class:`Span` into the
-charter, so that a tool can point at the line.
+Compilation failures report a specification rule ID (paralleling
+:class:`flint.model.models.RuleBroken`) and, when available, a character
+:class:`Span` into the charter source for diagnostic pinpointing.
 """
 
 from __future__ import annotations
@@ -26,34 +25,34 @@ class Span:
 
 
 SYNTAX_RULE = "CHA-1"
-"""The rule that a refusal names when the text does not match the grammar of
-a charter (the specification's Appendix B)."""
+"""Rule ID reported when charter source text fails to parse against the
+grammar in specification Appendix B."""
 
 
 class CannotPrint(ValueError):
-    """A protocol that the language has no way to write, which the printer
-    refuses.  It is not a refusal of a charter and names no rule."""
+    """Raised by :class:`~flint.ail.printer.Printer` when a protocol cannot be
+    represented in charter surface syntax (not a charter rule violation)."""
 
 
 class CharterError(Exception):
-    """A charter that the compiler refuses.
+    """Exception raised when a charter fails parsing or compilation.
 
-    ``rules`` names the rule of the specification that is broken, by its
-    identifier, as a list of one.  For a protocol that breaks a rule of
-    section 5 it is that rule, the one a loader names for the same protocol.
-    For a charter that breaks a rule of section 14 it is that rule
-    (``CHA-…``); for a text that is not a charter in syntax it is
-    :data:`SYNTAX_RULE`.
-
-    ``message`` is a sentence for a person, and ``span`` is the place in the
-    text.  Neither is part of an answer that is compared.
+    Attributes:
+        rules: Single-element list containing the violated specification rule
+            ID — a section 5 protocol rule (matching loader output), a section
+            14 charter rule (``CHA-*``), or :data:`SYNTAX_RULE` (``CHA-1``).
+        message: Human-readable diagnostic prose (excluded from conformance
+            comparisons).
+        span: Optional half-open character span in ``source`` (excluded from
+            conformance comparisons).
+        source: Source text that ``span`` indexes into, if attached.
     """
 
     rules: list[str]
     message: str
     span: Span | None
     source: str | None
-    """The text that ``span`` is a place in."""
+    """Charter source text referenced by ``span``."""
 
     def __init__(
         self,
@@ -75,5 +74,5 @@ class CharterError(Exception):
         return f"{self.rules[0]}: {self.message}"
 
     def with_source(self, source: str) -> CharterError:
-        """Return the same error with *source* attached for positions."""
+        """Return a copy of this error with ``source`` attached for line/column formatting."""
         return CharterError(self.rules[0], self.message, self.span, source)

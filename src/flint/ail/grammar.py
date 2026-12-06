@@ -1,25 +1,23 @@
-"""The parser of a charter: Appendix B of the specification, written by hand.
+"""Hand-written recursive-descent parser for AIL charters (spec Appendix B).
 
-Each production of Appendix B is one method of :class:`_Parser`, with the
-production's name, and reads the text from left to right with no going
-back.  The parser uses no library, so that it can be followed line by line
-in another language.
+Each grammar production in Appendix B maps to a correspondingly named method on
+:class:`_Parser`, scanning left-to-right without backtracking or external
+parsing dependencies so the implementation can be ported directly across
+languages:
 
-* B.2, the characters between tokens: :meth:`_Parser.skip`.
-* B.3, the tokens: ``name``, ``number``, ``string``, ``doc``, ``argument``,
-  and the keywords (:meth:`_Parser.keyword`).
-* B.4, the declarations, and B.5, the types: the methods from
-  :meth:`_Parser.charter` on.
+- Appendix B.2 (whitespace and comments): :meth:`_Parser.skip`.
+- Appendix B.3 (lexical tokens): ``name``, ``number``, ``string``, ``docs``,
+  ``argument``, and :meth:`_Parser.keyword`.
+- Appendix B.4 (declarations) and B.5 (type expressions):
+  :meth:`_Parser.charter` and its subordinate production methods.
 
-The parser produces the syntax tree of :mod:`flint.ail.ast`.  Where a node
-has a place (a :class:`~flint.ail.errors.Span`), the place begins at the
-first token of the construct, a doc comment included, and ends where the
-next token begins.
+Produces the AST defined in :mod:`flint.ail.ast`. Node spans begin at the
+construct's first token (including leading ``///`` doc comments) and end at the
+start of the following token.
 
-Text that is not a charter is refused with :class:`CharterError`, which
-names the rule of the syntax (``CHA-1``) and the place where the parser
-stopped.  Its sentence, "expected ... but found ...", is for a person and is
-not part of an answer that is compared.
+Syntax errors raise :class:`CharterError` with rule ``CHA-1`` and a zero-width
+span at the failure offset. Diagnostic prose ("expected ... but found ...") is
+presentational and excluded from conformance comparisons.
 """
 
 from __future__ import annotations
@@ -54,14 +52,16 @@ from flint.ail.ast import (
 from flint.ail.errors import SYNTAX_RULE, CharterError, Span
 
 ANNOTATION_KEYWORD = "annotation"
-"""The keyword of an annotation declaration, ``annotation retention;``.  The
-one place the word is spelled: the compiler's messages and the printer read
-it from here."""
+"""Keyword introducing a pass-through annotation declaration (``annotation retention;``).
+
+Single source of truth shared by the parser, compiler diagnostics, and printer.
+"""
 
 KIND_KEYWORD = "kind"
-"""The keyword of a kind declaration, ``kind Reviewer;``.  The one place the
-word is spelled: the compiler's messages and the printer read it from
-here."""
+"""Keyword introducing a nominal kind declaration (``kind Reviewer;``).
+
+Single source of truth shared by the parser, compiler diagnostics, and printer.
+"""
 
 _LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
 _DIGITS = "0123456789"
@@ -74,34 +74,35 @@ _A_DOC = "a doc comment"
 
 
 def _is_name_character(character: str) -> bool:
-    """Whether *character* can be in a name after its first letter."""
+    """Return ``True`` if ``character`` is valid in an identifier body (ASCII letter, digit, or ``_``)."""
     return character in _LETTERS or character in _DIGITS or character == "_"
 
 
 def _doc_text(lines: list[str]) -> str:
-    """The text of the doc comments *lines*: each without its ``///`` and the
-    white space around it, joined by line feeds."""
+    """Strip leading ``///`` prefixes and surrounding whitespace from doc-comment lines and join with ``\\n``."""
     return "\n".join(line[3:].strip() for line in lines).strip()
 
 
 class _Parser:
-    """The text of a charter and the place the parser has reached in it."""
+    """Recursive-descent cursor over a single charter source string."""
 
     text: str
     at: int
-    """The place the parser has reached: the number of characters before it."""
+    """Current 0-based character offset in ``text``."""
 
     def __init__(self, text: str) -> None:
         self.text = text
         self.at = 0
 
-    # -- B.2: the characters between tokens -----------------------------------
+    # -- B.2: trivia (whitespace and comments) --------------------------------
 
     def skip(self) -> None:
-        """Move past white space, line comments and block comments.  ``///``
-        begins a doc comment, which is a token, so it is not passed.  A
-        block comment that does not end is not passed either: the token
-        that is expected next is then not found."""
+        """Advance past whitespace, ``//`` line comments, and ``/* ... */`` block comments.
+
+        Stops at ``///`` doc comments (which are significant tokens) and at
+        unterminated block comments (causing the next expected token check to
+        fail cleanly).
+        """
         text = self.text
         while self.at < len(text):
             character = text[self.at]
@@ -119,15 +120,14 @@ class _Parser:
                 return
 
     def place(self) -> int:
-        """The place where the next token begins."""
+        """Skip trivia and return the starting offset of the next token."""
         self.skip()
         return self.at
 
-    # -- refusing -----------------------------------------------------------------
+    # -- Error construction ----------------------------------------------------
 
     def refuse(self, expected: list[str]) -> CharterError:
-        """The refusal at the place where the next token begins: what was
-        expected there, and what is there."""
+        """Build a ``CHA-1`` syntax error at the next token position listing ``expected``."""
         at = self.place()
         if at >= len(self.text):
             found = "end of source"
@@ -140,10 +140,10 @@ class _Parser:
             found = repr(self.text[at])
         return CharterError(SYNTAX_RULE, f"expected {' or '.join(expected)} but found {found}", Span(at, at), self.text)
 
-    # -- B.3: the tokens ------------------------------------------------------------
+    # -- B.3: lexical tokens ---------------------------------------------------
 
     def symbol(self, characters: str) -> bool:
-        """Read the token *characters*, which is not a word, if it is next."""
+        """Consume punctuation token ``characters`` if present next, returning whether it matched."""
         self.skip()
         if self.text.startswith(characters, self.at):
             self.at += len(characters)
@@ -155,8 +155,7 @@ class _Parser:
             raise self.refuse([repr(characters)])
 
     def keyword(self, word: str) -> bool:
-        """Read the keyword *word* if it is next.  A keyword matches only if
-        the character after it is not a letter, not a digit and not ``_``."""
+        """Consume keyword ``word`` if present next and not followed by an identifier character."""
         self.skip()
         end = self.at + len(word)
         if not self.text.startswith(word, self.at):
@@ -171,8 +170,7 @@ class _Parser:
             raise self.refuse([repr(word)])
 
     def name(self) -> str | None:
-        """Read a name if one is next: a letter, then letters, digits and
-        ``_``."""
+        """Consume an ASCII identifier (``[A-Za-z][A-Za-z0-9_]*``) if present next."""
         self.skip()
         start = self.at
         if start >= len(self.text) or self.text[start] not in _LETTERS:
@@ -190,8 +188,7 @@ class _Parser:
         return found
 
     def number(self) -> str | None:
-        """Read a number if one is next, and give its text: an optional
-        ``-``, digits, and an optional point with digits after it."""
+        """Consume a signed decimal number literal (``-?[0-9]+(\\.[0-9]+)?``) and return its raw text."""
         self.skip()
         text = self.text
         end = self.at
@@ -210,10 +207,11 @@ class _Parser:
         return text[start:end]
 
     def string(self) -> str | None:
-        """Read a string if one is next, and give its text with the quotes:
-        a string of JSON (RFC 8259, section 7).  A control character, a
-        line break among them, and an escape that JSON does not have are
-        not in a string."""
+        """Consume a JSON string literal (RFC 8259, section 7) and return its raw quoted text.
+
+        Rejects unescaped control characters (U+0000..U+001F, including
+        newlines) and invalid escape sequences.
+        """
         self.skip()
         text = self.text
         start = self.at
@@ -248,8 +246,7 @@ class _Parser:
         return None
 
     def docs(self) -> list[str]:
-        """Read the doc comments that are next, each to the end of its
-        line."""
+        """Consume consecutive ``///`` doc-comment lines through each line's end."""
         lines: list[str] = []
         while True:
             self.skip()
@@ -262,10 +259,12 @@ class _Parser:
             self.at = end
 
     def argument(self) -> str | None:
-        """Read the argument of an annotation if ``(`` is next, and give the
-        text between that ``(`` and the ``)`` that closes it.  Parentheses
-        inside are in pairs.  Inside double quotes a parenthesis does not
-        count, and a backslash takes the character after it."""
+        """Consume a balanced parenthesized annotation argument ``(...)`` and return its inner text.
+
+        Tracks nested parentheses outside double-quoted strings and respects
+        backslash escapes inside strings. Raises a ``CHA-1`` error if no
+        matching ``)`` is found.
+        """
         self.skip()
         text = self.text
         start = self.at
@@ -292,7 +291,7 @@ class _Parser:
             end += 1
         raise self.refuse(["matching ')'"])
 
-    # -- B.4: the declarations ---------------------------------------------------------
+    # -- B.4: declarations -----------------------------------------------------
 
     def charter(self) -> Module:
         types: list[TypeDecl] = []
@@ -360,9 +359,8 @@ class _Parser:
         return (found, value)
 
     def literal(self) -> Literal:
-        """A string, a number, or a word.  ``true`` and ``false`` are the
-        two truth values; any other word is the string of its letters.  No
-        word is a number."""
+        """Parse a role-type entry literal: string, int/float number, boolean
+        (``true``/``false``), or bare identifier string."""
         text = self.string()
         if text is not None:
             value: str = json.loads(text)
@@ -495,7 +493,7 @@ class _Parser:
             parts.append(self.need_name())
         return ".".join(parts)
 
-    # -- B.5: the types -------------------------------------------------------------------
+    # -- B.5: type expressions -------------------------------------------------
 
     def type(self) -> TypeExpr:
         declared = self.type_atom()
@@ -509,9 +507,8 @@ class _Parser:
 
     def type_atom(self) -> TypeExpr:
         at = self.place()
-        # ``Ref`` is a reference only if ``<`` follows it, and ``Decimal`` is
-        # a decimal with digits only if ``(`` follows it.  If not, each is a
-        # name.
+        # Disambiguate ``Ref<K>`` and ``Decimal(p, s)`` by lookahead; otherwise
+        # backtrack and parse as a plain type name.
         if self.keyword("Ref"):
             if self.symbol("<"):
                 of = self.dotted_name()
@@ -546,8 +543,8 @@ class _Parser:
         return NameExpr(name)
 
     def decimal(self) -> DecimalExpr:
-        """The digits of a ``Decimal``, each as its text: a number, a name
-        or a string.  The compiler says which texts are digits."""
+        """Parse raw arguments of ``Decimal(...)`` as numbers, names, or strings
+        for downstream semantic validation by the compiler."""
         arguments: list[str] = []
         if self.symbol(")"):
             return DecimalExpr(())
@@ -576,10 +573,15 @@ class _Parser:
 
 
 def parse_charter(source: str) -> Module:
-    """Parse charter *source* into a :class:`Module`, by Appendix B of the
-    specification.
+    """Parse AIL charter ``source`` into a :class:`Module` AST per Appendix B.
 
-    Text that is not a charter raises :class:`CharterError`, which names the
-    rule of the charter and the place where the parser stopped.
+    Args:
+        source: Charter source text.
+
+    Returns:
+        Parsed :class:`Module` AST with ``source`` attached.
+
+    Raises:
+        CharterError: With rule ``CHA-1`` and a source span on syntax error.
     """
     return _Parser(source).charter()

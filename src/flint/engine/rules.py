@@ -1,8 +1,7 @@
-"""What the rules read of one protocol.
+"""Precomputed per-protocol rule tables.
 
-An engine works this out once, when it is made (:class:`Rules`).  Every
-table here is a function of the protocol alone: nothing of a record is in
-it.
+An :class:`~flint.engine.Engine` builds :class:`Rules` once on construction.
+Every table here depends solely on the protocol definition, with no record state.
 """
 
 from __future__ import annotations
@@ -15,7 +14,7 @@ from flint.model.protocol import Protocol
 
 
 def has_all(given: Iterable[str], names: Iterable[str]) -> bool:
-    """Whether every one of *names* is among *given*."""
+    """Return whether every name in ``names`` is present in ``given``."""
     for name in names:
         if name not in given:
             return False
@@ -23,7 +22,7 @@ def has_all(given: Iterable[str], names: Iterable[str]) -> bool:
 
 
 def has_any(given: Iterable[str], names: Iterable[str]) -> bool:
-    """Whether one or more of *names* is among *given*."""
+    """Return whether at least one name in ``names`` is present in ``given``."""
     for name in names:
         if name in given:
             return True
@@ -31,36 +30,38 @@ def has_any(given: Iterable[str], names: Iterable[str]) -> bool:
 
 
 class MessageRules:
-    """What the rules read of one message: who sends and receives it, and
-    its parameters by what the message does with each.
+    """Precomputed parameter classifications for a single protocol message.
 
-    Every list is by name.  A key is read or minted, never nil (the model
-    refuses that)."""
+    All name lists are canonically sorted. Keys are always ``in`` or ``out``,
+    never ``nil`` (enforced by model validation).
+
+    Attributes:
+        name: Message name.
+        sender: Sending role name.
+        receiver: Receiving role name.
+        parameters: Canonically sorted message parameters with adornments.
+        taken: Keys read (``in``) by the message.
+        minted: Keys produced (``out``) by the message.
+        carried_keys: All keys carried by the message (read or minted).
+        read: Non-key parameters read (``in``) by the message.
+        produced: Non-key parameters produced (``out``) by the message.
+        supplied: Parameters the sender must supply (minted keys and produced non-keys).
+        cell_keys: Non-entry carried keys identifying the message's storage cell.
+        placed: Non-external non-key parameters read or produced (stored in cells).
+    """
 
     name: str
     sender: str
     receiver: str
     parameters: list[MessageParameter]
-    """The parameters of the message, each with its adornment."""
     taken: list[str]
-    """The keys the message reads."""
     minted: list[str]
-    """The keys the message makes."""
     carried_keys: list[str]
-    """Every key the message carries, read or minted."""
     read: list[str]
-    """The non-keys the message reads."""
     produced: list[str]
-    """The non-keys the message produces."""
     supplied: list[str]
-    """What a sender must supply: the keys it mints and the non-keys it
-    produces."""
     cell_keys: list[str]
-    """The cell keys of the message: the keys it carries that are not entry
-    keys.  A record has the message in the cell of their values."""
     placed: list[str]
-    """The non-keys that the message reads or produces and that are not
-    external: those whose value a record has in a cell."""
 
     def __init__(self, message: MessageDefinition, keys: set[str], entry: set[str], external: set[str]) -> None:
         by_name = {carried.name: carried for carried in message.parameters}
@@ -78,49 +79,46 @@ class MessageRules:
         self.placed = [name for name in sorted_names(self.read + self.produced) if name not in external]
 
     def _names(self, adornment: Adornment, keys: set[str], *, are_keys: bool) -> list[str]:
-        """The names of the parameters that have *adornment* and that are
-        keys, or are not."""
+        """Return sorted parameter names matching ``adornment`` and key membership."""
         return [carried.name for carried in self.parameters if carried.adornment is adornment and (carried.name in keys) == are_keys]
 
 
 class Rules:
-    """The tables that the rules read, made from one protocol.
+    """Precomputed protocol tables consulted during rule evaluation.
 
-    A list here is by name: that is the order of every list in an answer of
-    the engine.  The order in which the protocol holds its parts is not
-    read.  Every protocol has key integrity: the model refuses one that
-    has not (``MSG-8``).  The model works out the home
-    (:class:`~flint.model.integrity.KeyIntegrity`); the engine reads it.
+    All parameter and message lists use canonical name order so engine outputs
+    never depend on protocol declaration order. Key integrity (``MSG-8``) and
+    parameter homes (:class:`~flint.model.integrity.KeyIntegrity`) are enforced
+    and computed by the model.
+
+    Attributes:
+        protocol: Source protocol model.
+        hash: Precomputed protocol content hash.
+        messages: Per-message rule tables keyed by message name.
+        message_names: Canonically sorted list of all message names.
+        types: Declared parameter types keyed by parameter name.
+        keys: Set of all key parameter names.
+        external: Set of all external parameter names.
+        home: Home key list for each produced non-key parameter.
+        required: Non-key, public, non-nilable parameters required for completion.
+        entry: Entry key names (:meth:`~flint.model.protocol.Protocol.entry_keys`).
+        minted_entry: Canonically sorted non-external entry keys stored under ``entry``.
+        cell_keys: Non-entry home keys per non-external non-key parameter, sorted by name.
     """
 
     protocol: Protocol
     hash: str
-    """The protocol's content hash, a member of every protocol."""
     messages: dict[str, MessageRules]
-    """What the rules read of each message, by its name."""
     message_names: list[str]
     types: dict[str, ParamType]
-    """The declared type of each parameter."""
     keys: set[str]
     external: set[str]
 
     home: dict[str, list[str]]
-    """The home of a non-key that a message produces: the keys of the
-    messages that produce it."""
     required: list[str]
-    """The parameters that a done enactment has a value for: every one that
-    is not a key, private or nilable."""
     entry: set[str]
-    """The entry keys, as the model works them out
-    (:meth:`~flint.model.protocol.Protocol.entry_keys`).  A record holds one
-    value of each."""
     minted_entry: list[str]
-    """The entry keys that are not external, by name: those whose value a
-    record has under ``entry``."""
     cell_keys: dict[str, list[str]]
-    """The cell keys of each non-key that is not external: the keys of its
-    home that are not entry keys, by name.  A record has the value of the
-    parameter in the cell of their values."""
 
     def __init__(self, protocol: Protocol) -> None:
         self.protocol = protocol

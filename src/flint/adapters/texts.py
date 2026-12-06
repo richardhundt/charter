@@ -1,14 +1,14 @@
-"""Sentences for a person: what a problem of a ``malformed`` outcome says.
+"""Human-readable diagnostic formatting for ``malformed`` engine outcomes.
 
-The engine reports what is wrong with a transaction as data: which problem it is and the
-place (``flint.engine``, ``malformed``).  :class:`Diagnostics` writes one
-sentence for each problem.  A sentence is for a person to read.  It is not
-part of any answer that is compared, so its wording can change, and another
-implementation can word it in its own way.
+The engine reports transaction errors as structured problem records pairing a
+problem code with a path (:mod:`flint.engine`, ``malformed``).
+:class:`Diagnostics` renders each problem as a prose sentence for display to
+end users. Wording is purely presentational and excluded from cross-engine
+wire equivalence, so implementations are free to phrase diagnostics differently.
 
-A sentence spells a type as a charter does, so this adapter imports the
-printer of the language.  The engine does not: that is why the sentences
-are here.
+Because type formatting uses charter surface syntax via
+:func:`flint.ail.printer.describe_type`, this logic lives in an adapter so the
+core engine has no dependency on the language printer.
 """
 
 from __future__ import annotations
@@ -23,15 +23,23 @@ from flint.model.models import ListType, OptionalType, ParamType, StructType
 from flint.model.protocol import Protocol
 
 Place = list[Any]
-"""The place of a problem: a list of steps from the top of the transaction,
-a string for a member of an object, a whole number for a position in a
-list."""
+"""Path from the transaction root to a problem site: string keys for object
+members and integer indices for list elements."""
 
 
 def place_text(at: Place) -> str:
-    """The place *at* in words: ``["out", "tags", 1]`` is ``out.tags[1]``,
-    and the empty place is ``the transaction``.  For reading only: a name
-    with a dot in it reads like two steps."""
+    """Format a problem path for human display.
+
+    For example, ``["out", "tags", 1]`` formats as ``out.tags[1]``, and ``[]``
+    formats as ``the transaction``. Intended for display only; field names
+    containing dots are not escaped.
+
+    Args:
+        at: Path segments from the transaction root.
+
+    Returns:
+        Formatted path string.
+    """
     if len(at) == 0:
         return "the transaction"
     text = ""
@@ -46,22 +54,23 @@ def place_text(at: Place) -> str:
 
 
 def _shown(value: Any) -> str:
-    """*value* as JSON text; a value that is not JSON as the host shows it."""
+    """Serialize ``value`` as JSON text, falling back to ``repr`` for non-JSON values."""
     return json.dumps(value, ensure_ascii=False, default=repr)
 
 
 class Diagnostics:
-    """What is wrong with one transaction, in sentences for a person.
+    """Formatter turning a ``malformed`` engine outcome into diagnostic sentences.
 
-    It holds the three things that every sentence is written from: the
-    protocol, the transaction as the sender handed it in, and the
-    ``malformed`` outcome that the engine gave for it.
+    Attributes:
+        protocol: Protocol against which the transaction was validated.
+        transaction: Raw transaction input as submitted (may be any JSON value
+            because validation failed).
+        outcome: ``malformed`` decision returned by the engine.
     """
 
     protocol: Protocol
     transaction: Any
-    """The transaction as it was handed in.  Its form is wrong, so it can be
-    any JSON value."""
+    """Raw submitted transaction (may be any JSON value since it is malformed)."""
     outcome: Malformed
 
     def __init__(self, protocol: Protocol, transaction: Any, outcome: Malformed) -> None:
@@ -70,13 +79,22 @@ class Diagnostics:
         self.outcome = outcome
 
     def sentences(self) -> list[str]:
-        """One sentence for each problem of the outcome, in the order of its
-        list."""
+        """Format every problem in ``self.outcome["problems"]``, preserving order."""
         return [self.sentence(problem) for problem in self.outcome["problems"]]
 
     def sentence(self, problem: Problem) -> str:
-        """One sentence for *problem*, a problem that the engine reported for
-        the transaction."""
+        """Render a single structured engine ``problem`` as a diagnostic sentence.
+
+        Args:
+            problem: Problem entry from a ``malformed`` outcome.
+
+        Returns:
+            Human-readable description of the problem.
+
+        Raises:
+            ValueError: If the problem code is unrecognized or its path is
+                invalid for that code.
+        """
         at = list(problem["at"])
         match problem["problem"]:
             case engine.ANOTHER_PROTOCOL:
@@ -128,19 +146,23 @@ class Diagnostics:
                 return f"{place_text(at)}: {_shown(self._value_at(at))} is not of type '{declared}'"
 
     def _value_at(self, at: Place) -> Any:
-        """The value at the place *at* in the transaction.  The engine
-        reported a problem there, so every step but the last leads to an
-        object or a list."""
+        """Traverse ``self.transaction`` along ``at`` and return the target value.
+
+        Because the engine reported a problem at ``at``, every prefix step is
+        guaranteed to index into a mapping or sequence.
+        """
         value = self.transaction
         for step in at:
             value = value[step]
         return value
 
     def _type_at(self, at: Place) -> ParamType:
-        """The declared type that belongs at the place *at*, which is under
-        ``keys`` or ``out``: the type of the parameter that the second step
-        names, and from there the type of a list's item for each position
-        and of a struct's field for each name."""
+        """Resolve the declared :class:`ParamType` expected at path ``at``.
+
+        Assumes ``at`` is rooted under ``keys`` or ``out``: ``at[1]`` names the
+        protocol parameter, and subsequent steps descend through list items and
+        struct fields (unwrapping optional wrappers along the way).
+        """
         declared = self.protocol.parameter(at[1]).type
         for step in at[2:]:
             while isinstance(declared, OptionalType):
@@ -154,7 +176,7 @@ class Diagnostics:
                             declared = struct_field.type
                             break
                 case _:
-                    pass    # a scalar, a reference or an enumeration has nothing under it
+                    pass    # Scalars, refs, and enums have no child structure.
         return declared
 
 

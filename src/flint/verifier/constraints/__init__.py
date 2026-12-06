@@ -1,15 +1,18 @@
-"""The verifier by constraints, for the protocols it covers (record 0021).
+"""Constraint-based safety and liveness verifier for covered protocols (record 0021).
 
-The proofs are ``docs/theory/verifying_by_constraints_proofs.md``.
-:mod:`.machine` says which protocols are covered and holds the events and
-their order (A1) and the replay of a run; :mod:`.safety` decides the first
-conflict (A3) with the filter by possible predecessors; :mod:`.sets` decides
-liveness by the sets of sent messages, for one key level and from one round
-(A5 to A8), and answers a question of completion from a fixed history;
-:mod:`.autonomy` says whether a round can change what the task may send;
-:mod:`.histories` decides liveness by the walk over send and receive
-histories where it cannot tell, with :mod:`.answers` saying what a round can
-still teach the task and sharing the answers of bases that cannot be told
-apart.  :func:`flint.verifier.search.verdicts` takes both verdicts from here for
-a covered protocol.
+Proofs reside in ``docs/theory/verifying_by_constraints_proofs.md``.
+:func:`flint.verifier.search.verdicts` dispatches both safety and liveness
+decisions to this package whenever a protocol is covered:
+
+* :mod:`.machine`: protocol coverage checks, event-constraint compilation (A1),
+  and reference-semantics run replay.
+* :mod:`.safety`: first-conflict safety verification (A3) with possible-predecessor
+  pruning.
+* :mod:`.sets`: sent-set liveness verification for single-level, one-round,
+  chain, and two-kind protocols (A5–A8), plus anchored completion queries.
+* :mod:`.autonomy`: static certification of whether rounds (or chain
+  descendants) can affect parent-level enabling.
+* :mod:`.histories` and :mod:`.answers`: history-cut liveness search with round
+  retirement and shared completion-query caching for uncertified single-round
+  protocols.
 """

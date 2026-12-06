@@ -1,10 +1,8 @@
-"""A run of a verifier, the conflict it ends with, and the state that fails
-liveness.
+"""Shared run, safety-conflict, and liveness-witness data structures.
 
-Both methods that decide the verdicts under LoST report in these words: the
-search (:mod:`flint.verifier.search`) and the constraints
-(:mod:`flint.verifier.constraints`).  They are here so that neither imports the
-other.
+Both LoST verification backends—state-space search (:mod:`flint.verifier.search`)
+and constraint solving (:mod:`flint.verifier.constraints`)—report counterexamples
+using these types, avoiding any circular dependency between them.
 """
 
 from __future__ import annotations
@@ -18,7 +16,7 @@ from flint.verifier.history import Instance
 
 
 class Move(StrEnum):
-    """The two kinds of step."""
+    """Direction of an execution step in a verifier run."""
 
     SEND = "send"
     RECEIVE = "receive"
@@ -26,8 +24,13 @@ class Move(StrEnum):
 
 @dataclass(frozen=True)
 class Step:
-    """One step of a run: a send or a receipt, of an instance of *message*
-    whose key binding (section 11.4) is *keys*."""
+    """Single send or receive step in a verifier run.
+
+    Attributes:
+        move: Whether the message instance was sent or received.
+        message: Protocol message name.
+        keys: Key binding carried by the message instance (Specification section 11.4).
+    """
 
     move: Move
     message: str
@@ -36,16 +39,28 @@ class Step:
 
 @dataclass(frozen=True)
 class Conflict:
-    """The send of a second value (R-17A-1): *second* binds *parameter* under
-    the binding *home* of its home, which *first* already carries.  *run*
-    ends with the send of *second*.  *first* is named
-    :data:`~flint.verifier.history.INITIAL` when it is the initial knowledge.
+    """Safety violation witness: duplicate parameter production or concurrent key minting.
 
-    Or two roles that mint one key (R-17A-8, record 0018): *parameter* is
-    the key, *home* the binding of the keys the second's message takes,
-    *first* the other role's instance, and *second* the candidate of
-    *sender* with the first's values of the keys it mints (the doc of
-    :mod:`flint.verifier.search`)."""
+    For a duplicate non-key production (R-17A-1), ``second`` binds ``parameter``
+    under the ``home`` key binding already carried by ``first`` (named
+    :data:`~flint.verifier.history.INITIAL` if from initial knowledge), and
+    ``run`` terminates with the send of ``second``.
+
+    For two roles minting the same key (R-17A-8, record 0018), ``parameter`` is
+    the contested key, ``home`` is the parent key binding taken by ``second``,
+    ``first`` is the other role's minting instance, and ``second`` is the
+    coinciding candidate of ``sender`` carrying ``first``'s minted key values
+    (see :mod:`flint.verifier.search`).
+
+    Attributes:
+        parameter: Conflicting non-key parameter or contested minted key.
+        home: Key binding defining the parameter's home or parent scope.
+        first: Earlier instance (or initial knowledge) holding the binding.
+        second: Conflicting send instance or coinciding mint candidate.
+        run: Trace of steps ending with the conflicting send.
+        sender: Sender of ``second`` for a two-role key-minting conflict;
+            ``None`` for a duplicate non-key production.
+    """
 
     parameter: str
     home: Mapping[str, Any]
@@ -53,15 +68,20 @@ class Conflict:
     second: Instance
     run: tuple[Step, ...]
     sender: str | None
-    """For two roles that mint one key, the role that sends *second*; none
-    for the send of a second value of a parameter."""
+    """Sender of ``second`` for a dual-minting conflict; ``None`` for duplicate parameter production."""
 
 
 @dataclass(frozen=True)
 class Unbound:
-    """An enactment of a witness's state that is not complete, and the
-    required parameters not bound in it (R-9.10-1).  For a protocol in which
-    no task can exist (record 0022), the empty binding and the entry keys."""
+    """Incomplete enactment in a liveness witness (R-9.10-1).
+
+    For a protocol in which no task can ever exist (record 0022), ``enactment``
+    is empty and ``parameters`` lists the entry keys.
+
+    Attributes:
+        enactment: Key binding of the incomplete enactment.
+        parameters: Required parameters missing from ``enactment``.
+    """
 
     enactment: Mapping[str, Any]
     parameters: tuple[str, ...]
@@ -69,18 +89,26 @@ class Unbound:
 
 @dataclass(frozen=True)
 class Witness:
-    """A state that fails liveness, and the run that reaches it."""
+    """Counterexample trace to a state that violates liveness.
+
+    Attributes:
+        run: Replayable execution trace reaching the failing state, with
+            consistent round names; empty only if no task can exist (record 0022).
+        stuck: Whether the target state is stuck (R-9.10-3).
+        rounds: Maximum children per parent for each round key in protocol key
+            order, present for a proved basis or single-round-key constraint
+            verdict; otherwise ``None``.
+        unbound: Incomplete enactments present in the failing state.
+        unextended: Begun key bindings not extended by any enactment in the state.
+    """
 
     run: tuple[Step, ...]
-    """One real run to the state, each round named as in a conflict's run;
-    empty only for a protocol in which no task can exist (record 0022)."""
+    """Replayable trace to the failing state; empty only if no task can exist (record 0022)."""
     stuck: bool
-    """The state is stuck (R-9.10-3)."""
+    """Whether the failing state is stuck (R-9.10-3)."""
     rounds: tuple[int, ...] | None
-    """For each round key of the protocol, in its order of keys, the most
-    children any parent has of it in the state: the state's rounds, for a
-    proved basis or one round key of the constraints; none otherwise."""
+    """Per-round-key maximum children under any parent in the failing state, or ``None``."""
     unbound: tuple[Unbound, ...]
-    """Each enactment of the state that is not complete."""
+    """Incomplete enactments in the failing state."""
     unextended: tuple[Mapping[str, Any], ...]
-    """Each key binding begun in the state that no enactment extends."""
+    """Begun key bindings not extended by any enactment in the failing state."""

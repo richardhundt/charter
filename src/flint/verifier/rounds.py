@@ -1,130 +1,95 @@
-"""How many rounds of one task decide safety under LoST, read off the
-protocol's text with no search.
+"""Static round-bound analysis for safety and liveness under LoST.
 
-The rules are the study's, ``docs/theory/how_many_siblings_are_enough.md``
-("the study"), whose reference script is the function ``structure`` it names;
-this module adds none.  Section numbers are the 0.4 draft's
-(``docs/agent-protocol-language-spec-v0.4-draft.md``).  The vector is
-``tests/wire/vectors/rounds.json``.
+Computes per-key child bounds directly from protocol syntax without state-space
+search, following ``docs/theory/how_many_siblings_are_enough.md`` ("the study",
+specifically its reference function ``structure``). Section and rule numbers
+refer to the 0.4 draft (``docs/agent-protocol-language-spec-v0.4-draft.md``).
+Conformance vectors live in ``tests/wire/vectors/rounds.json``.
 
-**The key tree.**  The keys a message carries are its key, whatever their
-adornment (R-11.1-1).  A key's parent is the set of keys taken ``in`` by the
-messages that mint it (``out``).  An *entry key* is an ``@external`` key or a
-key minted by a message that takes no key (R-4.7-3); it has no key above it.
-A key minted under an ``@external`` key is below it (R-4.7-3: Planning's
-``round``).
+Key tree:
+    A message's key set comprises all keys it carries regardless of adornment
+    (R-11.1-1). A key's parent is the set of keys taken ``in`` by messages that
+    mint it (``out``). An *entry key* is either ``@external`` or minted by a
+    message taking no keys (R-4.7-3) and has no ancestor. A key minted under an
+    ``@external`` key sits below it (R-4.7-3, e.g., Planning's ``round``).
 
-**The conditions** (the study, "Are rounds interchangeable?"):
+Structural conditions (the study, "Are rounds interchangeable?"):
+    * *Keys form a tree*: each key is minted under a single parent set; no key
+      is an ancestor of itself; every message carrying a key carries all of its
+      ancestors. If any key has multiple parent sets or a cycle, further tree
+      checks stop because ancestry is ill-defined.
+    * *No sibling keys together*: no message carries two keys where neither is
+      an ancestor of the other.
+    * *Single home* (record 0013; R-11.5-1, R-11.5-2): enforced earlier by model
+      rule ``MSG-8`` (:class:`~flint.model.integrity.KeyIntegrity`) and assumed
+      here. Each parameter's home (or place per R-11.5-3 if never bound ``out``)
+      is read from the model.
+    * *Minted keys are compared* (R-11.2-2): a semantic invariant assumed by the
+      bounds.
 
-* *Keys form a tree*: each key is minted under one set of keys; no key is
-  minted, directly or through others, under itself; every message that
-  carries a key carries every key above it.  A key minted under two sets is
-  reported and nothing further is checked for the tree, since "above" is not
-  defined; a key minted under itself likewise.
-* *No sibling keys together*: no message carries two keys of which neither
-  is above the other.
-* *One home* (record 0013; R-11.5-1, R-11.5-2) is the model's rule
-  ``MSG-8`` (:class:`~flint.model.integrity.KeyIntegrity`) and is not
-  checked here: every protocol has it, and the number assumes it.  The
-  home of each parameter is read from the model.  The home of a parameter
-  no message binds ``out`` is the keys common to the messages that carry
-  it (R-11.5-3), which the model calls its place.
-* *A minted key is compared* (R-11.2-2) is a rule of the semantics, not of
-  the protocol's text; the number assumes it.
+Per-key count ``D`` for a nested key ``k`` (the study, "The number"):
+    * Candidate pairs ``(p, X)``: some message carrying ``k`` takes ``p`` as
+      ``in``, ``p`` is an ancestor key of ``k`` or has its home among ``k``'s
+      ancestors, and ``X`` is that message's receiver.
+    * Exclusions (:class:`Way`, first matching rule wins, LoST form): ``p`` is
+      ``@external``; ``X`` sends every message that mints ``k`` and each takes
+      ``p`` as ``in``; or ``p`` is ``in`` on every message minting ``k`` and
+      ``X`` sends every message binding ``p`` as ``out``.
+    * ``D`` is the number of non-excluded candidate pairs.
 
-**The count**, for each key ``k`` minted under another (the study, "The
-number"):
+Bounds for ``k`` (children per **single** parent binding, never a level-wide
+total; record 0024):
+    * Safety: ``1 + D`` (the study, "The number").
+    * Liveness search: ``max(1 + 2*D, |k|)`` if ``k`` has finite domain size
+      ``|k|``, else ``1 + 2*D`` (the study, "The number", on ``Finite``).
+    * Liveness report: ``max(1 + D, |k|)`` if finite, else ``1 + D``.
+    * The study's unproved formula for the legacy engine is omitted.
 
-* the *candidate pairs* are the pairs (``p``, ``X``) such that some message
-  carrying ``k`` has ``p`` ``in``, ``p`` is a key above ``k`` or a parameter
-  whose home lies above ``k``, and ``X`` is that message's receiver;
-* a pair is *left out* when ``X`` surely knows ``p`` before the first round
-  exists, in the first of three ways that applies (:class:`Way`), in their
-  LoST form: ``p`` is ``@external``; ``X`` sends every message that mints
-  ``k`` and ``p`` is ``in`` on each; or ``p`` is bound before any round can
-  start, read as the study's script reads it (``p`` is ``in`` on every
-  message that mints ``k``), and ``X`` sends every message that binds ``p``
-  ``out``;
-* the count ``D`` is the number of pairs kept.
+Chains (record 0024; ``docs/theory/key_shapes_proofs.md``, section 2.1):
+    Keys form a chain ``k0, k1, ..., km`` (``m >= 1``) iff no condition is
+    breached, ``k0`` is the sole entry key (either ``@external`` or minted by a
+    message), and each ``ki`` has ancestors ``{k0, ..., k(i-1)}``. Every message
+    then carries a chain prefix, either reading it whole or minting ``ki`` under
+    ``k0..k(i-1)``. :attr:`Rounds.chain` lists ``k1..km`` in depth order (which
+    may differ from protocol key order); a single task+round protocol (including
+    record 0023) is a chain of depth 1. The count above equals section 2.1's
+    ``D_i``. Basis is :attr:`Basis.PROVED` (safety proved in section 2.2;
+    liveness in section 2.3).
 
-**The numbers** for ``k``: rounds for safety ``1 + D`` (the study, "The
-number"); rounds the liveness search reaches ``1 + 2·D``, and rounds up to
-which a state is reported ``1 + D``, each raised to the number of values of
-``k``'s type when that is finite and larger (the study, "The number", on
-``Finite``).  The formula the study gives for today's engine is unproved and
-is not here.  Each number is of children of **one** parent: rounds of one
-task, or, in a chain, children of one binding of the keys above ``k``, never
-a total over a level (record 0024).
+Two kinds of round (record 0025; ``docs/theory/key_shapes_proofs.md``, section 4.1):
+    A single entry key (``@external`` or minted) with exactly two child keys,
+    each minted under the entry key alone. :attr:`Rounds.kinds` lists both in
+    protocol key order. Each kind uses section 4.1's count ``d_j``: all pairs
+    ``(p, X)`` where a message carrying the kind's key binds non-``@external``
+    ``p`` as ``in`` or ``out``, ``p`` is the entry key or has home equal to the
+    entry key, and ``X`` is either sender or receiver (no exclusions apply).
+    Safety bound is ``1 + d_j``, liveness search ``1 + 2*d_j``, liveness report
+    ``1 + d_j`` per task. Basis is :attr:`Basis.PROVED`.
 
-**The chain** (record 0024; ``docs/theory/key_shapes_proofs.md``, section
-2.1).  The keys form a chain ``k0, k1, …, km`` (``m ≥ 1``) when no condition
-is broken, ``k0`` is the one entry key and is ``@external`` or minted by a
-message, and the keys above each other key are ``k0`` and the keys before it
-in the chain.  Then every message carries a prefix of the chain and, at depth
-``i > 0``, takes the whole prefix or takes ``k0 … k(i−1)`` and mints ``ki``:
-the tree conditions give that, since a message that mints ``ki`` takes
-exactly its parent, the keys above it.  :attr:`Rounds.chain` gives
-``k1 … km`` in that order, which is not always the protocol's order of keys;
-a task with its rounds, record 0023's shape among them, is the chain of depth
-one.  Record 0013 is assumed, as for the count.  The count of ``ki`` above is
-section 2.1's ``D_i``: the messages that carry ``ki`` are those at depth
-``i`` or deeper, the keys above it are its parent prefix, a parameter whose
-home lies above it has its home in that prefix, and the three ways are
-section 2.1's exclusions.  The basis of a chain is *proved*: section 2.2
-proves the safety bound of each level and section 2.3 the liveness bounds,
-each for each parent (record 0024).
+Proof basis (:class:`Basis`; the study, "Key shapes"):
+    * ``PROVED``: one entry key with one child key, a chain, or two kinds.
+    * ``ARGUED``: any other tree under a single entry key.
+    * ``NONE``: at least one structural condition is breached.
+    * ``NOT_NEEDED``: every message carries all protocol keys (except the record
+      0023 shape below). Because ``MSG-9`` requires every message to carry all
+      entry keys and ``MSG-7`` requires non-``@external`` keys to be minted,
+      flat protocols are ``NOT_NEEDED`` and multi-entry protocols with nested
+      keys breach ``SIBLINGS``. Shapes rejected by the model are unhandled here.
 
-**Two kinds** (record 0025; ``docs/theory/key_shapes_proofs.md``, section
-4.1).  The keys are a task with two kinds of round when no condition is
-broken, the one entry key is ``@external`` or minted by a message, and there
-are exactly two other keys, each minted by messages that take the entry key
-and no other: no message then carries both, or a key without the entry key.
-:attr:`Rounds.kinds` gives the two in the protocol's order of keys.  The
-count of a kind is section 4.1's ``d_j``, not the count above: the pairs
-(``p``, ``X``) where a message carrying the kind's key has ``p`` adorned
-``in`` or ``out``, ``p`` is the entry key or a parameter whose home is the
-entry key alone and is not ``@external``, and ``X`` is that message's sender
-or receiver.  Senders are counted and none of the three ways applies, so
-every pair is kept.  The numbers follow from it as above: ``1 + d_j`` rounds
-of the kind for safety, ``1 + 2·d_j`` searched and ``1 + d_j`` reported for
-liveness, each of children of the task.  The basis is *proved*: section 4.1
-proves the bounds for each kind (record 0025).
+Record 0023 exception:
+    Two keys where the sole entry key is ``@external`` and the second is minted
+    under it, with every message carrying both: classified ``PROVED`` (count 0;
+    ``docs/theory/key_shapes_proofs.md``, part 3) rather than ``NOT_NEEDED``. If
+    the first key is minted instead of ``@external``, the basis remains
+    ``NOT_NEEDED``.
 
-**The basis** (the study, "Key shapes"; :class:`Basis`): *proved* for one
-entry key and one key under it, for a chain and for two kinds of round;
-*argued* for any other tree under one entry key (three or more keys that
-are neither a chain nor two kinds, a kind with rounds under it); *none*
-when a condition is broken; *not needed* when every message carries every
-key of the protocol, but for the shape of record 0023.
-
-Each message has each entry key (``MSG-9`` of the specification), and each
-key that is not ``@external`` is minted (``MSG-7``).  So a protocol with no
-key minted under another has entry keys only, each message carries each of
-them, and the basis is *not needed*.  And a protocol with two entry keys
-and a key minted under another has a breach: each message carries the two
-entry keys, of which neither is above the other.  The two shapes that the
-study does not list (two entry keys with a key minted under one of them; no
-key minted under another while some message does not carry every key) are
-shapes that the model refuses, and this module has no answer for them.
-
-**Record 0023.**  Two keys, of which one is ``@external`` and the only
-entry key, and the other is minted under it alone, every message carrying
-both: the basis is *proved*, with the minted key as the one key counted,
-though every message carries every key.  Its rounds are rounds: the count is
-zero (``docs/theory/key_shapes_proofs.md``, part 3), and the count above
-gives zero for every protocol of the shape, since every value above the
-minted key is a key or parameter supplied from outside.  A protocol in which
-every message carries both keys and the first is minted, not supplied, stays
-*not needed*.
-
-The rule for *not needed* is this module's own reasoning, not the study's.  When every
-message carries every key, two enactments differ on a key every instance
-carries, so no instance of one agrees with a candidate of the other and no
-insertion compares them (R-11.2-1, R-13.4-3): one enactment is the whole
-job, and the tree and sibling conditions are not evaluated.  A message
-that carries no key is refused before it gets here (R-11.1-2, record 0020).
-
-Nothing here searches.
+Note on ``NOT_NEEDED``:
+    This classification is derived here rather than in the study. If every
+    message carries every key, distinct enactments disagree on a universally
+    carried key, so instances from different enactments never agree or collide
+    under R-11.2-1 and R-13.4-3; a single enactment suffices and tree/sibling
+    checks are skipped. Messages carrying no key are already rejected by the
+    model (R-11.1-2, record 0020).
 """
 
 from __future__ import annotations
@@ -139,43 +104,40 @@ from flint.verifier.synthetic import domain_size
 
 
 class Basis(StrEnum):
-    """How far the study stands behind a number (the study, "Key shapes")."""
+    """Theoretical justification backing the computed round bounds (the study, "Key shapes")."""
 
     PROVED = "proved"
-    """One entry key and one key minted under it: the study's proof, or for
-    an ``@external`` entry key with every message carrying both keys,
-    record 0023's; or a chain (record 0024); or two kinds of round under the
-    task (record 0025)."""
+    """Formally proved: one entry key with one child (including record 0023), a chain (record 0024), or two kinds (record 0025)."""
     ARGUED = "argued"
-    """Any other tree under one entry key: the study's reasoning, no
-    proof."""
+    """Supported by informal argument only: any other single-root key tree."""
     NONE = "none"
-    """No number: a condition is broken."""
+    """No bound available: at least one structural condition is breached."""
     NOT_NEEDED = "not needed"
-    """Every message carries every key, and the shape is not record 0023's:
-    one enactment shares nothing with another (this module's reasoning, not
-    the study's)."""
+    """Every message carries every key (excluding record 0023); enactments are isolated."""
 
 
 class Breach(StrEnum):
-    """A broken condition, and what :attr:`Broken.subject` names."""
+    """Key-tree or sibling structural violation; specifies what :attr:`Broken.subject` names."""
 
     TWO_PARENTS = "key minted under more than one set of keys"
-    """Keys form a tree: the subject is the key, the groups its parents."""
+    """Tree violation: subject is the key, groups are its distinct parent key sets."""
     UNDER_ITSELF = "key minted under itself"
-    """Keys form a tree: the subject is the key, the one group the keys
-    above it, itself among them."""
+    """Tree violation: subject is the key, single group is its ancestor set (including itself)."""
     MISSING_ABOVE = "message carries a key without a key above it"
-    """Keys form a tree: the subject is the message, the groups the key it
-    carries and the keys above it that it does not carry."""
+    """Tree violation: subject is the message, groups are ``((key,), missing_ancestors)``."""
     SIBLINGS = "message carries two keys of which neither is above the other"
-    """No sibling keys together: the subject is the message, the one group
-    the two keys."""
+    """Sibling violation: subject is the message, single group is the conflicting key pair."""
 
 
 @dataclass(frozen=True)
 class Broken:
-    """One breach of a condition, named."""
+    """Single structural breach identified during key-tree analysis.
+
+    Attributes:
+        breach: Category of structural violation.
+        subject: Offending key or message name.
+        groups: Contextual key tuples defined by ``breach``.
+    """
 
     breach: Breach
     subject: str
@@ -183,25 +145,26 @@ class Broken:
 
 
 class Way(StrEnum):
-    """Why a role surely knows a value before the first round exists (the
-    study, "The number"), in LoST's form."""
+    """Justification for excluding a ``(parameter, role)`` pair from ``D`` (the study, "The number")."""
 
     EXTERNAL = "external"
-    """The value is ``@external``: every role starts with it (R-9.7-1)."""
+    """Parameter is ``@external`` and therefore known to all roles initially (R-9.7-1)."""
     SENDS_EVERY_START = "sends every start"
-    """The role sends every message that mints the key, each taking the
-    value ``in``."""
+    """Role sends every message minting the round key, and each takes the parameter ``in``."""
     SENDS_EVERY_BINDING = "sends every binding"
-    """The value is ``in`` on every message that mints the key, and the role
-    sends every message that binds it ``out``."""
+    """Parameter is ``in`` on every round-key minter and the role sends every message binding it ``out``."""
 
 
 @dataclass(frozen=True)
 class Pair:
-    """A candidate pair: a value ``value`` above the key and a role ``role``
-    a round's message could tell it, or, for a kind of round, a role that
-    sends or receives it in one.  ``way`` is why it is left out, or ``None``
-    when it is kept, as every pair of a kind is."""
+    """Candidate ``(value, role)`` pair evaluated for a round key's bound.
+
+    Attributes:
+        value: Ancestor key or ancestor-homed parameter name.
+        role: Receiver role (or sender/receiver for two-kind counts).
+        way: Exclusion reason if omitted from ``D``, or ``None`` if counted
+            (always ``None`` for two-kind counts).
+    """
 
     value: str
     role: str
@@ -210,7 +173,16 @@ class Pair:
 
 @dataclass(frozen=True)
 class KeyCount:
-    """The count and the numbers for one key minted under another."""
+    """Per-parent round bounds for a single nested key.
+
+    Attributes:
+        key: Nested key parameter name.
+        pairs: All candidate pairs evaluated for ``key``.
+        count: Number of non-excluded pairs (``D`` or ``d_j``).
+        safety: Safety bound ``1 + count`` per parent.
+        liveness_search: Liveness search bound ``max(1 + 2 * count, domain_size)``.
+        liveness_report: Liveness report bound ``max(1 + count, domain_size)``.
+    """
 
     key: str
     pairs: tuple[Pair, ...]
@@ -222,9 +194,17 @@ class KeyCount:
 
 @dataclass(frozen=True)
 class Rounds:
-    """The key tree, the breaches, the basis and, unless the basis is
-    :attr:`Basis.NONE` or :attr:`Basis.NOT_NEEDED`, a count per key minted
-    under another, in the protocol's order of keys."""
+    """Complete static round-bound analysis for a protocol.
+
+    Attributes:
+        entry: Entry keys (no parent key), sorted by name.
+        parent: Mapping from each uniquely parented nested key to its sorted parent keys.
+        breaches: Structural breaches detected in check order.
+        basis: Theoretical strength of the resulting bounds.
+        keys: Per-key bounds in protocol key order (empty for ``NONE`` or ``NOT_NEEDED``).
+        chain: Nested keys in depth order if the keys form a chain, else ``()``.
+        kinds: Both child keys in protocol key order if the keys form two kinds, else ``()``.
+    """
 
     entry: tuple[str, ...]
     parent: Mapping[str, tuple[str, ...]]
@@ -232,28 +212,30 @@ class Rounds:
     basis: Basis
     keys: tuple[KeyCount, ...]
     chain: tuple[str, ...]
-    """When the keys form a chain, the keys below the first, the first under
-    it and each under the one before; empty otherwise (the module's doc)."""
+    """Nested keys in depth order for a chain shape; empty otherwise."""
     kinds: tuple[str, ...]
-    """When the keys are a task with two kinds of round, the two keys under
-    the task, in the protocol's order of keys; empty otherwise (the module's
-    doc)."""
+    """Two child keys in protocol key order for a two-kind shape; empty otherwise."""
 
 
 def rounds(protocol: Protocol) -> Rounds:
-    """The key tree, the conditions, the count and the numbers of
-    *protocol*, as the module's doc states them."""
+    """Compute the key tree, structural breaches, proof basis, and round bounds for ``protocol``.
+
+    Args:
+        protocol: Protocol definition to analyze.
+
+    Returns:
+        A :class:`Rounds` summary containing the key hierarchy, any breaches,
+        and per-key bounds.
+    """
     return _KeyTree(protocol).rounds()
 
 
 class _KeyTree:
-    """The keys of one protocol as a tree, and what breaks the conditions.
+    """Internal builder for a protocol's key hierarchy and round bounds.
 
-    The constructor reads the protocol: which keys each message carries,
-    the home of each parameter, and the parents of each key.
-    :meth:`rounds` then checks the conditions in their order and gives the
-    answer.  A breach is noted when it is found, so the breaches of the
-    answer are in the order of the checks.
+    Extracts message key sets, parameter homes, and minting parent sets on
+    construction; :meth:`rounds` then executes structural checks in deterministic
+    order and computes per-key counts.
     """
 
     protocol: Protocol
@@ -261,28 +243,22 @@ class _KeyTree:
     key_set: set[str]
     external: set[str]
     adorn: dict[str, dict[str, Adornment]]
-    """For each message, the adornment of each parameter it carries."""
+    """Per-message mapping from carried parameter name to its adornment."""
     carried: dict[str, frozenset[str]]
-    """For each message, the keys it carries."""
+    """Per-message set of carried key names."""
     breaches: list[Broken]
     home: dict[str, frozenset[str]]
-    """The home of each non-key (R-11.5-1), or for one that no message
-    binds ``out`` the keys common to the messages that carry it
-    (R-11.5-3): the place that the model gives
-    (:class:`~flint.model.integrity.KeyIntegrity`), read and not worked
-    out here."""
+    """Parameter homes (R-11.5-1) or places (R-11.5-3) read from :class:`~flint.model.integrity.KeyIntegrity`."""
     parents: dict[str, set[frozenset[str]]]
-    """For each key, the keys taken ``in`` by each message that mints it."""
+    """For each key, the distinct sets of ``in`` keys on messages that mint it."""
     parent: dict[str, tuple[str, ...]]
-    """For each key with exactly one set of parents that is not empty, that
-    set."""
+    """For each key with a unique non-empty parent set, that sorted parent tuple."""
     entry: tuple[str, ...]
-    """The keys that no message mints under another key."""
+    """Sorted keys never minted under another key."""
     inner: list[str]
-    """The keys that a message mints under another key: the round keys."""
+    """Nested (round) keys in protocol parameter order."""
     above: dict[str, frozenset[str]]
-    """For each key, every key above it in the tree; empty until the tree
-    is known to be one."""
+    """Transitive ancestor set for each key; empty until verified acyclic."""
 
     def __init__(self, protocol: Protocol) -> None:
         self.protocol = protocol
@@ -300,7 +276,7 @@ class _KeyTree:
         self.above = {}
 
     def _parents(self) -> dict[str, set[frozenset[str]]]:
-        """The parents: the keys taken ``in`` by the messages that mint each key."""
+        """Collect the distinct ``in`` key sets of all messages minting each key."""
         parents: dict[str, set[frozenset[str]]] = {k: set() for k in self.keys}
         for m in self.protocol.messages:
             adorned = self.adorn[m.name]
@@ -319,8 +295,7 @@ class _KeyTree:
         return Rounds(self.entry, self.parent, tuple(self.breaches), basis, counts, chain, kinds)
 
     def rounds(self) -> Rounds:
-        """The answer: the checks in their order, each ending the work when
-        it decides."""
+        """Run structural checks in order and return the resulting :class:`Rounds`."""
         protocol, keys, inner = self.protocol, self.keys, self.inner
         if all(self.carried[m.name] == self.key_set for m in protocol.messages) and not self._round_key_under_an_external_key():
             return self._result(Basis.NOT_NEEDED)
@@ -340,15 +315,14 @@ class _KeyTree:
         return self._result(Basis.PROVED if proved else Basis.ARGUED, counts, chain, kinds)
 
     def _round_key_under_an_external_key(self) -> bool:
-        """Two keys, the entry key external, and the other minted under it."""
+        """Return whether the protocol matches the record 0023 shape (one ``@external`` entry key with one child)."""
         return (
             len(self.keys) == 2 and len(self.entry) == 1 and self.entry[0] in self.external
             and [self.parents[k] for k in self.inner] == [{frozenset(self.entry)}]
         )
 
     def _keys_above(self) -> dict[str, frozenset[str]]:
-        """For each key, every key above it.  A key under itself is a
-        breach, and then nothing is above anything."""
+        """Compute transitive ancestors for each key, recording ``UNDER_ITSELF`` breaches on cycles."""
         above: dict[str, frozenset[str]] = {}
         for k in self.keys:
             seen: set[str] = set()
@@ -374,7 +348,7 @@ class _KeyTree:
                     self.breaches.append(Broken(Breach.MISSING_ABOVE, m.name, ((k,), tuple(sorted(missing)))))
 
     def _note_siblings(self) -> None:
-        """A message that carries two keys, neither above the other."""
+        """Record a ``SIBLINGS`` breach for every message carrying two incomparable keys."""
         for m in self.protocol.messages:
             ks = sorted(self.carried[m.name])
             for i, a in enumerate(ks):
@@ -386,9 +360,7 @@ class _KeyTree:
         return len(self.above[key])
 
     def _chain_and_kinds(self) -> tuple[tuple[str, ...], tuple[str, ...]]:
-        """The round keys as a chain, each under the one before, or as two
-        kinds of round under the task; each empty when the keys are not of
-        that shape."""
+        """Classify the nested keys as a chain, two sibling kinds, or neither."""
         protocol, entry, inner, above = self.protocol, self.entry, self.inner, self.above
         chain = tuple(sorted(inner, key=self._depth))
         minted = all(
@@ -406,11 +378,11 @@ class _KeyTree:
 
 
 def round_keys(protocol: Protocol) -> tuple[str, ...]:
-    """The round keys of *protocol*: its keys other than its entry keys
-    (:attr:`Rounds.entry`), in the protocol's order of keys, which is the
-    order of names.  A
-    protocol of one key level has none.  Every number of rounds a verdict
-    carries is a count for each of them, in this order (issue 114, step 5)."""
+    """Return the non-entry (round) keys of ``protocol`` in protocol key order.
+
+    Returns an empty tuple for single-level protocols. Every per-key round
+    vector attached to a verdict follows this ordering (issue 114, step 5).
+    """
     entry = rounds(protocol).entry
     return tuple(p.name for p in protocol.parameters if p.key and p.name not in entry)
 
@@ -424,8 +396,7 @@ def _count(
     home: Mapping[str, frozenset[str]],
     external: set[str],
 ) -> KeyCount:
-    """The candidate pairs of *k*, each with the way that leaves it out, the
-    count and the numbers (the study, "The number")."""
+    """Compute candidate pairs, exclusions, and round bounds for nested key ``k`` (the study, "The number")."""
     family = [m for m in protocol.messages if k in carried[m.name]]
     minters = [m for m in family if adorn[m.name][k] is Adornment.OUT]
     candidates = sorted({
@@ -436,8 +407,7 @@ def _count(
 
 
 def _is_above(x: str, above: frozenset[str], home: Mapping[str, frozenset[str]]) -> bool:
-    """Whether the parameter *x* is above the round key: a key that is
-    above it, or a non-key whose home is."""
+    """Return whether ``x`` is an ancestor key in ``above`` or a non-key whose home is a subset of ``above``."""
     return x in above if x not in home else home[x] <= above
 
 
@@ -449,8 +419,7 @@ def _way(
     adorn: Mapping[str, Mapping[str, Adornment]],
     external: set[str],
 ) -> Way | None:
-    """The way that leaves the pair of *x* and *role* out of the count, or
-    none (the study, "The number")."""
+    """Return the first applicable exclusion :class:`Way` for ``(x, role)``, or ``None`` (the study, "The number")."""
     if x in external:
         return Way.EXTERNAL
     on_every_start = all(adorn[m.name].get(x) is Adornment.IN for m in minters)
@@ -471,8 +440,7 @@ def _kind_count(
     home: Mapping[str, frozenset[str]],
     external: set[str],
 ) -> KeyCount:
-    """The pairs of the kind *k*, none left out, the count ``d_j`` and the
-    numbers (the module's doc, "Two kinds")."""
+    """Compute section 4.1's unexcluded pair count ``d_j`` and bounds for one of two sibling kinds."""
     candidates = sorted({
         (x, role)
         for m in protocol.messages if k in carried[m.name]
@@ -484,7 +452,7 @@ def _kind_count(
 
 
 def _numbers(protocol: Protocol, k: str, pairs: tuple[Pair, ...]) -> KeyCount:
-    """The count of *k*, its pairs kept, and the numbers (the module's doc)."""
+    """Assemble the :class:`KeyCount` bounds for ``k`` from its evaluated ``pairs``."""
     d = sum(1 for p in pairs if p.way is None)
     size = domain_size(next(p.type for p in protocol.parameters if p.name == k)) or 0
     return KeyCount(k, pairs, d, 1 + d, max(1 + 2 * d, size), max(1 + d, size))

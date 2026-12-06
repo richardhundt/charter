@@ -1,32 +1,31 @@
-"""Agent Interaction Language: the language in which an author writes a
-protocol, in a charter.  Part II of the specification.
+"""Agent Interaction Language (AIL) front end for protocol charters (spec Part II).
 
-* :class:`Charters` (:mod:`flint.ail.charters`) is where a caller starts.
-  A charter is one text, and uses only what it declares::
+Entry points and components:
+    - :class:`Charters` (:mod:`flint.ail.charters`): High-level facade for
+      compiling self-contained charter texts::
 
-      charters = Charters()
-      protocols = charters.compile(source)
+          charters = Charters()
+          protocols = charters.compile(source)
 
-  * ``documents(source)`` makes the protocol document of every protocol in
-    a charter, without a verdict.  This is the compiler's product: a body,
-    and a head with the hash and with what the charter says that is not
-    part of the protocol (instructions, the entries of role types,
-    passed-through annotations).
-  * ``compile(source)`` gives only the protocols,
-    :class:`flint.model.protocol.Protocol`, for a caller that hands them to
-    the engine or the verifier.  A protocol is the body and nothing else.
-  * ``check(source)`` is the compiler's answer as data: accepted, or refused
-    with the rules of the specification that are broken.
-  * ``compile_file(path)`` gives one protocol from a ``.charter`` file, and
-    ``read_file(path)`` reads a ``.charter`` file through the compiler and
-    any other file as a protocol document.
-* :class:`Compiler` (:mod:`flint.ail.compiler`) compiles a parsed charter.
-* :func:`parse_charter` turns source text into a syntax tree.
-* :class:`Printer` (:mod:`flint.ail.printer`) prints a protocol, with the
-  head of its document, back as charter source.
+      - ``documents(source)``: Compiles every protocol in ``source`` into a
+        protocol document (canonical body plus unverified head containing body
+        hash, message instructions, role-type entries, and pass-through
+        annotations).
+      - ``compile(source)``: Returns compiled :class:`~flint.model.protocol.Protocol`
+        instances (body semantics only) for direct use by the engine or verifier.
+      - ``check(source)``: Returns structured compiler conformance output
+        (accepted, or refused with violated specification rule IDs).
+      - ``compile_file(path)`` / ``read_file(path)``: File helpers for
+        ``.charter`` sources and serialized protocol documents.
+    - :class:`Compiler` (:mod:`flint.ail.compiler`): Lowers a parsed charter
+      AST into protocols and protocol documents.
+    - :func:`parse_charter` (:mod:`flint.ail.grammar`): Parses charter source
+      text into a :class:`Module` AST.
+    - :class:`Printer` (:mod:`flint.ail.printer`): Formats a protocol and its
+      document head back into charter source text.
 
-This package depends on the model and on the protocol document.  Neither of
-them depends on it.
+This package depends on :mod:`flint.model` and :mod:`flint.document`, never the
+reverse.
 """
 
 from flint.ail.ast import Module, ProtocolDecl

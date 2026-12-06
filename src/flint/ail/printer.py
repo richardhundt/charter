@@ -1,15 +1,11 @@
-"""Print a :class:`flint.model.protocol.Protocol` as charter source:
-:class:`Printer`.
+"""Charter source pretty-printer (:class:`Printer` and :func:`describe_type`).
 
-The inverse of the compiler, as far as the protocol model allows: a role
-prints with its declared role type, the role types the protocol declares
-print as ``roleType`` declarations ahead of it (``extends Agent`` left
-out), each with its body, the entries in the order of their names.  Message
-instructions become ``///`` doc comments, and the protocol's declared kinds
-``kind`` declarations ahead of it.  The annotations its parameters carry
-print as ``annotation`` declarations ahead of it, each once, and on each
-binding after the built-in ones, in the order of their names, with the
-argument as compact JSON.
+Inverts compilation as closely as the canonical protocol model permits: emits
+top-level ``kind``, ``annotation``, and ``roleType`` declarations (omitting
+``extends Agent`` and sorting entries by key), emits roles with their declared
+types, renders message instructions as leading ``///`` doc comments, and
+appends pass-through binding annotations after built-in annotations in sorted
+order with compact JSON arguments.
 """
 
 from __future__ import annotations
@@ -41,8 +37,20 @@ from flint.ail.grammar import ANNOTATION_KEYWORD, KIND_KEYWORD
 
 
 def describe_type(t: ParamType) -> str:
-    """The charter spelling of a declared type: ``Decimal(10, 2)``, ``T?``,
-    ``T[]``, ``Ref<K>``, ``"a" | "b"``, ``{ name: T; }``."""
+    """Format a declared :class:`ParamType` in charter surface syntax.
+
+    Examples: ``Decimal(10, 2)``, ``T?``, ``T[]``, ``Ref<K>``, ``"a" | "b"``,
+    ``{ name: T; }``.
+
+    Args:
+        t: Declared parameter type.
+
+    Returns:
+        Charter type expression string.
+
+    Raises:
+        TypeError: If ``t`` is not a recognized :class:`ParamType`.
+    """
     match t:
         case ScalarType(name=name, precision=None):
             return name.value
@@ -64,19 +72,19 @@ def describe_type(t: ParamType) -> str:
 
 
 def _grouped(t: ParamType) -> str:
-    """A type spelled so a suffix applies to all of it: an enumeration is
-    parenthesised, ``("a" | "b")?``; anything else binds tighter already."""
+    """Format ``t`` for suffix attachment, parenthesizing enums (``("a" | "b")?``)
+    since all other type constructors bind tighter than ``?`` and ``[]``."""
     text = describe_type(t)
     return f"({text})" if isinstance(t, EnumType) else text
 
 
 _NUMBER = re.compile(r"-?[0-9]+(?:\.[0-9]+)?")
-"""A number as the charter grammar reads one."""
+"""Numeric literal syntax accepted by the charter grammar."""
 
 
 def _literal(value: Entry, where: str) -> str:
-    """*value* as the charter writes a literal: ``true``, ``false``, a number
-    or a quoted string."""
+    """Format a role-type entry ``value`` as a charter literal (``true``,
+    ``false``, finite decimal number, or JSON-quoted string)."""
     match value:
         case bool():
             return "true" if value else "false"
@@ -90,32 +98,31 @@ def _literal(value: Entry, where: str) -> str:
 
 
 class Printer:
-    """A protocol, and the content of the head of its document, as charter
-    source text.
+    """Formats a :class:`Protocol` and optional document head back into charter source.
 
-    The head holds what the charter says that is not in the protocol: the
-    entries of role types, the instructions of messages and the
-    passed-through annotations of parameters.  Without it the text has none
-    of them.
+    Head metadata supplies non-canonical charter content (role-type entries,
+    message instructions, and pass-through parameter annotations); when omitted,
+    those elements are not printed. Declarations are emitted in the model's
+    canonical name order rather than original author order.
 
-    The declarations are in the order in which the model holds them, the
-    order of names: the text does not keep the order in which an author
-    wrote the protocol.
+    Normalized composite protocols (spec section 16) contain namespaced names
+    such as ``collect.Submit`` that have no charter declaration syntax;
+    :meth:`text` rejects them with :class:`~flint.ail.errors.CannotPrint`.
 
-    A normalized composite (section 16) keeps namespaced names such as
-    ``collect.Submit``, which a charter cannot spell in a declaration; it is
-    refused with :class:`~flint.ail.errors.CannotPrint`.  Print its
-    components.
+    Attributes:
+        protocol: Canonical protocol model to print.
+        role_types: Role-type metadata entries keyed by role-type name.
+        instructions: Message instructions keyed by message name.
+        annotations: Pass-through parameter annotations keyed by parameter name.
     """
 
     protocol: Protocol
     role_types: Mapping[str, Mapping[str, Entry]]
-    """The entries of each role type, by the type's name."""
+    """Role-type metadata entries keyed by role-type name."""
     instructions: Mapping[str, str]
-    """The instruction of each message, by the message's name."""
+    """Message instructions keyed by message name."""
     annotations: Mapping[str, Mapping[str, Any]]
-    """The passed-through annotations of each parameter, by the parameter's
-    name."""
+    """Pass-through parameter annotations keyed by parameter name."""
 
     def __init__(self, protocol: Protocol, head: HeadContent | None = None) -> None:
         said: Mapping[str, Any] = {} if head is None else head
@@ -125,8 +132,16 @@ class Printer:
         self.annotations = said.get("annotations", {})
 
     def text(self) -> str:
-        """The charter: the declarations that the protocol needs, then the
-        protocol."""
+        """Render the complete charter source (top-level declarations followed
+        by the ``protocol`` block).
+
+        Returns:
+            Charter source text ending with a trailing newline.
+
+        Raises:
+            CannotPrint: If the protocol contains namespaced composite names or
+                a role-type number literal unrepresentable in charter syntax.
+        """
         self._check_it_can_be_written()
         lines = self._declarations()
         if len(lines) > 0:
@@ -148,8 +163,8 @@ class Printer:
                 )
 
     def _declarations(self) -> list[str]:
-        """The kinds, the annotations that a parameter carries, each once,
-        and the role types, ahead of the protocol."""
+        """Render top-level ``kind``, deduplicated ``annotation``, and
+        ``roleType`` declarations."""
         lines = [f"{KIND_KEYWORD} {kind};" for kind in self.protocol.kinds]
         carried: set[str] = set()
         for parameter in self.protocol.parameters:
@@ -159,8 +174,8 @@ class Printer:
         return lines
 
     def _role_type(self, role_type: RoleTypeDefinition) -> str:
-        """``roleType Senior extends Human { level: 2; }``, with ``extends
-        Agent`` left out and the entries in the order of their names."""
+        """Format a ``roleType`` declaration, omitting ``extends Agent`` and
+        sorting metadata entries by key."""
         extends = "" if role_type.extends == AGENT else f" extends {role_type.extends}"
         entries = self.role_types.get(role_type.name, {})
         written = ""
@@ -175,9 +190,8 @@ class Printer:
         return [self._binding(parameter) for parameter in self.protocol.parameters]
 
     def _binding(self, parameter: ParameterDefinition) -> str:
-        """``amount: Decimal(10, 2) @key;``: the built-in marks, then the
-        passed-through annotations in the order of their names, each with
-        its argument as compact JSON."""
+        """Format a binding line with built-in annotations followed by sorted
+        pass-through annotations and compact JSON arguments."""
         marks = ""
         if parameter.key:
             marks += " @key"
@@ -201,7 +215,7 @@ class Printer:
         return f"    {parameter.name}: {describe_type(parameter.type)}{marks};"
 
     def _messages(self) -> list[str]:
-        """The messages, with an empty line between two."""
+        """Format all message blocks separated by blank lines."""
         lines: list[str] = []
         for message in self.protocol.messages:
             if len(lines) > 0:
@@ -210,8 +224,7 @@ class Printer:
         return lines
 
     def _message(self, message: MessageDefinition) -> list[str]:
-        """The instruction as ``///`` doc comments, then the message with
-        its parameters."""
+        """Format a single message block preceded by any ``///`` instruction lines."""
         lines: list[str] = []
         for line in self.instructions.get(message.name, "").splitlines():
             lines.append(f"    /// {line}".rstrip())

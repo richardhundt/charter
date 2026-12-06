@@ -1,17 +1,17 @@
-"""The words of a safety verdict under LoST.
+"""Human-readable formatting for LoST safety verdicts.
 
-The verdict record of the reference verifier says, for a protocol that no
-check shows safe, what the search under LoST found, as one sentence
-(``safe.under_lost``; :mod:`flint.verifier.verdict`).  :func:`safety_text`
-makes that sentence, and :func:`rounds_text` the words for a count of rounds.
+When a protocol is not proved safe, the reference verifier verdict records a
+single-sentence diagnostic under ``safe.under_lost``
+(:mod:`flint.verifier.verdict`). :func:`safety_text` formats that diagnostic
+and :func:`rounds_text` formats per-key round counts.
 
-Until 2026-11-30 these functions were part of ``flint.verifier.verify``, the
-report borrowed from the platform: a list of structural findings (a message
-that can never be sent, a role in no message, a ``nil`` that may be known
-elsewhere, a choice that can leave an output unbound) with the safety text,
-and what apply does with them.  No verdict of Flint read the report, and it
-went, with ``flint.verifier.analysis``.  Commit ``62e4247`` is the last that
-has it.
+Note:
+    Prior to 2026-11-30 these helpers resided in ``flint.verifier.verify``,
+    which also produced a structural-findings report (unreachable messages,
+    unused roles, potentially known ``nil`` parameters, choices leaving outputs
+    unbound) alongside ``flint.verifier.analysis``. Because Flint verdicts did
+    not consume that report, both modules were removed; commit ``62e4247`` is
+    the last revision containing them.
 """
 
 from __future__ import annotations
@@ -24,9 +24,21 @@ from flint.verifier.search import Reason, Safety, SafetyBy, Searched, Verdict, b
 
 
 def rounds_text(counts: Sequence[int], keys: Sequence[str]) -> str:
-    """A count for each round key in words: none, "the one enactment"; one,
-    "1 round" or "2 rounds"; more, each count with its key in order, "2 of r
-    and 3 of q under each parent"."""
+    """Format per-round-key counts as a short English phrase.
+
+    Formats zero keys as ``"the one enactment"``, one key as ``"1 round"`` or
+    ``"2 rounds"``, and multiple keys as ``"2 of r and 3 of q under each parent"``.
+
+    Args:
+        counts: Round count for each round key.
+        keys: Round key names aligned with ``counts``.
+
+    Returns:
+        Formatted round-count description.
+
+    Raises:
+        ValueError: If ``len(counts) != len(keys)``.
+    """
     if len(counts) != len(keys):
         raise ValueError(f"{len(counts)} counts for the {len(keys)} round keys {', '.join(keys)}")
     if not counts:
@@ -49,10 +61,12 @@ def _bounded_text(
     max_states: int,
     by: SafetyBy,
 ) -> str:
-    """Why the verdict is bounded, in words, for every reason but "no
-    number", which the verdict words itself, in the words of the way that
-    decided it (*by*).  For one key level, what was decided to the end is
-    said by the verdict and its reason, so the texts do not say it."""
+    """Format the explanation for a bounded safety verdict other than ``NO_NUMBER``.
+
+    ``NO_NUMBER`` is formatted directly by :func:`safety_text`. For single-level
+    protocols, completed-search progress is omitted because the verdict reason
+    already conveys it.
+    """
     if reason is Reason.BUDGET:
         return _budget_text(searches, searched, keys, max_states, by)
     if reason is Reason.ARGUED_NUMBER:
@@ -67,8 +81,7 @@ def _budget_text(
     max_states: int,
     by: SafetyBy,
 ) -> str:
-    """Why the verdict is bounded by the budget, in the words of the way that
-    decided it."""
+    """Format the explanation for a budget-exhausted safety verdict."""
     last = rounds_text(searches[-1].rounds if searches else tuple(0 for _ in keys), keys)
     if by is SafetyBy.CONSTRAINTS:
         return (
@@ -79,14 +92,22 @@ def _budget_text(
 
 
 def _to_the_end(done: str, searched: tuple[int, ...], keys: tuple[str, ...]) -> str:
-    """How far the work got before the budget, for a protocol with round
-    keys; nothing for one key level."""
+    """Format completed-search progress before budget exhaustion, or empty for one key level."""
     return f", with {rounds_text(searched, keys)} {done} to the end" if keys else ""
 
 
 def safety_text(safety: Safety, keys: tuple[str, ...], *, max_states: int) -> str | None:
-    """The text of a safety verdict: none for *safe*.  *keys* are the
-    protocol's round keys (:func:`~flint.verifier.rounds.round_keys`)."""
+    """Format a LoST safety verdict as a single diagnostic sentence.
+
+    Args:
+        safety: Safety verdict produced by :func:`flint.verifier.search.verdicts`.
+        keys: Protocol round keys (:func:`~flint.verifier.rounds.round_keys`).
+        max_states: State or candidate-support budget used during verification.
+
+    Returns:
+        Diagnostic sentence for ``UNSAFE`` or ``BOUNDED`` verdicts, or ``None``
+        if ``safety.verdict`` is ``Verdict.SAFE``.
+    """
     if safety.verdict is Verdict.SAFE:
         return None
     if safety.verdict is Verdict.UNSAFE:

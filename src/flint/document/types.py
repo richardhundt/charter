@@ -1,11 +1,9 @@
-"""The forms of the document part, as typed dictionaries.
+"""``TypedDict`` definitions for protocol document, head, verdict, and loader shapes.
 
-Each form is a JSON object.  :mod:`flint.document` says what a document and
-its head mean, and :mod:`flint.document.verdict` what a verdict means; this
-module describes their shapes, for a reader and for a type checker.  It
-checks nothing: :class:`~flint.document.document.ProtocolDocument` checks a
-document that it is handed.  The shape of a body is in
-:mod:`flint.model.body`.
+Provides static structural typing only; runtime validation lives in
+:class:`~flint.document.document.ProtocolDocument` and
+:mod:`flint.document.verdict`. See :mod:`flint.document` for document/head
+semantics and :mod:`flint.model.body` for the canonical body schema.
 """
 
 from __future__ import annotations
@@ -16,32 +14,38 @@ from flint.model.body import ProtocolBody
 
 
 class Safe(TypedDict):
-    """The member ``safe`` of a verdict.  A verifier can add members of its
-    own, which a loader does not read."""
+    """``safe`` section of a verifier verdict.
+
+    Verifiers may attach additional implementation-specific keys that loaders
+    ignore.
+    """
 
     shown: bool
     by: NotRequired[list[str]]
 
 
 class Completes(TypedDict):
-    """The member ``completes`` of a verdict.  A verifier can add members
-    of its own, which a loader does not read."""
+    """``completes`` section of a verifier verdict.
+
+    Verifiers may attach additional implementation-specific keys that loaders
+    ignore.
+    """
 
     verdict: str
     by: NotRequired[list[str]]
     seed: NotRequired[dict[str, Any]]
-    """The reference verifier's, with ``refuted``: the seed of the first records."""
+    """Reference-verifier field for ``refuted``: initial record seed."""
     run: NotRequired[list[dict[str, Any]]]
-    """The reference verifier's, with ``refuted``: the steps that lead from
-    the first records to a state from which no done state is reached.  A
-    step is a ``send`` (a transaction without its member ``protocol``) or a
-    ``receive`` (the message and its keys)."""
+    """Reference-verifier counterexample trace for ``refuted`` leading from the
+    initial records to a state from which no terminal state is reachable. Each
+    step is a ``send`` (a transaction omitting ``protocol``) or a ``receive``
+    (message name and keys)."""
     why: NotRequired[str]
-    """The reference verifier's, with ``not established``: the reason."""
+    """Reference-verifier explanation for ``not established``."""
 
 
 class Verdict(TypedDict):
-    """A verdict (the module's doc)."""
+    """Verifier verdict object stored in ``head.verdicts`` (spec section 8.1)."""
 
     protocol: str
     verifier: str
@@ -51,12 +55,11 @@ class Verdict(TypedDict):
 
 
 Entry = bool | int | float | str
-"""The value of one entry of a role type: true, false, a finite number or a
-string."""
+"""Allowed value for a role-type metadata entry: boolean, finite number, or string."""
 
 
 class HeadContent(TypedDict):
-    """What a head holds beside its hash.  Each member can be left out."""
+    """Optional metadata fields of a document head (everything except ``hash``)."""
 
     roleTypes: NotRequired[dict[str, dict[str, Entry]]]
     instructions: NotRequired[dict[str, str]]
@@ -65,22 +68,21 @@ class HeadContent(TypedDict):
 
 
 class Head(HeadContent):
-    """The head of a document: the hash of the body, and what travels with
-    the protocol and is not part of its identity."""
+    """Protocol document head: body ``hash`` plus optional non-identity metadata."""
 
     hash: str
 
 
 class Document(TypedDict):
-    """A protocol document as a JSON value."""
+    """Serialized protocol document pairing ``head`` and canonical ``body``."""
 
     head: Head
     body: ProtocolBody
 
 
 class Answer(TypedDict):
-    """The answer of a loader: ``{"document": "accepted"}``, or
-    ``{"document": "refused", "rules": [...]}``."""
+    """Structured loader conformance response (``CONF-7``):
+    ``{"document": "accepted"}`` or ``{"document": "refused", "rules": [...]}``."""
 
     document: str
     rules: NotRequired[list[str]]

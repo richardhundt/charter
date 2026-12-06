@@ -1,5 +1,4 @@
-"""Charters as text: :class:`Charters` parses a charter and compiles it.
-"""
+"""High-level charter compilation facade (:class:`Charters`)."""
 
 from __future__ import annotations
 
@@ -18,15 +17,16 @@ REFUSED = "refused"
 
 
 class Charters:
-    """What compiles a charter.
+    """Facade for parsing, compiling, and validating AIL charters.
 
-    A charter is one text and uses only what it declares (the
-    specification's section 14.1).  Until 2026-11-30 this class was made
-    from the texts of a library, whose declarations a charter could use;
-    Richard decided that day that a charter is one text.
+    Each charter is a self-contained single source text and may reference only
+    its own declarations (spec section 14.1)::
 
         charters = Charters()
         protocols = charters.compile(source)
+
+    Attributes:
+        compiler: Underlying :class:`Compiler` instance.
     """
 
     compiler: Compiler
@@ -35,27 +35,54 @@ class Charters:
         self.compiler = Compiler()
 
     def compile(self, source: str) -> dict[str, Protocol]:
-        """Every protocol that the charter *source* declares, by name: the
-        protocols alone, each the body of its document and nothing else
-        (:meth:`documents` gives the documents)."""
+        """Parse and compile every protocol declared in ``source``.
+
+        Returns canonical :class:`Protocol` models (body semantics only); use
+        :meth:`documents` to retain head metadata.
+
+        Args:
+            source: Charter source text.
+
+        Returns:
+            Mapping from protocol name to compiled :class:`Protocol`.
+
+        Raises:
+            CharterError: On syntax or semantic violations.
+        """
         return self.compiler.compile(parse_charter(source), source)
 
     def documents(self, source: str) -> dict[str, Document]:
-        """The protocol document of every protocol that *source* declares, by
-        name: the compiler's product.  A document has no verdict;
-        :meth:`flint.document.ProtocolDocument.with_verdict` adds one."""
+        """Parse and compile every protocol in ``source`` into a protocol document.
+
+        Produced documents carry no verdicts; attach verdicts via
+        :meth:`flint.document.ProtocolDocument.with_verdict`.
+
+        Args:
+            source: Charter source text.
+
+        Returns:
+            Mapping from protocol name to serialized :class:`Document`.
+
+        Raises:
+            CharterError: On syntax or semantic violations.
+        """
         return self.compiler.compile_documents(parse_charter(source), source)
 
     def check(self, source: str) -> Answer:
-        """The answer of the compiler to the charter *source*, as data.
+        """Validate ``source`` and return a structured conformance :class:`Answer`.
 
-        ``rules`` names one or more rules of the specification, each by its
-        identifier, in the order of names.  Each is a rule that the charter,
-        or a protocol in it, really breaks.  Not every broken rule is named:
-        the compiler stops at the first one it finds.  A protocol that
-        breaks a rule of section 5 gets the name that a loader gives the
-        same protocol.  The answer holds no sentence and no place;
-        :meth:`compile` raises those, for a person."""
+        On refusal, ``rules`` lists one or more specification rule IDs actually
+        violated by the charter, sorted by name (stopping at the first error).
+        Section 5 protocol errors use the same rule IDs reported by a loader.
+        Unlike :meth:`compile`, prose diagnostics and spans are omitted.
+
+        Args:
+            source: Charter source text.
+
+        Returns:
+            ``{"charter": "accepted"}`` or
+            ``{"charter": "refused", "rules": [...]}``.
+        """
         try:
             self.compile(source)
         except CharterError as refused:
@@ -63,23 +90,45 @@ class Charters:
         return {"charter": ACCEPTED}
 
     def compile_file(self, path: str | Path, name: str | None = None) -> Protocol:
-        """One protocol from a ``.charter`` file.  A file that declares
-        several protocols needs *name*; a file that declares one gives that
-        one."""
+        """Compile a single protocol from a ``.charter`` file.
+
+        Args:
+            path: Filesystem path to the ``.charter`` source file.
+            name: Protocol name to compile. Optional if the file declares
+                exactly one protocol; required otherwise.
+
+        Returns:
+            Compiled :class:`Protocol`.
+
+        Raises:
+            ValueError: If ``name`` is omitted and the file declares zero or
+                multiple protocols.
+            CharterError: On syntax or semantic violations.
+        """
         source = Path(path).read_text(encoding="utf-8")
         module = parse_charter(source)
         if name is None:
             if len(module.protocols) != 1:
                 names = ", ".join(p.name for p in module.protocols) or "none"
-                # The caller's mistake, not the charter's: no rule is broken.
+                # Caller invocation error rather than a charter rule violation.
                 raise ValueError(f"{path} declares {len(module.protocols)} protocols ({names}); pass name=")
             name = module.protocols[0].name
         return self.compiler.compile_one(module, name, source)
 
     def read_file(self, path: str | Path) -> Protocol:
-        """The protocol of a ``.charter`` file, compiled, or of a protocol
-        document in any other file, read.  No verdict is asked for: the
-        loader of :mod:`flint.document` asks for one."""
+        """Load a :class:`Protocol` from either a ``.charter`` source file or a
+        JSON protocol document file.
+
+        Does not require a safety verdict for document files; use
+        :func:`flint.document.load_text` when verdict verification is required.
+
+        Args:
+            path: Path to a ``.charter`` file (compiled) or JSON document file
+                (parsed via :meth:`ProtocolDocument.from_text`).
+
+        Returns:
+            The extracted :class:`Protocol`.
+        """
         path = Path(path)
         if path.suffix == ".charter":
             return self.compile_file(path)

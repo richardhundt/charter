@@ -1,45 +1,29 @@
-"""Equality of two values.
+"""Canonical JSON value equality, IEEE 754 number handling, and strict JSON parsing.
 
-The rules compare values in many places: a key of a candidate against a key
-of a row, a value read against the value produced, an instance against the
-instances already held.  This is the one meaning of "equal" for all of
-them: two values are equal when they are of the same JSON type and are the
-same value.
+All protocol and engine comparisons use :func:`same_value`, which compares
+values by JSON type and value rather than Python equality (where ``True == 1``):
 
-* ``true`` and ``false`` are equal only to themselves; ``true`` is not ``1``.
-* Two numbers are equal when they are the same number: ``1`` and ``1.0`` are.
-  A number is an IEEE 754 double (below), so two numbers are equal when
-  they are the same double.
-* Two strings are equal when they are the same string.
-* ``null`` is equal only to ``null``.
-* Two arrays are equal when they have the same length and equal items, in
-  order.
-* Two objects are equal when they have the same member names and equal
-  values for each, whatever the order of the members.
-* Values of two different JSON types are never equal.
+* Booleans equal only themselves (``True`` does not equal ``1``).
+* Numbers are compared as IEEE 754 binary64 doubles (``1`` equals ``1.0``).
+* Strings equal only identical strings; ``null`` equals only ``null``.
+* Arrays compare element-by-element in order; objects compare by key set and
+  value equality regardless of key order.
+* Values of distinct JSON types are never equal.
 
-The host language's own equality is not used: Python's takes ``True`` for
-``1``, and an engine written in another language would not.  A value is
-compared as it is held, after it was normalised on the way in
-(:func:`flint.model.normal_form.normalize_value`); nothing is normalised here.
+Values are assumed already normalized via
+:func:`flint.model.normal_form.normalize_value`.
 
-**What a number is.**  Every JSON number in a value is an IEEE 754 double
-(binary64): the double nearest to the number that the text writes.  This is
-the number model of RFC 8785 (sections 3.1 and 3.2.2.3), and RFC 8259
-(section 6) names it as the one that interoperates.  So:
+Number model
+    Every JSON number is modeled as the nearest finite IEEE 754 binary64 double
+    per RFC 8785 sections 3.1 and 3.2.2.3 (and RFC 8259 section 6):
 
-* ``1``, ``1.0`` and ``1e0`` are one number;
-* an integer is exact within ±(2^53 − 1) (:data:`MAX_SAFE_INTEGER`), and
-  beyond that it is the nearest double: ``9007199254740993`` is
-  ``9007199254740992``;
-* a text that no finite double is nearest to, such as ``1e400``, is not a
-  value, and neither are infinity and not-a-number;
-* a value that needs more digits than a double has is carried in a string,
-  as a ``Decimal`` is.
-
-The host's integers of any length are not used as such: :func:`double_of`
-gives the double of a host number, and :func:`number_form` the one form in
-which this implementation holds a double.
+    * ``1``, ``1.0``, and ``1e0`` represent the same number.
+    * Integers are exact within ±(2^53 − 1) (:data:`MAX_SAFE_INTEGER`); larger
+      integers round to the nearest double (e.g., ``9007199254740993`` becomes
+      ``9007199254740992``).
+    * Non-finite numbers (``NaN``, ``±Infinity``, or overflowing literals such
+      as ``1e400``) are rejected.
+    * Arbitrary-precision numbers (such as ``Decimal``) are carried as strings.
 """
 
 from __future__ import annotations
@@ -51,22 +35,16 @@ from enum import StrEnum
 from typing import Any
 
 MAX_SAFE_INTEGER = 2**53 - 1
-"""The largest integer that a double holds exactly together with every
-integer below it; its negation is the smallest."""
+"""Largest integer exactly representable in IEEE 754 binary64 (2^53 - 1)."""
 
 
 def is_number(value: Any) -> bool:
-    """Whether *value* is a number of the host that can stand for a JSON
-    number: an integer or a float.  ``true`` and ``false`` are never
-    numbers."""
+    """Return whether ``value`` is an ``int`` or ``float`` (excluding ``bool``)."""
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
 def double_of(value: Any) -> float | None:
-    """The IEEE 754 double that the number *value* is: the double nearest to
-    it.  ``None`` when *value* is not a number, and when no finite double is
-    nearest to it (an infinity, not-a-number, or an integer too long for a
-    double)."""
+    """Convert ``value`` to its nearest finite IEEE 754 double, or ``None`` if invalid."""
     if not is_number(value):
         return None
     try:
@@ -79,25 +57,28 @@ def double_of(value: Any) -> float | None:
 
 
 def number_form(double: float) -> int | float:
-    """The form in which this implementation holds the finite *double*: a
-    host integer when it has no fraction and is within ±(2^53 − 1), and a
-    host float otherwise.  Minus zero is zero.  The choice changes no
-    value: it makes the host write ``1`` where RFC 8785 writes ``1``."""
+    """Represent a finite ``double`` as ``int`` if integral within ±(2^53 − 1), else ``float``.
+
+    Normalizes ``-0.0`` to ``0`` so Python serialization matches RFC 8785 for
+    integral values.
+    """
     if double.is_integer() and -MAX_SAFE_INTEGER <= double <= MAX_SAFE_INTEGER:
         return int(double)
     return double
 
 
 def same_value(a: Any, b: Any) -> bool:
-    """Whether *a* and *b* are equal as JSON values (the module's doc)."""
+    """Return whether ``a`` and ``b`` are equal under JSON value semantics.
+
+    Raises:
+        TypeError: If either argument is not a valid JSON value (including
+            non-finite numbers).
+    """
     if type(a) is str and type(b) is str:
-        # A shortcut, for speed only: two strings.  It decides nothing that
-        # the cases below would decide another way, and a port can leave it
-        # out.
+        # Fast path for the common string-to-string comparison.
         return a == b
-    # One case for each JSON kind, and after it the case of one value of
-    # that kind beside a value of another, which is never equal.  ``true``
-    # and ``false`` come before the numbers: the host counts them as numbers.
+    # Match each JSON kind paired with itself, then paired with any other kind
+    # (always False). Booleans must precede ints because bool subclasses int.
     match a, b:
         case bool(), bool():
             return a is b
@@ -108,7 +89,7 @@ def same_value(a: Any, b: Any) -> bool:
         case (None, _) | (_, None):
             return False
         case (int() | float()), (int() | float()):
-            # Two numbers are compared as doubles, never as the host's integers.
+            # Compare as IEEE 754 doubles, not arbitrary-precision Python ints.
             first, second = double_of(a), double_of(b)
             if first is None or second is None:
                 raise TypeError(f"{a!r} and {b!r} are not both JSON values")
@@ -130,10 +111,7 @@ def same_value(a: Any, b: Any) -> bool:
 
 
 def kind_of(value: Any) -> str:
-    """The JSON kind of *value*, in the words a refusal uses: ``null``, ``a
-    boolean``, ``a number``, ``a string``, ``a list`` or ``an object``.  A
-    refusal names the kind this way and never by the host's name for a
-    type."""
+    """Return the diagnostic JSON type phrase for ``value`` (e.g. ``'a string'``, ``'an object'``)."""
     match value:
         case None:
             return "null"
@@ -152,12 +130,12 @@ def kind_of(value: Any) -> str:
 
 
 def among(value: Any, values: Iterable[Any]) -> bool:
-    """Whether *value* is equal (:func:`same_value`) to one of *values*."""
+    """Return whether ``value`` matches any element of ``values`` under :func:`same_value`."""
     return any(same_value(value, v) for v in values)
 
 
 class TextFault(StrEnum):
-    """Why a text is refused as a JSON value (:func:`parse_json_text`)."""
+    """Failure categories reported by :func:`parse_json_text`."""
 
     NOT_JSON = "the text is not JSON"
     MEMBER_TWICE = "a member is written twice in one object"
@@ -167,9 +145,11 @@ class TextFault(StrEnum):
 
 
 class TextRefused(ValueError):
-    """A text that :func:`parse_json_text` refuses.  ``fault`` says why, so
-    that a caller can name the rule that the text breaks; the text of the
-    error is a sentence for a person."""
+    """Raised when :func:`parse_json_text` rejects invalid JSON input.
+
+    Attributes:
+        fault: Structured :class:`TextFault` category for rule mapping.
+    """
 
     fault: TextFault
 
@@ -192,8 +172,7 @@ def _no_constant(name: str) -> Any:
 
 
 def _number_of_text(text: str) -> int | float:
-    """The number that the JSON *text* writes: the double nearest to it, in
-    the form of :func:`number_form`."""
+    """Parse a JSON numeric literal into its nearest finite double via :func:`number_form`."""
     double = float(text)
     if not math.isfinite(double):
         raise TextRefused(TextFault.NO_NUMBER, f"the number {text} is not a JSON value here: no finite double is nearest to it")
@@ -201,18 +180,19 @@ def _number_of_text(text: str) -> int | float:
 
 
 HALF_OF_A_PAIR = "a string holds half of a surrogate pair, which is no character"
-"""The words of a refusal of a string with half of a surrogate pair."""
+"""Default diagnostic message for a lone UTF-16 surrogate code point."""
 
 TOO_DEEP = "the text is nested deeper than this reader reads"
-"""The words of a refusal of a text that is nested too deep."""
+"""Default diagnostic message when JSON nesting exceeds the parser recursion limit."""
 
 
 def has_half_of_a_pair(text: str) -> bool:
-    """Whether the string *text* holds half of a surrogate pair that stands
-    alone: a code point from U+D800 to U+DFFF.  It is no character, and
-    UTF-8 cannot write it.  In a string that a JSON text wrote, the two
-    halves of a pair are one character already, so a half that is left
-    stood alone."""
+    """Return whether ``text`` contains a lone UTF-16 surrogate (U+D800–U+DFFF).
+
+    Valid surrogate pairs in JSON escape sequences decode to a single scalar
+    code point, so any remaining surrogate code unit is unpaired and invalid in
+    UTF-8.
+    """
     for character in text:
         if 0xD800 <= ord(character) <= 0xDFFF:
             return True
@@ -220,8 +200,7 @@ def has_half_of_a_pair(text: str) -> bool:
 
 
 def holds_half_of_a_pair(value: Any) -> bool:
-    """Whether a string in the JSON value *value*, at any depth, holds half
-    of a surrogate pair.  The name of a member is a string too."""
+    """Return whether any string value or object key in ``value`` contains a lone surrogate."""
     match value:
         case str():
             return has_half_of_a_pair(value)
@@ -242,13 +221,12 @@ def holds_half_of_a_pair(value: Any) -> bool:
 
 
 def nests_deeper_than(value: Any, limit: int) -> bool:
-    """Whether the depth of nesting of the JSON value *value* is more than
-    *limit*.  The depth of a value that is not a list and not an object is
-    0; that of an empty list or object is 1; that of any other list or
-    object is 1 more than the largest depth of a value in it.
+    """Return whether the container nesting depth of ``value`` exceeds ``limit``.
 
-    It stops as soon as the answer is known, so it never goes deeper into
-    *value* than *limit* and one more."""
+    Scalars have depth 0; empty containers have depth 1; non-empty containers
+    have depth ``1 + max(child depths)``. Short-circuits once depth exceeds
+    ``limit``.
+    """
     match value:
         case list() | tuple():
             members: Iterable[Any] = value
@@ -265,23 +243,24 @@ def nests_deeper_than(value: Any, limit: int) -> bool:
 
 
 def parse_json_text(text: str) -> Any:
-    """The JSON value that *text* writes, or a :class:`TextRefused`, which
-    is a ``ValueError`` that says why.
+    """Parse ``text`` under strict Flint JSON rules.
 
-    Every number is read as a double (the module's doc), so ``1.0`` is the
-    number ``1`` and a long integer is the double nearest to it.  A number
-    that no finite double is nearest to is refused.
+    Enforces IEEE 754 binary64 number conversion (rejecting overflowing or
+    non-finite numbers), rejects duplicate object keys, rejects non-standard
+    constants (``NaN``, ``Infinity``, ``-Infinity``), rejects lone UTF-16
+    surrogates in strings or object keys, and converts parser ``RecursionError``
+    into :class:`TextRefused` with ``TextFault.TOO_DEEP``. Document-level depth
+    limits are enforced separately via :func:`nests_deeper_than`.
 
-    Three things that many JSON parsers let through are refused here, and a
-    port has to ask the same of its parser or check them itself: a member
-    written twice in one object; the words ``NaN``, ``Infinity`` and
-    ``-Infinity``, which are not JSON; and a string, or the name of a
-    member, with half of a surrogate pair.
+    Args:
+        text: Raw JSON string to parse.
 
-    A text that is nested deeper than the host's parser reads is refused
-    too, and is not an error of the host.  That limit is the host's.  The
-    limit of the specification is for the text of a protocol document, and
-    the reader of a document counts it (:func:`nests_deeper_than`)."""
+    Returns:
+        Parsed JSON value with numbers normalized via :func:`number_form`.
+
+    Raises:
+        TextRefused: If ``text`` violates JSON syntax or strict value rules.
+    """
     try:
         value = json.loads(
             text, object_pairs_hook=_no_member_twice, parse_constant=_no_constant,

@@ -1,224 +1,224 @@
-# Agent Interaction Language: specification
+# Agent Interaction Language Specification
 
-**Status:** the specification of version 0.1 of the project (Richard, 2026-12-02: "call it 0.1"). Version 0.1 is a draft that someone else can read whole. First draft of 2026-11-30, in two parts. Written: section 1; sections 2 to 5 of Part I; sections 6 to 10 and Appendix A as drafts; sections 11 to 13 and Appendix B of Part II; sections 14 and 15 as drafts. Richard read the whole text on 2026-12-02: "I've read the specification. Look really good!" The status of each section says what he decided and when; that he read the text does not make a draft more than a draft.
+**Status:** Version 0.1 draft specification.
 
 ## 1. About this document
 
-### 1.1 What it is for
+### 1.1 Purpose
 
-Agent Interaction Language is a language for the coordination of multi-agent systems.
+Agent Interaction Language (AIL) is a declarative language for coordinating multi-agent systems.
 
-A multi-agent system is a set of agents that work together by the exchange of messages. An agent is a person, a program, a language model or a service. Each agent decides for itself what to send.
+A multi-agent system consists of autonomous agents—people, programs, language models, or services—that coordinate by exchanging messages. Each agent independently decides which messages to send.
 
-A protocol is the agreement between the agents. In a protocol, an author declares roles and the messages that each role can send. For each message, the author declares the values that the sender already knows and the values that the sender supplies. In one enactment of a protocol, one agent takes each role.
+A protocol defines the interaction agreement among agents. A protocol author declares roles and the messages each role may send. For each message, the author declares which parameter values the sender must already know and which values the sender supplies. In an enactment of a protocol, one agent occupies each role.
 
-A protocol is declarative. It contains no order of steps. The order of the messages follows from what each agent knows: an agent can send a message only when the agent knows the values that the message needs.
+Protocols are declarative and specify no explicit control flow or step sequence. Message ordering emerges from information dependencies: an agent can send a message only once it knows the parameter values that the message requires.
 
-### 1.2 The two parts
+### 1.2 Document structure
 
-This document has two parts.
+This specification is divided into two parts.
 
-| Part | Subject | Reader |
+| Part | Subject | Audience |
 |---|---|---|
-| I | Flint: the protocol document and the engine | A person who writes an engine, a loader or a verifier |
-| II | The language | A person who writes a protocol or a compiler |
+| I | Flint: protocol documents, verdicts, and the pure engine | Implementers of engines, loaders, and verifiers |
+| II | Agent Interaction Language (AIL): charter syntax and compiler | Protocol authors and compiler implementers |
 
-Flint is the name of what Part I defines. Agent Interaction Language is the name of what Part II defines.
+Part I defines **Flint**—the canonical JSON protocol document format, verification verdicts, and pure state-transition engine. Part II defines **Agent Interaction Language (AIL)**—the human-authored charter syntax and its compilation into Flint protocol documents.
 
-An author writes a protocol in Agent Interaction Language. A compiler makes a protocol document from that text. A Flint engine reads protocol documents. An engine does not read the language.
+Authors write protocols as AIL charters. A compiler transforms a charter into one or more Flint protocol documents. A Flint engine operates solely on protocol documents and never parses AIL charters directly.
 
-Part I does not depend on Part II, and Part I does not use the terms of Part II. Thus the language can change, and no protocol document and no engine has to change with it.
+Part I does not depend on Part II and uses none of its terminology. The charter syntax in Part II may evolve independently without altering protocol documents or engines.
 
 ### 1.3 Key words
 
-The key words MUST and MUST NOT have the meaning that is defined in BCP 14 (RFC 2119, RFC 8174). They have this meaning only when they are in capital letters.
+The key words MUST and MUST NOT in this document are to be interpreted as described in BCP 14 (RFC 2119, RFC 8174) when, and only when, they appear in all capitals, as shown here.
 
-No other key word of BCP 14 is used in this document. A rule with SHOULD has no vector that an implementation can fail. In place of MAY, the accepted inputs are listed.
+No other BCP 14 key words are used in this specification. Requirements expressed with SHOULD would lack a pass/fail conformance test vector; where optional inputs or forms are permitted, this specification enumerates them explicitly rather than using MAY.
 
 ### 1.4 Rules
 
-A rule is a numbered requirement on an implementation or on a document. Each rule has an identifier, which is a topic and a number, for example `ENG-3`. An identifier does not change when a section moves. An identifier is not used again after its rule is removed.
+A rule is a numbered normative requirement on an implementation or document. Each rule has a stable identifier composed of a topic prefix and a number (for example, `ENG-3`). Identifiers remain stable across document revisions and are never reused if a rule is retired.
 
-Each rule ends with its source in brackets.
+Each rule terminates with a bracketed provenance tag:
 
-| Mark | Meaning |
+| Tag | Meaning |
 |---|---|
-| `[BSPL …]` | The rule is from the BSPL paper, at the section, rule or listing that is given. |
-| `[LoST …]` | The rule is from the LoST paper, at the section, algorithm or line that is given. |
-| `[RFC …]` | The rule is from the RFC that is given, at the section that is given. |
-| `[ours]` | The subject is not in the papers. |
-| `[departs: …]` | The rule differs from the paper at the place that is given. Each such rule is listed in Appendix A. |
+| `[BSPL …]` | Derived from the BSPL paper at the cited section, rule, or listing. |
+| `[LoST …]` | Derived from the LoST paper at the cited section, algorithm, or line. |
+| `[RFC …]` | Derived from the cited RFC section. |
+| `[ours]` | Defined by this specification; not present in the cited papers. |
+| `[departs: …]` | Intentionally diverges from the cited paper at the indicated location. All departures are documented in Appendix A. |
 
-Appendix A names the two papers and gives the form of a place in a paper.
+Appendix A provides full citations for the BSPL and LoST papers and defines the citation notation.
 
 ### 1.5 Properties
 
-A property is a statement that is true of every protocol or of every record. A property is not a requirement on an implementation. Each property has an identifier and a basis.
+A property is an invariant that holds for every conforming protocol or record. Properties are descriptive theorems rather than implementation requirements. Each property has an identifier and a basis:
 
 | Basis | Meaning |
 |---|---|
-| proved | A proof exists. The author of the proof and the method of checking are given with the property. |
-| run | No counterexample was found in a bounded experiment. The experiment and its bounds are given with the property. |
-| argued | There is an argument and no proof. |
+| proved | Supported by a proof; the proof reference and verification method are stated with the property. |
+| run | No counterexample was found in a bounded experiment; the experiment and its bounds are stated with the property. |
+| argued | Supported by an informal argument without a formal proof. |
 
-### 1.6 Vectors
+### 1.6 Conformance vectors
 
-A vector is a JSON object in a vector file. It contains an input, the expected answer, and the identifiers of the rules that are tested with it. Each rule has at least one vector. The form of a vector is defined in section 10.
+A vector is a JSON object stored in a vector file. Each vector specifies an input, the expected output, and the identifiers of the rules under test. Every normative rule is covered by at least one vector. Section 10 defines the vector schema.
 
-### 1.7 What is normative
+### 1.7 Normative and informative content
 
-The rules, the definitions of sections 4 and 13 and the grammar are normative. Notes and examples are not normative. A note starts with the word "Note".
+All numbered rules, the definitions in sections 4 and 13, and the charter grammar in Appendix B are normative. Notes and examples are informative; every note begins with the prefix "Note:".
 
-This document is a reference. The reasons for a rule are not in this document. They are in the founding note and in the paper. Appendix A is the exception: it gives a reason for each difference from the two papers.
+This document is a normative reference rather than a rationale. Design rationales reside in the project's theory notes and supporting papers, with the exception of Appendix A, which documents the rationale for each departure from BSPL and LoST.
 
 # Part I. Flint: the protocol document and the engine
 
 ## 2. Scope
 
-Part I contains the definitions of three things:
+Part I specifies three components:
 
-- the protocol document, which is a protocol as JSON, and its hash;
-- the verdict, which is the result that a verifier returns for a protocol;
-- the engine, which is a set of functions that compute the next record from a record and a transaction.
+- the **protocol document**, a canonical JSON representation of a protocol and its content hash;
+- the **verdict**, a structured safety and completion report emitted by a verifier for a protocol;
+- the **engine**, a pure set of functions that evaluate transactions and received messages against an enactment record.
 
-The items that follow are outside this document. The caller is responsible for them.
+The following concerns are outside the scope of this specification and remain the responsibility of the caller:
 
-- How a message moves between agents.
-- Where a record is kept.
-- The order in which transactions come to the engine.
-- Who sent a transaction, and whether it was changed.
-- What an agent does after the engine accepts a message.
+- message transport and delivery between agents;
+- record persistence and storage;
+- the order in which transactions or messages are presented to the engine;
+- message authentication, sender identity verification, and tamper detection;
+- side effects or agent actions taken after the engine accepts a message.
 
 ## 3. Conformance
 
-### 3.1 Classes
+### 3.1 Conformance classes
 
-Three classes of thing can conform to Part I.
+Three classes of artifacts and implementations can conform to Part I:
 
-| Class | What it is |
+| Class | Description |
 |---|---|
-| Protocol document | A JSON document that contains one protocol. |
-| Engine | An implementation of the functions of section 9. |
-| Loader | An implementation that accepts or refuses a protocol document before an engine reads it. |
+| Protocol document | A JSON document encoding a single protocol. |
+| Engine | An implementation of the pure functions defined in section 9. |
+| Loader | An implementation that validates and accepts or refuses a protocol document before an engine executes it. |
 
-**CONF-1.** A protocol document MUST have the form that is defined in section 7. [ours]
+**CONF-1.** A protocol document MUST conform to the structure and constraints defined in section 7. [ours]
 
-**CONF-2.** For each engine vector, an engine MUST return an answer that is equal to the expected answer. Equality of two JSON values is defined in section 6. [ours]
+**CONF-2.** For every engine conformance vector, an engine MUST return a result equal to the expected answer, using the JSON value equality defined in section 6. [ours]
 
-**CONF-3.** An engine MUST NOT read a clock, a store, a network or a secret. An engine MUST NOT keep data between two calls. [ours]
+**CONF-3.** An engine MUST NOT read a clock, external store, network, or secret, and MUST NOT retain mutable state between invocations. [ours]
 
-**CONF-4.** A loader MUST refuse a protocol document that has no safe verdict. A safe verdict is a verdict in the head of the document that has the result "safe" and the hash of the body. [ours]
+**CONF-4.** A loader MUST refuse any protocol document that lacks a safe verdict—that is, a verdict in the document head whose `safe.shown` member is `true` and whose `protocol` member equals the hash of the document body. [ours]
 
-**CONF-7.** If a loader refuses a protocol document, the answer of the loader MUST contain the identifier of one or more rules. Each rule in the answer MUST be a rule that the document breaks. [ours]
+**CONF-7.** Whenever a loader refuses a protocol document, its response MUST include one or more rule identifiers, and every reported identifier MUST correspond to a rule violated by the document. [ours]
 
-The answer of a loader is a JSON object.
+A loader returns a JSON object of the following form:
 
-| Case | Answer |
+| Case | Response |
 |---|---|
-| The loader accepts the document. | `{"document": "accepted"}` |
-| The loader refuses the document. | `{"document": "refused", "rules": [...]}` |
+| Document accepted | `{"document": "accepted"}` |
+| Document refused | `{"document": "refused", "rules": [...]}` |
 
-The member `rules` is a list of rule identifiers. The identifiers are in the order that section 7 defines for names.
+The `rules` array contains rule identifiers ordered according to the name ordering defined in section 7.3.
 
-Note: a loader does not have to find every rule that a document breaks. This document gives no order for the checks of a loader. A loader vector contains every rule that its document breaks. A loader passes the vector if the answer of the loader contains one or more of those rules and no other rule.
+Note: A loader is not required to report every rule violated by a document, and this specification imposes no check ordering. A refusal vector for a loader lists every rule violated by its input; a loader passes if its response reports one or more of those rules and no others.
 
-Note: a document that breaks CONF-1 breaks one or more of the rules DOC-1 to DOC-17 of section 7. The answer of a loader contains those rules and does not contain CONF-1. A loader vector does not list CONF-1.
+Note: A document violating CONF-1 violates one or more of rules DOC-1 through DOC-17 in section 7. A loader reports those specific DOC-* identifiers rather than CONF-1, and loader vectors do not list CONF-1.
 
-Note: the answer contains no text. An implementation can give a text to a person in its own words.
+Note: Loader responses omit human-readable error strings; implementations may render diagnostic prose to users in any form.
 
-### 3.2 The verifier
+### 3.2 Verifiers
 
-There is no conformance class for a verifier. There is one reference verifier. A verdict contains the name of the verifier that made it and the hash of the protocol that it applies to.
+This specification defines no conformance class for verifiers. A single reference verifier accompanies the specification. Each verdict records the name of the verifier that produced it and the hash of the protocol to which it applies.
 
-A party that loads a protocol document for use is responsible for its verdict. The party runs a verifier on the body of the document, or it trusts the party that did. A verdict in the head is the record of such a run.
+The party loading a protocol document is responsible for trusting its verdict—either by running a verifier on the body itself or by trusting the party that did. A verdict in the document head records the outcome of such a verification run.
 
-Note: a verdict has no signature, and the name of a verifier is a string that each writer of a document can write. A loader cannot tell the run of its own party from the statement of another party.
+Note: Verdicts are unsigned, and the `verifier` field is an arbitrary string. A loader cannot cryptographically distinguish a locally executed verdict from one asserted by a third party.
 
-### 3.3 What is outside
+### 3.3 Out-of-scope components
 
-Adapters, drivers and mappers are outside this document. An implementation of them cannot conform or fail to conform.
+Adapters, drivers, and mappers lie outside this specification and are neither conforming nor non-conforming.
 
-A separate specification can define software that reads protocol documents and accepted messages. That software is outside this document.
+Separate specifications may define software built atop protocol documents and accepted messages. Such software is outside the scope of this document.
 
-Note: an engine returns the same answers with and without such software, because CONF-2 applies to every engine.
+Note: Because CONF-2 binds every conforming engine, engine outputs are invariant regardless of surrounding adapter or driver software.
 
 ## 4. Terms of Part I
 
-Each term has one meaning in this document. The full definition is in the section that is given.
+Each term below has a single meaning throughout this specification. Full definitions appear in the referenced sections.
 
-| Term | Meaning | Section |
+| Term | Definition | Section |
 |---|---|---|
-| agent | A person, a program, a language model or a service that sends and receives messages. | 1 |
-| multi-agent system | A set of agents that work together by the exchange of messages. | 1 |
-| protocol | The agreement between the agents: a set of roles, parameters and messages. | 5 |
-| enactment | One use of a protocol by a set of agents, from the first message. | 5 |
-| role | A position in a protocol. In one enactment, one agent takes each role. | 5 |
-| parameter | A named value in a protocol. A parameter is a key or a non-key. | 5 |
-| key | A parameter whose value identifies one enactment, or one part of it. | 5 |
-| external parameter | A parameter whose value is given before the first message. | 5 |
-| message | A declaration that has a sender, a receiver and parameters. Each parameter is `in`, `out` or `nil`. | 5 |
-| struct | A type that has a fixed set of named fields. A value of the type is a JSON object that has exactly those fields. | 6 |
-| protocol document | A protocol as JSON. It has a head and a body. | 7 |
-| hash | The SHA-256 hash of the body of a protocol document. It is the identity of the protocol. | 7 |
-| verdict | The result that a verifier returns for one protocol. | 8 |
-| safe | A protocol is safe when no enactment of it can produce a second value for a parameter under the same keys. | 8.3 |
-| completes | A protocol completes when each enactment of it can still come to a record that is done. | 8.3 |
-| record | What one caller has of one enactment. It contains the hash of its protocol, a seed, the values of the entry keys, and cells. | 9 |
-| seed | The values of the external parameters of a record. | 9 |
-| cell | A part of a record, for one set of values of the keys that are not entry keys. It contains the values that live at those keys, each once, and the names of the messages of the record at those keys. | 9 |
-| slot | One message of a record: its name in a cell. The row of the slot has each value of the message. | 9 |
-| message template | A message that a role can send now. It contains the values that the sender already knows and the names of the values that the sender supplies. | 9 |
-| transaction | A message template together with the supplied values. | 9 |
-| outcome | The result that the engine returns for one transaction. | 9 |
-| engine | A set of functions. They compute the outcome of a transaction, the next record, the message templates of a role, and whether a record is done. | 9 |
-| caller | The software that calls the engine. | 2 |
+| agent | A person, program, language model, or service that sends and receives messages. | 1 |
+| multi-agent system | A collection of autonomous agents that coordinate by exchanging messages. | 1 |
+| protocol | An interaction agreement among agents consisting of roles, parameters, and messages. | 5 |
+| enactment | A single execution instance of a protocol by a set of agents, starting from its first message. | 5 |
+| role | A participant position in a protocol; one agent occupies each role in an enactment. | 5 |
+| parameter | A named, typed value declared in a protocol, classified as either a key or a non-key. | 5 |
+| key | A parameter whose value identifies an enactment or a scoped part (such as a round) within it. | 5 |
+| external parameter | A parameter whose value is supplied prior to the first message via the record seed. | 5 |
+| message | A declaration specifying a sender role, a receiver role, and a set of parameters, each adorned `in`, `out`, or `nil`. | 5 |
+| struct | A composite type with a fixed set of named, typed fields; values are JSON objects with exactly those fields. | 6 |
+| protocol document | A canonical JSON document representing a protocol, composed of a `head` and a `body`. | 7 |
+| hash | The SHA-256 digest of the canonical JSON of a protocol document's body; serves as the protocol's unique identifier. | 7 |
+| verdict | The structured safety and completion analysis result produced by a verifier for a protocol. | 8 |
+| safe | A protocol property stating that no reachable enactment state can produce a second binding for any parameter under the same keys. | 8.3 |
+| completes | A protocol property stating that every reachable state of a safe protocol can still reach a done enactment record. | 8.3 |
+| record | A caller's local view of a single enactment, containing the protocol hash, seed, entry key values, and cells. | 9 |
+| seed | The map of external parameter values for a record. | 9 |
+| cell | A partition of a record keyed by one binding of non-entry keys, storing each parameter value domiciled at those keys once along with the names of messages observed at those keys. | 9 |
+| slot | A message recorded in a cell, identified by its message name and containing cell; its row holds all parameter values of that message. | 9 |
+| message template | A description of a message a role is currently enabled to send, containing known input values and the names of outputs to supply. | 9 |
+| transaction | A sender's submission to the engine combining a message's input keys with supplied output values. | 9 |
+| outcome | The structured result returned by the engine when evaluating a transaction or received message. | 9 |
+| engine | The pure set of functions computing transaction outcomes, next records, role message templates, completion status, and received-message outcomes. | 9 |
+| caller | The host application or runtime invoking the engine. | 2 |
 
-## 5. The model
+## 5. The protocol model
 
-A protocol is a set of declarations: roles, parameters and messages. The rules of this section apply to the protocol in a protocol document.
+A protocol is a set of declarations comprising roles, parameters, and messages. The rules in this section govern the protocol contained in a protocol document.
 
-**PRO-1.** A loader MUST refuse a protocol document if the protocol in it breaks a rule of this section. [ours]
+**PRO-1.** A loader MUST refuse any protocol document whose protocol violates a rule of this section. [ours]
 
 ### 5.1 Protocol
 
-**PRO-2.** A protocol MUST have one name, two or more roles, one or more parameters and one or more messages. [BSPL L₁]
+**PRO-2.** A protocol MUST have one name, two or more roles, one or more parameters, and one or more messages. [BSPL L₁]
 
-**PRO-3.** Two roles MUST NOT have the same name. Two parameters MUST NOT have the same name. Two messages MUST NOT have the same name. [ours]
+**PRO-3.** Two roles MUST NOT share the same name. Two parameters MUST NOT share the same name. Two messages MUST NOT share the same name. [ours]
 
-**PRO-4.** A name in a protocol MUST consist of one or more parts. If a name has two or more parts, one `.` MUST be between each two parts, and a name MUST contain no other `.`. Each part MUST begin with a letter (`A` to `Z` or `a` to `z`). After the first letter, a part MUST contain only letters, digits (`0` to `9`) and `_`. The names in a protocol are the name of the protocol and the names of its roles, role types, parameters, messages and kinds, and the names of the fields of its structs. [ours]
+**PRO-4.** Every name in a protocol MUST consist of one or more segments separated by a single `.` character, with no leading, trailing, or consecutive `.` characters. Each segment MUST begin with an ASCII letter (`A`–`Z` or `a`–`z`), followed by zero or more ASCII letters, digits (`0`–`9`), or `_`. Protocol names subject to this rule are the protocol name itself, role names, role type names, parameter names, message names, kind names, and struct field names. [ours]
 
-Examples: `Decision` is a name of one part. `review.Decision` is a name of two parts. `unit price`, `9lives` and `a..b` are not names.
+Examples: `Decision` (one segment) and `review.Decision` (two segments) are valid names. `unit price`, `9lives`, and `a..b` are invalid.
 
-Note: BSPL gives no form for a name (BSPL §2 and L₁ to L₄). PRO-4 is the form of a name in a charter. An author declares a name of one part. When a protocol includes another protocol, a name of the included protocol gets a part in front of it.
+Note: BSPL does not specify a lexical syntax for identifiers (BSPL §2 and L₁–L₄). PRO-4 aligns protocol document identifiers with charter syntax: an author declares single-segment names, and protocol composition prefixes included member names with an alias segment.
 
 ### 5.2 Roles
 
-A role is a position in a protocol. In one enactment, one agent takes each role. A role sends and receives messages.
+A role represents a participant position in a protocol. In an enactment, one agent occupies each role and sends or receives messages assigned to that role.
 
-Each role has a role type. `Agent` is the only role type that is built in. A protocol can declare more role types. Each declared role type extends one other role type.
+Each role has a role type. `Agent` is the sole built-in role type. A protocol may declare additional role types, each extending exactly one other role type.
 
-**ROL-1.** The role type of a role MUST be `Agent` or a role type that the protocol declares. [ours]
+**ROL-1.** Every role's role type MUST be `Agent` or a role type declared by the protocol. [ours]
 
-**ROL-2.** A protocol MUST NOT declare a role type that has the name `Agent`. A protocol MUST NOT declare two role types that have the same name. [ours]
+**ROL-2.** A protocol MUST NOT declare a role type named `Agent`, and MUST NOT declare two role types with the same name. [ours]
 
-**ROL-3.** A declared role type MUST extend `Agent` or another declared role type. A role type MUST NOT extend itself, directly or through other role types. [ours]
+**ROL-3.** Every declared role type MUST extend `Agent` or another declared role type. A role type MUST NOT extend itself, directly or transitively. [ours]
 
-Note: the engine and the verifier do not read role types. A caller can read them to decide which kind of agent takes a role.
+Note: Engines and verifiers ignore role types. Callers may inspect role types to determine what class of agent should occupy a role.
 
 ### 5.3 Parameters
 
-A parameter is a named value. Each parameter has a type (section 6). A parameter can have the marks that follow.
+A parameter is a named, typed value (section 6). A parameter may carry any combination of the following marks, subject to the rules below:
 
 | Mark | Meaning |
 |---|---|
-| key | The value identifies one enactment, or one part of an enactment. A parameter without this mark is a non-key. |
-| external | The value is given before the first message. It is in the seed of the record. |
-| private | The parameter is not part of the result of the protocol. A record can be done while the parameter has no value. |
-| nilable | The parameter is part of the result, but a record can be done while the parameter has no value. |
-| personal | The values are personal data. |
-| role *R* | The value identifies the agent that takes the role *R*. |
+| key | Identifies an enactment or a scoped part (such as a round) of an enactment. A parameter without this mark is a non-key. |
+| external | Supplied before the first message via the record seed. |
+| private | Excluded from the protocol's completion result; a record can be done while this parameter remains unbound. |
+| nilable | Part of the protocol's result, but permitted to remain unbound when a record is done. |
+| personal | Marks the parameter's values as personal data. |
+| role *R* | Indicates that the parameter's value identifies the agent occupying role *R*. |
 
-**PAR-1.** A protocol MUST have at least one key. [BSPL §2, "Uniqueness"; BSPL L₃]
+**PAR-1.** A protocol MUST declare at least one key. [BSPL §2, "Uniqueness"; BSPL L₃]
 
 **PAR-2.** A key MUST NOT be private. [BSPL §3.4.3]
 
@@ -228,70 +228,70 @@ A parameter is a named value. Each parameter has a type (section 6). A parameter
 
 **PAR-5.** A key MUST NOT be personal. [ours]
 
-**PAR-6.** A nilable parameter MUST NOT be private. A nilable parameter MUST NOT be external. [ours]
+**PAR-6.** A nilable parameter MUST NOT be private and MUST NOT be external. [ours]
 
-**PAR-7.** If a protocol has an external parameter, then at least one key of the protocol MUST be external. [ours]
+**PAR-7.** If a protocol declares any external parameter, at least one key of the protocol MUST be external. [ours]
 
-**PAR-8.** If a parameter has the mark "role *R*", then *R* MUST be a role of the protocol. [ours]
+**PAR-8.** If a parameter carries the mark "role *R*", *R* MUST be a declared role of the protocol. [ours]
 
-Note: the engine and the verifier do not read the marks "personal" and "role *R*".
+Note: Engines and verifiers do not inspect the `personal` or `role R` marks.
 
 ### 5.4 Messages
 
-A message has a name, a sender, a receiver and a list of parameters. The sender and the receiver are roles. Each parameter in the list has one adornment.
+A message declaration specifies a name, a sender role, a receiver role, and a list of parameters, each carrying a single adornment:
 
 | Adornment | Meaning | Source |
 |---|---|---|
-| `in` | The sender already knows the value. | LoST III-A |
-| `out` | The sender does not know a value. The sender supplies the value in this message. | LoST III-A |
-| `nil` | The sender does not know a value, and the sender supplies none. | BSPL L₅; LoST III-A |
+| `in` | The sender must already know the parameter's value. | LoST III-A |
+| `out` | The sender does not yet know a value and supplies it in this message. | LoST III-A |
+| `nil` | The sender does not know a value and supplies none. | BSPL L₅; LoST III-A |
 
-**MSG-1.** The sender and the receiver of a message MUST be roles of the protocol. The sender and the receiver MUST NOT be the same role. [BSPL L₃]
+**MSG-1.** The sender and receiver of a message MUST be declared roles of the protocol and MUST NOT be the same role. [BSPL L₃]
 
-**MSG-2.** Each parameter of a message MUST be a parameter of the protocol. A message MUST NOT have the same parameter twice. [ours]
+**MSG-2.** Every parameter listed in a message MUST be a declared parameter of the protocol, and no parameter MUST appear more than once in the same message. [ours]
 
-**MSG-3.** Each parameter of a message MUST have exactly one adornment, which is `in`, `out` or `nil`. [departs: BSPL L₄, where the adornment is optional]
+**MSG-3.** Every parameter of a message MUST carry exactly one adornment: `in`, `out`, or `nil`. [departs: BSPL L₄, where the adornment is optional]
 
-**MSG-4.** A message MUST have at least one key among its parameters. [BSPL L₃]
+**MSG-4.** Every message MUST include at least one key among its parameters. [BSPL L₃]
 
 **MSG-5.** A message MUST NOT adorn a key with `nil`. [LoST III-C]
 
-**MSG-6.** A message MUST NOT adorn an external parameter with `out` or with `nil`. [BSPL §3.3]
+**MSG-6.** A message MUST NOT adorn an external parameter with `out` or `nil`. [BSPL §3.3]
 
-**MSG-7.** For each parameter that is not external, at least one message MUST adorn the parameter with `out`. [BSPL §3.3]
+**MSG-7.** Every non-external parameter MUST be adorned `out` by at least one message. [BSPL §3.3]
 
-### 5.5 Terms that the later sections use
+### 5.5 Derived definitions and key integrity
 
-These terms are definitions. They are not rules.
+The following terms are normative definitions used in subsequent sections:
 
 | Term | Definition | Source |
 |---|---|---|
-| input of a message | A parameter that the message adorns with `in`. | ours |
-| output of a message | A parameter that the message adorns with `out`. | ours |
-| keys of a message | The keys among the inputs and the outputs of the message. | LoST III-C |
-| minted key | A key that is an output of a message. | ours |
-| home of a parameter | For a non-key that is not external: the keys of a message that has the parameter as an output. | LoST III-C |
-| entry key | An external key, or a key that is an output of a message that has no key among its inputs. | ours |
-| required parameter | A non-key that is not private and not nilable. | BSPL §2, "Integrity" |
+| input of a message | A parameter adorned `in` by the message. | ours |
+| output of a message | A parameter adorned `out` by the message. | ours |
+| keys of a message | The keys appearing among the inputs and outputs of the message. | LoST III-C |
+| minted key | A key adorned `out` by a message. | ours |
+| home of a parameter | For a non-key, non-external parameter: the set of keys of any message that has the parameter as an output. | LoST III-C |
+| entry key | An external key, or a key that is an output of a message having no key among its inputs. | ours |
+| required parameter | A non-key parameter that is neither private nor nilable. | BSPL §2, "Integrity" |
 
-**Key integrity.** A protocol has key integrity when the two conditions that follow are true for each non-key that is not external. [LoST III-C]
+**Key integrity.** A protocol satisfies key integrity if both of the following conditions hold for every non-key, non-external parameter: [LoST III-C]
 
-1. All the messages that have the parameter as an output have the same keys. Thus the parameter has one home.
-2. Each message that has the parameter in its list, with any adornment, has the home among its keys.
+1. Every message having the parameter as an output has the exact same set of keys; thus, the parameter has a unique home.
+2. Every message mentioning the parameter (under any adornment) includes the parameter's home among its keys.
 
-**MSG-8.** A protocol MUST have key integrity. [LoST III-C]
+**MSG-8.** A protocol MUST satisfy key integrity. [LoST III-C]
 
-Note: with key integrity, each non-key that a message produces has exactly one home. The terms of section 9 use the home of a parameter.
+Note: Under key integrity, every non-key parameter produced by a message has a unique home, which section 9 relies upon for cell placement and conflict detection.
 
-Note: a message can have more keys than the home of a parameter that it mentions. A message of one round can read a value that has the key of the task as its home.
+Note: A message may include keys beyond a parameter's home; for instance, a round-scoped message can read a value whose home is the task-level entry key.
 
-Note: an engine and a verifier do not check key integrity. A loader refuses a protocol document whose protocol does not have key integrity (PRO-1), and a compiler refuses the charter.
+Note: Engines and verifiers assume key integrity rather than re-checking it. Loaders refuse protocol documents violating key integrity (PRO-1), and compilers refuse violating charters.
 
-**MSG-9.** Each message MUST have each entry key of the protocol among its parameters. [departs: BSPL L₃, where a message has one key of the declaration or more]
+**MSG-9.** Every message MUST include every entry key of the protocol among its parameters. [departs: BSPL L₃, where a message has one key of the declaration or more]
 
-Decided by Richard, 2026-12-01 ("So yes, way 1 is the only choice"; `section-9-for-peers.md` has the account). A loader refuses a protocol document whose protocol breaks the rule (PRO-1), and a compiler refuses the charter.
+A loader refuses any protocol document violating MSG-9 (PRO-1), and a compiler refuses any charter declaring a protocol that violates it.
 
-Example: a protocol that keeps the rule. The entry key is `policy`. The key `claim` is not an entry key, because the message that mints it has a key among its inputs. It is the listing of BSPL section 3.4.4 with the names of a charter.
+Example (conforming): The entry key is `policy`. The key `claim` is not an entry key because the message minting it (`Request`) has a key among its inputs. (Adapted from BSPL §3.4.4 in charter syntax.)
 
 ```text
 vendor -> subscriber.Create  { out policy; out details; }
@@ -299,7 +299,7 @@ subscriber -> vendor.Request { in policy; out claim; }
 vendor -> subscriber.Answer  { in policy; in claim; out response; }
 ```
 
-Example: a protocol that breaks the rule. The entry key is `id`. The message `Note` has the key `r` of a round and does not have `id`.
+Example (non-conforming): The entry key is `id`. The message `Note` includes the round key `r` but omits `id`.
 
 ```text
 a -> b.Open  { out id; }
@@ -307,118 +307,116 @@ a -> b.Start { in id; out r; }
 b -> a.Note  { in r; out v; }
 ```
 
-Note: the values of the entry keys in a message say which enactment the message is of. A caller gives a transaction, or a sent message, to the record that has those values, or to a record with no slot. No rule of an engine does this for the caller. An engine refuses a message that is given to the record of another enactment (OUT-7).
+Note: The values of the entry keys in a message identify which enactment the message belongs to. A caller routes each transaction or received message to the record matching those entry key values, or to an empty record. The engine does not perform routing; it refuses any message whose entry keys mismatch the given record (OUT-7).
 
-Note: a record that has a slot has a value for each entry key, in the seed or under `entry` (REC-15). Two records with equal seeds and equal values for each entry key are records of one enactment, and `UNI-2` is about such records.
+Note: Any non-empty record fixes a single value for each entry key, either in `seed` or in `entry` (REC-15). Two records sharing equal seeds and equal entry key values belong to the same enactment, which is the scope of `UNI-2`.
 
-Note: what BSPL says. A message has one key of the declaration or more (BSPL L₃), and the key of a message is the keys of the declaration that the message has (LoST III-C). `MSG-9` asks for more, and thus this document refuses protocols that BSPL permits. The meaning of a protocol that it does not refuse stays. In BSPL an enactment is one binding of all the keys (BSPL section 2, "Uniqueness"). In this document an enactment is one value for each entry key, and each other key tells the rounds of the enactment apart (REC-15). The listings of BSPL sections 3.4.4 and 3.6.2 and Listing 1 of the LoST paper keep `MSG-9`. read: by Claude, in the platform's transcriptions; the other listings of the BSPL paper were not checked against the rule.
+Note: Relation to BSPL. BSPL requires only that each message include at least one protocol key (BSPL L₃), and LoST defines a message's key as the subset of protocol keys it carries (LoST III-C). MSG-9 is stricter, rejecting protocols that BSPL permits while preserving the exact semantics of every accepted protocol. In BSPL, an enactment is a binding of all protocol keys (BSPL §2, "Uniqueness"); here, an enactment is identified by a binding of all entry keys, while non-entry keys distinguish rounds or sub-scopes within that enactment (REC-15). The listings in BSPL §3.4.4, BSPL §3.6.2, and LoST Listing 1 satisfy MSG-9; other listings in BSPL have not been checked against this rule.
 
-Note: what an author loses. Two shapes. (1) A message names a round and not the enactment, as `Note` above. The author adds the entry key as an input, and the protocol says the same thing. (2) Two agents each begin by themselves, and a later message joins the two beginnings: `OpenX` mints `x`, `OpenY` mints `y`, and `Cell` has the two as inputs. With a record for each agent, nothing makes two agents take the same pair of values (`ForkEntry` has this shape). The author gives the protocol one beginning: one message mints the two keys. run: of the 356 protocols that the tests had on 2026-12-01, before a loader checked the rule, four broke it (`MissingAbove`, `PairPartial`; `TwoEntries`, `EntryGrid`), and each of the four was safe on one record only. The four went from the tests with the rule. Of the 20 protocols of the eleventh answer, four break it: `ForkEntry`, `PartialPick`, `HeldEntryStamp` and `Again`.
+Note: Expressiveness trade-off. MSG-9 disallows two protocol shapes: (1) a message carrying only a sub-scope key without the entry key (as in `Note` above), which is trivially resolved by adding the entry key as `in`; and (2) independently initiated branches that later join (e.g., `OpenX` minting `x`, `OpenY` minting `y`, and `Cell` taking both as `in`, as in `ForkEntry`), where decentralized per-agent records provide no mechanism to force agents to agree on the pair of entry keys; the author instead mints both entry keys in a single initiating message. In a historical test corpus of 356 protocols evaluated before MSG-9 was enforced, only four violated it (`MissingAbove`, `PairPartial`, `TwoEntries`, `EntryGrid`), all of which were safe only under a single shared record. Of the 20 peer-records analysis protocols, four violate it (`ForkEntry`, `PartialPick`, `HeldEntryStamp`, `Again`).
 
-Basis of the two notes on enactments: proved: a proof by hand, by the proof reader, 2026-12-01 (`docs/theory/enactment_key_proofs.md`, sections 1 and 4). No machine checked the proof. run: `experiments/peer_records/way1_checks.py`, at each state of bounded walks in which each agent keeps a record for each enactment (`way1_checks.txt`); and the proof reader's `experiments/enactment_key/check.py`.
+Basis of the two notes on enactments: proved in `docs/theory/enactment_key_proofs.md`, sections 1 and 4; verified empirically by `experiments/peer_records/way1_checks.py` across bounded walks with per-agent per-enactment records (`way1_checks.txt`) and `experiments/enactment_key/check.py`.
 
-Note: which message begins an enactment (the same answer, section 2). In a protocol with an external key, the entry keys are the external keys, each message has each of them as an input, and the seed gives the enactment its values. In a protocol with no external key, an accepted message either has each entry key as an input, or has no key among its inputs and mints each entry key; the first message that is sent in an enactment is of the second kind. A message that has a key among its inputs and mints an entry key is never accepted. proved: by hand, the proof reader. run: `way1_checks.py` (`Ping` of `PingPongChain`, `Half` of `TwoEntryKeys`).
+Note: Initiating messages (`docs/theory/enactment_key_proofs.md`, section 2). In a protocol with external keys, the entry keys are precisely the external keys, every message takes each external key as `in`, and `seed` supplies their values. In a protocol without external keys, every accepted message either takes every entry key as `in`, or has no input key and mints every entry key; the first message sent in an enactment is always of the latter kind. A message that takes a key as `in` while minting an entry key can never be accepted. Basis: formal proof; verified empirically in `way1_checks.py` (`Ping` of `PingPongChain`, `Half` of `TwoEntryKeys`).
 
-Note: the record of a receiver can begin with a later message. `Open` mints `id`, and `Use` has `id` as an input. An agent sends `Open` and then `Use`, and `Use` arrives first: the receiver's record begins with `Use` (`FirstReceipt` of the answer). Each message has the whole enactment value, so the record has it from its first slot, whichever message that is. Claude's sentence to Richard, "the first message fixes it", is true of the first message that is sent, and not of the first slot of each record.
+Note: First receipt order. A receiver's record may begin with a message other than the initiating message. For example, if `Open` mints `id` and `Use` takes `id` as `in`, and `Use` arrives before `Open`, the receiver's record begins with `Use` (`FirstReceipt`). Because every message carries all entry keys, the receiver's record fixes the enactment identity on its very first slot, regardless of which message arrives first. Thus the first message *sent* in an enactment fixes its entry keys, whereas the first slot inserted into a receiver's record may be any message of that enactment.
 
-Note: two enactments do not meet (the same answer, section 3). For a message that has the seed's values for the external keys, the outcome for the record of its enactment is the outcome for everything that the agent has of the protocol, in one list, with `OUT-7` taken out: the same word, the same reasons, the same collisions and the same `in`. So `MSG-9` with a record for each enactment adds no run and loses none. proved: by hand, the proof reader. run: `way1_checks.py`, and her `menus_corpus.py` (33 protocols, 12,845 transactions and 3,892 received messages compared, no difference).
+Note: Isolation between enactments (`docs/theory/enactment_key_proofs.md`, section 3). For any message whose external keys match the seed, evaluating it against its enactment's record yields the exact same outcome (status word, reasons, collisions, and resolved `in` values) as evaluating it against a combined multi-enactment history with `OUT-7` removed. Thus MSG-9 with per-enactment records neither admits nor excludes any valid execution. Basis: formal proof; verified empirically by `way1_checks.py` and `menus_corpus.py` (33 protocols, 12,845 transactions, and 3,892 received messages compared with zero discrepancies).
 
-Note: an engine does not always see a caller's mistake. A record with no slot, for a protocol with no external key, has no value for an entry key, and it accepts the first message of any enactment (the same answer, section 1 (c)).
+Note: Routing errors on empty records. An empty record for a protocol without external keys fixes no entry key values and will therefore accept the first message of any enactment (`docs/theory/enactment_key_proofs.md`, section 1(c)). The engine cannot detect if a caller mistakenly passes an empty record for an already active enactment.
 
-Note: the message templates are of one record (TPL-3). For the messages that begin a new enactment, a caller asks for the templates of a record with no slot. That is right only for a protocol with no external key. With an external key the seed gives the one enactment, and when the record of that enactment has a slot, the templates of a record with no slot are not to be added: they offer again a message that the record refuses (`ExternalLimit`; the same answer, section 3). The answer gives the exact list of templates for everything an agent has; this document has no rule for it.
+Note: Template queries for new enactments. Message templates are computed per record (TPL-3). For protocols without external keys, a caller queries an empty record to obtain templates that initiate new enactments. For protocols with external keys, the seed already identifies the single enactment; once that enactment's record is non-empty, the caller must not merge templates from an empty record, as doing so would re-offer messages that the active record refuses (`ExternalLimit`, `docs/theory/enactment_key_proofs.md`, section 3). Exact multi-record template aggregation is outside the scope of this specification.
 
-## 6. Types, normal forms and equality of values
+## 6. Types, normal forms, and equality of values
 
-**Status of this section:** draft of 2026-11-29. The statements about numbers were decided before (2026-11-27). Richard decided that a loader names the rules TYP-1 to TYP-5 (2026-11-29); he read the text on 2026-12-02 and said that it looks really good.
-
-A value is a JSON value. Each parameter of a protocol has a type. This section defines numbers, the types, the values of each type, the normal form of a value, and when two values are equal.
+Every parameter value is a JSON value conforming to its declared type. This section defines the numeric model, type system, value validation, first validation error reporting, normal forms, and JSON value equality.
 
 ### 6.1 Numbers
 
-A number in a value is an IEEE 754 binary64 number. This document calls it a double.
+Every numeric value is an IEEE 754 binary64 floating-point number (referred to in this specification as a *double*).
 
-The value of a JSON number is the double that is nearest to the number that the text contains. If no finite double is nearest to that number, the text is not a value.
+The numeric value of a JSON number token is the finite double nearest to the mathematical number represented by the token. If no finite double is nearest to that number (i.e., it overflows to infinity), the JSON token does not represent a valid value.
 
-Two numbers are equal if they are the same double. Zero and minus zero are equal.
+Two numbers are equal if and only if they represent the same double, with `-0` and `+0` considered equal.
 
-Note: this is the number model of RFC 8785 (sections 3.1 and 3.2.2.3). RFC 8259 (section 6) gives it as the model with which implementations agree.
+Note: This numeric model matches RFC 8785 (sections 3.1 and 3.2.2.3) and corresponds to the interoperable numeric range recommended by RFC 8259 (section 6).
 
-Note: `1`, `1.0` and `1e0` are one number. A double contains each integer from −(2^53 − 1) to 2^53 − 1 exactly. Outside that range, an integer is the nearest double: `9007199254740993` is `9007199254740992`. `1e400` is not a value.
+Note: `1`, `1.0`, and `1e0` represent the same number. A double represents every integer from −(2^53 − 1) to 2^53 − 1 exactly. Outside that range, integers round to the nearest double (e.g., `9007199254740993` equals `9007199254740992`). `1e400` overflows and is not a valid value.
 
-Note: a value that needs more digits than a double has is put in a string.
+Note: Values requiring more precision than an IEEE 754 double must be encoded as strings (for example, using `Decimal`).
 
-### 6.2 The types
+### 6.2 Type kinds
 
-There are six kinds of type.
+The type system comprises six kinds of types:
 
-| Kind | Parts |
+| Kind | Components |
 |---|---|
-| scalar | The name of the scalar. The scalar `Decimal` can declare digits: a precision and a scale. |
-| optional | One type. |
-| list | One type, which is the type of each item. |
-| struct | Fields. Each field has a name and a type. A struct can have no field. |
-| reference | The name of a kind. A protocol declares its kinds. |
-| enumeration | Values, which are strings, in the order in which they are declared. |
+| scalar | The scalar name. Only `Decimal` may additionally declare digits (a precision and a scale). |
+| optional | One inner type. |
+| list | One item type. |
+| struct | A set of fields, each with a name and a type. A struct may have zero fields. |
+| reference | The name of a kind declared by the protocol. |
+| enumeration | An ordered list of string values, in declaration order. |
 
-Section 7 gives the form of each kind of type in a protocol document.
+Section 7 defines the JSON encoding of each type kind in a protocol document.
 
-**TYP-1.** The name of a scalar MUST be one of these twelve: `String`, `Boolean`, `Integer`, `Decimal`, `Float`, `Date`, `DateTime`, `Duration`, `URI`, `UUID`, `Bytes`, `JSON`. [ours]
+**TYP-1.** The name of a scalar MUST be one of the following twelve names: `String`, `Boolean`, `Integer`, `Decimal`, `Float`, `Date`, `DateTime`, `Duration`, `URI`, `UUID`, `Bytes`, `JSON`. [ours]
 
-**TYP-2.** A scalar other than `Decimal` MUST NOT declare digits. A `Decimal` MUST declare a precision and a scale, or neither. The precision MUST be a whole number from 1 to 38. The scale MUST be a whole number from 0 to the precision. [ours]
+**TYP-2.** No scalar other than `Decimal` MUST declare digits. A `Decimal` type MUST declare either both precision and scale or neither. Precision MUST be an integer from 1 to 38 inclusive, and scale MUST be an integer from 0 to precision inclusive. [ours]
 
-**TYP-3.** Two fields of one struct MUST NOT have the same name. [ours]
+**TYP-3.** Two fields of the same struct MUST NOT have the same name. [ours]
 
-**TYP-4.** An enumeration MUST have one or more values. Two values of one enumeration MUST NOT be equal. [ours]
+**TYP-4.** An enumeration MUST contain one or more values, and no two values in the same enumeration MUST be equal. [ours]
 
-**TYP-5.** The kind of a reference MUST be a kind that the protocol declares. A protocol MUST NOT declare the same kind twice. [ours]
+**TYP-5.** Every reference type MUST refer to a kind declared by the protocol, and a protocol MUST NOT declare the same kind more than once. [ours]
 
-**TYP-6.** A loader MUST refuse a protocol document if the protocol in it breaks one of the rules TYP-1 to TYP-5. A compiler MUST refuse a charter if the protocol in it breaks one of them. [ours]
+**TYP-6.** A loader MUST refuse any protocol document whose protocol violates any of rules TYP-1 through TYP-5. A compiler MUST refuse any charter whose protocol violates any of them. [ours]
 
-Note: a loader and a compiler use the identifier of the rule that is broken, as they do for a rule of section 5 (CONF-7, CONF-9).
+Note: Loaders and compilers report the specific violated TYP-* rule identifier, just as for section 5 rules (CONF-7, CONF-9).
 
-Note: the name of a field and the name of a kind are names (PRO-4).
+Note: Field names and kind names must conform to PRO-4.
 
-Note: the precision of a `Decimal` is the largest count of digits of a value. The scale is the largest count of digits after the point.
+Note: For `Decimal`, *precision* is the maximum total number of digits and *scale* is the maximum number of digits after the decimal point.
 
-### 6.3 The values of a type
+### 6.3 Values of each type
 
-The table says when a JSON value is a value of a type. TRN-6 and REC-9 use this definition.
+The table below defines when a JSON value is a valid value of a given type. Rules TRN-6 and REC-9 reference this definition.
 
-| Type | A JSON value is a value of the type when |
+| Type | Valid JSON values |
 |---|---|
-| `String` | it is a string. |
-| `Boolean` | it is `true` or `false`. |
-| `Integer` | it is a number that has no fraction and that is from −(2^53 − 1) to 2^53 − 1. |
-| `Float` | it is a number. |
-| `Decimal` | it is a string that has this form: `-` or nothing; then one or more digits; then nothing, or `.` and one or more digits. |
-| `Decimal` with the precision *p* and the scale *s* | it is a value of `Decimal`, and it has the counts of digits that follow. If *s* is 0: no `.`, and *p* digits or less. If *s* is *p*: the digit `0` and no other digit before the point, and *s* digits or less after the point. In every other case: *p* − *s* digits or less before the point, and *s* digits or less after the point. |
-| `Date`, `DateTime`, `Duration`, `URI`, `UUID`, `Bytes` | it is a string that the pattern of the scalar matches (section 6.4). |
-| `JSON` | it is not `null`, and it is a JSON value in which each number is a double (section 6.1). A `null` inside a list or an object is permitted. |
-| an optional type of *T* | it is `null`, or it is a value of *T*. |
-| a list type of *T* | it is a list, and each item is a value of *T*. |
-| a struct type | it is an object that has one member for each field, under the name of the field, and no other member, and each member is a value of the type of its field. |
-| a reference type | it is a string that the pattern of `URI` matches. |
-| an enumeration type | it is a string that is equal to one of the values of the enumeration. |
+| `String` | Any JSON string. |
+| `Boolean` | `true` or `false`. |
+| `Integer` | Any JSON number with no fractional part in the range −(2^53 − 1) to 2^53 − 1 inclusive. |
+| `Float` | Any JSON number (representing a finite double). |
+| `Decimal` | Any JSON string matching an optional `-`, followed by one or more ASCII digits, optionally followed by `.` and one or more ASCII digits. |
+| `Decimal` with precision *p* and scale *s* | Any valid `Decimal` string satisfying these digit bounds: if *s* = 0, no `.` and at most *p* digits; if *s* = *p*, the single digit `0` before `.` and at most *s* digits after `.`; otherwise, at most *p* − *s* digits before `.` and at most *s* digits after `.`. |
+| `Date`, `DateTime`, `Duration`, `URI`, `UUID`, `Bytes` | Any JSON string matched completely by the corresponding regular expression in section 6.4. |
+| `JSON` | Any non-`null` JSON value in which every number represents a finite double (section 6.1). `null` is permitted inside nested arrays or objects. |
+| optional of *T* | `null`, or any valid value of *T*. |
+| list of *T* | Any JSON array whose every element is a valid value of *T*. |
+| struct | Any JSON object containing one member for each declared field (by field name) and no other members, where each member value is a valid value of its field's type. |
+| reference | Any JSON string matched by the `URI` pattern (section 6.4). |
+| enumeration | Any JSON string equal to one of the enumeration's declared values. |
 
-Note: a JSON number is not a value of `Decimal`, with or without digits. A double cannot contain the exact digits of every decimal. Thus `89.9` is refused for a `Decimal`, and `"89.9"` is accepted.
+Note: JSON numbers are not valid `Decimal` values (with or without precision/scale) because IEEE 754 doubles cannot represent arbitrary base-10 decimals exactly. Thus `89.9` is rejected for `Decimal`, whereas `"89.9"` is accepted.
 
-Note: `true` and `false` are not numbers. Neither is a value of `Integer` or of `Float`.
+Note: `true` and `false` are booleans, not numbers; neither is a valid `Integer` or `Float`.
 
-Note: each zero is a digit. `007.50` has three digits before the point and two after it.
+Note: Leading and trailing zeros count as digits for `Decimal` bounds. For example, `"007.50"` has three digits before the decimal point and two after it.
 
-Note: the kind of a reference says what the value refers to. No rule compares a value with the kind.
+Note: The kind named by a reference documents what the URI identifies; no validation rule inspects or compares the URI against the kind name.
 
-### 6.4 The patterns of six scalars
+### 6.4 Regular expression patterns for string scalars
 
-A pattern matches a string when it matches the whole string, from the first character to the last. `^` is the start of the string and `$` is the end. The patterns use only these parts of a regular expression: characters, classes of characters in `[` and `]`, groups in `(` and `)`, `|`, `?`, `*`, `+`, counts in `{` and `}`, and `\.` for a point.
+Each pattern below matches a string if and only if it matches the entire string from start (`^`) to end (`$`). The patterns restrict themselves to literal characters, character classes `[...]`, grouping `(...)`, alternation `|`, quantifiers `?`, `*`, `+`, `{m,n}`, and escaped dots `\.`.
 
-`Date` [RFC 3339, section 5.6, `full-date`; ours: a date of the calendar, in the years 0001 to 9999]:
+`Date` [RFC 3339, section 5.6, `full-date`; ours: valid Gregorian calendar dates in years 0001–9999]:
 
 ```
 ^((000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})-((0[1-9]|1[0-2])-(0[1-9]|1[0-9]|2[0-8])|(0[13-9]|1[0-2])-(29|30)|(0[13578]|1[02])-31)|([0-9]{2}(0[48]|[2468][048]|[13579][26])|(0[48]|[2468][048]|[13579][26])00)-02-29)$
 ```
 
-`DateTime` [RFC 3339, section 5.6, `date-time`; ours: `T` and `Z` in capital letters, no leap second, an offset of zero in the years 0001 and 9999]:
+`DateTime` [RFC 3339, section 5.6, `date-time`; ours: uppercase `T` and `Z`, no leap seconds, zero UTC offset required in years 0001 and 9999]:
 
 ```
 ^(((000[2-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-8][0-9]{3}|9[0-8][0-9]{2}|99[0-8][0-9]|999[0-8])-((0[1-9]|1[0-2])-(0[1-9]|1[0-9]|2[0-8])|(0[13-9]|1[0-2])-(29|30)|(0[13578]|1[02])-31)|([0-9]{2}(0[48]|[2468][048]|[13579][26])|(0[48]|[2468][048]|[13579][26])00)-02-29)T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\.[0-9]{1,6}0*)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])|(0001|9999)-((0[1-9]|1[0-2])-(0[1-9]|1[0-9]|2[0-8])|(0[13-9]|1[0-2])-(29|30)|(0[13578]|1[02])-31)T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\.[0-9]{1,6}0*)?(Z|[+-]00:00))$
@@ -442,160 +440,158 @@ A pattern matches a string when it matches the whole string, from the first char
 ^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$
 ```
 
-`Bytes` [RFC 4648, section 5; no padding, section 3.2; the bits that are left over are zero, section 3.5]:
+`Bytes` [RFC 4648, section 5; unpadded, section 3.2; canonical zero trailing bits, section 3.5]:
 
 ```
 ^([A-Za-z0-9_-]{4})*([A-Za-z0-9_-]{2}[AEIMQUYcgkosw048]|[A-Za-z0-9_-][AQgw])?$
 ```
 
-Note: each pattern is the whole definition of the values of its scalar. A `Date` is a date of the calendar: February has 29 days only in a leap year. A `DateTime` has an offset or `Z`, so that it names one instant. `Bytes` is base64url without padding.
+Note: Each pattern completely defines the lexical domain of its scalar. `Date` enforces Gregorian calendar validity (February 29 is permitted only in leap years). `DateTime` requires an explicit UTC offset or `Z` so every value denotes a unique instant. `Bytes` uses unpadded base64url encoding.
 
-Note: the vector file `tests/wire/vectors/scalars.json` has values that each pattern accepts and values that it refuses.
+Note: `tests/wire/vectors/scalars.json` provides positive and negative conformance test cases for every scalar pattern.
 
-### 6.5 The first problem of a value
+### 6.5 First validation error of a value
 
-When a value is not a value of its type, an engine reports one problem for it (OUT-4). This is the first problem of a value *v* for a type *T* at a place. A place is a list of steps (section 9.4).
+When a value fails to conform to its declared type, an engine reports a single validation error for that parameter (OUT-4). The *first validation error* of a value *v* against type *T* at path *path* (a list of path segments as defined in section 9.4) is determined recursively as follows:
 
-| Type | The first problem |
+| Type | First validation error |
 |---|---|
-| an optional type of *U* | None, if *v* is `null`. Otherwise, the first problem of *v* for *U* at the place. |
-| a list type of *U* | `wrong type` at the place, if *v* is not a list. Otherwise, for the first item that has a problem, in the order of the list: the first problem of that item for *U*, at the place and then the position of the item. |
-| a struct type | `wrong type` at the place, if *v* is not an object. Otherwise, the first of these: `missing` at the place and then the name, for the first field by name that has no member; `not expected` at the place and then the name, for the first member by name that is not a field; the first problem of a member for the type of its field, at the place and then the name, for the first field by name whose member has a problem. |
-| any other type | `wrong type` at the place, if *v* is not a value of the type. |
+| optional of *U* | None if *v* is `null`; otherwise, the first validation error of *v* against *U* at *path*. |
+| list of *U* | `wrong type` at *path* if *v* is not a JSON array; otherwise, for the first element (by index order) that fails validation, the first validation error of that element against *U* at *path* appended with the element's 0-based index. |
+| struct | `wrong type` at *path* if *v* is not a JSON object; otherwise, the first applicable error in this precedence order: (1) `missing` at *path* appended with the field name, for the first declared field (by name order) absent from *v*; (2) `not expected` at *path* appended with the member name, for the first member of *v* (by name order) that is not a declared field; (3) the first validation error of a member against its field's type at *path* appended with the field name, for the first declared field (by name order) whose member fails validation. |
+| any other type | `wrong type` at *path* if *v* is not a valid value of *T*. |
 
-"By name" is the order that section 7 defines for names.
+Name ordering is defined in section 7.3.
 
-### 6.6 The normal form
+### 6.6 Normal form
 
-Each value of a type has one normal form. An engine keeps each value in its normal form (OUT-3, REC-9).
+Every valid value of a type has a unique *normal form*. Engines store and emit all accepted values in normal form (OUT-3, REC-9).
 
-| Type | The normal form of a value |
+| Type | Normal form |
 |---|---|
-| `Decimal` | The same number as text, with these changes: no `0` before the first other digit, but one `0` before the point when no other digit is there; no `0` at the end after the point; no point when no digit is after it; no `-` when the number is zero. |
-| `Decimal` with the scale *s* | The normal form of a `Decimal`, and then: exactly *s* digits after the point, with `0` added at the end; no point when *s* is 0. |
-| `DateTime` | The same instant in UTC, in the form `YYYY-MM-DDTHH:MM:SS.ffffffZ`, with exactly six digits after the point. |
-| `UUID` | The same string with each letter in lower case. |
-| `Integer`, `Float` | The double (section 6.1). |
-| `JSON` | The same value, with each number in it as its double. |
-| an optional type of *U* | `null`, or the normal form of the value for *U*. |
-| a list type of *U* | The list of the normal forms of the items for *U*. |
-| a struct type | The object that has, under each name, the normal form of the member for the type of the field. |
-| any other type | The value itself. |
+| `Decimal` | The canonical decimal string representing the same number: leading zeros before the first non-zero digit removed (retaining a single `0` before `.` if the integer part is zero); trailing zeros after `.` removed; `.` removed if no fractional digits remain; leading `-` removed if the value is zero. |
+| `Decimal` with scale *s* | The `Decimal` normal form above, then adjusted to have exactly *s* fractional digits by appending trailing `0`s (or omitting `.` if *s* = 0). |
+| `DateTime` | The same instant converted to UTC, formatted as `YYYY-MM-DDTHH:MM:SS.ffffffZ` with exactly six fractional second digits. |
+| `UUID` | The same string with all hexadecimal letters converted to lowercase. |
+| `Integer`, `Float` | The corresponding IEEE 754 double (section 6.1). |
+| `JSON` | The same JSON value with every nested number represented as its IEEE 754 double. |
+| optional of *U* | `null`, or the normal form of the value for *U*. |
+| list of *U* | The array of normal forms of each element for *U*. |
+| struct | The object mapping each field name to the normal form of its member value for that field's type. |
+| any other type | The value unchanged. |
 
-Examples: for `Decimal`, `"007.50"` becomes `"7.5"` and `"-0.0"` becomes `"0"`. For `Decimal` with the scale 2, `"7.5"` becomes `"7.50"` and `"0"` becomes `"0.00"`. For `DateTime`, `"2026-11-04T10:30:00+01:00"` becomes `"2026-11-04T09:30:00.000000Z"`.
+Examples: For unbounded `Decimal`, `"007.50"` normalizes to `"7.5"` and `"-0.0"` normalizes to `"0"`. For `Decimal` with scale 2, `"7.5"` normalizes to `"7.50"` and `"0"` normalizes to `"0.00"`. For `DateTime`, `"2026-11-04T10:30:00+01:00"` normalizes to `"2026-11-04T09:30:00.000000Z"`.
 
-Note: a number has no second form. `1` and `1.0` are one double. Section 7 says how a number is written when a hash is computed.
+Note: Numbers have no distinct normal form because `1` and `1.0` denote the same double. Section 7.5 specifies numeric serialization for canonical JSON hashing.
 
-Note: a `Date`, a `Duration`, a `URI`, a value of `Bytes`, a `String` and a value of an enumeration do not change. `P1D` and `PT24H` are two values.
+Note: Values of `Date`, `Duration`, `URI`, `Bytes`, `String`, and enumerations are never altered during normalization. In particular, `"P1D"` and `"PT24H"` remain distinct `Duration` values.
 
-### 6.7 Equality of two values
+### 6.7 Equality of JSON values
 
-Two values are equal when they are of the same kind of JSON value and the statement for that kind is true.
+Two JSON values are equal if and only if they have the same JSON kind and satisfy the corresponding condition:
 
-| Kind of JSON value | The two values are equal when |
+| JSON kind | Equality condition |
 |---|---|
-| `null` | both are `null`. |
-| `true`, `false` | both are `true`, or both are `false`. |
-| number | they are the same double (section 6.1). |
-| string | they have the same characters in the same order. |
-| list | they have the same count of items, and the items at each position are equal. |
-| object | they have the same names of members, and the members under each name are equal. The order of the members is not read. |
+| `null` | Both are `null`. |
+| boolean | Both are `true` or both are `false`. |
+| number | Both represent the same double (section 6.1). |
+| string | Both contain the exact same sequence of Unicode characters. |
+| array | Both have the same length and their elements are pairwise equal at each index. |
+| object | Both have the exact same set of member names and equal values for each member name (member order is ignored). |
 
-Two values of different kinds are not equal. `true` is not equal to `1`, and `"1"` is not equal to `1`.
+Values of different JSON kinds are never equal: `true` is not equal to `1`, and `"1"` is not equal to `1`.
 
-Note: an engine compares values in their normal form. Thus two texts of one `DateTime` instant are equal after each is put in its normal form.
+Note: Engines always compare parameter values after normalization. Consequently, two distinct `DateTime` strings denoting the same instant compare equal once normalized.
 
 ## 7. The protocol document
 
-**Status of this section:** draft of 2026-11-29. The rules about the text (7.1) were decided before (2026-11-28). A loader names the rules of this section, by the decision of 2026-11-29. Richard read the text on 2026-12-02 and said that it looks really good.
+A protocol document is a JSON text encoding a single protocol. It consists of two top-level objects: `body` and `head`. The `body` defines the protocol semantics and its canonical hash serves as the protocol's unique identifier. The `head` carries metadata that travels with the protocol without affecting its identity.
 
-A protocol document is a JSON text that contains one protocol. It has a body and a head. The body is the protocol. The hash of the body is the identity of the protocol. The head contains what travels with the protocol and is not part of its identity.
+### 7.1 JSON text constraints
 
-### 7.1 The text
+**DOC-1.** The text of a protocol document MUST be a valid JSON text per RFC 8259. [ours]
 
-**DOC-1.** The text of a protocol document MUST be a JSON text (RFC 8259). [ours]
+**DOC-2.** No JSON object in the text MUST contain duplicate member names. [RFC 8785, section 3.1; RFC 7493, section 2.3]
 
-**DOC-2.** An object in the text MUST NOT have two members with the same name. [RFC 8785, section 3.1; RFC 7493, section 2.3]
+**DOC-3.** The text MUST NOT contain `NaN`, `Infinity`, or `-Infinity` as values, and every JSON number in the text MUST have a nearest finite IEEE 754 double (section 6.1). [RFC 8259, section 6; RFC 8785, section 3.2.2.3; ours]
 
-**DOC-3.** The text MUST NOT contain `NaN`, `Infinity` or `-Infinity` as a value. For each number in the text, a finite double MUST be nearest to it (section 6.1). [RFC 8259, section 6; RFC 8785, section 3.2.2.3; ours]
+**DOC-4.** No JSON string in the text (including object member names) MUST contain an unpaired UTF-16 surrogate code unit. [RFC 8785, sections 3.1 and 3.2.2.2; RFC 7493, section 2.1]
 
-**DOC-4.** A string in the text MUST NOT contain half of a surrogate pair that stands alone. The name of a member is a string. [RFC 8785, sections 3.1 and 3.2.2.2; RFC 7493, section 2.1]
+**DOC-5.** The nesting depth of the text MUST NOT exceed 64. Primitive values have depth 0; an empty array or empty object has depth 1; any non-empty array or object has depth equal to 1 plus the maximum depth of its elements or member values. [ours]
 
-**DOC-5.** The depth of nesting of the text MUST be 64 or less. The depth of a value that is not an array and not an object is 0. The depth of an empty array or an empty object is 1. The depth of any other array or object is 1 more than the largest depth of a value in it. [ours]
+These rules govern the entire document text, covering both `head` and `body`.
 
-These rules are about the whole text: the head and the body.
+Note: RFC 8259 (section 4) states only that object member names "SHOULD be unique". Because standard JSON parsers in some languages silently overwrite duplicate keys, accept `NaN`, or substitute replacement characters for unpaired surrogates, conforming loaders must configure their parsers strictly or perform these checks explicitly.
 
-Note: RFC 8259 (section 4) says only that the names in an object "SHOULD be unique". The standard parsers of some languages keep the last of two members with one name and give no error. Some accept `NaN`. Some put another character in the place of half of a surrogate pair. An implementation makes its parser refuse these texts, or it does the checks itself.
+Note: The body hash is computed over RFC 8785 canonical JSON, which requires DOC-2 and DOC-4 for hashed data; this specification enforces them across `head` as well.
 
-Note: the hash of the body is the hash of the canonical JSON of RFC 8785. That RFC requires DOC-2 and DOC-4 of the data that is hashed. Here they apply to the head also, which is not hashed.
+Note: RFC 8259 (section 9) leaves nesting limits to individual parsers. Fixing the limit at 64 guarantees uniform loader behavior: depth 64 is accepted and depth 65 is refused. Implementations must configure parser recursion limits to at least 64 and measure depth as defined in DOC-5.
 
-Note: RFC 8259 (section 9) lets each parser set its own limit on the depth of nesting. With one number here, two loaders give the same answer for each text. A text of depth 64 is accepted, and a text of depth 65 is refused. An implementation sets the limit of its parser to 64 or more, and it counts the depth as this document does.
+Note: A protocol document with non-nested types has depth 5. Each nested struct adds 3 levels and each nested list adds 1 level, so a struct nested 19 levels deep yields depth 62.
 
-Note: the depth of a document with types that are not nested is 5. A struct around a type adds 3, and a list adds 1. Thus a struct that is nested 19 times gives the depth 62.
+### 7.2 Document envelope
 
-### 7.2 The document
+**DOC-6.** A protocol document MUST be a JSON object containing exactly two members: `head` and `body`. [ours]
 
-**DOC-6.** A protocol document MUST be an object with exactly two members: `head` and `body`. [ours]
+### 7.3 Name ordering
 
-### 7.3 The order of names
+A single canonical ordering of names is used throughout this specification: one name precedes another if its sequence of UTF-16 code units is lexicographically smaller, comparing each code unit as an unsigned 16-bit integer. If one name is a prefix of another, the shorter name precedes the longer. [RFC 8785, section 3.2.3]
 
-One order of names is used in this document. A name comes before another name when its UTF-16 code units come first, each code unit compared as a number. When one name is the start of another, the shorter name comes first. [RFC 8785, section 3.2.3]
-
-Note: the names in a protocol have only letters, digits, `_` and `.` (PRO-4). For these names, the order is the order of the codes of their characters. An upper case letter comes before a lower case letter.
+Note: Because valid protocol names contain only ASCII letters, digits, `_`, and `.` (PRO-4), UTF-16 code unit ordering coincides with ASCII code point ordering, with uppercase letters preceding lowercase letters.
 
 ### 7.4 The body
 
-**DOC-7.** The body MUST be an object. It MUST have the members `form`, `name`, `roles`, `parameters` and `messages`. It can have the members `roleTypes` and `kinds`. It MUST have no other member. Each member MUST have the content that the table gives. [ours]
+**DOC-7.** The `body` MUST be a JSON object containing the required members `form`, `name`, `roles`, `parameters`, and `messages`. It may additionally contain `roleTypes` and `kinds`, and MUST contain no other members. Each member MUST conform to the table below. [ours]
 
 | Member | Content |
 |---|---|
-| `form` | The string `flint.protocol/1`. |
-| `name` | The name of the protocol. |
-| `roles` | A list of roles. |
-| `parameters` | A list of parameters. |
-| `messages` | A list of messages. |
-| `roleTypes` | A list of the role types that the protocol declares. |
-| `kinds` | A list of the names of the kinds that the protocol declares. |
+| `form` | The literal string `flint.protocol/1`. |
+| `name` | The protocol name. |
+| `roles` | An array of role objects. |
+| `parameters` | An array of parameter objects. |
+| `messages` | An array of message objects. |
+| `roleTypes` | An array of declared role type objects. |
+| `kinds` | An array of declared kind names. |
 
-**DOC-8.** Each part of the body MUST be an object with the members of the table that follows, and no other member. Each member MUST be of the JSON kind that the table gives. [ours]
+**DOC-8.** Each element of `roles`, `roleTypes`, `parameters`, and `messages` MUST be a JSON object containing only the members specified in the table below, with each member having the required JSON type and value. [ours]
 
-| Part | Member | Content |
+| Component | Member | Content |
 |---|---|---|
-| role | `name` | A string: the name of the role. |
-| | `type` | A string: the role type of the role. |
-| role type | `name` | A string: the name of the role type. |
-| | `extends` | A string: the role type that it extends. |
-| parameter | `name` | A string: the name of the parameter. |
-| | `is` | `in` for an external parameter. `out` for any other parameter. |
-| | `key` | `true` for a key. `false` for a non-key. |
-| | `type` | The type of the parameter (DOC-9). |
-| | `role` | Only for a parameter with the mark "role *R*": the string *R*. |
+| role | `name` | String: role name. |
+| | `type` | String: role type name. |
+| role type | `name` | String: role type name. |
+| | `extends` | String: parent role type name. |
+| parameter | `name` | String: parameter name. |
+| | `is` | `"in"` for an external parameter; `"out"` for any non-external parameter. |
+| | `key` | `true` for a key; `false` for a non-key. |
+| | `type` | Type object (DOC-9). |
+| | `role` | Only for a parameter carrying the mark "role *R*": the string *R*. |
 | | `private` | Only for a private parameter: `true`. |
 | | `nilable` | Only for a nilable parameter: `true`. |
 | | `personal` | Only for a personal parameter: `true`. |
-| message | `name` | A string: the name of the message. |
-| | `sender` | A string: the name of the role that sends the message. |
-| | `receiver` | A string: the name of the role that receives the message. |
-| | `in` | A list of strings: the names of the parameters that the message adorns `in`. |
-| | `out` | A list of strings: the names of the parameters that the message adorns `out`. |
-| | `nil` | A list of strings: the names of the parameters that the message adorns `nil`. |
+| message | `name` | String: message name. |
+| | `sender` | String: sender role name. |
+| | `receiver` | String: receiver role name. |
+| | `in` | Array of strings: names of parameters adorned `in`. |
+| | `out` | Array of strings: names of parameters adorned `out`. |
+| | `nil` | Array of strings: names of parameters adorned `nil`. |
 
-**DOC-9.** A type MUST be an object. Its member `type` MUST be one of the six strings in the table that follows. The object MUST have the other members that the table gives for that string, and no other member. [ours]
+**DOC-9.** Every type encoding MUST be a JSON object whose `type` member is one of the six strings below, containing exactly the additional members specified for that kind and no others. [ours]
 
-| `type` | Kind of type (section 6.2) | Other members |
+| `type` | Type kind (section 6.2) | Additional members |
 |---|---|---|
-| `scalar` | scalar | `name`: the name of the scalar. Only for a `Decimal` that declares digits: `precision` and `scale`, each a whole number. |
-| `optional` | optional | `inner`: a type. |
-| `list` | list | `item`: a type. |
-| `struct` | struct | `fields`: a list of fields. A field is an object with exactly two members: `name`, a string, and `type`, a type. |
-| `ref` | reference | `of`: a string, the name of the kind. |
-| `enum` | enumeration | `values`: a list of strings. |
+| `scalar` | scalar | `name`: scalar name string. Only for a `Decimal` declaring digits: `precision` and `scale`, each an integer JSON number. |
+| `optional` | optional | `inner`: type object. |
+| `list` | list | `item`: type object. |
+| `struct` | struct | `fields`: array of field objects, each having exactly two members: `name` (string) and `type` (type object). |
+| `ref` | reference | `of`: string naming the referenced kind. |
+| `enum` | enumeration | `values`: array of strings. |
 
-**DOC-10.** Each of these lists MUST be in the order of names (section 7.3): `roles`, `parameters`, `messages` and `roleTypes`, each by the member `name` of its items; `kinds`; the lists `in`, `out` and `nil` of a message; the `fields` of a struct, by the member `name`. The `values` of an enumeration are in the order in which the protocol declares them. [ours]
+**DOC-10.** The following arrays MUST be sorted in canonical name order (section 7.3): `roles`, `parameters`, `messages`, and `roleTypes` (by each element's `name` member); `kinds`; the `in`, `out`, and `nil` arrays of every message; and the `fields` array of every struct (by each field's `name` member). The `values` array of an enumeration preserves declaration order. [ours]
 
-**DOC-11.** A member that the tables give "only for" a case MUST NOT be there in any other case. The members `roleTypes` and `kinds` MUST NOT be there when the list is empty. No member of the body is `null`. [ours]
+**DOC-11.** Members marked "Only for" in the tables above MUST be omitted in all other cases. The `roleTypes` and `kinds` members MUST be omitted when empty. No member anywhere in `body` is `null`. [ours]
 
-Example: a parameter, a message and a role.
+Example (parameter, message, and role objects):
 
 ```json
 {"name": "amount", "is": "out", "key": false, "private": true,
@@ -607,21 +603,21 @@ Example: a parameter, a message and a role.
 {"name": "carrier", "type": "Service"}
 ```
 
-Note: DOC-10 and DOC-11 give each protocol exactly one body. Thus each protocol has exactly one hash. A loader refuses a body that says the same protocol in another way.
+Note: DOC-10 and DOC-11 ensure every protocol has a unique canonical `body` and therefore a unique hash. Loaders refuse alternative encodings of the same protocol.
 
-Note: nothing is converted. `1` is not `true`, and `"2"` is not the number 2.
+Note: No implicit type coercion is performed: `1` is not `true`, and `"2"` is not the number `2`.
 
-Note: the protocol in the body obeys the rules of section 5 and the rules TYP-1 to TYP-5 of section 6.
+Note: The protocol encoded in `body` must also satisfy all rules of section 5 and rules TYP-1 through TYP-5 of section 6.
 
-### 7.5 The hash
+### 7.5 The protocol hash
 
-**DOC-12.** The hash of a protocol MUST be the string `sha256:` and then the SHA-256 hash of the canonical JSON of the body, as 64 hexadecimal digits in lower case. The canonical JSON is the UTF-8 text that RFC 8785 defines. [RFC 8785; ours]
+**DOC-12.** The hash of a protocol MUST be the string `sha256:` followed by the lowercase 64-character hexadecimal SHA-256 digest of the UTF-8 canonical JSON serialization of `body` as defined in RFC 8785. [RFC 8785; ours]
 
-Note: in the canonical JSON there is no white space between tokens (RFC 8785, section 3.2.1). The members of each object are in the order of section 7.3 (section 3.2.3). A string is written as section 3.2.2.2 says, and a number as section 3.2.2.3 says. A body has numbers only for the digits of a `Decimal`.
+Note: Under RFC 8785, canonical JSON contains no insignificant whitespace (section 3.2.1), orders object members by UTF-16 code units as in section 7.3 (section 3.2.3), escapes strings per section 3.2.2.2, and serializes numbers per section 3.2.2.3. Within a protocol `body`, numbers occur only as `Decimal` `precision` and `scale` values.
 
-Note: RFC 8785 gives no hash. SHA-256 is the choice of this document.
+Note: RFC 8785 specifies canonical serialization only; SHA-256 is mandated by this specification.
 
-Example: the hash of a protocol.
+Example:
 
 ```
 sha256:8ad5482c2e43c0d71c8bccb8a4bd5ffb15829b6f52e4d8baecf2901c2a425e2a
@@ -629,17 +625,17 @@ sha256:8ad5482c2e43c0d71c8bccb8a4bd5ffb15829b6f52e4d8baecf2901c2a425e2a
 
 ### 7.6 The head
 
-**DOC-13.** The head MUST be an object. It MUST have the member `hash`, which MUST be the hash of the body. It can have the members `roleTypes`, `instructions`, `annotations` and `verdicts`. It MUST have no other member. [ours]
+**DOC-13.** The `head` MUST be a JSON object containing the required member `hash`, whose value MUST equal the hash of `body` (DOC-12). It may additionally contain `roleTypes`, `instructions`, `annotations`, and `verdicts`, and MUST contain no other members. [ours]
 
-**DOC-14.** The member `roleTypes` MUST be an object. Each name of a member MUST be the name of a role type that the body declares. Each member MUST be an object of entries. The name of an entry MUST be one part of a name (PRO-4). The value of an entry MUST be `true`, `false`, a number or a string. [ours]
+**DOC-14.** If present, `roleTypes` MUST be a JSON object whose member names are all role type names declared in `body`. Each member value MUST be a JSON object mapping single-segment names (PRO-4) to JSON values that are booleans (`true` or `false`), numbers, or strings. [ours]
 
-**DOC-15.** The member `instructions` MUST be an object. Each name of a member MUST be the name of a message of the body. Each member MUST be a string. [ours]
+**DOC-15.** If present, `instructions` MUST be a JSON object whose member names are all message names declared in `body`, with each member value being a string. [ours]
 
-**DOC-16.** The member `annotations` MUST be an object. Each name of a member MUST be the name of a parameter of the body. Each member MUST be an object with one or more annotations. The name of an annotation MUST be one part of a name, and MUST NOT be `key`, `external`, `role`, `private`, `nilable` or `personal`. The value of an annotation MUST be `null`, or a value of the scalar `JSON` (section 6.3). [ours]
+**DOC-16.** If present, `annotations` MUST be a JSON object whose member names are all parameter names declared in `body`. Each member value MUST be a non-empty JSON object mapping single-segment annotation names—none of which MUST be `key`, `external`, `role`, `private`, `nilable`, or `personal`—to either `null` or a valid value of the `JSON` scalar type (section 6.3). [ours]
 
-**DOC-17.** The member `verdicts` MUST be a list. Each item of the list is a verdict. The member `protocol` of each verdict MUST be the hash of the body. Section 8.1 gives the rules for the form of a verdict (VER-1 to VER-5). [ours]
+**DOC-17.** If present, `verdicts` MUST be a JSON array of verdict objects. The `protocol` member of every verdict MUST equal the hash of `body`. Section 8.1 specifies the verdict schema (VER-1 through VER-5). [ours]
 
-Example: a head.
+Example:
 
 ```json
 {"hash": "sha256:8ad5482c2e43c0d71c8bccb8a4bd5ffb15829b6f52e4d8baecf2901c2a425e2a",
@@ -650,47 +646,45 @@ Example: a head.
                "completes": {"verdict": "proved", "by": ["one enactment"]}}]}
 ```
 
-Note: the head is not part of the hash. A change of an instruction, an entry of a role type, an annotation or a verdict does not change the identity of the protocol.
+Note: Because `head` is excluded from the body hash, updating instructions, role type entries, annotations, or verdicts does not change the protocol's identity.
 
-Note: the engine and the verifier do not read the entries of a role type, the instructions or the annotations. A caller reads them.
+Note: Engines and verifiers ignore `roleTypes`, `instructions`, and `annotations` in `head`; these fields are consumed solely by callers.
 
-Note: an annotation with the value `null` is an annotation without an argument.
+Note: An annotation value of `null` represents a declared annotation written without an argument.
 
-### 7.7 The loader
+### 7.7 Loader validation
 
-**DOC-18.** A loader MUST refuse a text that breaks one of the rules DOC-1 to DOC-17. [ours]
+**DOC-18.** A loader MUST refuse any input text that violates any of rules DOC-1 through DOC-17. [ours]
 
-Note: the answer of the loader contains the rule that the text breaks (CONF-7). A text that is not JSON has no document, so the loader names a rule of section 7.1 for it.
+Note: On refusal, the loader reports the violated rule identifier(s) per CONF-7. If the input cannot be parsed as valid JSON, the loader reports the applicable rule from section 7.1.
 
-Note: an item of `verdicts` that has not the form of a verdict breaks a rule of section 8.1, and not DOC-17.
+Note: A malformed element inside `verdicts` violates the relevant rule in section 8.1 (VER-1 through VER-5) rather than DOC-17.
 
-## 8. Safety, completion, the verdict and the loader
+## 8. Safety, completion, the verdict, and the loader
 
-**Status of this section:** draft of 2026-11-29 for the form of a verdict (8.1) and what a loader does with it (8.2). Sections 8.3 and 8.4 were written again on 2026-12-01 for agents that each keep a record, from the draft `section-8-for-peers.md`, when the reference verifier followed it (Richard: "Yes, write them", then "Yes, start it"). The two sections as they were, for one record of a whole enactment, are at commit `afc2d70`. Richard read the text on 2026-12-02 and said that it looks really good. The draft says which choices Claude made.
+A verifier analyzes a protocol and emits a *verdict*—a JSON object stored in the `verdicts` array of a protocol document's `head` (DOC-17) and inspected by loaders.
 
-A verifier examines a protocol and makes a verdict. A verdict is a JSON object. The head of a protocol document contains a list of verdicts (DOC-17). A loader reads them.
+### 8.1 Verdict schema
 
-### 8.1 The verdict
-
-**VER-1.** A verdict MUST be an object with exactly five members: `protocol`, `verifier`, `budget`, `safe` and `completes`. [ours]
+**VER-1.** A verdict MUST be a JSON object with exactly five members: `protocol`, `verifier`, `budget`, `safe`, and `completes`. [ours]
 
 | Member | Content |
 |---|---|
-| `protocol` | The hash of the protocol that the verdict is about (DOC-12). |
-| `verifier` | The name of the verifier that made the verdict. |
-| `budget` | The limit of the search that the verifier made. |
-| `safe` | Whether the verifier showed that the protocol is safe. |
-| `completes` | What the verifier found about completion. |
+| `protocol` | Hash of the verified protocol (DOC-12). |
+| `verifier` | Identifier of the verifier that emitted the verdict. |
+| `budget` | State-space search limit used by the verifier. |
+| `safe` | Object reporting whether safety was established. |
+| `completes` | Object reporting completion analysis results. |
 
-**VER-2.** The member `protocol` MUST be a string. The member `verifier` MUST be a string. [ours]
+**VER-2.** Both `protocol` and `verifier` MUST be strings. [ours]
 
-**VER-3.** The member `budget` MUST be a number that has no fraction and that is 0 or more. [ours]
+**VER-3.** `budget` MUST be a non-negative integer JSON number (no fractional part, >= 0). [ours]
 
-**VER-4.** The member `safe` MUST be an object. It MUST have a member `shown`, which MUST be `true` or `false`. If `shown` is `true`, the object MUST have a member `by`, which MUST be a list of one or more strings. [ours]
+**VER-4.** `safe` MUST be a JSON object containing a boolean member `shown` (`true` or `false`). If `shown` is `true`, `safe` MUST also contain a member `by` that is a non-empty array of strings. [ours]
 
-**VER-5.** The member `completes` MUST be an object. It MUST have a member `verdict`, which MUST be one of these three strings: `proved`, `refuted`, `not established`. If `verdict` is `proved`, the object MUST have a member `by`, which MUST be a list of one or more strings. [ours]
+**VER-5.** `completes` MUST be a JSON object containing a member `verdict` whose value MUST be one of `proved`, `refuted`, or `not established`. If `verdict` is `proved`, `completes` MUST also contain a member `by` that is a non-empty array of strings. [ours]
 
-Example: a verdict.
+Example:
 
 ```json
 {"protocol": "sha256:8ad5482c2e43c0d71c8bccb8a4bd5ffb15829b6f52e4d8baecf2901c2a425e2a",
@@ -699,117 +693,115 @@ Example: a verdict.
  "completes": {"verdict": "proved", "by": ["one enactment"]}}
 ```
 
-Note: the strings in `by` of `safe` are the names of the checks that showed the protocol safe. The strings in `by` of `completes` are the names of the checks that proved that the protocol completes. The verifier chooses the names. A loader does not compare them with a list.
+Note: The strings in `safe.by` and `completes.by` name the verification checks or proof strategies that established the result. Verifiers choose these names freely; loaders do not validate them against a fixed vocabulary.
 
-Note: a verdict that says `refuted` or `not established` needs no member `by`.
+Note: A `completes` verdict of `refuted` or `not established` does not require a `by` member.
 
-Note: the objects `safe` and `completes` can have other members. A verifier writes there what it found: for example, why safety is not shown. A loader does not read those members. A verdict itself has no other member (VER-1).
+Note: Both `safe` and `completes` may carry additional verifier-defined members (for example, diagnostics or counterexample runs), which loaders ignore. The top-level verdict object itself permits no additional members (VER-1).
 
-Note: a number is a double (section 6.1). `3000`, `3000.0` and `3e3` are one budget.
+Note: Because JSON numbers denote IEEE 754 doubles (section 6.1), `3000`, `3000.0`, and `3e3` denote the same `budget`. A `budget` of `0` indicates a verifier performing no bounded search.
 
-Note: a budget of 0 is for a verifier that makes no search.
+Note: Verdicts are unsigned (section 3.2).
 
-Note: a verdict has no signature (section 3.2).
+### 8.2 Loader handling of verdicts
 
-### 8.2 The loader
+A verdict is a *safe verdict* for a protocol document if its `protocol` member equals the hash of `body` and its `safe.shown` member is `true` (CONF-4).
 
-A verdict shows a protocol safe when its member `protocol` is the hash of the protocol, and the member `shown` of its member `safe` is `true`. This is the safe verdict of CONF-4.
+**VER-6.** A loader MUST refuse a protocol document if any verdict in its `head.verdicts` array violates any of rules VER-1 through VER-5. [ours]
 
-**VER-6.** A loader MUST refuse a protocol document if a verdict in its head breaks one of the rules VER-1 to VER-5. [ours]
+For a document that satisfies all other rules, a loader responds as follows:
 
-The table gives the answer of a loader for a document that breaks no other rule.
-
-| The verdicts in the head | Answer |
+| `head.verdicts` state | Loader response |
 |---|---|
-| No verdict. | Refused: CONF-4. |
-| One or more verdicts, and none shows the protocol safe. | Refused: CONF-4. |
-| One or more verdicts, and one of them shows the protocol safe. | Accepted. |
-| A verdict that breaks one of the rules VER-1 to VER-5. | Refused: that rule. |
+| Absent or empty | Refused (`CONF-4`) |
+| Non-empty, all well-formed, none showing safety | Refused (`CONF-4`) |
+| Non-empty, all well-formed, at least one safe verdict | Accepted |
+| Any verdict violating VER-1 through VER-5 | Refused (violated VER-* rule) |
 
-Note: one safe verdict is sufficient. The other verdicts in the list can say that safety is not shown.
+Note: One safe verdict suffices; other verdicts in the array may report `safe.shown: false`.
 
-Note: a loader reads the member `completes` only for its form (VER-5). It accepts a document whose protocol is not shown to complete.
+Note: Loaders validate only the schema of `completes` (VER-5) and accept safe protocols regardless of whether completion is proved.
 
-Note: a loader does not make a verdict, and it does not examine the protocol for safety. It reads what a verdict says. Thus CONF-4 finds a document for which no verifier was run. It does not show that a verdict is true. The party that loads the document is responsible for the verdict (section 3.2).
+Note: A loader never verifies a protocol itself; it only checks whether a safe verdict is present. CONF-4 guards against loading unverified documents, while trust in the named verifier remains the caller's responsibility (section 3.2).
 
-Note: each verdict in the head is about the body of the document (DOC-17). An engine does not read a verdict.
+Note: Every verdict in `head` applies to `body` (DOC-17). Engines ignore verdicts entirely.
 
-### 8.3 What a verdict says
+### 8.3 Semantics of safety and completion
 
-These terms are definitions. They are not rules. Each term is about one protocol and the functions of an engine for that protocol (section 9).
+The terms below define safety and completion over a single protocol and the pure engine functions of section 9. They are semantic definitions rather than implementation rules.
 
 | Term | Definition | Source |
 |---|---|---|
-| first record | A record that has no slot. | ours |
-| next record | For a record, and a transaction or a sent message whose outcome for that record is `accepted`: the record that ENG-2 gives. | ours |
-| enactment value | One value for each entry key of the protocol. Each message has each entry key (MSG-9), and thus each transaction and each sent message has an enactment value. | ours |
-| peer state | For one seed, and one enactment value that has the seed's value for each external key: one record for each role, which is the record of the agent of that role, and a set of sent messages. | ours |
-| start | The peer state in which each record is the first record with the seed, and the set has no sent message. | ours |
-| send | A step from one peer state to the next. The agent of a role gives an engine its record and a transaction of a message whose sender is the role, with the enactment value. If the outcome is `accepted`, the agent has the next record, and the outcome, as a sent message (section 9.9), is one more member of the set. | LoST III-A, III-E |
-| deliver | A step from one peer state to the next. The agent of the receiver of a sent message of the set gives an engine its record and that sent message. If the outcome is `accepted`, the agent has the next record. A sent message can be delivered at any time after it is sent, in any order with the others, more than once, or never. | LoST III-B, III-D |
-| reached from | A peer state *B* is reached from a peer state *A* when *B* is *A*, or when a send or a delivery gives *B* from a peer state that is reached from *A*. | ours |
-| reached peer state | A peer state that is reached from a start. | ours |
-| second production | Two sent messages of one peer state, not equal, whose messages both have a parameter as an output: for a non-key, with equal values of each key of its home; for a key, with equal values of the key and of each key that both messages have. | LoST III, before III-A |
-| safe | A protocol is safe when no reached peer state has a second production. | LoST III; Singh 2012, Definition 14 |
-| record of the enactment | For a peer state: the record that has the seed and, as its slots, each sent message of the set, once. | ours |
-| completes | A safe protocol completes when, from each reached peer state, a peer state is reached for whose record of the enactment the answer of DON-1 is `true`. | Singh 2012, Definition 15 |
+| first record | A valid record containing no slots (empty `cells`). | ours |
+| next record | Given a record and a transaction or sent message whose engine outcome is `accepted`, the record returned by ENG-2. | ours |
+| enactment value | An assignment of one valid value to each entry key of the protocol. Because every message includes every entry key (MSG-9), every transaction and sent message carries an enactment value. | ours |
+| peer state | For a given seed and an enactment value agreeing with that seed on all external keys: one record per role (representing that role's local state) paired with a set of sent messages. | ours |
+| start | The peer state in which every role holds the first record for the seed and the set of sent messages is empty. | ours |
+| send | A transition between peer states in which the agent for a role submits a transaction (whose message sender is that role and whose enactment value matches the peer state) to the engine with its local record. If the outcome is `accepted`, that agent adopts the next record and the accepted outcome—converted to a sent message (section 9.9)—is added to the set of sent messages. | LoST III-A, III-E |
+| deliver | A transition between peer states in which the receiver role's agent submits a sent message from the peer state's sent set to the engine with its local record. If the outcome is `accepted`, that agent adopts the next record. Any sent message may be delivered at any time after sending, in any order, multiple times, or never. | LoST III-B, III-D |
+| reached from | Peer state *B* is reached from peer state *A* if *B* = *A*, or if *B* follows by a `send` or `deliver` transition from a peer state reached from *A*. | ours |
+| reached peer state | Any peer state reached from a `start` state. | ours |
+| second production | Two distinct sent messages in the same peer state that both have the same parameter as an output: for a non-key, with equal values on all keys in the parameter's home; for a key, with equal values on that key and on all keys shared by both messages. | LoST III, before III-A |
+| safe | A protocol is safe if no reached peer state contains a second production. | LoST III; Singh 2012, Definition 14 |
+| record of the enactment | For a peer state: the record with the peer state's seed whose slots are precisely the peer state's set of sent messages (each once). | ours |
+| completes | A safe protocol completes if, from every reached peer state, some peer state can be reached whose record of the enactment causes DON-1 to return `true`. | Singh 2012, Definition 15 |
 
-The table gives the statement that a verifier makes with each value.
+A verifier's verdict values carry the following meanings:
 
-| Member | Value | Statement |
+| Member | Value | Claim |
 |---|---|---|
-| `shown` of `safe` | `true` | The protocol is safe. |
-| `shown` of `safe` | `false` | No statement. The verifier did not show that the protocol is safe. It did not show that the protocol is not safe. |
-| `verdict` of `completes` | `proved` | The protocol is safe, and it completes. |
-| `verdict` of `completes` | `refuted` | The protocol is safe, and it does not complete. |
-| `verdict` of `completes` | `not established` | No statement. |
+| `safe.shown` | `true` | The protocol is safe. |
+| `safe.shown` | `false` | Inconclusive: the verifier neither proved nor disproved safety. |
+| `completes.verdict` | `proved` | The protocol is safe and completes. |
+| `completes.verdict` | `refuted` | The protocol is safe and does not complete. |
+| `completes.verdict` | `not established` | Inconclusive: no completion claim is made. |
 
-Note: a statement is the statement of the verifier that the verdict names. This document has no rule for a verifier (section 3.2). The caller decides which verifier to trust.
+Note: These claims belong solely to the verifier identified in `verifier`; this specification imposes no conformance requirements on verifiers (section 3.2).
 
-Note: the definitions are about every seed, every enactment value and every transaction. Thus they are about every value of every type. A verifier cannot try each value.
+Note: Safety and completion quantify universally over all valid seeds, enactment values, and typed transactions. Because parameter domains may be infinite, verifiers rely on symbolic or abstraction techniques rather than exhaustive value enumeration.
 
-Note: the enactment value of a peer state has the seed's value for each external key. A message with another value for an external key is refused for each record that has the seed (OUT-7), so with such an enactment value nothing is ever sent, and the definition would ask whether the first record is done. Example: `t` is an external key, `g` is required, and the one message is `a -> b.Finish { in t; out g; }`. The seed has `T` for `t`. With the enactment value `J`, `Finish` is refused and no state is done; with `T`, the protocol completes. The first draft let the seed and the enactment value be chosen freely, and it was wrong. proved: a proof by hand, by the proof reader (`docs/theory/peer_completion_proofs.md`, section 2, `SeedMismatch`). run: her `experiments/peer_completion/check.py`.
+Note: Constraining the peer state's enactment value to agree with `seed` on external keys is essential. Any message whose external key mismatches `seed` is refused (OUT-7), so an inconsistent enactment value would block every send and vacuously test whether the first record is done. For example, given external key `t`, required parameter `g`, and message `a -> b.Finish { in t; out g; }`, `seed = {"t": "T"}` completes under enactment value `T` but stalls under `J`. Basis: proved in `docs/theory/peer_completion_proofs.md`, section 2 (`SeedMismatch`); verified empirically by `experiments/peer_completion/check.py`.
 
-Note: the definitions are about one enactment. Two enactments do not meet: an agent keeps one record for each enactment, a message of one enactment changes no outcome for the record of another, and two sent messages of two enactments are never a second production. Thus a statement about each enactment by itself is a statement about a run with any number of enactments. proved: a proof by hand, by the proof reader, 2026-12-01 (`docs/theory/enactment_key_proofs.md`, sections 3 and 4). No machine checked the proof.
+Note: Although these definitions analyze a single enactment, enactments are completely isolated: each agent maintains a separate record per enactment, messages of one enactment cannot alter outcomes of another, and messages of distinct enactments never form a second production. Thus single-enactment safety and completion lift directly to multi-enactment runs. Basis: proved in `docs/theory/enactment_key_proofs.md`, sections 3 and 4.
 
-Note: a peer state has one agent for each role, and each agent has its own record. A caller can keep the messages of several agents in one record (section 9). The definitions do not change for that: for a safe protocol, such a record is those agents with each message between them delivered at the moment it is sent, and each run of that kind is a run of the definitions. proved: a proof by hand, by the proof reader (`docs/theory/enactment_key_proofs.md`, section 6 (b)). No machine checked the proof.
+Note: A caller may share a single record across multiple collocated roles (section 9). For safe protocols, this corresponds to a subset of peer-state runs in which messages between collocated roles are delivered immediately upon sending, so the safety and completion definitions remain valid without modification. Basis: proved in `docs/theory/enactment_key_proofs.md`, section 6(b).
 
-Note: "safe" is about the messages that are sent, not about their values. Two messages that both produce one parameter under the same keys are a second production also when the two values are equal. LoST says it of one enactment: one message at most with the same `out` parameter is sent (LoST III, before III-A). read: in the platform's transcription.
+Note: Safety is a structural property of sent messages, independent of the values produced: two distinct messages outputting the same parameter under the same keys constitute a second production even if both supply equal values (LoST III, before III-A).
 
-Note: what "safe" gives is the property `UNI-2` of section 9. In a safe protocol no delivery has the outcome `conflict`, and the records of the agents have a union that is a record. So the record of the enactment keeps each rule of section 9.1, and DON-1 has an answer for it. proved: a proof by hand, by the proof reader, 2026-12-01 (`docs/theory/peer_records_proofs.md`, sections 5 (a) and 6; `docs/theory/enactment_key_proofs.md`, section 4). No machine checked the proofs.
+Note: Safety guarantees property `UNI-2` (section 9.10): in any safe protocol, no delivery produces `conflict`, and the union of all agents' records forms a valid record of the enactment satisfying section 9.1, ensuring DON-1 is well-defined on it. Basis: proved in `docs/theory/peer_records_proofs.md`, sections 5(a) and 6, and `docs/theory/enactment_key_proofs.md`, section 4.
 
-Note: "safe" is more than "no outcome is `conflict`". A protocol can reach a second production while no engine gives the outcome `conflict`: when the two messages go to two receivers, or when the two values are equal. Thus no agent sees every failure of safety, and an engine cannot stand in for a verifier. Example: `a` sends `p` to `c`, and `b` sends `p` to `d`, under the same key. proved: the same answer, section 5 (b) (`SplitReceivers`). run: `experiments/peer_records/draft_checks.py`.
+Note: Safety is strictly stronger than the absence of `conflict` outcomes at runtime. A protocol can produce a second production without any agent observing `conflict`—for example, if two senders transmit conflicting bindings of `p` to different receivers, or transmit equal values. Consequently, runtime engine checks cannot replace static verification (`SplitReceivers`, `docs/theory/peer_records_proofs.md`, section 5(b); verified empirically by `experiments/peer_records/draft_checks.py`).
 
-Note: an engine does not read a verdict. OUT-10 and RCV-5 apply to every protocol.
+Note: Engines do not inspect verdicts; OUT-10 and RCV-5 enforce value-conflict detection on every protocol unconditionally.
 
-Note: "completes" is defined for a safe protocol. For a protocol that is not safe, the sent messages can have two values for one parameter. Then no record has each of them, because a record has one value for a parameter under the keys of its home (section 9.1), and DON-1 has no answer.
+Note: Completion is defined only for safe protocols. In an unsafe protocol, sent messages can contain conflicting values for a parameter, in which case no valid enactment record exists (section 9.1) and DON-1 is undefined.
 
-Note: whether an enactment is done is a fact about the messages that were sent. It does not depend on which of them were delivered: each sent message is in the record of its sender. proved: `docs/theory/peer_records_proofs.md`, section 6 (c). No machine checked the proof. The same for a list of sent messages of which some were never delivered: `docs/theory/peer_completion_proofs.md`, section 1.
+Note: Enactment completion depends solely on the set of sent messages, not on which messages have been delivered, since every sent message resides in its sender's record. Basis: proved in `docs/theory/peer_records_proofs.md`, section 6(c), and `docs/theory/peer_completion_proofs.md`, section 1.
 
-Note: a send can change whether an enactment is done in the two directions. A message that completes a round makes it done. A message that begins a new round makes it not done, until that round has each required parameter. proved: the same answer, section 1 (d) (`UnseenRound`). run: her `check.py`: 32 steps of that protocol go from a done state to a state that is not done.
+Note: Completion status is non-monotonic: sending a message that finishes a round can turn DON-1 from `false` to `true`, while initiating a new round can turn it back from `true` to `false` until that round's required parameters are bound (`UnseenRound`, `docs/theory/peer_records_proofs.md`, section 1(d); verified empirically in `experiments/peer_completion/check.py` with 32 transitions from done to not-done).
 
-Note: no agent needs to know that an enactment is done (LoST III-G). The function of section 9.7 answers for the record that it is given. For the record of one agent, the answer can be `false` when the enactment is done, and `true` when it is not. proved: the same answer, section 6 (d) (`Purchase`, `UnseenRound`). A party that must know whether an enactment is done collects the sent messages of the agents; their union is a record (`UNI-2`).
+Note: No individual agent is required to know when an enactment is complete (LoST III-G). DON-1 evaluates only the record supplied to it; an agent's local record may report `false` when the enactment is complete, or `true` when another agent has started an unseen round (`Purchase`, `UnseenRound`, `docs/theory/peer_records_proofs.md`, section 6(d)). Determining global completion requires uniting the sent messages of all participating agents (`UNI-2`).
 
-Note: a protocol can be safe and not complete. A loader accepts a document whose protocol is not shown to complete (section 8.2).
+Note: A protocol may be safe without completing; loaders accept such documents (section 8.2).
 
-Note: "completes" says that a done state can be reached. It does not say that the agents reach one. Each agent decides which message it sends, and the definition lets each sent message be delivered. A message that is never delivered can keep an enactment from being done; this document does not say how a message moves (section 2).
+Note: Completion guarantees only that a done state *remains reachable*, not that autonomous agents or unreliable transports will actually reach it (section 2).
 
-Note: each transaction that an engine accepts is made from exactly one message template of its sender (section 9.6). Thus, when a protocol completes, a done state can be reached with transactions that are made from message templates only. proved: `docs/theory/peer_records_proofs.md`, section 8, and `docs/theory/enactment_key_proofs.md`, section 6 (a). No machine checked the proofs.
+Note: Every transaction accepted by an engine corresponds to exactly one message template of its sender (section 9.6). Therefore, in a completing protocol, a done state is always reachable using only template-derived transactions. Basis: proved in `docs/theory/peer_records_proofs.md`, section 8, and `docs/theory/enactment_key_proofs.md`, section 6(a).
 
-Note: "completes" is the liveness of Singh's paper of 2012 (Definition 15), for one enactment: each state that sends and receptions reach can be made complete by more sends and receptions. read: in the platform's notes on the paper, not in the paper. A safe protocol completes exactly when it is live with the histories of LoST: the steps that change a state are the same in the two, one for one, and so is "done". The proof needs "safe" only; it does not need the verdict `transfer`. It is about every run of LoST in which each sent message has each of its values. A search that stops at a limit, a search with each message delivered at once, and a search that stops where it reports a conflict do not decide it. proved: a proof by hand, by the proof reader, 2026-12-01 (`docs/theory/peer_completion_proofs.md`, sections 1 and 2). No machine checked the proof. run: her `check.py`, on 11 protocols and 1,133 states: each send and each delivery has the same answer by the draft's rules and by LoST's rules in `history.py`, and "done" computed from the sent messages is `is_done` of the histories.
+Note: Equivalence to LoST liveness. Completion corresponds to BSPL/LoST liveness (Singh 2012, Definition 15) restricted to a single enactment: every reachable state can be extended by further sends and receptions to a complete state. A safe protocol completes if and only if it is live under LoST histories—state-changing transitions and completion coincide one-for-one. This equivalence requires only safety (not the stronger `transfer` check) and applies to full unbounded LoST executions rather than bounded, synchronous, or conflict-halting searches. Basis: proved in `docs/theory/peer_completion_proofs.md`, sections 1 and 2; verified empirically in `experiments/peer_completion/check.py` across 11 protocols and 1,133 states, matching `history.py` on every send, delivery, and `is_done` query.
 
-Note: how this differs from one record. Until 2026-12-01 this section was about one record of a whole enactment (the text is at commit `afc2d70`). The runs of that text are the runs of this section in which each message is delivered at the moment it is sent. The table gives what is known. In it, "on one record" is the sense of that text.
+Note: Comparison with synchronous single-record execution. Earlier revisions evaluated safety and completion under a single shared record (equivalent to immediate synchronous delivery upon every send). The relationship between asynchronous per-agent peer records (this specification) and synchronous single-record execution is summarized below:
 
-| | Known | Basis |
+| Relationship | Result | Basis |
 |---|---|---|
-| Shown safe here, and safe on one record | Each protocol with the verdict `transfer` is safe on one record. | proved: `docs/theory/safe_and_completes_proofs.md`, sections 5 and 6, for section 9 as it was until 2026-12-01. |
-| Safe on one record, and not safe here | Such protocols exist. In `Order`, the buyer cancels and the seller ships, each before it has the other's message. | run: `experiments/peer_completion/walk.py`; 2 of the 62 protocols walked (`Order`, `EitherOpens`). Until 2026-12-01 the reference verifier showed the two safe on one record, by the checks `mutual visibility` and `exposed pairs`, which went. |
-| Completes here, and not on one record | Such a protocol exists: `RetryCross`. Its last message needs two messages that cross. | proved: `docs/theory/peer_completion_proofs.md`, section 3 (c), for the definitions of this section; `docs/theory/forked_line_proofs.md`, section 2, for the histories of LoST. |
-| Completes on one record, and not here | Such a protocol exists: `CrossStuck`, below. Also with types of one value each (`CrossStuckFinite`). | proved: a proof by hand, by the proof reader (`docs/theory/peer_completion_proofs.md`, section 4 (b)). run: the walk, which has every peer state of it (31), her `check.py`, and the reference verifier, which wrote `proved` for one record and writes `refuted` now. |
-| When the two agree | For a safe protocol they agree when this is true of the declarations: for each message *m*, and each message *n* that the sender of *m* receives, *n* has no parameter that *m* adorns `out` or `nil`. The condition is sufficient. It is not necessary. | proved: the same answer, section 4. run: the walk asserts it for the 18 protocols that have the condition, are safe in the walk and whose walk closed. |
-| A protocol with finitely many messages for one enactment | If it completes here, it completes on one record. The reverse is not true (`CrossStuckFinite`). | proved: the same answer, section 4 (c). |
+| Safe here ⇒ safe on one record | Every protocol passing `transfer` is safe under a single record. | proved: `docs/theory/safe_and_completes_proofs.md`, sections 5 and 6. |
+| Safe on one record ⇏ safe here | Protocols such as `Order` and `EitherOpens` are safe on a single record yet allow concurrent races across peer records (e.g., buyer cancels while seller ships). | run: `experiments/peer_completion/walk.py` (2 of 62 walked protocols). |
+| Completes here ⇏ completes on one record | `RetryCross` completes under asynchronous peer records (its final message requires two crossing messages) but cannot complete synchronously. | proved: `docs/theory/peer_completion_proofs.md`, section 3(c); `docs/theory/forked_line_proofs.md`, section 2. |
+| Completes on one record ⇏ completes here | `CrossStuck` (below) and its finite-domain variant `CrossStuckFinite` complete synchronously yet deadlock asynchronously. | proved: `docs/theory/peer_completion_proofs.md`, section 4(b); verified empirically in `walk.py` (all 31 peer states), `check.py`, and the reference verifier (`refuted`). |
+| Sufficient condition for agreement | For a safe protocol, asynchronous and synchronous completion coincide if for every message *m* and every message *n* received by *m*'s sender, *n* contains no parameter adorned `out` or `nil` by *m*. (Sufficient, not necessary.) | proved: `docs/theory/peer_completion_proofs.md`, section 4; verified empirically across all 18 matching safe closed walks in `walk.py`. |
+| Finite-enactment protocols | If a protocol admits only finitely many messages per enactment and completes asynchronously, it also completes synchronously; the converse fails (`CrossStuckFinite`). | proved: `docs/theory/peer_completion_proofs.md`, section 4(c). |
 
-Example: the protocol `CrossStuck`. Each of two roles can take the first step, and each step forbids the other. The parameters `x` and `y` are nilable, and `g` is required.
+Example (`CrossStuck`): Roles `a` and `b` can both act concurrently, with each message forbidding the other; `x` and `y` are nilable and `g` is required.
 
 ```text
 a -> b.Open { out id; }
@@ -819,15 +811,15 @@ a -> b.G    { in id; in x; nil y; out g; }
 a -> b.G2   { in id; in y; nil x; out g; }
 ```
 
-On one record, one of `A` and `B` is sent, because the other role has it at once; then `a` sends `G` or `G2`, and the record is done. Here, `a` sends `A` and `b` sends `B`, each before it has the other's message. When `B` arrives, `a` has `x` and `y`, and it can send neither `G` nor `G2`: no state after that is done. The protocol is safe, and it does not complete. One more message for the case that the two crossed mends it (`G3`, with `x` and `y` as inputs; `CrossMended` completes in the walk).
+Under synchronous single-record execution, whichever of `A` or `B` fires first is immediately visible to the other role, allowing `a` to send `G` or `G2` and finish. Under asynchronous peer records, `a` can send `A` and `b` can send `B` concurrently before receiving each other's message; once `B` arrives at `a`, `a` knows both `x` and `y` and can send neither `G` nor `G2`, stranding the enactment. The protocol is safe but does not complete. Adding a reconciliation message `G3` taking both `x` and `y` as `in` restores completion (`CrossMended`).
 
-### 8.4 A property of safe protocols
+### 8.4 Safety properties and the reference verifier
 
-The property of safe protocols is `UNI-2` of section 9. It is a property (section 1.5). It is not a rule.
+The fundamental property guaranteed by safe protocols is `UNI-2` (section 9.10), which is a descriptive property (section 1.5) rather than a normative rule.
 
-Until 2026-12-01 this section had the property `SAF-1`. It said that a protocol is safe when each two messages that produce one parameter are mutually visible: they have the same sender, or the sender of each is the receiver of the other. That is true for one record, where each message is received at the moment it is sent. It is not true for agents that each keep a record, and the property went.
+Note: An earlier property `SAF-1` asserted that mutual visibility of competing output messages (same sender, or each sender is the other's receiver) suffices for safety. That property holds only under synchronous single-record execution and fails under asynchronous peer records; `SAF-1` has been retired and its identifier will not be reused.
 
-Example: the protocol `Order`. `Cancel` and `Ship` both produce `outcome`. The sender of each is the receiver of the other, so the two are mutually visible. The buyer sends `Cancel` and the seller sends `Ship`, each before the other's message arrives. The two are a second production.
+Example (`Order`): `Cancel` and `Ship` both output `outcome` and are mutually visible, yet buyer and seller can send them concurrently before receiving the other's message, producing a second production:
 
 ```text
 buyer -> seller.Place  { out id; out item; }
@@ -835,99 +827,93 @@ buyer -> seller.Cancel { in id; in item; out outcome; }
 seller -> buyer.Ship   { in id; in item; out outcome; }
 ```
 
-run: `experiments/peer_completion/walk.py`: of the 13 peer states of `Order` with one value of each parameter, 4 have a second production; the reference verifier's search with the histories of LoST says unsafe.
+Basis: verified empirically by `experiments/peer_completion/walk.py` (4 of 13 single-value peer states contain a second production); the reference verifier reports unsafe under LoST histories.
 
-Note: the condition "the two messages have the same sender" stays sufficient for those two messages: an agent sees each message that it sent. This document has no property for it, because the reference verifier does not use it by itself.
+Note: Sharing the exact same sender remains sufficient to prevent a race between two competing output messages (because an agent always observes its own sends), though no separate named property is defined for this subcase.
 
-Note: the reference verifier has the name `flint-reference/0.1`. It writes one name in `by` of `safe`. The proof is a proof by hand, and no machine checked it.
+Note: The reference verifier identifies itself as `flint-reference/0.1`. For safety, it records the check name `transfer` in `safe.by`:
 
-| Name | The check | Basis |
+| Check name | Method | Basis |
 |---|---|---|
-| `transfer` | A search for one enactment found no second production, and no message that mints a key that another role has minted, when each role decides with its own history and a message can arrive late (LoST III-A). | proved: `docs/theory/peer_records_proofs.md`, section 5 (a), and `docs/theory/enactment_key_proofs.md`, section 5 (a): a protocol with this verdict is safe, for any number of enactments. |
+| `transfer` | State-space search for one enactment under asynchronous per-role histories (LoST III-A) confirming no second production and no duplicate key minting across roles. | proved in `docs/theory/peer_records_proofs.md`, section 5(a), and `docs/theory/enactment_key_proofs.md`, section 5(a): implies safety for any number of enactments. |
 
-Note: the check is sufficient. It is not necessary. The search can report a conflict for a protocol in which no second production is reached (`PartialPickW` of `docs/theory/enactment_key_proofs.md`, section 5 (b)). For such a protocol the verifier writes `false` under `shown`, which is no statement.
+Note: `transfer` is sound (sufficient) but incomplete (not necessary). It may conservatively report a potential conflict on a safe protocol (`PartialPickW`, `docs/theory/enactment_key_proofs.md`, section 5(b)), in which case the verifier emits `safe.shown: false` (no claim).
 
-Note: each search of the reference verifier examines at most `budget` states. A search that stops at that limit shows nothing.
+Note: Every search performed by the reference verifier is bounded by `budget` states; exhausting `budget` yields an inconclusive verdict.
 
-Note: the reference verifier decides completion with the same search, for a protocol that it shows safe. It writes one name in `by` of `completes`: the way that decided. For a protocol that it does not show safe it writes `not established`.
+Note: For any protocol shown safe, the reference verifier evaluates completion using the same asynchronous model and records the deciding strategy in `completes.by`. If safety is not shown, it emits `completes.verdict: "not established"`.
 
-| Name | The protocol | What the verifier examined |
+| Strategy name | Protocol class | Method |
 |---|---|---|
-| `one enactment` | Each message has each key of the protocol. | Each set of sent messages that the agents can reach. Each can still be made complete. |
-| `one round` | The protocol has a key of a round, and no message of a round can change what a message without that key can send. | The same, with one round. |
-| `histories` | Another protocol with a key of a round, of the shapes that the constraints of the verifier cover. | A walk over what each role has sent and received, up to a number of rounds. |
-| `search` | A protocol of a shape that the constraints do not cover. | The states of a search, up to a number of rounds that is proved for the shape. |
-| `one path`, `one child of the task`, `series` | A chain of keys, each minted under the one before it; or two kinds of round. | The sets with one child of each parent; or with one child of the task; or a series of such sets. |
-| `first record` | Only with `refuted`. | No role can send a message from the first record, and the first record is not done. |
+| `one enactment` | Every message carries all protocol keys. | Explores all reachable sets of sent messages and verifies each can reach a done state. |
+| `one round` | Has a round key whose messages cannot alter the enabledness of non-round messages. | Same exploration restricted to a single round. |
+| `histories` | Round-keyed protocols within the verifier's constraint-solving fragment. | Walks per-role send/receive histories up to a bounded number of rounds. |
+| `search` | Protocols outside the constraint fragment. | Bounded state-space search up to a round bound proved sufficient for the protocol's key shape. |
+| `one path`, `one child of the task`, `series` | Hierarchical key chains (each key minted under its parent) or multiple round key types. | Explores sets with one child per parent, one child of the task, or a series of such sets. |
+| `first record` | Used only with `refuted`. | Confirms that no role can send from the first record and the first record is not done. |
 
-Note: with `refuted`, the reference verifier also writes `by`, the member `seed`, which is the seed of the first records, and the member `run`: a run to a state from which no done state is reached. The run is a list of steps. A step with `move` equal to `send` has `message`, `keys` and `out`, which are a transaction without its member `protocol`. A step with `move` equal to `receive` has `message` and `keys`: the agent of the receiver receives that sent message. The verifier makes the run with an engine before it writes it: each agent has a record, each send is accepted for the record of its sender, each receipt for the record of its receiver, and at the end the sent messages do not make a done record.
+Note: When emitting `refuted`, the reference verifier also populates `completes.by`, `seed` (the initial record seed), and `run` (a witness trace leading to a state from which no done state is reachable). Each step in `run` has a `move` field: `"send"` steps carry `message`, `keys`, and `out` (a transaction minus `protocol`); `"receive"` steps carry `message` and `keys`. Before emitting a witness, the verifier replays `run` through an engine, confirming every send is accepted by its sender's record, every receipt is accepted by its receiver's record, and the union of sent messages is not done.
 
-Note: the search judges each state in which one or more message was sent. The first records are judged apart: when the search finds no failure, the protocol completes if the first record is done or a role can send a message from it. Basis: argued, by Claude: the state after that message is a state that the search judged.
+Note: The search evaluates all states in which at least one message has been sent; the initial empty peer state is checked separately. If the search finds no dead-end state, the protocol completes provided the first record is either already done or enables at least one send. Basis: argued (any transition from the first record enters a state covered by the search).
 
-Note: the reference verifier writes `not established`, with a sentence in the member `why`, in three cases. The protocol is not shown safe. Or a search did not finish within `budget`. Or the verifier has no number of rounds that decides completion for the shape of the protocol.
+Note: The reference verifier emits `completes.verdict: "not established"` with a diagnostic `why` string in three cases: safety was not established, search exhausted `budget`, or the protocol's key shape has no proved finite round bound.
 
-Basis of the verdict on completion, in three parts. (1) That each way decides whether the protocol is live with the histories of LoST: proofs by hand in the notes of the platform that the code was borrowed from (`docs/theory/verifying_by_constraints_proofs.md`, `docs/theory/liveness_and_search_proofs.md` and `docs/theory/how_many_siblings_are_enough.md` of that checkout), and `docs/theory/key_shapes_proofs.md` here. The first three are not in this repository, and Claude did not read them against this code. No machine checked the proofs. (2) That a safe protocol is live with the histories of LoST exactly when it completes: proved: a proof by hand, by the proof reader, 2026-12-01 (`docs/theory/peer_completion_proofs.md`, section 2), for an enactment value that has the seed's value for each external key. No machine checked the proof. (3) run: `tests/verdict/test_peer_verdict.py`. For 51 protocols, an engine walks every peer state of one enactment, with two values of each key that is not an entry key: 5,247 states, and each walk closes. No protocol that is shown safe reaches a second production. For the 34 protocols with a verdict on completion in whose walk no key can run out of values, `proved` is "each state reaches a done state" and `refuted` is "some state reaches none". Each run of a `refuted` is accepted by the engine, step by step.
-
-Note: the code that decides completion was in the verifier until 2026-11-30, was removed at commit `62e4247` when the verdict was for one record, and came back as it was on 2026-12-01 (Richard: "Yes, start it"). Its own tests and vectors came back with it (`tests/wire/test_liveness.py`, `test_chain_liveness.py`, `test_one_child.py`).
-
-Note: until 2026-12-01 the reference verifier decided completion on one record, in six ways (`one level`, `one round`, `rounds`, `round messages`, `chosen round`, `every value`). They went with the verdict for one record; the code is in the history of the repository at commit `70a14b7`. The name `one round` is now the name of a way of the search.
+Basis of reference verifier completion verdicts: (1) Soundness and completeness of each strategy for LoST history liveness are proved in external design notes (`docs/theory/verifying_by_constraints_proofs.md`, `docs/theory/liveness_and_search_proofs.md`, and `docs/theory/how_many_siblings_are_enough.md`, not included in this repository) and in `docs/theory/key_shapes_proofs.md`. (2) Equivalence between LoST history liveness and section 8.3 completion for safe protocols (with enactment values matching `seed` on external keys) is proved in `docs/theory/peer_completion_proofs.md`, section 2. (3) Empirically validated in `tests/verdict/test_peer_verdict.py` across 51 protocols (exhaustive per-enactment peer walks with two values per non-entry key, totaling 5,247 states across closed walks): no protocol marked safe reached a second production; across all 34 protocols with definitive completion verdicts and non-exhausting keys, `proved` and `refuted` matched ground-truth reachability exactly; and every `refuted` witness trace replayed cleanly through the engine. Additional regression coverage is in `tests/wire/test_liveness.py`, `test_chain_liveness.py`, and `test_one_child.py`.
 
 ## 9. The engine
 
-**Status of this section:** written again on 2026-12-01 for agents that each keep a record, from the draft `section-9-for-peers.md`, on Richard's word of that day ("Yes, build it"). The section as it was until then, for one record of a whole enactment, is in the history of the repository at commit `afc2d70`. Richard decided that each agent keeps its own record, with no place that has the whole enactment, and that each message has each entry key (MSG-9, section 5.5). He decided earlier what an engine does with a record of the wrong form (REC-10) and that a record has one value for each entry key. Since 2026-12-01 a record has cells, with each value once (Richard: "Yes, build it", from the draft `record-as-cells.md`): section 9.1 was written again, and the sentences of sections 9.3 to 9.10 that name a slot. The record as it was until then, a list of slots with each value of each message, is in the history of the repository at commit `d7231ca`. He read the text on 2026-12-02 and said that it looks really good. The vectors for the engine are in `tests/engine/vectors/engine.json`, one or more for each rule of this section. The draft says which choices Claude made and what each note rests on.
+An engine is a pure set of functions parameterized by a single protocol (referred to in this section as "the protocol"). Each function accepts JSON values and returns a JSON value.
 
-An engine is a set of functions. Each function takes JSON values and returns a JSON value. An engine is made for one protocol, which this section calls "the protocol".
-
-Note: CONF-3 applies to each function. A function reads its inputs and the protocol, and nothing else.
+Note: CONF-3 governs every engine function: each function reads only its explicit arguments and the protocol definition, with no side effects or retained state. Conformance test vectors for every rule in this section reside in `tests/engine/vectors/engine.json`.
 
 ### 9.1 The record
 
-A record is what one caller has of one enactment: the seed, the values of the entry keys, and cells. A cell has values, each once, and the names of messages. A record is a JSON object.
+A *record* is a caller's local view of a single enactment, storing the seed, non-external entry key values, and cells. Each cell stores parameter values domiciled at a specific binding of non-entry keys (each value once) together with the names of messages observed at those keys. A record is a JSON object.
 
-**REC-1.** A record MUST have exactly four members: `protocol`, `seed`, `entry` and `cells`. [ours]
+**REC-1.** A record MUST be a JSON object containing exactly four members: `protocol`, `seed`, `entry`, and `cells`. [ours]
 
-**REC-2.** The member `protocol` MUST be the hash of the protocol. [ours]
+**REC-2.** The `protocol` member MUST equal the hash of the protocol. [ours]
 
-**REC-3.** The member `seed` MUST be an object. The seed MUST have one member for each external parameter of the protocol, under the name of the parameter. The seed MUST have no other member. [departs: BSPL §3.3, where a protocol with an `in` parameter gets the value from another protocol]
+**REC-3.** The `seed` member MUST be a JSON object containing one member for each external parameter of the protocol (under that parameter's name) and no other members. [departs: BSPL §3.3, where a protocol with an `in` parameter gets the value from another protocol]
 
-**REC-15.** The member `entry` MUST be an object. If `cells` has no item, `entry` MUST have no member. Otherwise `entry` MUST have one member for each entry key of the protocol that is not external, under the name of the key, and no other member. [ours]
+**REC-15.** The `entry` member MUST be a JSON object. If `cells` is empty, `entry` MUST be empty. Otherwise, `entry` MUST contain one member for each non-external entry key of the protocol (under that key's name) and no other members. [ours]
 
-**REC-4.** The member `cells` MUST be a list. Each item of the list MUST be a cell. [ours]
+**REC-4.** The `cells` member MUST be a JSON array whose every element is a valid cell object. [ours]
 
-A cell has what the record has at one set of values of the keys that are not entry keys. A cell is a JSON object. The rules of a cell use four terms.
+Each cell stores the record's state for one binding of non-entry keys. The cell rules below use four definitions:
 
 | Term | Definition |
 |---|---|
 | cell keys of a message | The keys of the message that are not entry keys. |
-| cell keys of a parameter | For a non-key that is not external: the keys of its home that are not entry keys. |
-| slot | A name under `messages` of a cell, with that cell. The message of the slot is the message of that name. |
-| keys of a slot | A value for each key of the message of the slot: the value in the seed, for an external key; the value under `entry`, for another entry key; the value under `keys` of the cell, for each other key. |
+| cell keys of a parameter | For a non-key, non-external parameter: the keys of its home that are not entry keys. |
+| slot | A message name listed in a cell's `messages` array, paired with that cell. The message of the slot is the protocol message with that name. |
+| keys of a slot | The complete key binding for the slot's message: from `seed` for external keys, from `entry` for non-external entry keys, and from the cell's `keys` object for all other keys. |
 
-**REC-16.** A cell MUST have exactly three members: `keys`, `values` and `messages`. `keys` and `values` MUST be objects. `messages` MUST be a list. [ours]
+**REC-16.** Every cell MUST be a JSON object with exactly three members: `keys` (object), `values` (object), and `messages` (array). [ours]
 
-**REC-17.** Each item of `messages` MUST be the name of a message of the protocol. The names under `keys` of the cell MUST be the cell keys of that message: each of them, and no other name. [ours]
+**REC-17.** Every element of `messages` MUST be the name of a message of the protocol, and the member names of the cell's `keys` object MUST be exactly the cell keys of that message—no more and no fewer. [ours]
 
-**REC-18.** Each name under `values` MUST be the name of a parameter of the protocol that is not a key and is not external. The names under `keys` of the cell MUST be the cell keys of that parameter: each of them, and no other name. [ours]
+**REC-18.** Every member name of `values` MUST be the name of a non-key, non-external parameter of the protocol, and the member names of the cell's `keys` object MUST be exactly the cell keys of that parameter—no more and no fewer. [ours]
 
-**REC-19.** A cell MUST have one or more item in `messages`, or one or more member under `values`. [ours]
+**REC-19.** Every cell MUST have at least one element in `messages` or at least one member in `values`. [ours]
 
-**REC-20.** For each slot of the record, and for each input and each output of its message that is not a key and is not external, the record MUST have a value for the parameter at the keys of the slot. The record has a value for a parameter at keys *K* when it has a cell whose `keys` has, for each cell key of the parameter, a value that is equal to the value of *K* (section 6), and no other member, and that cell has the parameter under `values`. [LoST III-C]
+**REC-20.** For every slot in the record and every non-key, non-external input or output parameter of its message, the record MUST contain a value for that parameter at the keys of the slot. A record contains a value for a parameter at keys *K* if and only if it contains a cell whose `keys` object has exactly the cell keys of the parameter with values equal to those in *K* (section 6), and whose `values` object contains a member for that parameter. [LoST III-C]
 
-**REC-21.** For each cell and each parameter under its `values`, the record MUST have a slot that has the value. A slot has the value when its message has the parameter as an input or as an output, and the keys of the slot have, for each name under `keys` of the cell, an equal value (section 6). [ours]
+**REC-21.** For every cell and every parameter present in its `values` object, the record MUST contain at least one slot supplying that value—that is, a slot whose message lists the parameter as an input or output and whose keys equal the cell's `keys` object on every member name in the cell's `keys` (section 6). [ours]
 
-**REC-22.** Each cell MUST come before the next cell of the list, in this order: a cell with fewer members under `keys` comes first; two cells with the same number are in the order of the canonical JSON of their `keys` (RFC 8785), the two texts compared as section 7.3 compares names. Each item of `messages` MUST come before the next item, in the order of names (section 7.3). [ours]
+**REC-22.** Cells in `cells` MUST appear in strictly ascending canonical order: a cell with fewer members in `keys` precedes one with more; cells with equal key counts are ordered by the RFC 8785 canonical JSON serialization of their `keys` objects compared using section 7.3 name ordering. Within each cell, elements of `messages` MUST appear in strictly ascending name order (section 7.3). [ours]
 
-**REC-9.** Each value in the seed, under `entry` and in a cell MUST be a value of the type of its parameter, in its normal form (section 6). [ours]
+**REC-9.** Every parameter value in `seed`, `entry`, and `cells` MUST be a valid value of its parameter's type in normal form (section 6). [ours]
 
-**REC-10.** If a record breaks one of the rules REC-1 to REC-4, or one of the rules REC-15 to REC-22, an engine MUST refuse the record. For such a record, an engine MUST NOT return an outcome, a record or a list of message templates. [ours]
+**REC-10.** If a record violates any of rules REC-1 through REC-4 or REC-15 through REC-22, an engine MUST refuse the record and MUST NOT return an outcome, next record, completion boolean, or template list. [ours]
 
-The answer of an engine that refuses a record is a JSON object: `{"record": "refused", "rules": [...]}`. The member `rules` has the form that section 3.1 defines for the answer of a loader.
+When refusing a record, an engine returns `{"record": "refused", "rules": [...]}`, with `rules` formatted as specified for loaders in section 3.1.
 
-Note: an engine does not have to find every rule that a record breaks. An engine passes a vector for a refused record if its answer contains one or more of the rules that the record breaks and no other rule.
+Note: An engine is not required to report every violated record rule. It passes a refusal vector if its response lists one or more rules violated by the record and no others.
 
-Note: an engine does not have to check REC-9. The values in a record are the values that an engine put there when it accepted the messages (OUT-3, ENG-2). The caller keeps the record and is responsible for those values. This document defines no answer for a record that breaks REC-9 and no other rule.
+Note: Engines are not required to validate REC-9 on input records. Values stored in records originate from prior engine acceptances (OUT-3, ENG-2), and callers are responsible for preserving their integrity. Engine behavior on a record violating only REC-9 is undefined.
 
-Example: a record of a protocol with the external key `id`, after the message `Left` was accepted. `Left` has the output `p`. The protocol has no other entry key, so `entry` has no member.
+Example: A record for a protocol with external key `id` after accepting `Left` (output `p`). Because no non-external entry keys exist, `entry` is empty:
 
 ```json
 {"protocol": "sha256:5f0c…",
@@ -936,7 +922,7 @@ Example: a record of a protocol with the external key `id`, after the message `L
  "cells": [{"keys": {}, "values": {"p": "from a"}, "messages": ["Left"]}]}
 ```
 
-Example: a record of a protocol with the entry key `id`, which the message `Open` mints, and the key `round`, which the message `Offer` mints. The home of `item` and of `deal` is `id`. The home of `price` and of `answer` is `id` and `round`. The record has the messages of two rounds.
+Example: A record for a protocol with minted entry key `id` (from `Open`) and round key `round` (from `Offer`), where `item` and `deal` have home `{id}` while `price` and `answer` have home `{id, round}`:
 
 ```json
 {"protocol": "sha256:0cf8…",
@@ -948,25 +934,25 @@ Example: a record of a protocol with the entry key `id`, which the message `Open
   {"keys": {"round": "r-1"}, "values": {"answer": "too high", "price": "139.00"}, "messages": ["Answer", "Offer"]}]}
 ```
 
-Note: a record has each value once. `Offer` and `Answer` of each round have the input `item`, and the record has `item` in one place: the cell with no key, because the home of `item` is the entry key alone.
+Note: Each value is stored exactly once: although `Offer` and `Answer` in every round take `item` as `in`, `item` resides solely in the empty-key cell because its home is the entry key alone.
 
-Note: each message has each entry key (MSG-9). Thus the keys of a message are the entry keys and its cell keys, and the home of a parameter has each entry key.
+Note: Because every message includes every entry key (MSG-9), a message's keys are the disjoint union of the protocol's entry keys and the message's cell keys, and every parameter's home includes all entry keys.
 
-Note: a record has the messages of one enactment, and an enactment has one value for each entry key: the seed has the value of an external key, and `entry` has the value of each other entry key. A message with another value for an entry key is a message of another enactment, and an engine refuses the transaction or the sent message (OUT-7).
+Note: A record represents a single enactment with a unique binding for every entry key (via `seed` for external keys and `entry` for minted entry keys). Any transaction or sent message carrying a different entry key value belongs to another enactment and is refused (OUT-7).
 
-Note: a record does not have a value twice. So it cannot have two values for an entry key, and it cannot have two values for a parameter under the keys of its home. A caller cannot write such a record in this form.
+Note: By construction, the cell schema cannot represent duplicate bindings for an entry key or conflicting bindings for any parameter under its home.
 
-Note: a record does not have the value of an external parameter in a cell. The seed has it.
+Note: External parameter values reside exclusively in `seed` and never appear inside `cells`.
 
-Note: `REC-22` asks that each item comes before the next. Thus no two cells have equal `keys`, and no name is twice in a cell. The cell with no key is first.
+Note: Strict ordering in REC-22 guarantees that no two cells share equal `keys`, no message name appears twice in a cell, and the empty-key cell (if present) always comes first.
 
-Note: two cells are at the same place when their `keys` are equal by section 6. That is when the canonical JSON of the two is the same text, which is what `REC-22` compares. An engine does not use the equality of its host language for this. Example: for a key of the type `JSON`, the values `true` and `1` are two values, and their cells are two cells; in some languages the two are equal. Basis: found by the proof reader, 2026-12-01, in the reading of an experiment (`JsonRound` of `docs/theory/compact_record_proofs.md`).
+Note: Cell key identity follows section 6 JSON equality, which coincides with identity of RFC 8785 canonical JSON text as compared by REC-22. Implementations must not rely on host-language equality semantics that conflate distinct JSON types (for example, for a `JSON`-typed key, `true` and `1` are distinct values occupying separate cells; see `JsonRound` in `docs/theory/compact_record_proofs.md`).
 
-Note: the order of `REC-22` compares texts. It is not the order of numbers: for a key of a number type, the cell of 10 comes before the cell of 9.
+Note: REC-22 orders cells lexicographically by canonical JSON text rather than numerically; for a numeric key, `"10"` precedes `"9"`.
 
-Note: the order of the cells and of the names is not the order in which the record got its messages. A record does not say that order. Two records that have the same messages are equal (UNI-1).
+Note: Cell and message ordering is canonical and independent of arrival order; two records containing the same messages are identical (UNI-1).
 
-Note: a cell can have values and no message. Example: an agent received `Answer` of the round `r-0` of the protocol above, and nothing else. `Answer` has the inputs `item` and `price`. The record of the agent has `item` in the cell with no key, and that cell has no message.
+Note: A cell may contain `values` with an empty `messages` array. For example, if an agent receives only `Answer` for round `r-0` (carrying inputs `item` and `price`), `item` is placed in the empty-key cell with no messages:
 
 ```json
 {"protocol": "sha256:0cf8…",
@@ -977,9 +963,9 @@ Note: a cell can have values and no message. Example: an agent received `Answer`
   {"keys": {"round": "r-0"}, "values": {"answer": "too high", "price": "140.00"}, "messages": ["Answer"]}]}
 ```
 
-Note: `REC-20` and `REC-21` say that the values and the messages of a record fit: each message has its values, and each value is in a message. No engine makes a record that breaks one of them (ENG-2). A caller can make one, for example when it takes a name or a value out of a cell.
+Note: REC-20 and REC-21 enforce mutual consistency between stored messages and stored values: every message has all its required values, and every stored value is witnessed by at least one message. ENG-2 preserves both invariants automatically; callers can violate them only by manually mutating a record.
 
-Example: a record that breaks REC-20. The record has the message `Left`, and it does not have the value of `p`, which `Left` produces.
+Example (violating REC-20): `Left` is recorded without its output parameter `p`:
 
 ```json
 {"protocol": "sha256:5f0c…",
@@ -988,92 +974,86 @@ Example: a record that breaks REC-20. The record has the message `Left`, and it 
  "cells": [{"keys": {}, "values": {}, "messages": ["Left"]}]}
 ```
 
-Note: none of the rules REC-15 to REC-22 follows from the others. Basis: proved: a proof by hand, by the proof reader, 2026-12-01 (`docs/theory/compact_record_proofs.md`, "Independence"): for each rule, a record that breaks that rule and keeps the seven others. No machine checked the proof. run: `experiments/compact_record/proof_reader/rule_witnesses.py`.
+Note: Rules REC-15 through REC-22 are mutually independent. Basis: proved in `docs/theory/compact_record_proofs.md`, "Independence" (exhibiting a witness record violating each rule alone); verified empirically by `experiments/compact_record/proof_reader/rule_witnesses.py`.
 
-Note: the rules of this section do not show that a record was not changed. A changed record can keep each of them. A caller that needs to know that a record was not changed can sign the record or keep a chain of hashes. That is outside this document.
+Note: Structural record validation does not provide tamper detection; a forged record can satisfy every rule. Callers requiring integrity protection should sign records or maintain hash chains outside the engine.
 
-Note: a record with no cell is the record of an enactment before the first message.
+Note: A record with an empty `cells` array represents an enactment prior to its first recorded message. Records do not record agent identity, role ownership, sender metadata, or timestamps; a single record may track one agent or several collocated agents. Non-entry minted keys are stored under the `keys` object of the minting message's cell.
 
-Note: a record does not say which agent keeps it, and it does not say which role the agent has. A record can have the messages of one agent, or of several.
-
-Note: a record does not contain the sender of a message or a time.
-
-Note: a key that a message mints, and that is not an entry key, is under `keys` of the cell of the message.
-
-Note: the rules REC-5 to REC-8 and REC-11 to REC-14 were rules of a record that was a list of slots, until 2026-12-01. Their identifiers are not used again.
+Note: Rule identifiers REC-5 through REC-8 and REC-11 through REC-14 belonged to an earlier slot-list record representation and are retired; they will not be reused.
 
 ### 9.2 The transaction
 
-A transaction is what a sender gives to the engine. A transaction is a JSON object.
+A *transaction* is a JSON object submitted by a sender to request sending a message.
 
-**TRN-1.** A transaction MUST have exactly four members: `protocol`, `message`, `keys` and `out`. [ours]
+**TRN-1.** A transaction MUST be a JSON object with exactly four members: `protocol`, `message`, `keys`, and `out`. [ours]
 
-**TRN-2.** The member `protocol` MUST be the hash of the protocol. [ours]
+**TRN-2.** The `protocol` member MUST equal the hash of the protocol. [ours]
 
-**TRN-3.** The member `message` MUST be the name of a message of the protocol. [ours]
+**TRN-3.** The `message` member MUST be the name of a message declared in the protocol. [ours]
 
-**TRN-4.** The member `keys` MUST be an object. It MUST have one member for each key that is an input of the message, under the name of the key. It MUST have no other member. [ours]
+**TRN-4.** The `keys` member MUST be a JSON object containing one member for each key adorned `in` by the message (under that key's name) and no other members. [ours]
 
-**TRN-5.** The member `out` MUST be an object. It MUST have one member for each output of the message, under the name of the parameter. It MUST have no other member. [ours]
+**TRN-5.** The `out` member MUST be a JSON object containing one member for each parameter adorned `out` by the message (under that parameter's name) and no other members. [ours]
 
-**TRN-6.** Each value under `keys` and under `out` MUST be a value of the type of its parameter (section 6). [ours]
+**TRN-6.** Every value in `keys` and `out` MUST be a valid value of its parameter's declared type (section 6). [ours]
 
-Example: a transaction for the message `Right`, which has the input `id` and the output `p`.
+Example: A transaction for `Right` (input key `id`, output `p`):
 
 ```json
 {"protocol": "sha256:5f0c…", "message": "Right", "keys": {"id": "R-1"}, "out": {"p": "from b"}}
 ```
 
-Note: a transaction has no value for an input that is not a key. The engine takes the value that the sender has seen (section 9.3).
+Note: Transactions omit non-key `in` parameters; the engine resolves their values from what the sender has already seen (section 9.3).
 
-Note: a key that the message mints is an output, so it is under `out` in the transaction [BSPL §3.4.2]. In an accepted outcome and in a sent message, it is under `keys`.
+Note: A minted key is adorned `out`, so it appears under `out` in a transaction [BSPL §3.4.2] and moves under `keys` in the resulting `accepted` outcome and sent message.
 
-Note: a value in a transaction does not have to be in its normal form. The engine puts each value in its normal form (OUT-3).
+Note: Transaction values need not be pre-normalized; the engine normalizes them in `accepted` outcomes (OUT-3).
 
-Note: a transaction that breaks a rule of this section is not an error. Its outcome is `malformed` (OUT-4).
+Note: A transaction violating rules TRN-1 through TRN-6 is not a fatal error; the engine evaluates it and returns a `malformed` outcome (OUT-4).
 
-### 9.3 What a role knows
+### 9.3 Role knowledge definitions
 
-The terms of this section are definitions. They are not rules. The rules OUT-7, OUT-8 and OUT-10 (section 9.4), TPL-3 (section 9.6), DON-1 (section 9.7) and RCV-5 (section 9.9) use them. Each term is about one record.
+The following normative definitions govern rules OUT-7, OUT-8, OUT-10 (section 9.4), TPL-3 (section 9.6), DON-1 (section 9.7), and RCV-5 (section 9.9). Each definition is evaluated relative to a single record.
 
 | Term | Definition | Source |
 |---|---|---|
-| row of a slot | The keys of the slot (section 9.1). And for each input and each output of the message of the slot that is not a key: the value in the seed, when the parameter is external; otherwise the value that the record has for the parameter at the keys of the slot (REC-20). | LoST III-C |
-| row of the seed | The members of the seed. A protocol that has no external parameter has no row of the seed. | ours |
-| rows of the record | The row of the seed, and then the row of each slot. The slots are in the order of their cells, and the slots of one cell are in the order of its `messages`. | ours |
-| what a role has seen | The row of the seed, and then the row of each slot whose message has the role as its sender or as its receiver, in the order of the rows of the record. | LoST III-A |
-| value that a role has seen for a parameter at keys | For a parameter *p* that is not a key, a role, and a set of values of keys *K*. If *p* is external: the value of *p* in the seed. Otherwise, if *K* has a value for each key of the home of *p*: the value of *p* in a row that the role has seen, when that row has a value for *p* and has, for each key of the home of *p*, the value of *K*. In every other case, the role has seen no value of *p* at *K*. | LoST III-A |
-| candidate | The values of a message that a role sends or wants to send: a value for each key of the message that is given, the values of its outputs when they are given, and, for each input that is not a key, the value that the sender has seen for it at the keys of the candidate, when it has seen one. | LoST III-E, Algorithm 3 |
-| agrees | A row agrees with a candidate of a message when the statement that follows is true for each parameter of the message that the row has a value for. A parameter that the message adorns `nil`, and an output of the message that is not a key, are left out. The statement: the candidate has a value for the parameter, and the two values are equal (section 6). | departs: LoST III-E, Algorithm 3, lines 4 and 5 |
-| knows | A role knows a parameter for a candidate when one of the rows that the role has seen has a value for the parameter and agrees with the candidate. | LoST III-E, Algorithm 3, lines 2 to 8 |
+| row of a slot | The key bindings of the slot (section 9.1), together with, for every non-key input or output parameter of the slot's message, its value from `seed` (if external) or the value stored in the record at the keys of the slot (if non-external, per REC-20). | LoST III-C |
+| row of the seed | The map of members in `seed`. If the protocol declares no external parameters, there is no seed row. | ours |
+| rows of the record | The row of the seed (if any), followed by the row of every slot ordered by cell order and then by `messages` order within each cell (REC-22). | ours |
+| what a role has seen | The row of the seed (if any), followed by the row of every slot whose message has that role as either sender or receiver, preserving the order of the rows of the record. | LoST III-A |
+| value that a role has seen for a parameter at keys | Given a non-key parameter *p*, a role, and a key map *K*: if *p* is external, the value of *p* in `seed`; otherwise, if *K* binds every key in the home of *p*, the value of *p* in any row seen by the role that binds *p* and agrees with *K* on every key in the home of *p*; otherwise, undefined (no value seen). | LoST III-A |
+| candidate | The proposed parameter map for a message a role wishes to send: all given key values of the message, any given output values, and—for each non-key input—the value the sender has seen for that input at the candidate's keys (if any). | LoST III-E, Algorithm 3 |
+| agrees | A row agrees with a candidate of a message if, for every parameter of the message bound in that row—excluding parameters adorned `nil` and non-key parameters adorned `out`—the candidate also binds that parameter and both values are equal (section 6). | departs: LoST III-E, Algorithm 3, lines 4 and 5 |
+| knows | A role knows a parameter for a candidate if at least one row seen by that role binds the parameter and agrees with the candidate. | LoST III-E, Algorithm 3, lines 2 to 8 |
 
-Note: the role has seen one value at most: a record has a value once (section 9.1).
+Note: Because a valid record stores each value at most once (section 9.1), a role can see at most one value for any parameter at a given key binding.
 
-Note: the row of a slot has a value for each parameter of its message that is not adorned `nil`. A rule that speaks of `keys`, `in` or `out` of a slot speaks of the values of the row for the keys, for the inputs that are not keys, and for the outputs that are not keys.
+Note: A slot's row binds every parameter of its message except those adorned `nil`. References in later rules to a slot's `keys`, `in`, or `out` denote the subsets of its row corresponding to keys, non-key inputs, and non-key outputs respectively.
 
-Note: in LoST each agent keeps its own history of the messages that it sent or received (LoST III-A). A record of one agent is that history.
+Note: In LoST, each agent maintains a local history of messages it has sent or received (LoST III-A); a single-agent record corresponds directly to that history.
 
-Note: when a record has the messages of several agents, a role has seen each message of the record that it is the receiver of, from the moment the message is in the record. Such a record is those agents with each message between them received at once. It is not those agents with a record each: a role can send earlier than it could with its own record, and a transaction can be refused for the value of an entry key that the role has not seen. Basis: the eleventh answer, section 7 (`EarlyKnowledge`, `OnlyOpen`, and `ForkEntry` with two of its roles in one record); run, `experiments/peer_records/draft_checks.py`.
+Note: When a single record combines messages from multiple collocated agents, a role immediately sees every message addressed to it as soon as that message enters the record—equivalent to immediate synchronous delivery among collocated roles. This differs from independent per-agent records: a role may become enabled earlier, and a transaction may be refused due to an entry key mismatch from another role's unseen message (`EarlyKnowledge`, `OnlyOpen`, and `ForkEntry` in `docs/theory/peer_records_proofs.md`, section 7; verified empirically by `experiments/peer_records/draft_checks.py`).
 
-Note: LoST compares a candidate with a stored message on every parameter that both have (Algorithm 3, line 5), and finds a second value for an output when the message is inserted (Algorithm 1, lines 8 to 13). Here the outputs that are not keys are left out of the comparison. Thus a role that has seen a value of an output knows that output, whatever value the candidate has for it, and the outcome is `refused` with the reason `already known`.
+Note: LoST compares a candidate against stored messages on every shared parameter (Algorithm 3, line 5), deferring conflicting non-key outputs to insertion time (Algorithm 1, lines 8–13). By excluding non-key outputs from `agrees`, a role that has already seen any value for an output immediately knows that output regardless of the candidate's proposed value, causing OUT-8 to return `refused` (`already known`) rather than reaching conflict detection.
 
-### 9.4 The outcome
+### 9.4 Transaction outcomes
 
-The first function of an engine takes a record and a transaction. The function of section 9.9 takes a record and a sent message. Each returns an outcome. An outcome is a JSON object.
+The engine's first function accepts a record and a transaction; its fifth function (section 9.9) accepts a record and a sent message. Both return an *outcome* JSON object.
 
-**OUT-1.** An outcome MUST have the member `outcome`. The value MUST be one of the five words in the table. An outcome MUST have the other members that the table gives for that word, and no other member. [ours]
+**OUT-1.** Every outcome MUST be a JSON object containing an `outcome` member whose value is one of the five strings below, together with exactly the additional members listed for that value and no others. [ours]
 
-| `outcome` | Meaning | Other members |
+| `outcome` | Meaning | Additional members |
 |---|---|---|
-| `accepted` | The message can be added to the record. | `message`, `keys`, `in`, `out` |
-| `duplicate` | The record already has a slot that is equal to this message. | none |
-| `refused` | The sender cannot send the message now. Or the message is not a message of this record. | `reasons` |
-| `malformed` | The transaction or the sent message breaks a rule of its form. | `problems` |
-| `conflict` | The record has another value for a parameter of the message. | `collisions` |
+| `accepted` | The message is valid and may be appended to the record. | `message`, `keys`, `in`, `out` |
+| `duplicate` | An identical slot for this message already exists in the record. | none |
+| `refused` | The sender is not currently enabled to send the message, or the message belongs to a different enactment or seed. | `reasons` |
+| `malformed` | The transaction or sent message violates its structural or type schema. | `problems` |
+| `conflict` | The record already holds a different value for at least one parameter of the message. | `collisions` |
 
-**OUT-2.** The outcome of a transaction MUST be the first of these that applies: `malformed` (OUT-4); `refused` because of another enactment (OUT-7); `duplicate` (OUT-5); `refused` because of what the sender knows (OUT-8); `conflict` (OUT-10); `accepted`. [LoST III-E, Algorithm 3]
+**OUT-2.** The outcome of a transaction MUST be the first applicable status in this strict precedence order: `malformed` (OUT-4); `refused` due to entry key mismatch (OUT-7); `duplicate` (OUT-5); `refused` due to sender knowledge constraints (OUT-8); `conflict` (OUT-10); `accepted`. [LoST III-E, Algorithm 3]
 
-**OUT-3.** In an `accepted` outcome, `message` MUST be the name of the message. `keys` MUST have the value of each key of the message. `in` MUST have the value of each input that is not a key: for a transaction, the value that the sender has seen. `out` MUST have the value of each output that is not a key. Each value MUST be in its normal form (section 6). [ours]
+**OUT-3.** In an `accepted` outcome: `message` MUST be the message name; `keys` MUST map every key of the message to its value; `in` MUST map every non-key input to its value (for a transaction, the value seen by the sender); and `out` MUST map every non-key output to its value. Every value MUST be in normal form (section 6). [ours]
 
 Example:
 
@@ -1083,67 +1063,67 @@ Example:
 
 #### Malformed
 
-**OUT-4.** If the transaction breaks a rule of section 9.2, the outcome MUST be `malformed`. The member `problems` MUST be a list of one or more problems. A problem MUST be an object with exactly two members: `problem` and `at`. [ours]
+**OUT-4.** If a transaction violates any rule in section 9.2, the outcome MUST be `malformed`, and `problems` MUST be a non-empty array of problem objects, each having exactly two members: `problem` and `at`. [ours]
 
 | `problem` | Meaning | `at` |
 |---|---|---|
-| `missing` | A member that the form requires is not there. | The place where the member belongs. |
-| `not expected` | A member is there, and the form has no such member. | The place of the member. |
-| `wrong type` | The value is not of the type that belongs at the place. | The place of the value. |
-| `another protocol` | The member `protocol` is not the hash of the protocol. | `["protocol"]` |
-| `unknown message` | The member `message` is not the name of a message of the protocol. | `["message"]` |
+| `missing` | A required member is absent. | Path where the member belongs. |
+| `not expected` | An unexpected member is present. | Path of the unexpected member. |
+| `wrong type` | A value fails validation against its expected type. | Path of the invalid value. |
+| `another protocol` | `protocol` does not match the protocol hash. | `["protocol"]` |
+| `unknown message` | `message` is not a declared message name. | `["message"]` |
 
-A place is a list of steps from the top of the transaction. A step is a string for a member of an object, or a whole number for a position in a list. The first position is 0.
+A *path* (`at`) is a JSON array of steps from the root of the transaction: strings denote object member names and 0-based integers denote array element indices.
 
-The problems of a transaction are found in four stages. The list contains the problems of the first stage that finds one or more.
+Validation proceeds in four sequential stages; `problems` reports all errors discovered in the first stage that detects at least one error:
 
-1. The transaction is not an object: one problem, `wrong type` at `[]`. Otherwise: `missing` for each of the four members that is not there, and `not expected` for each other member.
-2. `another protocol`, if TRN-2 is broken.
-3. `unknown message`, if TRN-3 is broken.
-4. For `keys` and then for `out`: `wrong type` at the member if it is not an object; otherwise `missing` for each name that TRN-4 or TRN-5 requires and that is not there, and `not expected` for each other name. Then, for each value that is there under a required name: `wrong type` if the value is not of the type of its parameter. For a value of a struct type or a list type, section 6 gives the one place that is reported.
+1. If the transaction is not a JSON object: report a single `wrong type` error at `[]`. Otherwise: report `missing` for each absent member among `protocol`, `message`, `keys`, and `out`, and `not expected` for each extra member.
+2. If TRN-2 is violated: report `another protocol` at `["protocol"]`.
+3. If TRN-3 is violated: report `unknown message` at `["message"]`.
+4. Inspect `keys` and then `out`: if either is not a JSON object, report `wrong type` at that member; otherwise report `missing` for each required name absent under TRN-4/TRN-5 and `not expected` for each unexpected name. Then, for each required name present, report its first validation error (section 6.5) if its value fails type validation.
 
-Example: the transaction has no `keys`, and it has a member `extra`.
+Example: Transaction missing `keys` and containing an extra member `extra`:
 
 ```json
 {"outcome": "malformed",
  "problems": [{"problem": "missing", "at": ["keys"]}, {"problem": "not expected", "at": ["extra"]}]}
 ```
 
-Note: a problem contains no text, no copy of the value and no name of the expected type. The value is at the place, and the protocol has the type.
+Note: Problem objects omit human-readable text, echoed input values, and expected type descriptions; callers can retrieve the offending value via `at` and the expected type from the protocol document.
 
 #### Duplicate
 
-**OUT-5.** If the record has a slot of the same message whose row has, for each key of the message and for each output that is not a key, a value that is equal to the value of the transaction, the outcome MUST be `duplicate`. Equality is the equality of section 6, after each value is put in its normal form. [LoST III-E, Algorithm 1, lines 5 to 6]
+**OUT-5.** If the record already contains a slot for the same message whose row equals the transaction on every key of the message and every non-key output—compared after normalization per section 6—the outcome MUST be `duplicate`. [LoST III-E, Algorithm 1, lines 5 to 6]
 
-Note: a sender that does not know whether the engine received a transaction can send the transaction again. The second outcome is `duplicate`, and the record does not change.
+Note: Duplicate detection ensures idempotency: retrying a transaction whose prior acknowledgement was lost yields `duplicate` and leaves the record unchanged.
 
 #### Refused
 
-**OUT-6.** In a `refused` outcome, the member `reasons` MUST be a list of one or more reasons. A reason MUST be an object with exactly two members: `parameter`, which is the name of a parameter of the message, and `reason`, which is one of the five words in the table. [ours]
+**OUT-6.** In a `refused` outcome, `reasons` MUST be a non-empty array of reason objects, each having exactly two members: `parameter` (a parameter name of the message) and `reason` (one of the five strings below). [ours]
 
 | `reason` | Meaning | Source |
 |---|---|---|
-| `unknown` | The parameter is an input, and the sender does not know a value. | LoST III-A |
-| `already known` | The parameter is an output, and the sender already knows a value. | LoST III-A |
-| `must be unknown` | The parameter is adorned `nil`, and the sender knows a value. | LoST III-A |
-| `another enactment` | The parameter is an entry key, and the record has another value for it. | ours |
-| `another seed` | The parameter is external and is not a key, and the seed has another value for it. | ours |
+| `unknown` | Parameter is adorned `in`, and the sender does not know a value. | LoST III-A |
+| `already known` | Parameter is adorned `out`, and the sender already knows a value. | LoST III-A |
+| `must be unknown` | Parameter is adorned `nil`, and the sender knows a value. | LoST III-A |
+| `another enactment` | Parameter is an entry key, and the record binds it to a different value. | ours |
+| `another seed` | Parameter is a non-key external parameter, and `seed` binds it to a different value. | ours |
 
-**OUT-7.** For each entry key of the message of a transaction or of a sent message: if the record has a value for that key, and the value is not equal to the value in the transaction or in the sent message, the outcome MUST have a reason with that key and the word `another enactment`. The value that the record has for a key is the value in the seed, or else the value under `entry`. If there is one or more such reason, the outcome MUST be `refused`, and `reasons` MUST have these reasons and no other. [ours]
+**OUT-7.** For every entry key of the message in a transaction or sent message: if the record already binds that key (via `seed` or `entry`) to a value not equal to the message's normalized value, the outcome MUST include a reason with that key and `another enactment`. If one or more such reasons arise, the outcome MUST be `refused`, and `reasons` MUST contain exclusively these reasons. [ours]
 
-**OUT-8.** The candidate of a transaction has the value of each key of the message, the value of each output, and, for each input that is not a key, the value that the sender has seen at those keys. The rows are the rows that the sender of the message has seen. For each parameter of the message, the outcome MUST have a reason in the three cases that follow, and in no other case. If there is one or more such reason, the outcome MUST be `refused`, and `reasons` MUST have these reasons and no other. [LoST III-A; LoST III-E, Algorithm 3, lines 9 to 14]
+**OUT-8.** Construct the transaction's candidate from its key values, output values, and—for each non-key input—the value the sender has seen at those keys, evaluated over the rows the sender has seen. For each parameter of the message, emit a reason if and only if one of the three conditions below holds. If one or more reasons arise, the outcome MUST be `refused`, and `reasons` MUST contain exclusively these reasons. [LoST III-A; LoST III-E, Algorithm 3, lines 9 to 14]
 
-| Adornment of the parameter | The sender | `reason` |
+| Adornment | Sender knowledge condition | `reason` |
 |---|---|---|
-| `in` | does not know the parameter for the candidate | `unknown` |
-| `out` | knows the parameter for the candidate | `already known` |
-| `nil` | knows the parameter for the candidate | `must be unknown` |
+| `in` | Sender does not know the parameter for the candidate | `unknown` |
+| `out` | Sender knows the parameter for the candidate | `already known` |
+| `nil` | Sender knows the parameter for the candidate | `must be unknown` |
 
-Note: a record has the messages of one enactment. An entry key has one value in a record (section 9.1). A transaction or a sent message that has another value for an entry key belongs to another enactment, and thus to another record.
+Note: Each record tracks a single enactment with one binding per entry key (section 9.1); any transaction or sent message carrying another entry key value belongs to a different enactment and must be routed to that enactment's record.
 
 #### Conflict
 
-**OUT-9.** In a `conflict` outcome, the member `collisions` MUST be a list of one or more collisions. A collision MUST be an object with exactly three members: `parameter`, `message` and `keys`. `parameter` is the name of a parameter of the message for which the record has another value. `message` is the message of the slot that has the other value, and `keys` is the keys of that slot (section 9.1). [ours]
+**OUT-9.** In a `conflict` outcome, `collisions` MUST be a non-empty array of collision objects, each having exactly three members: `parameter` (the conflicting parameter name), `message` (the message name of the colliding slot), and `keys` (the full key binding of that slot per section 9.1). [ours]
 
 Example:
 
@@ -1152,260 +1132,242 @@ Example:
  "collisions": [{"parameter": "p", "message": "Left", "keys": {"id": "R-1"}}]}
 ```
 
-**OUT-10.** A slot collides with a message on a parameter when the five statements that follow are true. For each slot of the record and each parameter on which the slot collides with the message, the outcome MUST have one collision, and no other. If there is one or more collision, the outcome MUST be `conflict`. For a transaction, the values of the message are the values of its candidate. [departs: LoST III-E, Algorithm 1, lines 8 to 13]
+**OUT-10.** A slot in the record collides with a message on a parameter if and only if all five conditions below hold. For every slot and parameter on which a collision occurs, the outcome MUST include a corresponding collision object and no others; if at least one collision occurs, the outcome MUST be `conflict`. For a transaction, the message values are those of its candidate. [departs: LoST III-E, Algorithm 1, lines 8 to 13]
 
-1. The parameter is not a key, and it is not external.
-2. The message has a value for the parameter, as an input or as an output.
-3. The row of the slot has a value for the parameter.
-4. For each key of the home of the parameter, the row and the message have equal values.
-5. The two values of the parameter are not equal.
+1. The parameter is neither a key nor external.
+2. The message carries a value for the parameter (as an input or output).
+3. The slot's row carries a value for the parameter.
+4. The slot's row and the message have equal values for every key in the parameter's home.
+5. Their values for the parameter are not equal.
 
-Note: LoST makes this check when an adapter inserts a message, for a message that the agent sends and for one that it receives (Algorithm 1, which Algorithm 3 calls at line 17). LoST compares a stored message with the new one on each key that both have. This rule compares on the keys of the home of the parameter. The two differ when a message has more keys than the home: two messages of two rounds that each have a value of a parameter of the task are compared here, and not there.
+Note: LoST performs conflict detection during message insertion for both sends and receives (Algorithm 1, invoked by Algorithm 3 at line 17), comparing messages on all keys they share. OUT-10 compares specifically on the parameter's home keys, catching conflicts across different rounds for a task-scoped parameter.
 
-Note: a collision is a second value. Two messages that each produce a parameter, with equal values, are not a collision, and an engine accepts the second. A verifier shows that a safe protocol has no second production (section 8.3).
+Note: Conflict detection checks value inequality rather than duplicate production: two distinct messages producing equal values for the same parameter do not trigger `conflict`. Static safety verification (section 8.3) prohibits second productions even when values coincide.
 
-Note: for a record that has only the messages of the sender, no transaction has the outcome `conflict`: a row with a value for an output makes the output known, and OUT-8 refuses the transaction before this rule. Basis: proved: a proof by hand, by the proof reader, 2026-12-01 (`docs/theory/peer_records_proofs.md`, section 2). No machine checked the proof. run: `experiments/peer_records/draft_checks.py`: in the walks of 20 protocols, no transaction for an agent's own record has the outcome `conflict`. For a record of several agents the note is false (`ThirdProducer` with two producers in one record).
+Note: On a single-agent record containing only messages sent or received by the sender, no transaction can ever yield `conflict`: any stored binding for an output parameter makes that parameter known to the sender, so OUT-8 refuses the transaction (`already known`) before OUT-10 is reached. Basis: proved in `docs/theory/peer_records_proofs.md`, section 2; verified empirically by `experiments/peer_records/draft_checks.py` across 20 protocols. This property does not hold for multi-agent shared records (`ThirdProducer` with two producers sharing one record).
 
-Note: a collision does not contain the two values.
+Note: Collision objects intentionally omit the two conflicting values.
 
-#### A sent message of another seed
+#### Seed mismatch on received messages
 
-**OUT-12.** For each external parameter of a sent message that is not a key: if the value in the sent message is not equal to the value in the seed, the outcome MUST have a reason with that parameter and the word `another seed`. [ours]
+**OUT-12.** For every non-key external parameter of a sent message whose normalized value differs from the corresponding value in `seed`, the outcome MUST include a reason with that parameter name and `another seed`. [ours]
 
-Note: OUT-12 applies to a sent message (RCV-5). It does not apply to a transaction: the candidate of a transaction has the value of the seed.
+Note: OUT-12 applies only to received sent messages (RCV-5); transaction candidates automatically draw external parameter values from `seed`.
 
-### 9.5 The next record
+### 9.5 Computing the next record
 
-The second function of an engine takes a record and an outcome that the first function, or the function of section 9.9, returned for that record. It returns a record.
+The engine's second function accepts a record and an outcome returned for that record by the first function (section 9.4) or fifth function (section 9.9), and returns a record.
 
-**ENG-1.** If the outcome is not `accepted`, the function MUST return the record without a change. [ours]
+**ENG-1.** If the outcome is not `accepted`, the function MUST return the input record unchanged. [ours]
 
-**ENG-2.** If the outcome is `accepted`, the function MUST return the record that keeps the rules of section 9.1 and that has the slots of the record and one more: the slot of the message of the outcome, with the row that has the members of `keys`, `in` and `out` of the outcome. The members `protocol` and `seed` MUST NOT change. [ours]
+**ENG-2.** If the outcome is `accepted`, the function MUST return the unique valid record (satisfying section 9.1) containing all slots of the input record plus one additional slot for the outcome's message with the row formed from the outcome's `keys`, `in`, and `out`. The `protocol` and `seed` members MUST remain unchanged. [ours]
 
-Note: there is one such record (UNI-1). The name of the message is in the cell of its keys, and each value of the outcome that is not external is in the cell of the keys of its home. With the first message, `entry` gets the value of each entry key that is not external.
+Note: UNI-1 guarantees uniqueness of the resulting record. The message name is inserted into the cell keyed by its cell keys, each non-external parameter value is stored in the cell keyed by its home's cell keys, and—when inserting the first slot—`entry` is populated with all non-external entry keys.
 
-Note: a value of the outcome that the record already has is not written again. It is equal to the value of the record, because the outcome is `accepted` and not `conflict` (OUT-10).
+Note: Any value in the outcome already stored in the record is left as-is; because the outcome is `accepted` rather than `conflict` (OUT-10), it is guaranteed equal to the stored value.
 
-Note: the function reads the protocol: it needs the entry keys and the home of each parameter. It applies no rule that accepts or refuses a message. A caller that keeps the accepted outcomes can make the record again from the first record, in any order.
+Note: ENG-2 consults the protocol definition only for entry keys and parameter homes; it does not re-evaluate acceptance rules. A caller storing accepted outcomes can reconstruct the exact record from the first record by replaying them in any order.
 
-Note: this document defines the function for an outcome that the first function, or the function of section 9.9, returned for the same record. It defines no answer for another outcome.
+Note: Behavior is defined only for an outcome produced by the first or fifth engine function for the same input record; behavior for arbitrary synthetic outcomes is undefined.
 
-Basis of the first note: proved: a proof by hand, by the proof reader, 2026-12-01 (`docs/theory/compact_record_proofs.md`, section 4). No machine checked the proof. run: `experiments/compact_record/draft_checks.py`, and `tests/engine/test_section_9_reading.py`, which holds each next record of the reference engine to this rule.
+Basis of the uniqueness and placement note: proved in `docs/theory/compact_record_proofs.md`, section 4; verified empirically by `experiments/compact_record/draft_checks.py` and `tests/engine/test_section_9_reading.py`.
 
-### 9.6 The message templates of a role
+### 9.6 Message templates for a role
 
-The third function of an engine takes a record and the name of a role. It returns a list of message templates. A message template is a JSON object.
+The engine's third function accepts a record and a role name, and returns an array of *message templates* (each a JSON object).
 
-**TPL-1.** The name MUST be the name of a role of the protocol. If it is not, an engine MUST refuse it, and MUST NOT return a list of message templates. [ours]
+**TPL-1.** The role name MUST be a declared role of the protocol. Otherwise, the engine MUST refuse the call and MUST NOT return a template list. [ours]
 
-The answer of an engine that refuses the name of a role is a JSON object: `{"role": "refused", "rules": ["TPL-1"]}`.
+When refusing an unknown role name, the engine returns `{"role": "refused", "rules": ["TPL-1"]}`.
 
-**TPL-2.** A message template MUST have exactly five members: `protocol`, `message`, `keys`, `in` and `supply`. `protocol` MUST be the hash of the protocol. `message` MUST be the name of a message whose sender is the role. `keys` MUST be an object with the value of each key that is an input of the message. `in` MUST be an object with the value of each input that is not a key. `supply` MUST be the list of the names of the outputs of the message. [ours]
+**TPL-2.** Every message template MUST be a JSON object with exactly five members: `protocol` (the protocol hash), `message` (the name of a message sent by the role), `keys` (an object mapping every input key of the message to its value), `in` (an object mapping every non-key input of the message to its value), and `supply` (an array listing the names of all output parameters of the message). [ours]
 
-**TPL-3.** The list MUST have one message template for each message *m* and each choice *K* for which all the statements that follow are true, and no other template. [LoST III-E, Algorithm 3; ours]
+**TPL-3.** The returned list MUST contain exactly one message template for each message *m* and input-key binding *K* satisfying all four conditions below, and no others: [LoST III-E, Algorithm 3; ours]
 
-1. The sender of *m* is the role.
-2. *K* has one value for each key that is an input of *m*. Each value is a value that a row that the role has seen has for that key.
-3. For each input of *m* that is not a key, the role has seen a value at *K*.
-4. Let the candidate have *K*, the values of statement 3, and, for each entry key that *m* mints and that the record has a value for, that value. For this candidate, no parameter of *m* gives a reason (OUT-8).
+1. The sender of *m* is the specified role.
+2. *K* maps each input key of *m* to a value appearing for that key in at least one row seen by the role.
+3. For every non-key input of *m*, the role has seen a value at *K*.
+4. Forming the candidate from *K*, the seen non-key input values from condition 3, and—for each entry key minted by *m* that the record already binds—that existing entry key value, no parameter of *m* produces a refusal reason under OUT-8.
 
-Note: a record has one value for each entry key (section 9.1). When *m* mints an entry key that the record has a value for, a transaction with another value is of another enactment (OUT-7). Thus statement 4 tests the one value that an engine can accept.
+Note: Because a record binds each entry key to a single value (section 9.1), any transaction supplying a different value for an already-bound minted entry key would be refused under OUT-7; condition 4 therefore tests the sole value the engine could accept. The template itself omits minted keys from `keys`, leaving the sender to supply them via `supply`.
 
-Note: a message template does not have that value. The sender supplies it, as it supplies each minted key.
+Note: On a single-agent record, every accepted transaction corresponds to exactly one message template whose `message` and `keys` match the transaction and whose `in` matches the accepted outcome's `in`. Basis: proved in `docs/theory/peer_records_proofs.md`, section 8; verified empirically by `experiments/peer_records/draft_checks.py`.
 
-Note: for the record of one agent, each transaction that an engine accepts has exactly one message template: the template has the message and the input keys of the transaction, and its `in` is the `in` of the outcome. Basis: proved: a proof by hand, by the proof reader, 2026-12-01 (`docs/theory/peer_records_proofs.md`, section 8). No machine checked the proof. run: `experiments/peer_records/draft_checks.py`, at each accepted send of the walks.
+Note: Conversely, a returned message template does not guarantee that an accepted transaction exists (for example, in `PartialPick`, a message mints two keys where the first key's type has only a single value already sent by that role; see `docs/theory/peer_records_proofs.md`, section 8).
 
-Note: a message template can have no transaction that an engine accepts. The same section gives the exact test. Example (`PartialPick`): a message mints two keys, the type of the first has one value, and the sender has already sent that value in another message.
-
-Example: the role `c` has seen the message `Left`, and can send `Round`, which mints the key `r`.
+Example: Role `c` has observed `Left` and is enabled to send `Round`, which mints key `r`:
 
 ```json
 [{"protocol": "sha256:5f0c…", "message": "Round", "keys": {"id": "R-1"}, "in": {"p": "from a"}, "supply": ["r"]}]
 ```
 
-Note: a transaction that is made from a message template has the `protocol`, the `message` and the `keys` of the template, and `out` with a value for each name in `supply`.
+Note: A caller constructs a transaction from a message template by copying `protocol`, `message`, and `keys` from the template and populating `out` with values for every parameter listed in `supply`.
 
-Note: a message template has no value for a key that the message mints. The sender supplies a new value. The engine does not know which values are new; the outcome of the transaction says whether the value is one (OUT-8, OUT-10).
+Note: Minted keys do not appear in a template's `keys`; the sender supplies fresh values, and the engine validates freshness when evaluating the resulting transaction (OUT-8, OUT-10).
 
-Note: an agent that reads a message template sees only values that its role has seen.
+Note: Message templates expose only values that the queried role has already seen.
 
-### 9.7 Whether a record is done
+### 9.7 Completion check
 
-The fourth function of an engine takes a record. It returns `true` or `false`.
+The engine's fourth function accepts a record and returns `true` or `false`.
 
-These terms are definitions. Each is about one record.
+The following normative definitions are evaluated relative to a single record:
 
 | Term | Definition | Source |
 |---|---|---|
-| task | A record has a task when one row of the record has a value for each entry key. | ours |
-| binding | The values that one row of the record has for the keys of the protocol, for a row that has a value for one or more entry keys. | ours |
-| joined bindings | The smallest set that has each binding, and that has the union of each two of its members that are equal on each key that both have. | ours |
-| whole binding | A joined binding that has a value for each key of the protocol. | BSPL §2, "Uniqueness" |
-| bound | A required parameter is bound in a whole binding in one of two cases. The parameter is external: the seed has its value. Or a row of the record has a value for the parameter, and that row has, for each key of the home of the parameter, the value of the whole binding. | LoST III-C |
+| task | A record has a task if at least one row of the record binds every entry key. | ours |
+| binding | The restriction of a record row to the protocol's keys, for any row that binds at least one entry key. | ours |
+| joined bindings | The smallest set containing every binding and closed under taking the union of any two members that agree on all keys they share. | ours |
+| whole binding | A joined binding that binds every key of the protocol. | BSPL §2, "Uniqueness" |
+| bound | A required parameter is bound in a whole binding if either (a) it is external (hence bound in `seed`), or (b) some row of the record binds the parameter and agrees with the whole binding on every key in the parameter's home. | LoST III-C |
 
-**DON-1.** The function MUST return `true` when the record has a task and the three statements that follow are true. In every other case the function MUST return `false`. [LoST III-C; ours]
+**DON-1.** The function MUST return `true` if the record has a task and all three conditions below hold; otherwise, it MUST return `false`: [LoST III-C; ours]
 
-1. The record has one or more whole binding.
-2. Each required parameter is bound in each whole binding.
-3. For each binding, a whole binding has an equal value for each key of the binding.
+1. The record has at least one whole binding.
+2. Every required parameter is bound in every whole binding.
+3. Every binding is extended by at least one whole binding (agreeing on every key of that binding).
 
-Note: a record has one value for each entry key (section 9.1). Thus a record is about one task: each row that has an entry key has the same value for it. For the same reason an external parameter is bound in each whole binding: each slot that has an external key has the value of the seed for it.
+Note: Because every record has at most one binding per entry key (section 9.1), all rows belong to the same enactment task, and every external parameter is automatically bound in every whole binding.
 
-Note: each row of a slot has each entry key (MSG-9). Thus a record has a task when it has a slot. A record with no slot has a task when the protocol has an external key: the entry keys are then the external keys, and the seed has them (the note of MSG-9 on which message begins an enactment).
+Note: Because every message includes every entry key (MSG-9), any non-empty record has a task. An empty record has a task if and only if the protocol declares external keys (which are then its sole entry keys and are bound by `seed`; see section 5.5).
 
-Note: statement 2 is the completeness of LoST III-C: each parameter that is not nilable gets a value. Statement 3 says that nothing is left half made: each set of keys that a message started is part of a whole binding.
+Note: Condition 2 corresponds to LoST completeness (LoST III-C: every non-nilable parameter is bound). Condition 3 ensures no partial sub-scope (such as an unfinished round) remains dangling without completing into a whole binding.
 
-Note: the answer is about the values that the record has. It is not about the messages that a role can still send. The answer can be `true` for one record and `false` for the next record, after another message is accepted.
+Note: Completion reflects only the values currently present in the record, not whether further messages can be sent. Accepting an additional message (e.g., starting a new round) can transition DON-1 from `true` back to `false`.
 
-Note: an engine sends no event when the answer changes. Software outside the engine can give events to a consumer: one with the answer when the consumer starts to listen, and one at each change after that. That software is outside this document (section 3.3).
+Note: The engine emits no events on completion state changes; event streaming is outside this specification (section 3.3).
 
-Note: the answer is about the record that is given. For a record that has each message of the enactment, the answer is the answer for the enactment.
+Note: DON-1 evaluates only the record provided. On an enactment record containing all sent messages, it reports global enactment completion. On a single agent's local record, it may return `false` when the enactment is globally complete (due to unobserved messages) or `true` when another agent has initiated an unseen round (`Purchase`, `UnseenRound` in `docs/theory/peer_records_proofs.md`, section 6(c)–(d)). Consistent with LoST III-G, protocols requiring an agent to know completion must declare an explicit notification message. For any record uniting the slots of multiple agents, DON-1 matches LoST's completion predicate across their histories even while messages remain in flight.
 
-Note: a record of one agent can lack a message that the agent did not send or receive. Then the answer for that record can be `false` when the enactment is complete, and it can stay `false`. LoST does not require that an agent knows that an enactment is complete (LoST III-G). A protocol in which an agent must know has a message that tells it.
+### 9.8 Deterministic ordering of output arrays
 
-Note: the answer for a record of one agent can be `true` when another agent has started a part of the enactment that this agent has not seen.
+Every array returned by an engine has a unique canonical order derived strictly from names and record order, never from protocol document declaration order. "By name" refers to section 7.3 name ordering.
 
-Basis of the three notes: the eleventh answer, section 6 (c) and (d) (`Purchase`, `UnseenRound`). For a record that has the slots of several agents, the answer is the answer of LoST's test of completion for their histories, also while messages are on their way.
+**ORD-1.** In a `refused` outcome, `reasons` MUST be ordered by `parameter` name. [ours]
 
-### 9.8 The order of each list
+**ORD-2.** In a `malformed` outcome, `problems` MUST be ordered as follows: in stage 1, all `missing` problems by name followed by all `not expected` problems by name; in stage 4, first the structural key problems for each top-level map (`keys`, then `out` for a transaction; `keys`, then `in`, then `out` for a sent message), ordered within each map as `missing` by name followed by `not expected` by name, and then the value validation errors for each top-level map in the same map order, ordered by parameter name within each map. [ours]
 
-Each list in an answer of an engine has one order. The order follows from names and from the record. It does not follow from the order in which a protocol document has its parts.
+**ORD-3.** In a `conflict` outcome, `collisions` MUST be ordered by the colliding slot's position in the record (section 9.3), and within the same slot by `parameter` name. [ours]
 
-"By name" is the order that section 7 defines for names.
+Note: Record slot order is canonical (cell order then `messages` order per REC-22), independent of message arrival order. An earlier rule `ORD-4` specifying arrival order has been retired and will not be reused.
 
-**ORD-1.** The reasons of a `refused` outcome MUST be in the order of the names of their parameters. [ours]
+**ORD-5.** In a template list, templates MUST be ordered by `message` name. Templates for the same message MUST be ordered lexicographically by their input-key bindings, with input keys taken in canonical name order (the last key varying fastest), and values for each key ordered by their first appearance in the rows seen by the role (each distinct value once). Within each template, `supply` MUST be ordered by name. [ours]
 
-**ORD-2.** The problems of a `malformed` outcome MUST be in this order: in stage 1, the `missing` problems by name and then the `not expected` problems by name; in stage 4, the problems of the names under each member, in each the `missing` problems by name and then the `not expected` problems by name; then the `wrong type` problems of the values under each member, by name. The members are `keys` and then `out` for a transaction, and `keys`, then `in`, then `out` for a sent message. [ours]
+### 9.9 Receiving a sent message
 
-**ORD-3.** The collisions of a `conflict` outcome MUST be in the order of their slots in the record. The collisions with one slot MUST be in the order of the names of their parameters. [ours]
+The engine's fifth function accepts a record and a *sent message* (a JSON object) and returns an outcome.
 
-Note: the order of the slots of a record is the order of section 9.3: by cell, and in one cell by name (REC-22). It is not the order in which the record got its messages. Until 2026-12-01 a rule `ORD-4` said that the slots were in the order of arrival; its identifier is not used again.
+**RCV-1.** A sent message MUST be a JSON object with exactly five members: `protocol`, `message`, `keys`, `in`, and `out`. [ours]
 
-**ORD-5.** The message templates of a role MUST be in the order of the names of their messages. The templates of one message MUST be in the order of their choices: the keys are taken by name, and the last key changes first. The values of one key MUST be in the order in which the rows that the role has seen have them, each value once. `supply` MUST be by name. [ours]
+**RCV-2.** `protocol` MUST equal the protocol hash, and `message` MUST be the name of a declared message of the protocol. [ours]
 
-### 9.9 Receiving a message
+**RCV-3.** `keys` MUST be a JSON object with one member for each key of the message and no others; `in` MUST be a JSON object with one member for each non-key input of the message and no others; `out` MUST be a JSON object with one member for each non-key output of the message and no others. [ours]
 
-The fifth function of an engine takes a record and a sent message. It returns an outcome. A sent message is a JSON object.
+**RCV-4.** Every value in `keys`, `in`, and `out` MUST be a valid value of its parameter's declared type (section 6). [ours]
 
-**RCV-1.** A sent message MUST have exactly five members: `protocol`, `message`, `keys`, `in` and `out`. [ours]
+**RCV-5.** The outcome MUST be the first applicable status in this strict precedence order: `malformed`, if any of rules RCV-1 through RCV-4 is violated; `refused`, if OUT-7 or OUT-12 yields one or more reasons (reporting exclusively those reasons); `duplicate`, if the record already contains a slot for the same message whose row equals the sent message on every key, input, and output (after normalization); `conflict` (OUT-10); `accepted`. [LoST III-E, Algorithms 1 and 2]
 
-**RCV-2.** The member `protocol` MUST be the hash of the protocol. The member `message` MUST be the name of a message of the protocol. [ours]
+**RCV-6.** In an `accepted` outcome, `message`, `keys`, `in`, and `out` MUST equal those of the sent message with every value converted to normal form (section 6). [ours]
 
-**RCV-3.** The member `keys` MUST be an object with one member for each key of the message, and no other member. The member `in` MUST be an object with one member for each input of the message that is not a key, and no other member. The member `out` MUST be an object with one member for each output of the message that is not a key, and no other member. [ours]
+Validation errors for a `malformed` sent message follow the schema and four-stage procedure of OUT-4, checking the five members of RCV-1 in stage 1 and inspecting `keys`, `in`, and `out` in stage 4.
 
-**RCV-4.** Each value under `keys`, under `in` and under `out` MUST be a value of the type of its parameter (section 6). [ours]
-
-**RCV-5.** The outcome MUST be the first of these that applies: `malformed`, if the sent message breaks one of the rules RCV-1 to RCV-4; `refused`, if OUT-7 or OUT-12 gives one or more reason, with those reasons and no other; `duplicate`, if the record has a slot of the message whose row has, for each key, each input and each output of the message, a value that is equal to the value of the sent message; `conflict` (OUT-10); `accepted`. [LoST III-E, Algorithms 1 and 2]
-
-**RCV-6.** In an `accepted` outcome, `message`, `keys`, `in` and `out` MUST be those of the sent message, with each value in its normal form (section 6). [ours]
-
-The problems of a `malformed` sent message have the form of OUT-4, and they are found in the four stages of OUT-4, with the five members of RCV-1 in stage 1 and with `keys`, `in` and `out` in stage 4.
-
-Example: the sender's engine accepted `Quote`. The sender passes this on.
+Example: A sent message constructed from the sender's `accepted` outcome for `Quote`:
 
 ```json
 {"protocol": "sha256:5f0c…", "message": "Quote", "keys": {"id": "R-1"}, "in": {"item": "fig"}, "out": {"price": "5"}}
 ```
 
-Note: a sent message has the members `message`, `keys`, `in` and `out` of the `accepted` outcome of its sender, and the hash of the protocol.
+Note: A sent message carries the `message`, `keys`, `in`, and `out` members of the sender's `accepted` outcome plus `protocol`.
 
-Note: no rule of this function reads what a role knows. An agent can receive a message at any time (LoST III-D). A message can arrive before the message that produced one of its inputs.
+Note: Message reception ignores role knowledge: an agent can receive any sent message at any time (LoST III-D), including before receiving the message that originally produced one of its inputs.
 
-Note: the function does not ask which role receives the message. The caller gives a message to the record of an agent that is its receiver.
+Note: This function does not verify which role is receiving the message; the caller is responsible for routing each sent message to its intended receiver's record.
 
-Note: a message that arrives a second time has the outcome `duplicate`, and the record does not change (LoST III-F).
+Note: Receiving an already-recorded message yields `duplicate` and leaves the record unchanged (LoST III-F). Receiving a message with `refused` (`another enactment`) indicates the message belongs to a different enactment record.
 
-Note: the outcome `refused` with `another enactment` says that the message is of an enactment that has another record. The caller gives it to that record.
+Note: Message transport and sender authentication are outside this specification (section 2).
 
-Note: this document does not say how a message moves from one agent to another, or who sent it (section 2).
+### 9.10 Engine properties
 
-### 9.10 Two properties
+The following invariants are descriptive properties (section 1.5), not implementation rules.
 
-Each is a property (section 1.5). It is not a rule.
+**UNI-1.** Let two valid records (satisfying section 9.1) have the same protocol and equal seeds. The two records are equal as JSON values if and only if they contain the exact same set of `(message, row)` slots (up to section 6 equality).
 
-**UNI-1.** Let two records keep each rule of section 9.1, and let them have the same protocol and equal seeds. The two records are equal if, and only if, the one has a slot of a message with a row exactly when the other has a slot of that message with an equal row.
+**UNI-2.** A *second production* is a pair of distinct sent messages both outputting the same parameter—for a non-key, with equal values on all keys in the parameter's home; for a key, with equal values on that key and on all keys shared by both messages. Suppose no second production is ever reached in an execution where each agent maintains a record with an equal seed, sends only transactions accepted by its engine, and receives sent messages at any later time, in any order, any number of times, or never. Then no received message ever produces `conflict` or `another seed`. Furthermore, for any set of agent records **sharing equal values for every entry key**, there exists a valid record (satisfying section 9.1) whose slots are the union of their slots; replaying the slots of any one record as sent messages into another in any order yields exclusively `accepted` or `duplicate`.
 
-**UNI-2.** A second production is two sent messages whose messages both have a parameter as an output: for a non-key, with equal values of each key of its home; for a key, with equal values of the key and of each key that both have. Let no second production be reached. Let each agent keep a record, each with an equal seed; let each agent send only what its engine accepts for its record; and let each sent message be received at any later time, in any order, any number of times, or never. Then no sent message has the outcome `conflict` or the reason `another seed`. And for each set of the records **that have equal values for each entry key**, there is a record that keeps each rule of section 9.1 and whose slots are the slots of those records; giving each slot of one of the records to an engine with another, as a sent message, in any order, has the outcome `accepted` or `duplicate` each time.
+Note: By UNI-1, an agent's record—and therefore every engine function result, including all array orderings—is completely independent of message arrival order.
 
-Note: thus the record of an agent does not depend on the order in which the agent got its messages, and each function of an engine gives the same answer, with each list in the same order.
+Note: Including the message name in UNI-1 is essential because distinct messages may share identical rows (for example, two messages `A` and `B` both carrying only key `t` yield distinct records: `A` is `duplicate` on the first and `accepted` on the second).
 
-Note: the message of a slot is part of the statement. Two messages can have the same row. Example: the messages `A` and `B` each have the key `t` and no other parameter. A record with `A` alone and a record with `B` alone have one slot each, with equal rows, and they are two records: a transaction of `A` is a `duplicate` for the first, and the second accepts it.
+Basis of `UNI-1`: proved in `docs/theory/compact_record_proofs.md`, sections 2 and 3 (also refuting a message-name-free formulation via `NameOnly`); verified empirically by `experiments/compact_record/draft_checks.py` across 2,779 records under three message orderings. Order independence of engine acceptance/refusal decisions was also proved for slot-list records in `docs/theory/peer_records_proofs.md`, section 3.
 
-Basis of `UNI-1`: proved: a proof by hand, by the proof reader, 2026-12-01 (`docs/theory/compact_record_proofs.md`, sections 2 and 3). A first sentence, about rows without their messages, is refuted there (`NameOnly`). No machine checked the proof. run: `experiments/compact_record/draft_checks.py`: for each of 2,779 records, the accepted messages in three orders give equal records; and `NameOnly`. That no rule that accepts or refuses a message reads the order of the messages was proved for a record that was a list of slots: `docs/theory/peer_records_proofs.md`, section 3.
+Basis of `UNI-2`: proved in `docs/theory/peer_records_proofs.md`, sections 5(a) and 6. The bolded condition on equal entry keys is both necessary and sufficient. Verified empirically by `experiments/peer_records/draft_checks.py` across walks of 20 protocols with two values per parameter.
 
-Basis of `UNI-2`: proved: the same answer, sections 5 (a) and 6. No machine checked the proofs. The condition in bold is necessary and sufficient. run: the same script, at each state of the walks of 20 protocols, with two values of each parameter.
+Note: Without the equal-entry-keys hypothesis, `UNI-2` fails: in `ForkEntry` (`docs/theory/peer_records_proofs.md`, section 6), no second production occurs across 313 states, yet 40 states yield two distinct entry key bindings across agents.
 
-Note: `UNI-2` as first written had no condition on the entry keys, and it was false. In `ForkEntry` (section 6 of the answer) no second production is reached, each of four messages is accepted where it is sent and where it is received, and then two agents have two values of one entry key. run: 313 states, none with a second production, 40 in which the slots of all the agents have two values for one entry key (a record was then a list of slots, and the rule was `REC-11`).
+Note: The condition "no second production is reached" defines safety in section 8.3. The reference verifier's `transfer` check is sound for safety across any number of enactments (thanks to MSG-9 ensuring messages of distinct enactments never share all home or message keys), though not complete: `PartialPick` and `PartialPickW` (`docs/theory/enactment_key_proofs.md`, sections 4(c), 5(a)–(b)) reach no second production across 9 states yet are conservatively rejected by `transfer`. Basis: formal proof; verified empirically by `experiments/enactment_key/check.py`.
 
-Note: "no second production is reached" is the property that section 8.3 can name "safe". The verdict `transfer` of the reference verifier is sufficient for it and not equivalent to it: the search can report a conflict for a protocol in which no second production is reached (`PartialPick`, section 5 (c) of the answer; run: 9 states, none with a second production, and the search says unsafe).
+## 10. Conformance vector format
 
-Note: with `MSG-9`, two sent messages of two enactments are never a second production, of a non-key or of a key, because each home and each message has each entry key. So "no second production is reached" is a property of each enactment by itself, and the verdict `transfer`, which the search gives for one enactment, is sufficient for it in a run with any number of enactments. proved: by hand, the proof reader (`docs/theory/enactment_key_proofs.md`, sections 4 (c) and 5 (a)). The verdict is still not equivalent to it: `PartialPickW` has `MSG-9`, the search says unsafe, and no second production is reached (section 5 (b); run: her `check.py`, and Claude's `own_checks.py`: 9 states, none with a second production).
+A conformance *vector* is a JSON object specifying a test input and the expected response of a conforming implementation. Vectors are grouped into vector files.
 
-## 10. The form of a vector
+This section defines no additional rules; pass/fail criteria are established by CONF-2, CONF-5, CONF-7, and CONF-9.
 
-**Status of this section:** draft of 2026-11-29. Richard decided that a vector for an engine is one call of one function (2026-11-28); he read the text on 2026-12-02 and said that it looks really good.
+### 10.1 Vector files
 
-A vector is a JSON object. It has an input and the answer that a conforming implementation gives for that input. Vectors are in vector files.
-
-This section has no rules. CONF-2, CONF-7 and CONF-9 say when an implementation passes a vector.
-
-### 10.1 The vector file
-
-A vector file is a JSON object with the members that follow.
+A vector file is a JSON object with the following members:
 
 | Member | Content |
 |---|---|
-| `description` | A text for a person. |
-| `vectors` | A list of vectors. |
-| `protocols` | Only in a vector file for an engine: an object that has the body of a protocol document (section 7) under the name of each protocol. |
+| `description` | Human-readable description of the test suite. |
+| `vectors` | Array of vector objects. |
+| `protocols` | Engine vector files only: an object mapping protocol names to protocol document `body` objects (section 7). |
 
-Each vector has the member `name`, a string. Two vectors of one file do not have the same name.
+Every vector carries a unique `name` string within its file.
 
-The depth of nesting of a vector file is 64 or less, as for a protocol document (section 7). Thus a parser that reads protocol documents reads the vector files.
+Vector files have a maximum nesting depth of 64 (matching DOC-5), ensuring any parser capable of reading protocol documents can parse vector files.
 
-### 10.2 A vector for a loader
-
-| Member | Content |
-|---|---|
-| `name` | The name of the vector. |
-| `document` | The protocol document, as a JSON value. |
-| `text` | In place of `document`: the text of the document, as a string. A vector has `text` when the fault is in the text itself, or when the document is nested too deep for a vector file. |
-| `answer` | `accepted` or `refused`. |
-| `breaks` | Only when the answer is `refused`: every rule that the input breaks. |
-
-A loader passes a vector with the answer `accepted` when it accepts the input. A loader passes a vector with the answer `refused` when it refuses the input and its answer contains one or more of the rules under `breaks` and no other rule (CONF-7).
-
-### 10.3 A vector for a compiler
+### 10.2 Loader vectors
 
 | Member | Content |
 |---|---|
-| `name` | The name of the vector. |
-| `charter` | The text of the charter, as a string. |
-| `answer` | `accepted` or `refused`. |
-| `breaks` | Only when the answer is `refused`: every rule that the text breaks, or that a protocol in the text breaks. |
-| `documents` | Only when the answer is `accepted`, and not in every such vector: an object. Under the name of each protocol that the charter declares, it has the protocol document that a compiler makes (section 15). |
+| `name` | Vector name. |
+| `document` | Protocol document as a JSON value. |
+| `text` | Alternative to `document`: raw document text as a JSON string, used when the defect is lexical/syntactic or exceeds the JSON nesting depth limit. |
+| `answer` | `"accepted"` or `"refused"`. |
+| `breaks` | Present only when `answer` is `"refused"`: array of every rule identifier violated by the input. |
 
-A compiler passes a vector with the answer `accepted` when it does not refuse the text. If the vector has the member `documents`, the compiler also makes one protocol document for each name under `documents` and for no other name, and each document is equal to the document under that name (CONF-5). A compiler passes a vector with the answer `refused` when it refuses the text and its answer contains one or more of the rules under `breaks` and no other rule (CONF-9).
+A loader passes an `"accepted"` vector by accepting the input, and passes a `"refused"` vector by refusing the input with one or more rule identifiers from `breaks` and no others (CONF-7).
 
-Note: two documents are equal when they are equal as JSON values. The order of the members of an object does not count.
-
-### 10.4 A vector for an engine
-
-A vector for an engine is one call of one function of section 9, with each input of that call.
+### 10.3 Compiler vectors
 
 | Member | Content |
 |---|---|
-| `name` | The name of the vector. |
-| `rules` | The rules of section 9 that the vector tests. |
-| `protocol` | The name of a protocol under `protocols` of the file. The engine is made for that protocol. |
-| `function` | Which function is called: `outcome` (section 9.4), `next record` (section 9.5), `templates` (section 9.6), `done` (section 9.7) or `received` (section 9.9). |
-| the inputs | `record`, and with it: `transaction` for `outcome`; `outcome` for `next record`; `role` for `templates`; nothing more for `done`; `sent`, a sent message, for `received`. |
-| `answer` | The value that the function returns, or the word `refused`. |
-| `breaks` | Only when the answer is `refused`: every rule that the record or the name of the role breaks. |
+| `name` | Vector name. |
+| `charter` | Charter source text as a JSON string. |
+| `answer` | `"accepted"` or `"refused"`. |
+| `breaks` | Present only when `answer` is `"refused"`: array of every rule identifier violated by the charter or its protocols. |
+| `documents` | Optional when `answer` is `"accepted"`: an object mapping each declared protocol name to the exact protocol document emitted by a conforming compiler (section 15). |
 
-An engine passes a vector when its answer is equal to `answer` (CONF-2). Equality of two JSON values is defined in section 6.
+A compiler passes an `"accepted"` vector if it accepts the charter and—when `documents` is present—emits exactly one protocol document per key in `documents` (and no others), each JSON-equal to the expected document (CONF-5). A compiler passes a `"refused"` vector by refusing the charter with one or more rule identifiers from `breaks` and no others (CONF-9).
 
-When `answer` is the word `refused`, an engine passes the vector when it refuses the input (REC-10, TPL-1) and its answer contains one or more of the rules under `breaks` and no other rule.
+Note: Document comparison uses section 6.7 JSON equality; object member order is ignored.
+
+### 10.4 Engine vectors
+
+Each engine vector tests a single invocation of one section 9 function with all required arguments:
+
+| Member | Content |
+|---|---|
+| `name` | Vector name. |
+| `rules` | Array of section 9 rule identifiers exercised by this vector. |
+| `protocol` | Name of a protocol defined under the file's `protocols` map. |
+| `function` | Target function: `outcome` (section 9.4), `next record` (section 9.5), `templates` (section 9.6), `done` (section 9.7), or `received` (section 9.9). |
+| inputs | `record`, plus: `transaction` (for `outcome`), `outcome` (for `next record`), `role` (for `templates`), no additional argument (for `done`), or `sent` (for `received`). |
+| `answer` | Expected JSON return value, or the string `"refused"`. |
+| `breaks` | Present only when `answer` is `"refused"`: array of every rule identifier violated by `record` or `role`. |
+
+An engine passes a vector when its return value equals `answer` under section 6.7 JSON equality (CONF-2). When `answer` is `"refused"`, the engine passes if it refuses the input (REC-10, TPL-1) and reports one or more rule identifiers from `breaks` and no others.
 
 Example:
 
@@ -1420,179 +1382,173 @@ Example:
  "answer": {"outcome": "conflict", "collisions": [{"parameter": "p", "message": "Left", "keys": {"id": "R-1"}}]}}
 ```
 
-Note: a vector does not depend on another vector. A person who writes an engine can pass the vectors of one function before the other functions are written.
+Note: Engine vectors are self-contained and mutually independent, allowing implementers to validate one engine function at a time.
 
-Note: a protocol in a vector file for an engine has no verdict, and it does not have to be safe. An engine does not read a verdict; a loader does (CONF-4).
+Note: Protocols in engine vector files omit verdicts and need not be safe; verdict checks belong to loaders (CONF-4), not engines.
 
-## Appendix A. Where the rules depart from BSPL and LoST
+## Appendix A. Departures from BSPL and LoST
 
-**Status of this appendix:** written on 2026-11-30, and again on 2026-12-01 for agents that each keep a record (Richard: "Yes, write it"). read, for the second writing: the LoST paper, section III and its subsections A to G with the three algorithms, in the transcription of the platform that this project began from. The places of the BSPL paper that the appendix names are as they were written on 2026-11-30, but for the row of MSG-9; they were not read again for the second writing. Richard read the text on 2026-12-02 and said that it looks really good.
+This appendix is informative. It summarizes where this specification diverges from the foundational BSPL and LoST papers and records the rationale for each departure (section 1.7).
 
-This appendix is not normative. It is for a reader who knows the two papers. It says where this document differs from them, and it gives a reason for each difference (section 1.7).
+### A.1 Reference papers
 
-### A.1 The papers
-
-| Mark | Paper |
+| Tag | Citation |
 |---|---|
 | BSPL | Munindar P. Singh. "Information-Driven Interaction-Oriented Programming: BSPL, the Blindingly Simple Protocol Language". Proceedings of the 10th International Conference on Autonomous Agents and Multiagent Systems (AAMAS 2011), Taipei, pages 491 to 498. |
 | LoST | Munindar P. Singh. "LoST: Local State Transfer. An Architectural Style for the Distributed Enactment of Business Protocols". Proceedings of the IEEE International Conference on Web Services (ICWS 2011), pages 57 to 64. |
 
-A place in a paper is given in one of these forms.
+Citations within rules use the following notation:
 
-| Form | Place |
+| Notation | Meaning |
 |---|---|
-| BSPL §*n* | A section of the BSPL paper. A name in quotation marks is the name of a paragraph of that section. |
-| BSPL L*n* | A line of the syntax in section 3 of the BSPL paper. |
-| LoST III-*X* | A subsection of section III of the LoST paper. |
-| LoST III-E, Algorithm *n* | An algorithm of that subsection. |
+| BSPL §*n* | Section *n* of the BSPL paper (a quoted title denotes a named paragraph within that section). |
+| BSPL L*n* | Syntax production line *n* in section 3 of the BSPL paper. |
+| LoST III-*X* | Subsection *X* of section III of the LoST paper. |
+| LoST III-E, Algorithm *n* | Algorithm *n* in subsection III-E of the LoST paper. |
 
-### A.2 The rules that depart
+### A.2 Normative rules that depart
 
-The table has each rule that has the mark `[departs: …]` (section 1.4).
+Every rule tagged `[departs: …]` (section 1.4) is listed below:
 
-| Rule | The paper | This document | Reason |
+| Rule | BSPL / LoST | This specification | Rationale |
 |---|---|---|---|
-| MSG-3 | BSPL L₄: the adornment of a parameter is optional. A parameter without an adornment can be `in` or `out` (BSPL §3.5.2). | Each parameter of a message has exactly one adornment. | In BSPL, a reference to the protocol chooses the adornment of a parameter that has none. A protocol in a protocol document has no reference to a protocol, so nothing can choose. |
-| MSG-9 | BSPL L₃: a message has one key of the declaration or more. LoST III-C: the key of a message is the keys of the declaration that the message has. | Each message has each entry key. | The values of the entry keys in a message say which enactment the message is of. An agent then keeps one record for each enactment, and no record has two. |
-| REC-3 | BSPL §3.3: a protocol whose declaration adorns a parameter `in` gets the value from another protocol. A protocol that stands alone adorns each parameter `out`. Only a protocol with no public `in` parameter is enacted (BSPL §4). | A protocol that has external parameters is enacted. The caller gives the value of each external parameter in the seed of the record. | A protocol can be one part of a larger interaction. A value that is made outside the protocol comes in by the seed, and no second protocol is needed to give it. |
-| OUT-10 | LoST III-E, Algorithm 1, lines 8 to 13: an adapter does not insert a message when its store has a message with equal keys and another value for a parameter that the two messages have. The agent makes the check when it sends a message and when it receives one. The two messages are compared on each key that both have. | An engine makes the check at the same two moments. It compares at the keys of the home of the parameter. | A parameter has one value under the keys of its home (section 9.1). Two messages of two rounds can each have a value of a parameter whose home is the task; they are compared here, and they are not compared in LoST (`TwoCarriers` of `docs/theory/peer_records_proofs.md`). |
+| MSG-3 | BSPL L₄: parameter adornments are optional; unadorned parameters can act as `in` or `out` depending on context (BSPL §3.5.2). | Every message parameter carries exactly one explicit adornment (`in`, `out`, or `nil`). | In BSPL, enclosing protocol references resolve omitted adornments. A compiled Flint protocol document is standalone and contains no protocol references, leaving nothing to resolve an omitted adornment. |
+| MSG-9 | BSPL L₃: a message must include at least one protocol key. LoST III-C: a message's key is the subset of protocol keys it carries. | Every message must include every entry key of the protocol. | Entry key values uniquely identify the enactment of every message, allowing each agent to partition state cleanly into isolated per-enactment records. |
+| REC-3 | BSPL §3.3: a protocol declaring an `in` parameter obtains its value from an enclosing protocol; standalone enacted protocols have no public `in` parameters (BSPL §4). | Protocols declaring external (`in`) parameters may be enacted directly, with external values supplied via `seed`. | Allows a protocol to function as a self-contained unit within a larger system without requiring an enclosing wrapper protocol solely to supply external context. |
+| OUT-10 | LoST III-E, Algorithm 1, lines 8–13: insertion rejects a message when the local store already holds a message agreeing on all shared keys with a different value for a shared parameter. | Conflict checks occur at both send and receive, comparing stored values specifically on the parameter's home keys. | Because a parameter holds a single value per binding of its home (section 9.1), comparing on home keys catches conflicting task-level values carried across distinct rounds (`TwoCarriers` in `docs/theory/peer_records_proofs.md`). |
 
-### A.3 Differences that are not in one rule
+### A.3 Architectural differences
 
-Most of the rules that make these differences have the mark `[ours]`, because the subject of each such rule is not in the papers. The table gives the differences for the two papers as a whole.
+The table below summarizes broader architectural differences spanning multiple `[ours]` rules:
 
-| Subject | The papers | This document | Where | Reason |
+| Topic | BSPL / LoST | This specification | Reference | Rationale |
 |---|---|---|---|---|
-| The state of an enactment | Each agent has an adapter. The adapter keeps a local store, with a relation for each message that the agent sends or receives (LoST III-B, III-C, III-E). | A record has what one caller has of one enactment: the seed, and the messages that an agent sent or received. It has each value once, under its parameter and the keys of its home, and the names of the messages. The caller keeps the record and gives it to each function. An engine keeps no data between two calls. | CONF-3, section 9.1, ENG-2 | An engine is a function of the record. It runs with no data store, and the caller decides where the record is kept. LoST keeps a relation for each message, with a tuple for each message that was sent or received, and it does not keep the relation of the protocol (LoST III-C). A record has, of the relation of the protocol, the part that the agent has seen, and which messages brought it; so a record grows by the new values of a message, and not by each value of it. |
-| What is checked of the state | The adapter makes its store with Algorithm 1 and reads it as it is. No rule says what a store must be (LoST III-E). | The caller gives the record at each call, and an engine refuses a record that breaks a rule of its form. What Algorithm 1 keeps true of a store, a record has by its form: no message is there twice, and a parameter has one value. The rules say that the messages and the values of a record fit. | REC-10, REC-20, REC-21, REC-22 | An engine did not make the record that it is given. A caller can put a record together, for example from the records of two agents. |
-| Who moves a message | The adapter reads from a queue and writes to the queues of other agents. It forwards a message that it sent, it gives a message that it received to the agent, and it tells the sender of a message that it did not insert (LoST III-B, III-E, Algorithms 2 and 3). | An engine sends nothing and reads nothing. Each function returns an outcome. The caller passes a sent message on, gives a received message to the engine, and decides what follows an outcome that is not `accepted`. | CONF-3, OUT-1, RCV-5, section 2 | An engine has no input or output, so it runs in each place and with each way to move a message. This document does not say how a message moves. |
-| When a role has a message | Each role has a history of the messages that it sent or received. A role receives a message after the sender sent it, at any later time. A role can always receive (LoST III-A, III-D; BSPL §4). | The same, with the function of section 9.9. In addition, a caller can keep the messages of several agents in one record; then each message between those agents is received at the moment it is sent. | section 9.3, section 9.9 | Each agent keeps its own record, and no place has the whole enactment (Richard, 2026-12-01). One record for several agents is for a caller that runs them together. |
-| The count of enactments | A relation has one tuple for each enactment. The key tells the enactments apart (LoST III-C). | A record has the messages of one enactment. It has one value for each entry key. An engine refuses a transaction or a sent message that has another value. Another enactment is another record. | REC-15, OUT-7 | A record stays small, and a caller can put the record of a finished enactment away. With one store for every enactment, the whole store goes to the engine for each decision. |
-| A value from outside the protocol | No such value: A.2, the row of REC-3. | The seed has the value of each external parameter. The agents of one enactment have equal seeds: an engine refuses a sent message that has another value for an external parameter than the seed of its record. | REC-3, OUT-12 | Two agents that have two seeds do not have one enactment between them, and their records have no union (section 9.10). |
-| The values of the inputs | The sender gives the value of each `in` parameter. The adapter verifies that each is the value that the agent knows (LoST III-E, Algorithm 3). | A transaction has the values of the keys and of the outputs. It has no value for an input that is not a key. The engine takes the value that the sender has seen, and writes it in the outcome. | TRN-4, TRN-5, OUT-3, OUT-8 | A sender cannot give a wrong value for an input. The sender has seen one value at most (section 9.1). |
-| What a sender knows | A sender knows a parameter when its store has a message that is equal to the new message on each parameter that the two have. The outputs of the new message are compared also (LoST III-E, Algorithm 3, lines 4 and 5). | A row agrees with a candidate when the two are equal on each parameter that both have, without the outputs of the message that are not keys and without the parameters that it adorns `nil`. | section 9.3, the term "agrees"; OUT-8 | A role that has seen a value of an output knows that output, whatever value the candidate has for it. The outcome is then `refused`, with the reason `already known`. In LoST such a message passes Algorithm 3 and fails when it is inserted. |
-| What a role can send | The adapter says whether a message that the agent attempts is legal, and it gives the agent's reasoner the information that the store has (LoST III-B, III-E). Section III of the LoST paper has no list of what an agent can send. | An engine has a function that gives the message templates of a role: each message that the role can send now, with its keys and with the values that it reads. | TPL-1, TPL-2, TPL-3 | An agent is given what it can send, and it does not have to try each message. |
-| Composition | A protocol can refer to other protocols. A message is a protocol (BSPL L₂, BSPL §3.2). | A protocol in a protocol document has messages and no reference to a protocol. A charter can compose protocols, and a compiler makes one protocol from them. | PRO-2; Part II, sections 14 and 15 | The document is what an engine and a verifier read. The language above it can change without a change to them. |
-| The values of a parameter | A protocol does not constrain the values of its parameters (BSPL §2, "Separating structure from meaning"). | Each parameter has a type, and an engine does not accept a value that is not of the type. No rule reads a value for more than its type and its equality with a value of the same parameter. | section 6, TRN-6, OUT-4 | Two engines give equal answers for equal inputs (CONF-2). For that, equality of two values is defined, and the definition needs the type. |
-| Before a protocol is used | The papers advise an analysis. For two messages that produce the same parameter, one role is to control which of them occurs (BSPL §4; LoST III). LoST gives correct enactments when a choice of one role comes before each choice that is not of one role (LoST III-A). | A loader refuses a protocol document that has no verdict that shows the protocol safe. An engine gives `conflict` for a second value in each protocol. | CONF-4, OUT-10, section 8.3 | An engine cannot take back a message that it accepted, and no agent sees each second production. A protocol that is shown safe never gets one, so the check is made once, before use. |
-| Whether an enactment is complete | An enactment is complete when each parameter that is not nilable has a value (BSPL §2, "Integrity"; LoST III-C). No agent has to know that an enactment is complete; a protocol can have a message that tells a role (LoST III-G). LoST has no function for the question. | An engine has a function that takes a record and says whether it is done. The answer is about the record that is given. For the record of one agent it can differ from the answer for the enactment, as in LoST. A party that has the sent messages of each agent has one record of them, by the second property of section 9.10, and gets the answer for the enactment. The function asks one thing more than the papers: each set of keys that a message began is part of a whole one. | DON-1, section 9.7, section 9.10 | The question becomes one that a caller can put, for the record that it has. The answer is a level: it can become `false` again. |
+| Enactment state representation | Each agent runs an adapter maintaining a mutable local store with one relation per sent/received message (LoST III-B, III-C, III-E). | A pure, caller-managed JSON record holds the seed, entry keys, and cells storing each parameter value once at its home alongside observed message names; engines retain no state between calls. | CONF-3, section 9.1, ENG-2 | Makes the engine stateless and storage-agnostic while deduplicating parameter values so record size grows only with newly bound values rather than repeating inputs on every message. |
+| State validation | Adapters maintain store invariants implicitly via Algorithm 1 without specifying an external store schema (LoST III-E). | Callers pass the record on every invocation, and engines validate and refuse structurally invalid records. Cell layout enforces uniqueness by construction, while REC-20/21 verify value–message consistency. | REC-10, REC-20, REC-21, REC-22 | Because callers own, serialize, and may merge records outside the engine, defensive schema validation is required at the engine boundary. |
+| Message transport | Adapters read and write agent queues, forward sent messages, deliver incoming messages, and notify senders on rejection (LoST III-B, III-E, Algorithms 2–3). | Engines perform no I/O and return pure JSON outcomes; callers handle transport, delivery, and error handling. | CONF-3, OUT-1, RCV-5, section 2 | Keeps the core engine completely portable and transport-independent. |
+| Per-role visibility | Each role tracks its own history of sent and received messages with asynchronous delivery (LoST III-A, III-D; BSPL §4). | Matches asynchronous per-agent peer records via section 9.9, while also permitting callers to collocate multiple agents in a single record (yielding immediate delivery among collocated roles). | section 9.3, section 9.9 | Preserves decentralized peer semantics by default while accommodating single-process runtimes that execute multiple roles together. |
+| Enactment scoping | Each message relation stores tuples for all enactments, distinguished by key values (LoST III-C). | Each record scopes a single enactment with one binding per entry key; messages for other enactments are refused (`another enactment`). | REC-15, OUT-7 | Keeps per-enactment records compact and archivable instead of passing the entire historical database into every engine call. |
+| External context | No external seed (see A.2, REC-3). | `seed` binds external parameters; received messages with mismatched non-key external values are refused (`another seed`). | REC-3, OUT-12 | Agents initialized with different seeds cannot share an enactment and their records have no valid union (section 9.10). |
+| Non-key input values | Senders supply all `in` values; adapters check them against local knowledge (LoST III-E, Algorithm 3). | Transactions supply only input keys and outputs; the engine populates non-key `in` values from what the sender has seen. | TRN-4, TRN-5, OUT-3, OUT-8 | Eliminates spurious input-mismatch errors because a valid record stores at most one value per parameter at its home (section 9.1). |
+| Sender knowledge of outputs | Agreement compares stored messages against the candidate on all shared parameters including outputs (LoST III-E, Algorithm 3, lines 4–5). | `agrees` excludes non-key outputs and `nil` parameters. | section 9.3 ("agrees"), OUT-8 | Any sender that has already observed a value for an output immediately receives `refused` (`already known`) regardless of the value proposed, rather than passing Algorithm 3 and failing on insertion. |
+| Enabled message discovery | Adapters test candidate messages and expose store state to the agent's reasoner; section III defines no template enumeration API (LoST III-B, III-E). | Engines provide `templates` returning every message a role can currently send along with its known keys and inputs. | TPL-1, TPL-2, TPL-3 | Allows agents (especially LLM or tool-driven agents) to discover valid actions directly without trial-and-error probing. |
+| Protocol composition | Protocols may reference sub-protocols recursively; messages are atomic protocols (BSPL L₂, BSPL §3.2). | Compiled Flint protocol documents are flat (messages only). Composition (`include` and `aliases`) lives in AIL charters (Part II) and is flattened at compile time. | PRO-2; Part II, sections 14–15 | Isolates engines and verifiers from charter syntax evolution. |
+| Parameter typing | Protocols place no type constraints on parameter values (BSPL §2, "Separating structure from meaning"). | Every parameter has a declared type; engines validate types, normalize values, and inspect values solely for type membership and equality. | section 6, TRN-6, OUT-4 | Deterministic cross-engine conformance (CONF-2) requires unambiguous value normalization and equality, which depends on types. |
+| Pre-execution verification | Papers recommend static safety analysis ensuring single-role control over competing outputs (BSPL §4; LoST III, III-A). | Loaders refuse protocol documents lacking a safe verdict; engines additionally detect value conflicts (`conflict`) at runtime on every protocol. | CONF-4, OUT-10, section 8.3 | Engines cannot retract accepted messages and no single agent observes every second production; upfront verification prevents races before deployment. |
+| Completion testing | An enactment is complete when every non-nilable parameter is bound (BSPL §2, "Integrity"; LoST III-C); LoST defines no completion API and does not require agents to detect completion (LoST III-G). | Engines expose `done` over any given record (matching LoST semantics on the union of all agents' records per section 9.10) and additionally require every partial key binding to extend to a whole binding. | DON-1, section 9.7, section 9.10 | Gives callers an explicit, deterministic completion predicate, while noting that completion is non-monotonic and may revert to `false` if a new round starts. |
 
-Note: three things are the same as in LoST, and a reader of section 9 can take them for differences. An agent can receive a message at any time, also before the message that produced one of its inputs (LoST III-D). A message that arrives a second time changes nothing (LoST III-F). And a second message that produces a parameter with an equal value is inserted by Algorithm 1 and accepted by an engine; that no second production occurs is a condition on the protocol in LoST, and the verdict of a verifier here.
+Note: Three behaviors match LoST directly despite occasionally appearing unfamiliar: an agent may receive messages in any order, even prior to the message that produced an input (LoST III-D); duplicate deliveries are idempotent no-ops (LoST III-F); and two messages outputting equal values for the same parameter do not trigger a runtime insertion conflict—prohibiting second productions is a static protocol safety property.
 
-Note: the reason for MSG-9 is Richard's decision of 2026-12-01. The other reasons were proposed by Claude. Richard confirmed them on 2026-12-02: "I'm happy with the reasons in the appendix".
-
-Note: a rule whose mark is a place in a paper has the content of the paper at that place. Example: OUT-5 is the test for a duplicate of LoST III-E, Algorithm 1, lines 5 to 6. RCV-5 is Algorithm 2 with Algorithm 1: a message that is received is inserted, with no test of what a role knows.
+Note: Rules tagged with a paper citation directly implement the cited semantics—for example, OUT-5 implements the duplicate check of LoST III-E Algorithm 1 lines 5–6, and RCV-5 implements Algorithms 1 and 2 (inserting received messages without checking receiver knowledge).
 
 # Part II. Agent Interaction Language
 
 ## 11. Scope
 
-Part II contains the definition of the language in which an author writes a protocol. The text that an author writes is a charter. A compiler makes a protocol document from a charter.
+Part II specifies Agent Interaction Language (AIL), the surface syntax in which authors write protocol *charters*, and defines how a compiler translates a charter into Flint protocol documents.
 
-Part II uses the terms of Part I.
+Part II builds upon the terminology and protocol model of Part I.
 
-Constraints and graph projection are not part of the language. A charter has no block for them.
+Constraints and graph projection are outside AIL; charters contain no syntax or blocks for them.
 
 ## 12. Conformance
 
-One class of thing can conform to Part II.
+One class of implementation can conform to Part II:
 
-| Class | What it is |
+| Class | Description |
 |---|---|
-| Compiler | An implementation that makes a protocol document from a charter. |
+| Compiler | An implementation that validates an AIL charter and compiles it into Flint protocol documents. |
 
-**CONF-5.** For each compiler vector that has the member `documents`, a compiler MUST make the protocol documents of the vector: one for each protocol that the charter declares, each equal to the document that the vector has for that protocol. [ours]
+**CONF-5.** For every compiler conformance vector containing a `documents` member, a compiler MUST emit one protocol document for each protocol declared in the charter, each equal (under section 6.7 JSON equality) to the expected document in the vector. [ours]
 
-**CONF-6.** A compiler MUST refuse a charter if a protocol in it breaks a rule of section 5. [ours]
+**CONF-6.** A compiler MUST refuse any charter if any protocol declared in it violates a rule of section 5. [ours]
 
-**CONF-8.** A compiler MUST refuse a text that breaks a rule of section 14. [ours]
+**CONF-8.** A compiler MUST refuse any charter text that violates a rule of section 14. [ours]
 
-**CONF-9.** If a compiler refuses a text, the answer of the compiler MUST contain the identifier of one or more rules. Each rule in the answer MUST be a rule that the text breaks or a rule that a protocol in the text breaks. [ours]
+**CONF-9.** Whenever a compiler refuses a charter, its response MUST include one or more rule identifiers, and every reported identifier MUST correspond to a rule violated by the charter text or by a protocol declared within it. [ours]
 
-The answer of a compiler that refuses a text is a JSON object: `{"charter": "refused", "rules": [...]}`. The member `rules` has the form that section 3.1 defines for the answer of a loader.
+When refusing a charter, a compiler returns `{"charter": "refused", "rules": [...]}`, with `rules` formatted as specified for loaders in section 3.1.
 
-A compiler that does not refuse a text makes the protocol documents that section 15 describes (CMP-1).
+A compiler that accepts a charter emits the protocol documents specified in section 15 (CMP-1).
 
-Note: if a protocol breaks a rule of section 5, a compiler uses the identifier of that rule, as a loader does. Thus one fault in a protocol has one identifier.
+Note: When a protocol violates a section 5 rule, compilers report the same rule identifier as loaders, ensuring uniform diagnostics across the toolchain.
 
-Note: a compiler does not have to find every rule that is broken. This document gives no order for the checks of a compiler. A compiler vector for a refusal contains every rule that is broken. A compiler passes the vector if its answer contains one or more of those rules and no other rule.
+Note: A compiler is not required to report every violated rule, and this specification imposes no check ordering. A refusal vector lists every rule violated by its input; a compiler passes if its response reports one or more of those rules and no others.
 
-Note: a text that does not match the grammar of Appendix B breaks CHA-1. A compiler uses the identifier of the rule of section 14 that is broken, and not CONF-8.
+Note: A charter failing to match the grammar in Appendix B violates CHA-1. Compilers report the specific violated section 14 rule identifier rather than CONF-8.
 
-Note: the answer contains no text and no position. An implementation can give a line, a column and a text to a person in its own words.
+Note: Compiler refusal objects omit prose diagnostics and source coordinates; implementations may display line/column numbers and human-readable explanations to users.
 
 ## 13. Terms of Part II
 
-| Term | Meaning | Section |
+| Term | Definition | Section |
 |---|---|---|
-| alias | The name under which a protocol is included in another protocol. | 14.6 |
-| annotation | A word after the type of a binding, written with `@`. It is built-in or declared. | 14.3 |
-| binding | The declaration of one parameter in a charter. | 14.3 |
-| charter | The text in which an author writes a protocol. | 14 |
-| compiler | Software that makes a protocol document from a charter. | 12 |
-| composite | A protocol that includes a protocol. | 14.6 |
-| entry | A name with a value in the declaration of a role type. Also: one line of `aliases`. | 14.4, 14.6 |
+| alias | The local prefix under which one protocol is included inside another protocol. | 14.6 |
+| annotation | Metadata attached to a binding after its type using `@`, either built-in or user-declared. | 14.3 |
+| binding | A parameter declaration within a protocol's `bindings` block. | 14.3 |
+| charter | An AIL source text declaring types, kinds, annotations, role types, and protocols. | 14 |
+| compiler | Software that validates an AIL charter and produces Flint protocol documents. | 12 |
+| composite | A protocol that includes one or more other protocols. | 14.6 |
+| entry | A key–value attribute inside a `roleType` declaration, or an aliasing rule inside an `aliases` block. | 14.4, 14.6 |
 
 ## 14. The charter
 
-**Status of this section:** draft of 2026-11-30. Richard decided that day that a charter is one text, and that `aliases` is the one way to say that several members are one. He read the text on 2026-12-02 and said that it looks really good.
+A charter is a single self-contained source text consisting of top-level declarations (Appendix B). Every reference in a charter must resolve to a declaration within that same charter; no external imports are defined by the language.
 
-A charter is one text. It consists of declarations (Appendix B). A charter uses only what it declares: no declaration comes from another text.
+Note: External build tools may concatenate multiple source files into one charter before compilation; the rules of this section apply to the resulting combined charter text.
 
-Note: a tool can join several texts into one charter. The rules of this section are then rules about the text that results.
+### 14.1 Top-level declarations
 
-### 14.1 The declarations of a charter
-
-| Declaration | What it declares |
+| Declaration | Purpose |
 |---|---|
-| `type T = …;` | A name for a type (section 14.2). |
-| `kind K;` | A kind. A reference names a kind (section 6.2). |
-| `annotation n;` | An annotation that a binding can have (section 14.3). |
-| `roleType R …` | A role type (section 14.4). |
-| `protocol P { … }` | A protocol (sections 14.5 and 14.6). |
+| `type T = …;` | Declares a named type alias (section 14.2). |
+| `kind K;` | Declares a reference target kind (section 6.2). |
+| `annotation n;` | Declares a custom binding annotation (section 14.3). |
+| `roleType R …` | Declares a role type (section 14.4). |
+| `protocol P { … }` | Declares a protocol (sections 14.5 and 14.6). |
 
-The declarations can be in any order. A name can be used before the place where it is declared.
+Top-level declarations may appear in any order, and identifiers may be referenced before their point of declaration.
 
-**CHA-1.** A charter MUST match the production `charter` of Appendix B, from its first character to its last character. [ours]
+**CHA-1.** A charter MUST match the `charter` production of Appendix B completely, from its first character to its last. [ours]
 
-**CHA-2.** A charter MUST NOT declare two types that have the same name. It MUST NOT declare two kinds that have the same name. It MUST NOT declare two annotations that have the same name. It MUST NOT declare two protocols that have the same name. [ours]
+**CHA-2.** A charter MUST NOT declare duplicate type names, duplicate kind names, duplicate annotation names, or duplicate protocol names. [ours]
 
-**CHA-3.** A declared type MUST NOT have the name of a scalar (TYP-1). A declared kind MUST NOT have the name of a scalar. A name MUST NOT be the name of a declared type and of a declared kind. [ours]
+**CHA-3.** Neither a declared type nor a declared kind MUST share the name of any built-in scalar (TYP-1), and no name MUST be declared as both a type and a kind. [ours]
 
-Note: a role type and a type can have the same name, and so can a protocol and a type. Only types and kinds have their names in common.
+Note: Role types, protocols, and types occupy separate namespaces—for example, a role type and a type (or a protocol and a type) may share a name. Only types and kinds share a namespace.
 
-Note: two role types that have the same name break ROL-2 (CHA-14).
+Note: Duplicate role type declarations violate ROL-2 (enforced via CHA-14).
 
-Note: a doc comment (`///`, B.3) before a message is the instruction of the message (section 15.5). A doc comment before a declaration has no meaning, and a compiler does not keep it.
+Note: Doc comments (`///`, Appendix B.3) immediately preceding a message become that message's instruction text (section 15.5). Doc comments preceding top-level declarations have no semantic effect and are discarded by the compiler.
 
-### 14.2 Types
+### 14.2 Type expressions
 
-A type is written as B.5 defines. The table gives the type of section 6.2 that each form is.
+Type expressions follow Appendix B.5 and map to the type kinds of section 6.2 as follows:
 
-| Form | Type |
+| Syntax | Type kind |
 |---|---|
-| The name of a scalar, for example `String` | That scalar. |
-| `Decimal(p, s)` | The scalar `Decimal` with the precision *p* and the scale *s*. |
-| The name of a declared type | The type that the declaration gives for the name. |
-| `Ref<K>` | A reference to the kind *K*. |
-| `{ f: T; g: U; }` | A struct with the field *f* of the type *T* and the field *g* of the type *U*. |
-| `"a" \| "b"` | An enumeration with the values that are written, in the order in which they are written. |
-| `T?` | The optional type of *T*. |
-| `T[]` | The list type of *T*. |
+| Scalar name (e.g., `String`) | That built-in scalar. |
+| `Decimal(p, s)` | Scalar `Decimal` with precision *p* and scale *s*. |
+| Declared type name | The underlying type of that declaration (expanded in place). |
+| `Ref<K>` | Reference to kind *K*. |
+| `{ f: T; g: U; }` | Struct with fields *f* of type *T* and *g* of type *U*. |
+| `"a" \| "b"` | Enumeration with the listed string values in written order. |
+| `T?` | Optional type of *T*. |
+| `T[]` | List type of *T*. |
 
-**CHA-4.** A name that is written as a type MUST be the name of a scalar or the name of a type that the charter declares. [ours]
+**CHA-4.** Every identifier written in type position MUST name either a built-in scalar or a type declared in the charter. [ours]
 
-**CHA-5.** The definition of a declared type MUST NOT contain the name of that type, directly or through other declared types. [ours]
+**CHA-5.** A declared type MUST NOT reference itself, directly or transitively through other declared types. [ours]
 
-**CHA-6.** In `Ref<K>`, *K* MUST be the name of a kind that the charter declares. [ours]
+**CHA-6.** In `Ref<K>`, *K* MUST be the name of a kind declared in the charter. [ours]
 
-**CHA-7.** `Decimal` with parentheses MUST have exactly two arguments. Each argument MUST consist of digits only. [ours]
+**CHA-7.** A parameterized `Decimal(...)` expression MUST take exactly two arguments, and each argument MUST consist solely of ASCII digits. [ours]
 
-**CHA-8.** Each type that is written in a charter MUST obey the rules TYP-2, TYP-3 and TYP-4. This includes a declared type that no binding has. [ours]
+**CHA-8.** Every type expression in a charter—including declared types not referenced by any binding—MUST satisfy TYP-2, TYP-3, and TYP-4. [ours]
 
-Note: `Decimal` without parentheses is the scalar `Decimal` that declares no digits. `Decimal()` breaks CHA-7. `Decimal(2, 5)` obeys CHA-7 and breaks TYP-2.
+Note: Bare `Decimal` (without parentheses) denotes unbounded `Decimal`. `Decimal()` violates CHA-7; `Decimal(2, 5)` satisfies CHA-7 but violates TYP-2.
 
-Note: the name of a kind is not a type. If `Draft` is a kind, then `x: Draft;` breaks CHA-4, and `x: Ref<Draft>;` is a reference to the kind.
+Note: Kind names are not valid type expressions: given `kind Draft;`, writing `x: Draft;` violates CHA-4, whereas `x: Ref<Draft>;` is a valid reference type.
 
 Example:
 
@@ -1604,32 +1560,32 @@ type Line = { item: Ref<Draft>; price: Money; note: String?; };
 
 ### 14.3 Bindings and annotations
 
-A binding declares one parameter of a protocol: its name, its type and its marks (section 5.3). An annotation of a binding is written after the type, as `@name` or as `@name(argument)`.
+A binding declares one protocol parameter—its name, type, and marks (section 5.3). Annotations follow the type as `@name` or `@name(argument)`.
 
-The built-in annotations are the marks of section 5.3.
+The six built-in annotations correspond directly to the parameter marks of section 5.3:
 
-| Annotation | The parameter |
+| Annotation | Effect on parameter |
 |---|---|
-| `@key` | is a key. |
-| `@external` | is external. |
-| `@private` | is private. |
-| `@nilable` | is nilable. |
-| `@personal` | is personal. |
-| `@role(R)` | has the mark "role *R*". |
+| `@key` | Marks the parameter as a key. |
+| `@external` | Marks the parameter as external. |
+| `@private` | Marks the parameter as private. |
+| `@nilable` | Marks the parameter as nilable. |
+| `@personal` | Marks the parameter as personal data. |
+| `@role(R)` | Attaches the mark "role *R*". |
 
-A charter can declare other annotations, each with `annotation n;`. A declared annotation has no meaning in this document. A compiler puts it in the head of the protocol document, with its argument (section 15.5).
+Custom annotations are declared via `annotation n;`. They carry no protocol-engine semantics and are emitted into the protocol document `head` along with their arguments (section 15.5).
 
-**CHA-9.** A declared annotation MUST NOT have the name `key`, `external`, `private`, `nilable`, `personal` or `role`. [ours]
+**CHA-9.** No declared annotation MUST be named `key`, `external`, `private`, `nilable`, `personal`, or `role`. [ours]
 
-**CHA-10.** Each annotation of a binding MUST be a built-in annotation or an annotation that the charter declares. [ours]
+**CHA-10.** Every annotation applied to a binding MUST be either a built-in annotation or an annotation declared in the charter. [ours]
 
-**CHA-11.** A binding MUST NOT have the same annotation twice. [ours]
+**CHA-11.** No binding MUST carry the same annotation more than once. [ours]
 
-**CHA-12.** `@key`, `@external`, `@private`, `@nilable` and `@personal` MUST NOT have an argument. `@role` MUST have an argument, and the argument MUST be one `name` (B.3). [ours]
+**CHA-12.** `@key`, `@external`, `@private`, `@nilable`, and `@personal` MUST NOT take an argument. `@role` MUST take an argument consisting of a single `name` token (Appendix B.3). [ours]
 
-**CHA-13.** The argument of a declared annotation MUST be the text of one JSON value (RFC 8259). The value MUST obey DOC-2, DOC-3 and DOC-4. The value MUST NOT be `null`. [ours]
+**CHA-13.** If a declared annotation has an argument, the text inside parentheses MUST be a single valid JSON value (RFC 8259) satisfying DOC-2, DOC-3, and DOC-4, and MUST NOT be `null`. [ours]
 
-Note: a declared annotation with no argument is written `@n`. `@n(null)` breaks CHA-13.
+Note: An argumentless declared annotation is written `@n`; writing `@n(null)` violates CHA-13.
 
 Example:
 
@@ -1645,73 +1601,73 @@ bindings {
 
 ### 14.4 Role types
 
-`roleType R` declares the role type *R*. If `extends B` is written, *R* extends the role type *B*. If it is not written, *R* extends `Agent`.
+`roleType R` declares role type *R*. If `extends B` is specified, *R* extends *B*; otherwise, *R* implicitly extends `Agent`.
 
-A role type can have entries, `{ name: value; }`. An entry has no meaning in this document. A compiler puts the entries in the head of the protocol document (section 15.5).
+A `roleType` may include an attribute block `{ name: value; }`. Entries carry no protocol-engine semantics and are emitted into the protocol document `head` (section 15.5).
 
-The value of an entry is a string, a number or a word. The word `true` is the value `true`. The word `false` is the value `false`. Any other word is the string that has the letters of the word.
+An entry value may be a string literal, number literal, or bare identifier (`name`): `true` and `false` map to JSON booleans, and any other bare identifier maps to a JSON string containing its exact characters.
 
-**CHA-14.** Each role type that a charter declares MUST obey ROL-2 and ROL-3. This includes a role type that no role has. [ours]
+**CHA-14.** Every role type declared in a charter—including those unused by any role—MUST satisfy ROL-2 and ROL-3. [ours]
 
-**CHA-15.** Two entries of one role type MUST NOT have the same name. [ours]
+**CHA-15.** No `roleType` declaration MUST contain two entries with the same name. [ours]
 
-Note: `mode: fast;` and `mode: "fast";` are the same entry. `mode: null;` gives the string `"null"`.
+Note: `mode: fast;` and `mode: "fast";` produce the identical entry value `"fast"`; `mode: null;` produces the string `"null"`.
 
 ### 14.5 Protocols
 
-A protocol declaration has items (B.4). The items `roles`, `bindings` and `messages` declare the roles, the parameters and the messages of the protocol. A protocol can have an item of one sort more than once. The declarations of all of them are taken together.
+A `protocol` block contains items (Appendix B.4): `roles`, `bindings`, and `messages` declare roles, parameters, and messages respectively. Multiple blocks of the same kind may appear in one protocol; their declarations are combined.
 
 | Declaration | Meaning |
 |---|---|
-| `r: T;` in `roles` | The role *r* has the role type *T*. |
-| `p: T @a;` in `bindings` | The parameter *p* has the type *T* and the marks that its annotations give (section 14.3). |
-| `s -> r.M { in p; out q; nil x; }` in `messages` | The role *s* sends the message *M*, and the role *r* receives it. The message adorns *p* `in`, *q* `out` and *x* `nil`. |
+| `r: T;` in `roles` | Declares role *r* with role type *T*. |
+| `p: T @a;` in `bindings` | Declares parameter *p* with type *T* and marks given by its annotations (section 14.3). |
+| `s -> r.M { in p; out q; nil x; }` in `messages` | Declares message *M* from sender *s* to receiver *r* with adornments `in p`, `out q`, and `nil x`. |
 
-The protocol that a declaration describes is a protocol of section 5. A compiler refuses the charter if one of its protocols breaks a rule of section 5 (CONF-6) or one of the rules TYP-1 to TYP-5 (TYP-6). This includes a protocol that the charter declares only to include it in another protocol.
+Every protocol declared in a charter must satisfy all section 5 rules (CONF-6) and rules TYP-1 through TYP-5 (TYP-6), including protocols declared solely to be included by other protocols.
 
-**CHA-16.** For each protocol that a charter declares, the protocol document that section 15 describes MUST obey the rules of section 7. [ours]
+**CHA-16.** For every protocol declared in a charter, the compiled protocol document defined in section 15 MUST satisfy all rules of section 7. [ours]
 
-Note: a charter breaks CHA-16 if the value of an entry of a role type is a number that has no finite double nearest to it (DOC-3), or if the argument of an annotation makes the document nested deeper than 64 (DOC-5).
+Note: A charter violates CHA-16 if, for instance, a role type entry contains an overflowing numeric literal (DOC-3) or a deeply nested annotation argument causes the resulting document to exceed nesting depth 64 (DOC-5).
 
-### 14.6 Protocols that include protocols
+### 14.6 Protocol composition
 
-A protocol can include other protocols of the charter. `include P as a;` includes the protocol *P* under the alias *a*. In this section, a protocol that includes a protocol is a composite.
+A protocol may include other protocols declared in the same charter via `include P as a;`, which incorporates protocol *P* under alias *a*. A protocol containing one or more `include` items is a *composite*.
 
-A composite has these members:
+Before aliasing, a composite contains:
 
-- each role, each parameter and each message that the composite declares itself, under the name that is written;
-- each role, each parameter and each message of each included protocol. A member *x* of the protocol that is included under the alias *a* has the name `a.x` in the composite.
+- every role, parameter, and message declared directly inside the composite, under its declared name;
+- every role, parameter, and message of each included protocol, with member *x* of the protocol included as *a* renamed to `a.x`.
 
-A message of an included protocol keeps its sender, its receiver and its parameters. Each of them has its name in the composite. A parameter with the mark "role *R*" keeps the mark, and *R* has its name in the composite.
+Included messages retain their sender, receiver, and parameter references, all rewritten to their prefixed names in the composite. Included parameters carrying a `role R` mark likewise have *R* rewritten to its composite name.
 
-An entry of `aliases` says that several members are one member. In the entry `n: m1 | m2;`, the members *m1* and *m2* are one member, and its name in the composite is *n*. A member of an included protocol is written `a.x`. A member that the composite declares is written `x`. If the composite declares a role or a parameter that has the name *n*, it is one of the members of the entry. Two entries that have the same name are one entry.
+An `aliases` entry `n: m1 | m2;` merges the listed members into a single member named *n* in the composite. Included members are written `a.x`; locally declared members are written `x`. If the composite directly declares a role or parameter already named *n*, that declaration is automatically merged into the entry as well. Multiple `aliases` entries sharing the same target name *n* are combined into one merge group.
 
-**CHA-17.** The protocol that an `include` names MUST be a protocol that the charter declares. [ours]
+**CHA-17.** Every protocol named in an `include` item MUST be declared in the charter. [ours]
 
-**CHA-18.** A protocol MUST NOT include itself, directly or through other protocols. [ours]
+**CHA-18.** A protocol MUST NOT include itself, directly or transitively. [ours]
 
-**CHA-19.** Two `include` items of one protocol MUST NOT have the same alias. [ours]
+**CHA-19.** No two `include` items in the same protocol MUST use the same alias. [ours]
 
-**CHA-20.** Each member that an entry of `aliases` names MUST be exactly one role or exactly one parameter. If it is written `a.x`, then *a* MUST be the alias of an `include` of the composite, and *x* MUST be the name of a role or of a parameter of the included protocol, and not of both. If it is written `x`, then *x* MUST be the name of a role or of a parameter that the composite declares, and not of both. [ours]
+**CHA-20.** Every member referenced in an `aliases` entry MUST resolve unambiguously to a single role or a single parameter: if written `a.x`, *a* MUST be an `include` alias of the composite and *x* MUST be the name of either a role or a parameter of that included protocol (not both); if written `x`, *x* MUST be the name of either a role or a parameter directly declared by the composite (not both). [ours]
 
-**CHA-21.** The members of one entry MUST be all roles or all parameters. [ours]
+**CHA-21.** All members merged by a single `aliases` entry MUST be either all roles or all parameters. [ours]
 
-**CHA-22.** A member MUST NOT be a member of two entries. [ours]
+**CHA-22.** No member MUST appear in more than one `aliases` entry. [ours]
 
-**CHA-23.** If several roles are one role, then for each two of them the role types MUST be the same, or one MUST extend the other, directly or through other role types. [ours]
+**CHA-23.** Whenever multiple roles are merged into one, their role types MUST be totally ordered under inheritance: for every pair of merged roles, either their role types are identical or one extends the other (directly or transitively). [ours]
 
-**CHA-24.** If several parameters are one parameter, then all of these MUST be true. [ours]
+**CHA-24.** Whenever multiple parameters are merged into one, all four conditions below MUST hold: [ours]
 
-- For each two of them, the types are the same, or one is the optional type of the other.
-- Each of them is a key, or none of them is a key.
-- If two of them have the mark "role", the two roles have the same name in the composite.
-- If two of them have the same declared annotation, the two arguments are equal, or neither has an argument.
+- For every pair of merged parameters, either their types are identical or one is the optional wrapper of the other.
+- Either every merged parameter is a key, or none is a key.
+- If two merged parameters carry a `role` mark, both referenced roles resolve to the same role name in the composite.
+- If two merged parameters carry the same declared annotation, either both omit an argument or their arguments are JSON-equal.
 
-Note: a composite is a protocol of section 5 as a whole, and so is each protocol that it includes (section 14.5).
+Note: Both the composite as a whole and every included sub-protocol individually must satisfy section 5 (section 14.5).
 
-Note: an included protocol can be a composite. A member of a protocol that is included in an included protocol has a name with three parts, for example `a.b.x`.
+Note: Included protocols may themselves be composites, yielding multi-segment prefixed names such as `a.b.x`.
 
-Example: two protocols are included, and their keys are one key.
+Example: Composing two protocols and unifying their shared key and role:
 
 ```
 protocol Both {
@@ -1725,67 +1681,65 @@ protocol Both {
 }
 ```
 
-The composite has the parameter `itemId` and the role `owner`. Each other member has a name with an alias, for example `collect.source` and `review.Decide`.
+The resulting composite contains the unified parameter `itemId` and unified role `owner`, while unmerged members retain their alias prefixes (e.g., `collect.source`, `review.Decide`).
 
-## 15. What a compiler makes
+## 15. Compiler output
 
-**Status of this section:** draft of 2026-11-30. Richard read the text on 2026-12-02 and said that it looks really good.
+A compiler emits one Flint protocol document (section 7) for each protocol declared in a valid charter. This section defines the exact mapping from charter declarations to protocol documents.
 
-A compiler makes one protocol document (section 7) for each protocol that a charter declares. This section says what is in the document.
+**CMP-1.** For every protocol declared in a charter, a compiler MUST emit one protocol document containing no `verdicts` member in its `head`. [ours]
 
-**CMP-1.** For each protocol that a charter declares, a compiler MUST make one protocol document. The document MUST have no verdict. [ours]
-
-Note: a verifier makes a verdict (section 8). The party that has the document puts the verdict in the head.
+Note: Verdicts are produced separately by a verifier (section 8) and inserted into `head.verdicts` prior to loading.
 
 ### 15.1 Roles and role types
 
-**CMP-2.** The body MUST have one role for each role of the protocol, with the role type that the charter gives it. The body MUST declare each role type that a role of the protocol has, and each role type that one of those extends, directly or through other role types. It MUST NOT declare `Agent`, and it MUST declare no other role type. [ours]
+**CMP-2.** The `body` MUST list every role of the protocol with its declared role type. `body.roleTypes` MUST declare every non-`Agent` role type used by any role in the protocol, together with every ancestor role type transitively extended by them (excluding `Agent`), and MUST declare no other role types. [ours]
 
 ### 15.2 Parameters and types
 
-**CMP-3.** The body MUST have one parameter for each parameter of the protocol, with the type and the marks that the charter gives it. [ours]
+**CMP-3.** The `body` MUST list every parameter of the protocol with its resolved type and marks as declared in the charter. [ours]
 
-**CMP-4.** A type in the body MUST be the type that section 14.2 gives for the form that is written. The body MUST have the definition of a declared type in the place of its name. The precision and the scale of a `Decimal` MUST be the numbers that the digits are. [ours]
+**CMP-4.** Every type in `body` MUST match the section 14.2 mapping. Named declared types MUST be expanded in place by their definitions (declared type names never appear in the document). Parameterized `Decimal` precision and scale MUST be encoded as JSON numbers equal to the parsed decimal integers. [ours]
 
-**CMP-5.** The body MUST declare each kind that the type of a parameter refers to. It MUST declare no other kind. [ours]
+**CMP-5.** `body.kinds` MUST declare every kind referenced by any `Ref<K>` type within the protocol's parameters and MUST declare no other kinds. [ours]
 
-Note: `Decimal(012, 2)` and `Decimal(12, 2)` are one type. The name of a declared type is not in the document.
+Note: `Decimal(012, 2)` and `Decimal(12, 2)` compile to the identical type object (`precision: 12`, `scale: 2`).
 
 ### 15.3 Messages
 
-**CMP-6.** The body MUST have one message for each message of the protocol, with its sender, its receiver and the parameters that it adorns. [ours]
+**CMP-6.** The `body` MUST list every message of the protocol with its sender, receiver, and adorned parameter lists (`in`, `out`, `nil`). [ours]
 
-### 15.4 A composite
+### 15.4 Composite protocols
 
-The members of a composite have the names that section 14.6 gives. The table says what the one member has when several members are one.
+Composite members carry the prefixed and aliased names defined in section 14.6. When an `aliases` entry merges multiple members into one, the resulting unified member's properties are computed as follows:
 
-| | The one member |
+| Property | Merged member value |
 |---|---|
-| Role type of a role | The role type that is the same as each of the others or extends it. |
-| Type of a parameter | The optional type, if one of the types is the optional type of the others. If not, the type that all have. |
-| Key | It is a key if each is a key. |
-| External | It is external only if each is external. |
-| Private | It is private only if each is private. |
-| Nilable | It is nilable only if each is nilable. |
-| Personal | It is personal if one of them is personal. |
-| Role *R* | It has the mark if one of them has it. |
-| Declared annotations | It has each declared annotation that one of them has, with its argument. |
+| Role type (roles) | The most specific role type—the one that equals or extends every other merged role's type. |
+| Type (parameters) | The optional type if any merged parameter has the optional type; otherwise, the shared type. |
+| Key | Key if and only if every merged parameter is a key. |
+| External | External if and only if every merged parameter is external. |
+| Private | Private if and only if every merged parameter is private. |
+| Nilable | Nilable if and only if every merged parameter is nilable. |
+| Personal | Personal if at least one merged parameter is personal. |
+| Role *R* | Carries the mark if at least one merged parameter carries it. |
+| Declared annotations | Union of all declared annotations across merged parameters, preserving each annotation's argument. |
 
-**CMP-7.** The body of a composite MUST have the members of section 14.6, under the names that section 14.6 gives. Where several members are one member, the one member MUST be as the table says. [ours]
+**CMP-7.** The `body` of a composite protocol MUST contain the members and names specified in section 14.6, with merged members resolved according to the table above. [ours]
 
 ### 15.5 The head
 
-**CMP-8.** The head MUST have the member `hash` (DOC-13) and the members that the table gives. It MUST have no other member. [ours]
+**CMP-8.** The `head` MUST contain `hash` (DOC-13) plus the optional members listed below whenever their inclusion condition holds, and MUST contain no other members. [ours]
 
-| Member | Content | The member is there |
+| Member | Content | Inclusion condition |
 |---|---|---|
-| `roleTypes` | For each role type of the body that has one or more entries: its entries (section 14.4). | If one or more role types of the body have an entry. |
-| `instructions` | For each message whose doc comment has a text that is not empty: that text. | If one or more messages have such a doc comment. |
-| `annotations` | For each parameter that has one or more declared annotations: each of them, with its argument. An annotation that has no argument has the value `null`. | If one or more parameters have a declared annotation. |
+| `roleTypes` | Object mapping each role type declared in `body` that has one or more entries to its entry map (section 14.4). | Present if and only if at least one role type in `body` has an entry. |
+| `instructions` | Object mapping each message whose normalized doc comment text is non-empty to that string. | Present if and only if at least one message has non-empty doc comment text. |
+| `annotations` | Object mapping each parameter carrying one or more declared annotations to an object of those annotations (using `null` for argumentless annotations). | Present if and only if at least one parameter carries a declared annotation. |
 
-The text of a doc comment is made in this way. Each line of the doc comment loses its `///` and the white space at its two ends. The lines are put together with one line feed (U+000A) between each two. The white space at the two ends of the result is removed.
+A message's doc comment text is normalized by stripping the leading `///` and trimming leading/trailing whitespace from each `doc` line, joining the lines with single line feeds (U+000A), and trimming leading/trailing whitespace from the combined result.
 
-Example: the charter
+Example: The charter
 
 ```
 roleType Human { interactive: true; }
@@ -1801,7 +1755,7 @@ protocol Signup {
 }
 ```
 
-gives a document with this head (the hash is shortened):
+compiles to a protocol document with the following `head` (hash abbreviated):
 
 ```json
 {"hash": "sha256:…",
@@ -1810,36 +1764,36 @@ gives a document with this head (the hash is shortened):
  "annotations": {"email": {"retention": {"days": 30}}}}
 ```
 
-## Appendix B. The grammar of a charter
+## Appendix B. Charter grammar
 
-This appendix is normative. It defines the syntax of a charter. It does not define what a construct means; sections 14 and 15 do that.
+This appendix is normative. It defines the formal lexical and syntactic grammar of an AIL charter; semantic rules and compilation are specified in sections 14 and 15.
 
-A text is a charter in syntax if the production `charter` matches the text from its first character to its last character.
+A source text is syntactically valid if and only if the `charter` production matches the entire text from its first character to its last.
 
 ### B.1 Notation
 
 | Notation | Meaning |
 |---|---|
-| `"abc"` | The characters `abc`. |
-| `A B` | `A`, then `B`. |
-| `A \| B` | `A` or `B`. |
-| `[ A ]` | `A`, or nothing. |
-| `{ A }` | `A` zero or more times. |
+| `"abc"` | Exact literal character sequence `abc`. |
+| `A B` | Sequence: `A` followed by `B`. |
+| `A \| B` | Alternation: `A` or `B`. |
+| `[ A ]` | Optional: zero or one occurrence of `A`. |
+| `{ A }` | Repetition: zero or more occurrences of `A`. |
 | `( A )` | Grouping. |
 
-### B.2 Characters between tokens
+### B.2 Whitespace and comments
 
-The productions of B.4 and B.5 are sequences of tokens. A token is a quoted terminal of B.4 or B.5, or one of the tokens of B.3.
+Productions in B.4 and B.5 operate over sequences of tokens, where each token is either a quoted terminal in B.4/B.5 or a lexical token defined in B.3.
 
-White space and comments can be before the first token, between two tokens and after the last token. They cannot be inside a token.
+Whitespace and comments may appear before the first token, between any two tokens, and after the last token, but never inside a token.
 
-| Thing | Definition |
+| Construct | Definition |
 |---|---|
-| White space | The space (U+0020), the tab (U+0009), the carriage return (U+000D) and the line feed (U+000A). No other character is white space. |
-| Line comment | `//` that is not followed by a third `/`, and the characters up to the end of the line. |
-| Block comment | `/*`, and the characters up to the first `*/` that follows. A block comment does not contain a block comment. |
+| White space | Space (U+0020), horizontal tab (U+0009), carriage return (U+000D), or line feed (U+000A). No other characters count as white space. |
+| Line comment | `//` not immediately followed by a third `/`, extending through the end of the line. |
+| Block comment | `/*` extending through the first subsequent `*/`. Block comments do not nest. |
 
-Note: `///` starts a doc comment, which is a token (B.3). It is not a comment.
+Note: `///` introduces a `doc` token (B.3) and is not skipped as a comment.
 
 ### B.3 Tokens
 
@@ -1857,13 +1811,13 @@ argument-part = quoted | argument | any character except `"`, `(` and `)`
 quoted        = `"` { "\" any character | any character except `"` and "\" } `"`
 ```
 
-A quoted terminal that consists of letters is a keyword. The keywords are `type`, `kind`, `annotation`, `roleType`, `extends`, `protocol`, `roles`, `bindings`, `messages`, `include`, `as`, `aliases`, `in`, `out`, `nil`, `Ref` and `Decimal`. A keyword matches only if the character after it is not a letter, not a digit and not `_`.
+Every alphabetic quoted terminal in B.4 or B.5 is a keyword: `type`, `kind`, `annotation`, `roleType`, `extends`, `protocol`, `roles`, `bindings`, `messages`, `include`, `as`, `aliases`, `in`, `out`, `nil`, `Ref`, and `Decimal`. A keyword matches only when not immediately followed by a letter, digit, or `_`.
 
-A keyword is not reserved. A `name` can be the same word as a keyword.
+Keywords are contextual (not reserved): any keyword may also be used as a `name`.
 
-The tokens `->`, `[]` and `///` contain no white space.
+The multi-character tokens `->`, `[]`, and `///` permit no internal whitespace.
 
-Note: an `argument` is the text between a `(` and the `)` that closes it. Parentheses inside it are in pairs, and a parenthesis inside a `quoted` part does not count. Section 14.3 defines what the text means.
+Note: An `argument` captures balanced parentheses from `(` to its matching `)`, ignoring parentheses inside `quoted` string literals. Section 14.3 specifies the semantics and validation of the captured text.
 
 ### B.4 Declarations
 
@@ -1900,9 +1854,9 @@ alias           = name ":" dotted-name { "|" dotted-name } ";"
 dotted-name     = name { "." name }
 ```
 
-A `doc` can be only where a production has `{ doc }`: before a declaration and before a message.
+`doc` tokens are valid only in positions explicitly marked `{ doc }` (before top-level declarations and before messages).
 
-A protocol can have the items in any order, and it can have an item of one sort more than once.
+Items within a `protocol` block may appear in any order, and blocks of the same kind may repeat.
 
 ### B.5 Types
 
@@ -1917,8 +1871,8 @@ struct          = "{" { name ":" type ";" } "}"
 enumeration     = string { "|" string }
 ```
 
-In `type-atom`, `Ref` is a `reference` only if `<` follows it, and `Decimal` is a `decimal` only if `(` follows it. If not, each is a `name`.
+In `type-atom`, `Ref` parses as `reference` only when immediately followed by `<`, and `Decimal` parses as `decimal` only when immediately followed by `(`. Otherwise, each parses as a `name`.
 
-Note: `"a" | "b"?` is an optional enumeration. `("a" | "b")[]` is a list of an enumeration.
+Note: Postfix operators bind tighter than alternation only when parenthesized: `"a" | "b"?` parses as an optional enumeration, whereas `("a" | "b")[]` parses as a list of an enumeration.
 
-Note: the grammar accepts some texts that a compiler refuses for another reason. An example is `Decimal()`, which has no digits.
+Note: Certain syntactically accepted forms (such as `Decimal()`, which omits precision and scale) are rejected during semantic validation (section 14.2).

@@ -1,11 +1,8 @@
-"""The one order of names.
+"""Canonical UTF-16 code-unit name ordering.
 
-Wherever names are put in an order, it is this one: the lists of a protocol
-in the model, the lists of the canonical form, the members of an object in
-canonical JSON, and every list that the engine returns by name.
-
-The order is that of RFC 8785 for the members of an object (section 3.2.3):
-by the UTF-16 code units of the names.
+Used consistently wherever protocol or engine artifacts are ordered by name:
+model collections, canonical protocol serialization, RFC 8785 JSON object keys,
+and engine output lists. Matches RFC 8785 section 3.2.3.
 """
 
 from __future__ import annotations
@@ -15,23 +12,19 @@ from typing import Any
 
 
 def code_units(name: str) -> bytes:
-    """The UTF-16 code units of *name*, as bytes that compare as the code
-    units do: two bytes for each unit, the high byte first.  A character
-    above U+FFFF is two units, a surrogate pair.  Half of a pair that stands
-    alone is kept as the one unit it is, so that every string has a place in
-    the order.
+    """Encode ``name`` as big-endian UTF-16 code-unit bytes for RFC 8785 comparison.
 
-    Where strings are held as UTF-16 (JavaScript, Java, C#), this is the
-    language's own comparison of two strings and no function is needed.
-    Python compares strings by code point, which differs when a character
-    above U+FFFF meets one from U+E000 to U+FFFF."""
+    Encodes supplementary characters (above U+FFFF) as surrogate pairs and
+    preserves lone surrogates via ``surrogatepass`` so every Python string has
+    a total sort key. Unlike UTF-16 runtimes (JavaScript, Java, C#), Python's
+    default string comparison orders by Unicode code point, which diverges when
+    code points above U+FFFF compare against U+E000–U+FFFF.
+    """
     return name.encode("utf-16-be", "surrogatepass")
 
 
 def sorted_names(names: Iterable[str]) -> list[str]:
-    """*names* in the one order of names: by UTF-16 code units, as RFC 8785
-    orders the members of an object (section 3.2.3); the shorter first when
-    one name begins the other."""
+    """Return ``names`` sorted by UTF-16 code units per RFC 8785 section 3.2.3."""
     return sorted(names, key=code_units)
 
 
@@ -40,15 +33,16 @@ def _units_of_name(item: Any) -> bytes:
 
 
 def sorted_by_name(items: Iterable[Any]) -> list[Any]:
-    """*items*, each of which has a ``name``, in the order of
-    :func:`sorted_names`.  Two items with one name keep the order in which
-    they were given."""
+    """Return ``items`` stably sorted by ``item.name`` using :func:`sorted_names`."""
     return sorted(items, key=_units_of_name)
 
 
 def first_name(names: Iterable[str]) -> str | None:
-    """The first of *names* in the order of names, or ``None`` when there is
-    none.  Where several names are at fault, a refusal reports this one."""
+    """Return the minimum name in ``names`` under canonical order, or ``None`` if empty.
+
+    Used by refusal diagnostics to report a deterministic name when multiple
+    names violate a rule.
+    """
     ordered = sorted_names(names)
     if len(ordered) == 0:
         return None

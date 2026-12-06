@@ -1,36 +1,35 @@
-"""LoST's rules over one role's history: agree, known, enabled, insert,
-complete, done.
+"""Pure functional LoST history semantics: agreement, knowledge, enabling, insertion, completion, and done.
 
-Records 0014, 0015 and 0016 state the language's rules over each role's own
-messages, as LoST's adapter keeps them (LoST III-E, Algorithms 1 and 3).  This
-module writes those rules once, as pure functions of a protocol and histories,
-in the numbering of the 0.4 draft (``docs/agent-protocol-language-spec-v0.4-
-draft.md``).  It holds no store, no transport, no signing and no clock
-(record 0010).  The vector is ``tests/wire/vectors/history.json``.
+Implements the per-role message-history rules from records 0014, 0015, and 0016
+(LoST III-E, Algorithms 1 and 3) using the rule numbering of the 0.4 draft
+(``docs/agent-protocol-language-spec-v0.4-draft.md``). This module is strictly
+pure and holds no storage, transport, signing, or clock state (record 0010).
+Conformance vectors live in ``tests/wire/vectors/history.json``.
 
-* An :class:`Instance` is a message with a value for each ``in`` and ``out``
-  parameter; a ``nil`` parameter carries no value (R-4.4-2, R-10.4-1).
-* A :class:`History` is one role's instances, sent and received, with its
-  initial knowledge (R-4.8-1, R-13.2-1).  The initial knowledge counts as one
-  instance that carries exactly those bindings; who supplies it is the
-  caller's business.
-* :func:`agrees` is R-11.2-1 and R-11.2-2; :func:`known_for` R-11.3-1;
-  :func:`blockers` and :func:`is_enabled` R-14.3-1; :func:`enabled_candidates`
-  R-14.3-1 and R-14.4-1; :func:`insert` R-13.4-2 items 1, 2 and 5 and
-  R-13.4-3, and :func:`give` the same for a row of initial knowledge (record
-  0041); :func:`unbound_parameters` and :func:`is_complete` R-9.10-1 and
-  R-9.10-2 with ``@nilable`` (R-9.11-1); :func:`tasks` R-4.7-3, over the
-  entry keys that the model works out (``Protocol.entry_keys``), and
-  :func:`enactments` R-4.7-1, as record 0022 reads them; :func:`is_done` and
-  :func:`unextended` R-9.10-4 over those; :func:`never_together` says when
-  no task can exist (record 0022).
+Summary of symbols and specification rules:
+    * :class:`Instance`: message with bindings for all ``in`` and ``out``
+      parameters and none for ``nil`` parameters (R-4.4-2, R-10.4-1).
+    * :class:`History`: one role's sent/received instances plus its initial
+      knowledge (R-4.8-1, R-13.2-1), treated as a single virtual instance whose
+      supply is the caller's responsibility.
+    * :func:`agrees`: R-11.2-1, R-11.2-2.
+    * :func:`known_for`: R-11.3-1.
+    * :func:`blockers`, :func:`is_enabled`: R-14.3-1.
+    * :func:`enabled_candidates`: R-14.3-1, R-14.4-1.
+    * :func:`insert`: R-13.4-2 (items 1, 2, 5), R-13.4-3.
+    * :func:`give`: initial-knowledge insertion under Algorithm 1 (record 0041).
+    * :func:`unbound_parameters`, :func:`is_complete`: R-9.10-1, R-9.10-2,
+      and ``@nilable`` (R-9.11-1).
+    * :func:`tasks`: R-4.7-3 over ``Protocol.entry_keys``.
+    * :func:`enactments`: R-4.7-1 as interpreted in record 0022.
+    * :func:`is_done`, :func:`unextended`: R-9.10-4.
+    * :func:`never_together`: detects protocols where no task can exist (record 0022).
 
-A candidate (R-4.8-4) is an :class:`Instance` whose non-key ``out`` values may
-be missing.  A key it mints may be missing too, and then stands for a value
-new to its sender, which no instance the sender holds carries (the paragraph
-after R-11.2-2).  Types, schemas, the version pin and the signed sender are
-checked elsewhere (R-13.4-2 items 1, 3 and 4); permission is the deployment's
-(R-14.3-2).
+A candidate (R-4.8-4) is an :class:`Instance` that may omit non-key ``out``
+parameters as well as any key it mints; an omitted minted key denotes a fresh
+value absent from the sender's history (paragraph after R-11.2-2). Type/schema
+validation, version pinning, and sender signatures are checked elsewhere
+(R-13.4-2 items 1, 3, 4); authorization is deployment-defined (R-14.3-2).
 """
 
 from __future__ import annotations
@@ -48,13 +47,16 @@ from flint.model.values import among, same_value
 
 @dataclass(frozen=True, eq=False)
 class Instance:
-    """A message instance: the message's name and a value for each ``in``
-    and ``out`` parameter it carries (R-4.4-2).  A ``nil`` parameter carries
-    no value (R-10.4-1).
+    """Concrete message instance with bindings for its ``in`` and ``out`` parameters.
 
-    Two instances are equal when they are of the same message and carry
-    equal values for the same parameters, by the one equality of values
-    (:func:`flint.model.values.same_value`): ``true`` is not ``1``."""
+    ``nil`` parameters carry no binding (R-4.4-2, R-10.4-1). Two instances are
+    equal iff they have the same message name and equal parameter bindings
+    under :func:`flint.model.values.same_value` (so ``True != 1``).
+
+    Attributes:
+        message: Protocol message name.
+        values: Mapping from bound parameter names to values.
+    """
 
     message: str
     values: Mapping[str, Any]
@@ -70,28 +72,31 @@ class Instance:
 
 @dataclass(frozen=True)
 class History:
-    """One role's instances, sent and received, in order (R-4.8-1), and its
-    initial knowledge (R-13.2-1): bindings counted as carried by one
-    instance."""
+    """Single role's ordered message history and initial knowledge (R-4.8-1, R-13.2-1).
+
+    Attributes:
+        instances: Sent and received message instances in insertion order.
+        initial: Initial knowledge bindings, treated as a single virtual instance.
+    """
 
     instances: tuple[Instance, ...] = ()
     initial: Mapping[str, Any] = field(default_factory=dict)
 
 
 class Block(StrEnum):
-    """Why a parameter blocks a candidate (R-14.3-1; names from section 27)."""
+    """Reason a parameter prevents a candidate from being enabled (R-14.3-1; section 27)."""
 
     UNSATISFIED_INPUT = "UnsatisfiedInput"
-    """An ``in`` parameter not known for the candidate."""
+    """An ``in`` parameter is not known for the candidate."""
     UNEXPECTED_OUTPUT = "UnexpectedOutput"
-    """An ``out`` parameter, key or not, known for the candidate."""
+    """An ``out`` parameter (key or non-key) is already known for the candidate."""
     UNEXPECTED_NIL = "UnexpectedNil"
-    """A ``nil`` parameter known for the candidate."""
+    """A ``nil`` parameter is already known for the candidate."""
 
 
 @dataclass(frozen=True)
 class Blocker:
-    """A parameter that keeps a candidate from being enabled, and why."""
+    """Parameter preventing a candidate from being enabled, paired with its reason."""
 
     parameter: str
     reason: Block
@@ -99,9 +104,15 @@ class Blocker:
 
 @dataclass(frozen=True)
 class Candidate:
-    """An enabled message (R-14.3-1, R-14.4-1): its ``in`` values, and the
-    ``out`` parameters (keys included) the sender must supply and the
-    ``nil`` ones, each in the message's order."""
+    """Enabled send candidate for a role (R-14.3-1, R-14.4-1).
+
+    Attributes:
+        message: Protocol message name.
+        inputs: Bound ``in`` parameter values.
+        outputs: ``out`` parameter names (including minted keys) the sender must
+            supply, in message parameter order.
+        nils: ``nil`` parameter names, in message parameter order.
+    """
 
     message: str
     inputs: Mapping[str, Any]
@@ -110,7 +121,7 @@ class Candidate:
 
 
 class Refusal(StrEnum):
-    """Why a store refuses an instance (R-13.4-2; names from section 27)."""
+    """Reason a history store refuses an instance insertion (R-13.4-2; section 27)."""
 
     UNKNOWN_MESSAGE = "UnknownMessage"
     MISSING_VALUE = "MissingValue"
@@ -118,10 +129,14 @@ class Refusal(StrEnum):
 
 
 class Refused(Exception):
-    """An insertion refused (R-13.4-2).  ``detail`` names the message for
-    ``UnknownMessage``, the parameter for ``MissingValue``, and for
-    ``Inconsistent`` the message whose instances the new one is inconsistent
-    with (``initial knowledge`` for the role's initial knowledge)."""
+    """Raised when :func:`insert` or :func:`give` rejects an insertion (R-13.4-2).
+
+    Attributes:
+        code: Refusal reason code.
+        detail: Message name for ``UnknownMessage``, parameter name for
+            ``MissingValue``, or conflicting relation name for ``Inconsistent``
+            (:data:`INITIAL` for initial knowledge).
+    """
 
     code: Refusal
     detail: str
@@ -133,10 +148,10 @@ class Refused(Exception):
 
 
 INITIAL = "initial knowledge"
-"""The name :class:`Refused` gives the relation of a role's initial knowledge."""
+"""Relation name reported by :class:`Refused` for conflicts with initial knowledge."""
 
 
-# -- the protocol, read -------------------------------------------------------
+# -- protocol inspection ------------------------------------------------------
 
 
 def _message(protocol: Protocol, name: str) -> MessageDefinition:
@@ -151,13 +166,12 @@ def _keys(protocol: Protocol) -> frozenset[str]:
 
 
 def _bound(m: MessageDefinition) -> frozenset[str]:
-    """The parameters an instance of *m* carries a value of."""
+    """Return the parameter names carried by an instance of ``m`` (all non-``nil`` parameters)."""
     return frozenset(mp.name for mp in m.parameters if mp.adornment is not Adornment.NIL)
 
 
 def _check_candidate(m: MessageDefinition, t: Instance) -> None:
-    """Refuse what is not a candidate of *m* (R-4.8-4): a value for a
-    parameter it does not bind, or no value for an ``in`` parameter."""
+    """Validate that ``t`` is a well-formed candidate of ``m`` (R-4.8-4)."""
     extra = set(t.values) - _bound(m)
     if extra:
         raise ValueError(f"{m.name}: values for {sorted(extra)}, which the message does not carry")
@@ -167,8 +181,7 @@ def _check_candidate(m: MessageDefinition, t: Instance) -> None:
 
 
 def _carried(history: History) -> Iterator[Mapping[str, Any]]:
-    """The values each instance of *history* carries, its initial knowledge
-    first (R-4.8-2, R-13.2-1)."""
+    """Yield parameter mappings carried by ``history``, starting with initial knowledge (R-4.8-2, R-13.2-1)."""
     if history.initial:
         yield history.initial
     for s in history.instances:
@@ -176,11 +189,11 @@ def _carried(history: History) -> Iterator[Mapping[str, Any]]:
 
 
 def _keys_carried(message: MessageDefinition, keys: frozenset[str]) -> frozenset[str]:
-    """The keys, of *keys*, that *message* carries (R-11.1-1)."""
+    """Return the subset of ``keys`` carried by ``message`` (R-11.1-1)."""
     return frozenset(carried.name for carried in message.parameters if carried.name in keys)
 
 
-# -- agree, known, enabled ----------------------------------------------------
+# -- agreement, knowledge, and enabling ---------------------------------------
 
 
 def _agrees(protocol: Protocol, carried: Mapping[str, Any], t: Instance) -> bool:
@@ -189,38 +202,75 @@ def _agrees(protocol: Protocol, carried: Mapping[str, Any], t: Instance) -> bool
     for mp in m.parameters:
         p = mp.name
         if p not in carried or mp.adornment is Adornment.NIL:
-            continue  # carried by one only, or nil in either (R-11.2-1, reading 2)
+            continue  # Present in only one side, or nil in either (R-11.2-1, reading 2).
         if mp.adornment is Adornment.OUT and p not in keys:
-            continue  # a non-key out of t (R-11.2-1, reading 1)
+            continue  # Non-key out parameter of t (R-11.2-1, reading 1).
         if p not in t.values:
-            return False  # a key t mints, new to the sender (R-11.2-2)
+            return False  # Key minted by t, assumed fresh to the sender (R-11.2-2).
         if not same_value(carried[p], t.values[p]):
             return False
     return True
 
 
 def agrees(protocol: Protocol, s: Instance, t: Instance) -> bool:
-    """Does *s* agree with *t* (R-11.2-1, R-11.2-2)?  They have the same
-    value for every parameter both carry, leaving out every parameter
-    adorned ``nil`` in either and every non-key parameter adorned ``out`` in
-    *t*.  The keys *t* mints are compared like any other (reading 4)."""
+    """Return whether stored instance ``s`` agrees with candidate ``t`` (R-11.2-1, R-11.2-2).
+
+    Instances agree iff they carry equal values for every shared parameter,
+    excluding parameters adorned ``nil`` in either and non-key ``out``
+    parameters of ``t``. Keys minted by ``t`` are compared like any other
+    shared parameter (reading 4).
+
+    Args:
+        protocol: Governing protocol definition.
+        s: Existing stored instance.
+        t: Candidate instance to compare against.
+
+    Returns:
+        ``True`` if ``s`` agrees with ``t``.
+
+    Raises:
+        KeyError: If ``t.message`` is not defined in ``protocol``.
+        ValueError: If ``t`` is not a valid candidate for its message.
+    """
     _check_candidate(_message(protocol, t.message), t)
     return _agrees(protocol, s.values, t)
 
 
 def known_for(protocol: Protocol, history: History, candidate: Instance, parameter: str) -> bool:
-    """Is *parameter* known for *candidate* (R-11.3-1)?  The sender's
-    history, with its initial knowledge, holds an instance that carries a
-    value of it and agrees with the candidate."""
+    """Return whether ``parameter`` is known for ``candidate`` in ``history`` (R-11.3-1).
+
+    A parameter is known iff ``history`` (including initial knowledge) contains
+    an instance that carries ``parameter`` and agrees with ``candidate``.
+
+    Args:
+        protocol: Governing protocol definition.
+        history: Sender's local history.
+        candidate: Candidate instance being evaluated.
+        parameter: Parameter name to test.
+
+    Returns:
+        ``True`` if an agreeing binding for ``parameter`` exists in ``history``.
+    """
     _check_candidate(_message(protocol, candidate.message), candidate)
     return any(parameter in c and _agrees(protocol, c, candidate) for c in _carried(history))
 
 
 def blockers(protocol: Protocol, history: History, candidate: Instance) -> list[Blocker]:
-    """Every parameter that keeps *candidate* from being enabled for the
-    role whose *history* this is (R-14.3-1), in the message's order: an
-    ``in`` parameter not known for it, an ``out`` or ``nil`` parameter
-    known for it."""
+    """Return all parameters blocking ``candidate`` from being enabled (R-14.3-1).
+
+    Checks each parameter in message order: an unknown ``in`` yields
+    ``UNSATISFIED_INPUT``, a known ``out`` yields ``UNEXPECTED_OUTPUT``, and a
+    known ``nil`` yields ``UNEXPECTED_NIL``.
+
+    Args:
+        protocol: Governing protocol definition.
+        history: Sender's local history.
+        candidate: Candidate instance to evaluate.
+
+    Returns:
+        List of :class:`Blocker` records in message parameter order; empty iff
+        the candidate is enabled.
+    """
     m = _message(protocol, candidate.message)
     found: list[Blocker] = []
     for mp in m.parameters:
@@ -235,18 +285,26 @@ def blockers(protocol: Protocol, history: History, candidate: Instance) -> list[
 
 
 def is_enabled(protocol: Protocol, history: History, candidate: Instance) -> bool:
-    """Is *candidate* enabled for its sender, whose *history* this is
-    (R-14.3-1)?"""
+    """Return whether ``candidate`` is enabled for its sender in ``history`` (R-14.3-1)."""
     return not blockers(protocol, history, candidate)
 
 
 def enabled_candidates(protocol: Protocol, history: History, role: str) -> list[Candidate]:
-    """The enabled-message query for *role*, whose *history* this is
-    (R-14.1-1, R-14.3-1, R-14.4-1): every message the role sends, with every
-    assignment of its ``in`` parameters, from the values the history
-    carries, under which it is enabled.  The keys it mints are new to the
-    sender.  In protocol order, then in the order the history carries the
-    values."""
+    """Enumerate all enabled send candidates for ``role`` given ``history`` (R-14.1-1, R-14.3-1, R-14.4-1).
+
+    Evaluates every message sent by ``role`` over all assignments of its ``in``
+    parameters drawn from values present in ``history`` (minted keys are
+    treated as fresh to the sender). Results are ordered by protocol message
+    order, then by first-appearance order of values in ``history``.
+
+    Args:
+        protocol: Governing protocol definition.
+        history: Local history of ``role``.
+        role: Role name to query.
+
+    Returns:
+        List of enabled :class:`Candidate` records.
+    """
     carried = list(_carried(history))
     found: list[Candidate] = []
     for m in protocol.messages:
@@ -271,17 +329,29 @@ def _distinct(values: Iterable[Any]) -> list[Any]:
     return out
 
 
-# -- insert -------------------------------------------------------------------
+# -- insertion ----------------------------------------------------------------
 
 
 def insert(protocol: Protocol, history: History, instance: Instance) -> History:
-    """*history* with *instance* inserted (R-13.4-2, LoST Algorithm 1), for
-    the role that sent or received it.
+    """Insert ``instance`` into ``history`` under LoST Algorithm 1 (R-13.4-2, R-13.4-3).
 
-    Refused (:class:`Refused`) when the message is not the protocol's, when
-    a key, ``in`` or ``out`` parameter has no value, or when the instance is
-    inconsistent with the store (R-13.4-3).  A duplicate changes nothing
-    (R-10.7-1): *history* is returned as it is.
+    Duplicate instances are no-ops and return ``history`` unchanged (R-10.7-1).
+
+    Args:
+        protocol: Governing protocol definition.
+        history: Target role's current history.
+        instance: Sent or received message instance to insert.
+
+    Returns:
+        Updated :class:`History` containing ``instance``.
+
+    Raises:
+        Refused: With ``UnknownMessage`` if the message is not in ``protocol``,
+            ``MissingValue`` if any bound parameter is missing, or
+            ``Inconsistent`` if ``instance`` conflicts with an existing
+            relation (R-13.4-3).
+        ValueError: If ``instance`` carries values for parameters not bound by
+            its message.
     """
     m = next((x for x in protocol.messages if x.name == instance.message), None)
     if m is None:
@@ -302,9 +372,8 @@ def insert(protocol: Protocol, history: History, instance: Instance) -> History:
     for s in history.instances:
         relations.setdefault(s.message, []).append(s.values)
     for name, rows in relations.items():
-        # One relation at a time, as Algorithm 1 line 11 is written
-        # (R-13.4-3, reading 17): every row of a relation carries the same
-        # parameters, so U and K are the relation's.
+        # Check consistency per relation as in LoST Algorithm 1 line 11
+        # (R-13.4-3, reading 17): all rows of a relation share the same schema.
         shared = [p for p in rows[0] if p in instance.values]
         on_keys = [p for p in shared if p in keys]
         if any(_same(r, instance.values, on_keys) for r in rows) and not any(
@@ -315,18 +384,26 @@ def insert(protocol: Protocol, history: History, instance: Instance) -> History:
 
 
 def give(protocol: Protocol, history: History, initial: Mapping[str, Any]) -> History:
-    """*history* given the row of initial knowledge *initial* (record 0041,
-    R-13.2-1): the row inserted by Algorithm 1 as :func:`insert` inserts an
-    instance, every relation of the history checked against it, the
-    relation of a row given earlier included.
+    """Attach initial knowledge ``initial`` to ``history`` via Algorithm 1 (record 0041, R-13.2-1).
 
-    Refused (:class:`Refused`, ``Inconsistent``) when a relation holds a
-    row with the same values of the keys they share and none with the same
-    values of every parameter they share: an earlier row of initial
-    knowledge that differs, or a message the role holds that carries
-    another value of an ``@external`` parameter.  The same row again
-    changes nothing: *history* is returned as it is.  *initial* names
-    ``@external`` parameters only, or it fails (``ValueError``)."""
+    Checks ``initial`` against every existing relation in ``history`` (including
+    any prior initial-knowledge row). Supplying an identical row is a no-op and
+    returns ``history`` unchanged.
+
+    Args:
+        protocol: Governing protocol definition.
+        history: Target role's current history.
+        initial: Mapping of ``@external`` parameter bindings.
+
+    Returns:
+        Updated :class:`History` with ``initial`` attached.
+
+    Raises:
+        Refused: With ``Inconsistent`` if an existing relation agrees on shared
+            keys while disagreeing on another shared parameter.
+        ValueError: If ``initial`` includes non-``@external`` parameters or if
+            ``history`` already holds a different initial-knowledge row.
+    """
     external = {p.name for p in protocol.parameters if p.external}
     extra = set(initial) - external
     if extra:
@@ -353,23 +430,32 @@ def _same(a: Mapping[str, Any], b: Mapping[str, Any], parameters: Sequence[str])
     return all(same_value(a[p], b[p]) for p in parameters)
 
 
-# -- complete, done -----------------------------------------------------------
+# -- completion and done ------------------------------------------------------
 
 
 def unbound_parameters(
     protocol: Protocol, histories: Mapping[str, History], enactment: Mapping[str, Any]
 ) -> list[str]:
-    """The required public parameters not bound in *enactment*, a binding of
-    the protocol's whole key, in the protocol's order, which is the order
-    of names (R-9.10-1, R-9.10-2).
+    """Return required public parameters still unbound in ``enactment`` (R-9.10-1, R-9.10-2).
 
-    A parameter is bound in it when some role's history (its initial
-    knowledge included) carries a value of it under the enactment's values of
-    the keys of its place (:class:`~flint.model.integrity.KeyIntegrity`: its
-    home, R-11.5-1 and R-11.5-3, or for an external one the keys common to
-    every message that carries it).  Private and nilable parameters are never required
-    (R-9.11-1).  Initial knowledge carries no key a message mints, so it is
-    compared on the home keys it carries.
+    A parameter is bound if some role's history (including initial knowledge)
+    carries it under ``enactment``'s values for its place keys
+    (:class:`~flint.model.integrity.KeyIntegrity`: its home per R-11.5-1 and
+    R-11.5-3, or for an ``@external`` parameter the keys common to all carrying
+    messages). Private and ``@nilable`` parameters are never required
+    (R-9.11-1). Initial knowledge carries no minted keys and is matched on the
+    home keys it carries.
+
+    Args:
+        protocol: Governing protocol definition.
+        histories: Mapping from role name to local :class:`History`.
+        enactment: Total binding of all protocol key parameters.
+
+    Returns:
+        Missing required parameter names in protocol parameter order.
+
+    Raises:
+        ValueError: If ``enactment`` does not bind exactly the protocol's keys.
     """
     keys = _keys(protocol)
     if set(enactment) != keys:
@@ -389,19 +475,23 @@ def unbound_parameters(
 
 
 def is_complete(protocol: Protocol, histories: Mapping[str, History], enactment: Mapping[str, Any]) -> bool:
-    """Is *enactment* complete in the history vector *histories* (R-9.10-1)?"""
+    """Return whether ``enactment`` is complete in ``histories`` (R-9.10-1)."""
     return not unbound_parameters(protocol, histories, enactment)
 
 
 def tasks(protocol: Protocol, histories: Mapping[str, History]) -> list[dict[str, Any]]:
-    """The bindings of the entry keys for which a task exists in the history
-    vector *histories*, in the order the vector first carries them (record
-    0022).
+    """Return entry-key bindings for all tasks present in ``histories`` (R-4.7-3, record 0022).
 
-    A task (the entry enactment, R-4.7-3) exists for a binding of the entry
-    keys when one instance some role holds carries all of it.  A role's
-    initial knowledge counts as one instance (R-13.2-1), so when every entry
-    key is ``@external`` the task exists from the start.
+    A task exists for an entry-key binding iff at least one instance (including
+    initial knowledge, R-13.2-1) carries all entry keys with those values.
+    Returned in first-appearance order across roles sorted by name.
+
+    Args:
+        protocol: Governing protocol definition.
+        histories: Mapping from role name to local :class:`History`.
+
+    Returns:
+        List of entry-key binding dicts.
     """
     return [t.binding for t in _tasks(protocol, histories)]
 
@@ -409,14 +499,24 @@ def tasks(protocol: Protocol, histories: Mapping[str, History]) -> list[dict[str
 def is_done(
     protocol: Protocol, histories: Mapping[str, History], task: Mapping[str, Any] | None = None
 ) -> bool:
-    """Is *task* done in the history vector *histories* (R-9.10-4, record
-    0022)?
+    """Return whether ``task`` (or the whole history vector) is done (R-9.10-4, record 0022).
 
-    It holds at least one enactment (:func:`enactments`), every enactment in
-    it is complete (R-9.10-1), and every key binding begun in it is extended
-    to at least one of its enactments (:func:`unextended`).  Without *task*,
-    for the whole vector: there is at least one task and every task is done.
-    Fails when *task* is not a task of the vector.
+    A task is done iff it has at least one enactment (:func:`enactments`),
+    every enactment is complete (R-9.10-1), and every key binding begun in the
+    task is extended by at least one enactment (:func:`unextended`). If
+    ``task`` is ``None``, returns ``True`` iff at least one task exists and
+    every task is done.
+
+    Args:
+        protocol: Governing protocol definition.
+        histories: Mapping from role name to local :class:`History`.
+        task: Optional entry-key binding identifying a single task.
+
+    Returns:
+        ``True`` if the task (or all tasks) satisfy the done condition.
+
+    Raises:
+        ValueError: If ``task`` is specified but not present in ``histories``.
     """
     found = _tasks(protocol, histories)
     chosen = found if task is None else [_task(found, task)]
@@ -431,18 +531,25 @@ def is_done(
 def enactments(
     protocol: Protocol, histories: Mapping[str, History], task: Mapping[str, Any] | None = None
 ) -> list[dict[str, Any]]:
-    """The enactments of *task* in the history vector *histories* (R-4.7-1,
-    record 0022): every binding of the whole key formed by uniting the key
-    bindings of instances of the task that agree on every key they share.
-    A binding one instance carries whole is the case of one instance.
+    """Return all total key bindings (enactments) of ``task`` in ``histories`` (R-4.7-1, record 0022).
 
-    An instance is the task's when it carries at least one entry key and
-    agrees with the task's binding on every entry key it carries; an
-    instance that agrees with no task is no task's.  Those one instance
-    carries come first, in the order the vector first carries them, then
-    those formed by joining, in the order they are formed.  Without *task*,
-    the enactments of every task, task by task.  Fails when *task* is not a
-    task of the vector.
+    An enactment is formed by joining pairwise-agreeing key bindings of
+    instances belonging to ``task`` (instances carrying at least one entry key
+    and agreeing with the task on all shared entry keys). Single-instance
+    enactments appear first in first-appearance order, followed by joined
+    enactments in formation order.
+
+    Args:
+        protocol: Governing protocol definition.
+        histories: Mapping from role name to local :class:`History`.
+        task: Optional entry-key binding; if ``None``, returns enactments for
+            every task in task order.
+
+    Returns:
+        List of total key-binding dicts.
+
+    Raises:
+        ValueError: If ``task`` is specified but not present in ``histories``.
     """
     found = _tasks(protocol, histories)
     chosen = found if task is None else [_task(found, task)]
@@ -452,11 +559,20 @@ def enactments(
 def unextended(
     protocol: Protocol, histories: Mapping[str, History], task: Mapping[str, Any] | None = None
 ) -> list[dict[str, Any]]:
-    """Every key binding begun in *task* (the key binding of one of its
-    instances, R-11.4, record 0022) that none of its enactments extends, in
-    the order the vector first carries them (R-9.10-4).  Without *task*,
-    those of every task, each binding once.  Fails when *task* is not a task
-    of the vector."""
+    """Return begun key bindings in ``task`` not extended by any enactment (R-11.4, R-9.10-4, record 0022).
+
+    Args:
+        protocol: Governing protocol definition.
+        histories: Mapping from role name to local :class:`History`.
+        task: Optional entry-key binding; if ``None``, aggregates deduplicated
+            unextended bindings across all tasks in first-appearance order.
+
+    Returns:
+        List of unextended partial key-binding dicts.
+
+    Raises:
+        ValueError: If ``task`` is specified but not present in ``histories``.
+    """
     found = _tasks(protocol, histories)
     chosen = found if task is None else [_task(found, task)]
     out: list[dict[str, Any]] = []
@@ -468,9 +584,11 @@ def unextended(
 
 
 def never_together(protocol: Protocol) -> tuple[str, ...]:
-    """The entry keys of *protocol*, in its order of keys, when no task can
-    ever exist in it (record 0022): they are not all ``@external`` and no
-    message carries them all.  Empty otherwise."""
+    """Return the entry keys if no task can ever exist in ``protocol``, else ``()`` (record 0022).
+
+    A task is impossible iff the entry keys are not all ``@external`` and no
+    message carries all of them together.
+    """
     entry = frozenset(protocol.entry_keys())
     external = {p.name for p in protocol.parameters if p.external}
     if entry <= external or any(entry <= _bound(m) for m in protocol.messages):
@@ -481,16 +599,18 @@ def never_together(protocol: Protocol) -> tuple[str, ...]:
 @dataclass(frozen=True)
 class _Task:
     binding: dict[str, Any]
-    """The binding of the entry keys."""
+    """Entry-key binding identifying the task."""
     begun: list[dict[str, Any]]
-    """The key bindings of its instances, each once, in the vector's order."""
+    """Distinct key bindings of the task's instances in first-appearance order."""
     whole: list[dict[str, Any]]
-    """Its enactments."""
+    """Total key bindings (enactments) formed from ``begun``."""
 
 
 def _tasks(protocol: Protocol, histories: Mapping[str, History]) -> list[_Task]:
-    """Every task of the vector, with what is begun in it and its
-    enactments (record 0022).  Roles are read in the order of their names."""
+    """Extract all tasks, their begun key bindings, and their enactments (record 0022).
+
+    Roles are scanned in sorted name order.
+    """
     keys, entry = _keys(protocol), frozenset(protocol.entry_keys())
     carried = [c for role in sorted(histories) for c in _carried(histories[role])]
     bindings: list[dict[str, Any]] = []
@@ -519,9 +639,7 @@ def _task(found: list[_Task], task: Mapping[str, Any]) -> _Task:
 
 
 def _joins(begun: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """*begun*, then every union of two of what is listed that agree on
-    every key both bind, in the order formed, each once: every union of
-    bindings of *begun* that agree pairwise."""
+    """Compute the closure of ``begun`` under pairwise-consistent dict union."""
     grown = list(begun)
     i = 0
     while i < len(grown):

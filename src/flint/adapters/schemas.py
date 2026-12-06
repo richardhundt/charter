@@ -1,42 +1,36 @@
-"""Schemas for filling a role: what a message template asks for, as JSON Schema.
+"""JSON Schema generation for enabled message templates.
 
-The engine answers what a role may send now (``Engine.enabled``) as a
-list of message templates, each ``{"protocol", "message", "keys", "in",
-"supply"}`` with ``supply`` the names the sender must give.  This adapter
-writes those templates as JSON Schema, for a form, a constrained decoder or
-anything else that reads one.  :class:`Schemas` holds the protocol and
-writes them.  Nothing here reads the record: the schemas follow from the
-protocol and the templates alone.
-That is why they are here and not in the engine (Richard, 2026-11-25: a
-minimal core, and convenience around it), and an engine need not write a
-schema.
+``Engine.enabled`` returns a role's currently enabled actions as message
+templates (``{"protocol", "message", "keys", "in", "supply"}``), where
+``supply`` lists the parameter names the sender must provide. :class:`Schemas`
+turns those templates into JSON Schemas for UI forms, constrained decoders, and
+other consumers. Because schemas are derived purely from the protocol and
+templates without inspecting the record, this logic lives in an adapter rather
+than the core engine.
 
-**Schemas(protocol).supply(template)** is the schema of the ``out`` of the
-transaction the template stands for: an object with a value of its declared
-type for each name in the template's ``supply``, and no other member.  It is
-the message schema the front end publishes
-(``flint.adapters.json_schema.message_schema``).  What it accepts, handed to
-``Engine.fill`` with the template, is a transaction.  For a person at
-a form: the template's fixed parts and its ``in`` values are shown and not
-edited; each member of the schema is an input, typed by its schema; what is
-entered is validated against it.
+Two schema views are provided:
 
-**Schemas(protocol).transaction(templates)** is one schema for the templates
-together, for a sender that chooses and fills in at once, such as a
-constrained decoder: ``anyOf`` with, for each template in order, the schema
-of its whole transaction, ``protocol`` and ``message`` as constants,
-``keys`` as an object of constants and ``out`` as its supply schema.  The
-constants say which template a document answers; two rounds of one message
-have the same supply schema and nothing else tells them apart.  A document
-it accepts is a transaction, and carries nothing the message only reads.
+- ``Schemas(protocol).supply(template)`` produces the schema for the ``out``
+  payload of a single template (delegating to
+  :func:`flint.adapters.json_schema.message_schema`). Any value valid under
+  this schema can be passed to ``Engine.fill`` together with the template to
+  construct a transaction. In a form UI, the template's fixed fields and ``in``
+  values are rendered read-only while each property in the schema maps to a
+  typed input field.
+- ``Schemas(protocol).transaction(templates)`` produces a single ``anyOf``
+  schema covering all candidate templates in order, suited to senders such as
+  constrained decoders that choose and populate a transaction in one pass. Each
+  branch fixes ``protocol``, ``message``, and ``keys`` with ``const`` keywords
+  (disambiguating rounds of the same message that share a supply schema) and
+  embeds the supply schema under ``out``, excluding read-only ``in`` bindings.
 
-Neither schema can say that a key the message mints must be new: a value
-already in use passes the schema and the engine refuses the transaction.
-The schemas state the form; ``decide`` stays the judge.
+Neither schema can enforce uniqueness of newly minted keys: a duplicate key
+value may satisfy the schema yet be rejected by ``Engine.decide``. Schemas
+constrain syntactic shape; ``decide`` remains authoritative.
 
-A template says which protocol it is of, by hash, and not the protocol
-itself, so the class is made from the protocol and refuses a template that
-names another.
+Because templates identify their protocol only by content hash, :class:`Schemas`
+is bound to a :class:`Protocol` instance and rejects templates from any other
+protocol.
 """
 
 from __future__ import annotations
@@ -51,11 +45,14 @@ from flint.model.protocol import Protocol
 from flint.adapters.json_schema import JSON_SCHEMA_DIALECT, JsonSchema, message_schema
 
 TEMPLATE_MEMBERS = {"protocol", "message", "keys", "in", "supply"}
-"""The members of a message template: exactly these."""
+"""Exact set of top-level keys required in a message template."""
 
 class Schemas:
-    """The JSON Schemas for filling the roles of one protocol (the module's
-    doc)."""
+    """JSON Schema generator bound to a single :class:`Protocol`.
+
+    Attributes:
+        protocol: Protocol whose message definitions back generated schemas.
+    """
 
     protocol: Protocol
 
@@ -63,15 +60,40 @@ class Schemas:
         self.protocol = protocol
 
     def supply(self, template: Template) -> JsonSchema:
-        """The JSON Schema of what *template* asks its sender to supply: the
-        ``out`` of the transaction it stands for."""
+        """Return the JSON Schema for the ``out`` payload of ``template``.
+
+        Args:
+            template: Enabled message template belonging to ``self.protocol``.
+
+        Returns:
+            Draft 2020-12 JSON Schema describing the parameters listed in
+            ``template["supply"]``.
+
+        Raises:
+            ValueError: If ``template`` is malformed, references another
+                protocol or unknown message, or has a mismatched ``supply``
+                list.
+        """
         return message_schema(self._message(template), self.protocol)
 
     def transaction(self, templates: Sequence[Template]) -> JsonSchema:
-        """One JSON Schema for the transactions that *templates* stand for.
-        One template gives an ``anyOf`` of one.  No template gives no
-        schema: nothing is enabled, so there is no transaction to describe,
-        and that is a ``ValueError``."""
+        """Return a combined ``anyOf`` JSON Schema for complete transactions
+        matching ``templates``.
+
+        A single-element sequence still produces a one-branch ``anyOf``.
+
+        Args:
+            templates: Non-empty sequence of enabled message templates for
+                ``self.protocol``.
+
+        Returns:
+            Draft 2020-12 JSON Schema whose ``anyOf`` branches match full
+            transaction objects in the order of ``templates``.
+
+        Raises:
+            ValueError: If ``templates`` is not a list/tuple, is empty, or
+                contains an invalid template.
+        """
         if not isinstance(templates, (list, tuple)):
             raise ValueError("the message templates: a list is expected")
         if len(templates) == 0:
@@ -79,8 +101,8 @@ class Schemas:
         return {"$schema": JSON_SCHEMA_DIALECT, "anyOf": [self._alternative(template) for template in templates]}
 
     def _alternative(self, template: Template) -> JsonSchema:
-        """The schema of the whole transaction of one template: its
-        protocol, message and keys as constants, and its supply schema as
+        """Build a full-transaction schema branch with ``const`` bindings for
+        ``protocol``, ``message``, and ``keys``, plus the supply schema as
         ``out``."""
         supply = self.supply(template)
         keys = template["keys"]
@@ -102,9 +124,8 @@ class Schemas:
         }
 
     def _message(self, template: Template) -> MessageDefinition:
-        """The message that *template* is about, having checked that it has
-        the form of one of ``enabled``'s and is a template of this
-        protocol."""
+        """Validate ``template`` against ``self.protocol`` and return its
+        :class:`MessageDefinition`."""
         protocol = self.protocol
         if not isinstance(template, Mapping) or set(template) != TEMPLATE_MEMBERS:
             raise ValueError(
@@ -121,7 +142,7 @@ class Schemas:
                 message = candidate
         if message is None:
             raise ValueError(f"a message template: {template['message']!r} is not a message of protocol '{protocol.name}'")
-        # by name, as the engine lists them in a template
+        # Canonical name order, matching how the engine builds template["supply"].
         produced = sorted_names(carried.name for carried in message.parameters if carried.adornment is Adornment.OUT)
         if list(template["supply"]) != produced:
             raise ValueError(

@@ -1,31 +1,32 @@
-"""How many values a type has (the specification's section 6.3).
+"""Type domain cardinality and enumeration (Specification section 6.3).
 
-A type of infinitely many values always has a new value.  A type of finitely
-many values can run out (``docs/theory/one_line_walk_proofs.md``, section 8).
-It was written for the decision of completion on one record, which went on
-2026-12-01.  The verdict does not use it: the search has a count of its own
-(:func:`flint.verifier.synthetic.domain_size`).  ``tests/verdict/test_peer_verdict.py``
-uses it to know whether a walk can run out of the values of a key.
+Infinite types always admit fresh values, whereas finite types can be exhausted
+(``docs/theory/one_line_walk_proofs.md``, section 8). Originally written for the
+single-record completion decision removed on 2026-12-01, this module is not used
+by :mod:`flint.verifier.verdict` (the search uses
+:func:`flint.verifier.synthetic.domain_size`); ``tests/verdict/test_peer_verdict.py``
+uses it to detect whether a walk can exhaust a key's domain.
 
-Three answers:
+Each type falls into one of three categories:
 
-* *infinite*: ``String``, ``URI``, ``Bytes``, ``JSON``, ``Duration``, a
-  ``Decimal`` with no declared digits, a reference, a list, and a struct or
-  an optional of one of these;
-* *finite, with its values*: ``Boolean``, an enumeration, a ``Decimal``
-  with declared digits, and a struct or an optional of these, when the
-  values are no more than the caller asks for;
-* *finite, with too many values to list*: ``Integer``, ``Float``, ``Date``,
-  ``DateTime`` and ``UUID``, and each type of the second answer that has
-  more values than the caller asks for.
+* *infinite*: ``String``, ``URI``, ``Bytes``, ``JSON``, ``Duration``,
+  unconstrained ``Decimal``, references, lists, and any struct or optional
+  containing an infinite type;
+* *finite and enumerated*: ``Boolean``, enumerations, ``Decimal`` with declared
+  precision and scale, and structs or optionals over these, provided the total
+  cardinality does not exceed the caller's bound;
+* *finite but too large to enumerate*: ``Integer``, ``Float``, ``Date``,
+  ``DateTime``, ``UUID``, and any finite type whose cardinality exceeds the
+  caller's bound.
 
-Each value that is listed is one that the check of the type accepts
-(:func:`flint.model.check.type_problem`), in its normal form
-(:func:`flint.model.normal_form.normalize_value`), and no two are equal.
+Every enumerated value passes :func:`flint.model.check.type_problem`, is
+canonicalized via :func:`flint.model.normal_form.normalize_value`, and is
+deduplicated.
 
-:func:`flint.verifier.synthetic.domain_size` is an older helper for the
-searches under LoST.  It answers "no limit" for the scalars of the third
-answer and for a ``Decimal`` with digits.  Nothing here uses it.
+Note:
+    :func:`flint.verifier.synthetic.domain_size` is a separate helper for LoST
+    searches that treats ``TOO_MANY_SCALARS`` and fixed-precision ``Decimal`` as
+    unbounded; this module does not use it.
 """
 
 from __future__ import annotations
@@ -41,29 +42,34 @@ from flint.model.normal_form import normalize_value
 from flint.verifier.synthetic import synthetic_value
 
 INFINITE_SCALARS = (Scalar.STRING, Scalar.URI, Scalar.BYTES, Scalar.JSON, Scalar.DURATION)
-"""The scalars that have infinitely many values (section 6.3 and the patterns of section 6.4)."""
+"""Scalar types with infinite domains (Specification sections 6.3 and 6.4)."""
 
 TOO_MANY_SCALARS = (Scalar.INTEGER, Scalar.FLOAT, Scalar.DATE, Scalar.DATETIME, Scalar.UUID)
-"""The scalars that have finitely many values, and more than a walk can list."""
+"""Finite scalar types whose domains are too large to enumerate during a walk."""
 
 
 LISTED = 4096
-"""The most values of a finite type that :func:`distinct_values` lists to choose from."""
+"""Default upper bound on enumerated finite-domain values in :func:`distinct_values`."""
 
 
 class NotEnoughValues(ValueError):
-    """A type gave fewer different values than were asked for."""
+    """Raised when a type cannot supply the requested number of distinct values."""
 
 
 @dataclass(frozen=True)
 class Domain:
-    """The values of one type (the module's doc)."""
+    """Cardinality classification and optional enumerated values of a type.
+
+    Attributes:
+        infinite: ``True`` if the type's domain is infinite.
+        values: All canonical values of the type if it is finite and within the
+            requested bound; otherwise ``None``.
+    """
 
     infinite: bool
-    """The type has infinitely many values."""
+    """Whether the type's domain is infinite."""
     values: tuple[Any, ...] | None
-    """Every value of the type, in normal form, when the type has finitely
-    many and no more than were asked for; none otherwise."""
+    """Canonical values for an enumerated finite domain, or ``None``."""
 
     @staticmethod
     def without_limit() -> Domain:
@@ -75,8 +81,22 @@ class Domain:
 
     @staticmethod
     def of(values: list[Any], t: ParamType, most: int) -> Domain:
-        """The domain of *t* whose candidate values are *values*: each is
-        checked and put in its normal form, and equal ones are counted once."""
+        """Construct a finite domain from candidate values.
+
+        Each candidate is validated against ``t``, normalized, and deduplicated.
+
+        Args:
+            values: Candidate values to validate and normalize.
+            t: Parameter type to validate against.
+            most: Maximum number of distinct values to retain.
+
+        Returns:
+            An enumerated :class:`Domain` if the distinct count is at most
+            ``most``, or :meth:`too_many` otherwise.
+
+        Raises:
+            ValueError: If any candidate fails :func:`flint.model.check.type_problem`.
+        """
         seen: dict[str, Any] = {}
         for value in values:
             problem = type_problem(value, t, [])
@@ -90,12 +110,24 @@ class Domain:
 
 
 def _text(value: Any) -> str:
-    """One text for each value in normal form."""
+    """Return a deterministic JSON string key for a normalized value."""
     return json.dumps(value, sort_keys=True, ensure_ascii=False)
 
 
 def domain(t: ParamType, most: int) -> Domain:
-    """The values of *t*, listed when *t* has *most* or fewer (the module's doc)."""
+    """Classify the domain of ``t`` and enumerate its values if within ``most``.
+
+    Args:
+        t: Parameter type to inspect.
+        most: Maximum number of distinct values to enumerate.
+
+    Returns:
+        A :class:`Domain` describing whether ``t`` is infinite, finite and
+        enumerated, or finite and larger than ``most``.
+
+    Raises:
+        TypeError: If ``t`` is not a recognized parameter type.
+    """
     match t:
         case ScalarType():
             return _scalar_domain(t, most)
@@ -128,8 +160,7 @@ def _scalar_domain(t: ScalarType, most: int) -> Domain:
 
 
 def _decimal_domain(t: ScalarType, precision: int, scale: int, most: int) -> Domain:
-    """``Decimal(precision, scale)``: each whole number of units of the last
-    place from ``-(10**precision - 1)`` to ``10**precision - 1``."""
+    """Enumerate ``Decimal(precision, scale)`` across ``[-(10**precision - 1), 10**precision - 1]`` ULPs."""
     largest = 10**precision - 1
     if 2 * largest + 1 > most:
         return Domain.too_many()
@@ -137,7 +168,7 @@ def _decimal_domain(t: ScalarType, precision: int, scale: int, most: int) -> Dom
 
 
 def _decimal_text(units: int, scale: int) -> str:
-    """*units* of the last place as a decimal with *scale* digits after the point."""
+    """Format integer ``units`` as a fixed-point decimal string with ``scale`` fractional digits."""
     sign = "-" if units < 0 else ""
     whole, part = divmod(abs(units), 10**scale)
     if scale == 0:
@@ -146,7 +177,7 @@ def _decimal_text(units: int, scale: int) -> str:
 
 
 def _optional_domain(t: OptionalType, inner: ParamType, most: int) -> Domain:
-    """``T?`` has the values of ``T`` and null."""
+    """Compute the domain of ``T?`` by adjoining ``None`` to the domain of ``T``."""
     found = domain(inner, most)
     if found.values is None:
         return found
@@ -154,7 +185,7 @@ def _optional_domain(t: OptionalType, inner: ParamType, most: int) -> Domain:
 
 
 def _struct_domain(t: StructType, most: int) -> Domain:
-    """A struct has one value for each choice of a value for each field."""
+    """Compute the domain of a struct as the Cartesian product of its field domains."""
     fields = [domain(field.type, most) for field in t.fields]
     if any(found.infinite for found in fields):
         return Domain.without_limit()
@@ -171,8 +202,20 @@ def _struct_domain(t: StructType, most: int) -> Domain:
 
 
 def distinct_values(t: ParamType, name: str, count: int) -> list[Any]:
-    """*count* different values of *t* in normal form, for a parameter
-    *name*.  Raises :class:`NotEnoughValues` when *t* has fewer."""
+    """Return ``count`` distinct normalized values of type ``t``.
+
+    Args:
+        t: Parameter type to sample from.
+        name: Parameter name used to seed synthetic values.
+        count: Number of distinct values required.
+
+    Returns:
+        A list of ``count`` distinct values in normal form.
+
+    Raises:
+        NotEnoughValues: If ``t`` has fewer than ``count`` distinct values or
+            synthetic generation cannot produce enough distinct values.
+    """
     found = domain(t, max(count, LISTED))
     if found.values is not None:
         if len(found.values) < count:

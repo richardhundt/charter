@@ -1,7 +1,6 @@
-"""The form of a verdict, as the head of a protocol document holds one, and
-whether a verdict shows a protocol safe.
+"""Verdict schema validation (spec section 8.1, ``VER-1`` through ``VER-5``).
 
-A verdict is what a verifier says of one protocol, as a JSON object::
+A verdict records a verifier's findings for a single protocol as a JSON object::
 
     { "protocol": "sha256:...",
       "verifier": "flint-reference/0.1",
@@ -9,22 +8,15 @@ A verdict is what a verifier says of one protocol, as a JSON object::
       "safe": { "shown": true, "by": ["transfer", "mutual visibility", "exposed pairs"] },
       "completes": { "verdict": "proved", "by": ["transfer"] } }
 
-This module says what a loader reads of it: the five members, the type of
-each, the three words of ``completes``, and the checks that a positive
-answer names in ``by``.  That is the specification's
-section 8.1, and each of its rules, ``VER-1`` to ``VER-5``, has one check
-here (:func:`check_verdict`).  What a verifier puts in ``safe`` and in
-``completes`` beside these members is the verifier's own and is not read
-here.  How a
-verdict is made is the verifier's (:mod:`flint.verifier.verdict`), which
-writes verdicts in this form.
+:func:`check_verdict` enforces the five loader-visible rules (``VER-1`` to
+``VER-5``): required top-level keys, field types, completion verdict literals,
+and non-empty ``by`` check lists for positive claims. Extra verifier-specific
+members inside ``safe`` and ``completes`` are ignored. Verdict construction
+lives in :mod:`flint.verifier.verdict`; keeping schema validation here allows
+:mod:`flint.document` and conformant loaders to remain decoupled from the
+verifier.
 
-The form lives with the document because a verdict travels in the head of
-one, and the loader, which must read it, is a conformance class.  This
-module imports nothing of the verifier, and neither does the rest of
-:mod:`flint.document`.
-
-A verdict is unsigned: that it is genuine is the caller's claim.
+Verdicts are unsigned; authenticity is established outside this module.
 """
 
 from __future__ import annotations
@@ -40,17 +32,24 @@ from flint.model.values import double_of, kind_of
 PROVED = "proved"
 REFUTED = "refuted"
 NOT_ESTABLISHED = "not established"
-"""The three words that the member ``verdict`` of ``completes`` can hold."""
+"""Valid values for ``completes["verdict"]``."""
 
 MEMBERS = frozenset({"protocol", "verifier", "budget", "safe", "completes"})
-"""The members of a verdict: exactly these."""
+"""Exact set of required top-level keys in a verdict object."""
 
 
 def check_verdict(verdict: object) -> None:
-    """Refuse *verdict* (:class:`~flint.model.models.RuleBroken`) unless it
-    has the form of a verdict: the rules ``VER-1`` to ``VER-5``, in that
-    order.  The members ``safe`` may hold beside ``shown``, and ``by``, are
-    a verifier's own; only what a loader reads is checked."""
+    """Validate ``verdict`` against ``VER-1`` through ``VER-5`` in order.
+
+    Only loader-visible fields are checked; extra verifier-specific keys inside
+    ``safe`` and ``completes`` are permitted.
+
+    Args:
+        verdict: Candidate JSON object representing a verifier verdict.
+
+    Raises:
+        RuleBroken: With the first violated rule among ``VER-1``..``VER-5``.
+    """
     members = _check_ver_1(verdict)
     _check_ver_2(members)
     _check_ver_3(members)
@@ -59,7 +58,7 @@ def check_verdict(verdict: object) -> None:
 
 
 def _check_ver_1(verdict: object) -> Mapping[str, Any]:
-    """A verdict is an object with exactly its five members."""
+    """``VER-1``: Verdict must be a JSON object with exactly :data:`MEMBERS`."""
     if not isinstance(verdict, Mapping):
         raise RuleBroken("VER-1", f"a verdict is an object, not {kind_of(verdict)}")
     missing = first_name(name for name in MEMBERS if name not in verdict)
@@ -72,7 +71,7 @@ def _check_ver_1(verdict: object) -> Mapping[str, Any]:
 
 
 def _check_ver_2(verdict: Mapping[str, Any]) -> None:
-    """The protocol and the verifier are strings."""
+    """``VER-2``: ``protocol`` and ``verifier`` must both be strings."""
     match verdict["protocol"], verdict["verifier"]:
         case str(), str():
             return
@@ -81,16 +80,17 @@ def _check_ver_2(verdict: Mapping[str, Any]) -> None:
 
 
 def _check_ver_3(verdict: Mapping[str, Any]) -> None:
-    """The budget is a whole number, 0 or more.  A number is a double,
-    however it is written: 3000, 3000.0 and 3e3 are one whole number."""
+    """``VER-3``: ``budget`` must be a non-negative integer value (any JSON
+    number representation whose IEEE-754 double value is integral, e.g. ``3000``,
+    ``3000.0``, or ``3e3``)."""
     budget = double_of(verdict["budget"])
     if budget is None or not budget.is_integer() or budget < 0:
         raise RuleBroken("VER-3", "a verdict's budget is a whole number, 0 or more")
 
 
 def _check_ver_4(verdict: Mapping[str, Any]) -> None:
-    """``safe`` says whether safety is shown, and by which checks when it
-    is."""
+    """``VER-4``: ``safe`` must be an object with boolean ``shown``, plus a
+    non-empty string list ``by`` when ``shown`` is ``True``."""
     match verdict["safe"]:
         case {"shown": True, "by": list() as checks} if len(checks) > 0 and _all_strings(checks):
             return
@@ -103,8 +103,8 @@ def _check_ver_4(verdict: Mapping[str, Any]) -> None:
 
 
 def _check_ver_5(verdict: Mapping[str, Any]) -> None:
-    """``completes`` says one of the three words, and by which checks when
-    the word is ``proved``."""
+    """``VER-5``: ``completes`` must have ``verdict`` in ``(PROVED, REFUTED,
+    NOT_ESTABLISHED)``, plus a non-empty string list ``by`` when ``PROVED``."""
     match verdict["completes"]:
         case {"verdict": str() as word, "by": list() as checks} if word == PROVED and len(checks) > 0 and _all_strings(checks):
             return
@@ -124,8 +124,8 @@ def _all_strings(values: list[Any]) -> bool:
 
 
 def shows_safe(verdict: Verdict, protocol_hash: str) -> bool:
-    """Whether *verdict* is about the protocol of *protocol_hash* and shows
-    it safe."""
+    """Return ``True`` if ``verdict`` targets ``protocol_hash`` and attests
+    ``safe.shown is True``."""
     return verdict["protocol"] == protocol_hash and verdict["safe"]["shown"] is True
 
 

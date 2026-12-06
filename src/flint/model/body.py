@@ -1,14 +1,12 @@
-"""The shape of a body, as typed dictionaries.
+"""TypedDict definitions for the canonical JSON protocol body.
 
-A body is the canonical form of a protocol as a JSON value: what
-:meth:`flint.model.protocol.Protocol.to_body` writes and
-:meth:`~flint.model.protocol.Protocol.from_body` reads.  The dictionaries
-here describe that value for a reader and for a type checker.  They check
-nothing: ``from_body`` checks a value that it is handed.
+Describes the JSON structure produced by
+:meth:`flint.model.protocol.Protocol.to_body` and validated by
+:meth:`flint.model.protocol.Protocol.from_body`. Performs no runtime validation.
 
-A member marked ``NotRequired`` is left out when it has nothing to say: a
-mark of a parameter that is false, a list that is empty, digits that a type
-does not declare.
+Fields marked ``NotRequired`` are omitted in canonical form when empty, false,
+or undeclared (e.g., false parameter flags, empty ``kinds``/``roleTypes`` lists,
+or unspecified decimal precision/scale).
 """
 
 from __future__ import annotations
@@ -66,8 +64,7 @@ class RoleTypeBody(TypedDict):
     extends: str
 
 
-# ``is`` and ``in`` are words of Python, so these two are written in the
-# other form of a typed dictionary.
+# Functional TypedDict syntax is required because ``is`` and ``in`` are Python keywords.
 ParameterBody = TypedDict("ParameterBody", {
     "name": str,
     "is": Literal["in", "out"],

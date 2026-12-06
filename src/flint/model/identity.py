@@ -1,64 +1,34 @@
-"""Protocol identity: the canonical form of a compiled protocol and its hash.
+"""Canonical JSON serialization (RFC 8785) and content hashing for protocols.
 
-This module describes the form and holds the canonical JSON
-(:func:`canonical_json`) and the hash of its bytes (:func:`hash_of`).  The
-form itself is written by what it describes: a protocol and each of its
-parts has a ``to_body`` (:meth:`flint.model.protocol.Protocol.to_body`), and
-:mod:`flint.model.body` describes its shape.  The hash is worked out when a
-protocol is built.  This module reads nothing of the model's classes.
+Provides :func:`canonical_json` and :func:`hash_of` without depending on model
+classes. Protocol objects serialize themselves via
+:meth:`flint.model.protocol.Protocol.to_body` (schema in :mod:`flint.model.body`)
+and compute their ``content_hash`` at construction time.
 
-Two parties can only agree to a protocol if they can name it precisely.
-The name alone does not do that (anyone can call a protocol ``Refund``),
-and the source text does not either (comments, layout and declaration
-order change the text without changing what the protocol means).  The
-**content hash** names the protocol by its meaning: it is SHA-256 over a
-canonical serialisation of the compiled :class:`~flint.model.protocol.Protocol`,
-keeping exactly what the engine and the verifier act on and dropping
-everything that is documentation.
+A protocol's **content hash** (``sha256:<64 lowercase hex>``) uniquely
+identifies its executable semantics independent of declaration order, source
+formatting, or documentation:
 
-The specification's section 7 is to be the normative description.  It is
-not written yet, so for now this text is the description.  In short:
-
-* **Semantic core only.**  Roles with their declared role type, the role
-  types the protocol declares with the type each extends (only when it
-  declares any), parameters with
-  their adornment, key flag, declared type, participant role and
-  ``"private": true`` when the parameter is private, ``"nilable": true``
-  when it is nilable and ``"personal": true`` when it is personal (each
-  absent otherwise, so a protocol without them keeps its hash), messages
-  with sender, receiver and adorned parameters, and the kinds the protocol
-  declares for its references (only when it declares any).  Message
-  instructions (``///`` doc comments), the bodies of role type
-  declarations and the annotations a charter declares and passes through
-  are not part of it: they travel in the head of the protocol
-  document (:mod:`flint.document`), and the canonical form is its body.
-* **Order-free.**  Roles, parameters, messages, a message's parameters and
-  a struct type's fields are in the order of names, so declaration order
-  does not change the identity.  The model already holds them so
-  (:mod:`flint.model.models`), and the canonical form writes each list as
-  the model holds it.  An enumeration's values are the exception: their
-  order is declared meaning and is kept.
-* **After composition.**  A protocol that was composed of others is hashed
-  in its flattened form, so two parties that hold the same expansion agree
-  on it however the composition was written.
-* **Canonical JSON.**  One canonical JSON for everything that is hashed:
-  RFC 8785, for the values it is handed.  Those are objects, arrays,
-  strings, booleans, ``null`` and numbers; any other value is refused.
-  A number is an IEEE 754 double (:mod:`flint.model.values`), as RFC 8785
-  requires (section 3.1), and one that no finite double holds is refused.
-  No whitespace, UTF-8.  Strings and numbers are written as RFC
-  8785 writes them (sections 3.2.2.2 and 3.2.2.3).  The members of an
-  object are sorted as RFC 8785 sorts them (section 3.2.3): by the UTF-16
-  code units of their names (:func:`flint.model.names.sorted_names`).  A
-  protocol's form holds no numbers at all.
-* **One order of names.**  The lists of the canonical form (roles,
-  parameters, messages, the fields of a struct, kinds, role types) are
-  in that same order, and so is every list that the engine returns by
-  name.
-* **Versioned form.**  The document carries ``"form": "flint.protocol/1"``.
-  A later canonical form has another name, so its hashes are distinct.
-
-The hash is written ``sha256:<64 lowercase hex>``.
+* **Semantic core only (specification section 7):** Includes roles and their
+  declared role types, declared role type hierarchies (omitted if empty),
+  parameters (adornment, key flag, declared type, participant role, and optional
+  ``"private"``, ``"nilable"``, ``"personal"`` flags omitted when false to
+  preserve hashes), messages (sender, receiver, adorned parameters), and
+  declared reference kinds (omitted if empty). Excludes ``///`` doc comments,
+  role type bodies, and charter annotations, which belong in the protocol
+  document header (:mod:`flint.document`).
+* **Order-independent:** Roles, parameters, messages, message parameters, struct
+  fields, kinds, and role types are sorted by UTF-16 code units
+  (:func:`flint.model.names.sorted_names`). Enum value lists retain their
+  declared order because order is semantically significant.
+* **Post-composition:** Composed protocols are hashed after flattening so
+  equivalent expansions share the same hash regardless of authoring structure.
+* **RFC 8785 canonical JSON:** Compact UTF-8 JSON with no whitespace, IEEE 754
+  binary64 number formatting (section 3.2.2.3), RFC 8785 string escaping
+  (section 3.2.2.2), and UTF-16 code-unit object key sorting (section 3.2.3).
+  Non-JSON types, non-finite numbers, and lone surrogates are rejected.
+* **Versioned envelope:** Carries ``"form": "flint.protocol/1"`` so future
+  canonical formats produce disjoint hashes.
 """
 
 from __future__ import annotations
@@ -71,19 +41,23 @@ from flint.model.names import sorted_names
 from flint.model.values import double_of, is_number
 
 FORM = "flint.protocol/1"
-"""The name of the canonical form this module writes."""
+"""Canonical protocol body format identifier."""
 
 HASH_PREFIX = "sha256:"
 
 
 def canonical_json(document: Any) -> bytes:
-    """The canonical JSON of *document* (the module's doc), as UTF-8.
+    """Serialize ``document`` to RFC 8785 canonical JSON UTF-8 bytes.
 
-    Raises :class:`TypeError` on a value canonical JSON does not carry (a
-    datetime, bytes, any other object) and on an object member whose name is
-    not a string; :class:`ValueError` on a number that no finite double
-    holds, and on a string with half of a surrogate pair, which UTF-8 cannot
-    write.
+    Args:
+        document: JSON-compatible value (dict, list/tuple, str, bool, int, float, or None).
+
+    Returns:
+        UTF-8 encoded canonical JSON bytes.
+
+    Raises:
+        TypeError: On unsupported Python types or non-string dict keys.
+        ValueError: On non-finite/overflowing numbers or strings containing lone surrogates.
     """
     out: list[str] = []
     _write(document, out)
@@ -100,7 +74,7 @@ def _write(value: Any, out: list[str]) -> None:
     elif isinstance(value, str):
         out.append(string_text(value))
     elif is_number(value):
-        # Every number is a double, written as RFC 8785 writes one.
+        # Format all numeric values as IEEE 754 doubles per RFC 8785.
         double = double_of(value)
         if double is None:
             raise ValueError(f"canonical JSON does not carry the number {value!r}: no finite double is nearest to it")
@@ -140,14 +114,15 @@ _HEX = "0123456789abcdef"
 
 
 def string_text(value: str) -> str:
-    """*value* as canonical JSON writes a string (RFC 8785, section
-    3.2.2.2): between two ``"``; ``"`` and ``\\`` each after a ``\\``;
-    the five characters U+0008, U+0009, U+000A, U+000C and U+000D as
-    ``\\b``, ``\\t``, ``\\n``, ``\\f`` and ``\\r``; every other
-    character below U+0020 as ``\\u00`` and its two hexadecimal digits in
-    lower case; every other character as it is.  ``/``, U+007F and U+2028
-    are not escaped.  Half of a surrogate pair that stands alone is refused
-    (``ValueError``): it is no character, and UTF-8 cannot write it."""
+    """Format ``value`` as an RFC 8785 JSON string literal (section 3.2.2.2).
+
+    Escapes ``"``, ``\\``, control characters U+0008/09/0A/0C/0D using
+    two-character escapes, and other characters below U+0020 as lowercase
+    ``\\u00xx``. Leaves ``/``, U+007F, and U+2028 unescaped.
+
+    Raises:
+        ValueError: If ``value`` contains a lone UTF-16 surrogate (U+D800–U+DFFF).
+    """
     out = ['"']
     for character in value:
         code = ord(character)
@@ -164,16 +139,14 @@ def string_text(value: str) -> str:
 
 
 def shortest_digits(value: float) -> tuple[str, int]:
-    """The shortest decimal digits that read back as *value*, a finite
-    double above zero, and the place of the point: *value* is ``0.DIGITS``
-    times ten to that power.  The digits have no zero at either end.  So
-    ``1500.0`` is ``("15", 4)`` and ``0.001`` is ``("1", -2)``.
+    """Return the shortest round-trip decimal digits and decimal-point exponent for ``value > 0``.
 
-    This is the one thing here that is asked of the host.  Python's
-    ``repr`` of a float writes these digits; elsewhere it is the shortest
-    round-trip conversion of the language (Ryu, Grisu, ``Number::toString``).
-    The rest of this function only reads the host's text."""
-    text = float.__repr__(float(value))     # as "1500.0", "1e+22" or "1.5e-07"
+    Returns ``(digits, point)`` with no leading or trailing zeros such that
+    ``value == 0.<digits> * 10**point`` (e.g. ``1500.0 -> ("15", 4)``,
+    ``0.001 -> ("1", -2)``). Relies on Python's shortest-representation
+    ``float.__repr__`` (analogous to Ryu/Grisu/``Number::toString``).
+    """
+    text = float.__repr__(float(value))     # e.g. "1500.0", "1e+22", or "1.5e-07"
     mantissa, _, power = text.partition("e")
     whole, _, places = mantissa.partition(".")
     digits = whole + places
@@ -189,10 +162,12 @@ def shortest_digits(value: float) -> tuple[str, int]:
 
 
 def float_text(value: float) -> str:
-    """RFC 8785's number rule (section 3.2.2.3; ECMAScript
-    ``Number::toString``) for *value*: the shortest round-trip digits,
-    positional between 1e-7 and 1e21, ``1e+21`` style outside it, integral
-    values without a point, ``-0`` as ``0``."""
+    """Format a finite float per RFC 8785 section 3.2.2.3 (ECMAScript ``Number::toString``).
+
+    Uses positional notation in ``[1e-6, 1e21)``, scientific notation outside
+    that range, omits trailing decimal points on integers, and renders ``-0.0``
+    as ``"0"``.
+    """
     if not math.isfinite(value):
         raise ValueError(f"canonical JSON does not carry the number {value!r}")
     if value == 0:
@@ -214,8 +189,7 @@ def float_text(value: float) -> str:
 
 
 def hash_of(written: bytes) -> str:
-    """The hash of *written*, the bytes of a canonical JSON: ``sha256:`` and
-    the SHA-256 in 64 lower-case hexadecimal digits."""
+    """Return ``"sha256:<64 lowercase hex>"`` for canonical JSON bytes ``written``."""
     return HASH_PREFIX + hashlib.sha256(written).hexdigest()
 
 

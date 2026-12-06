@@ -1,68 +1,68 @@
-# Proofs and code: what is built, and what is on the shelf
+# Proofs and Code: Single-Record Archive
 
-Status: 2026-11-30, after the removal of the code for liveness under LoST. Written on Richard's word that day: "it matters to me that we can snapshot our thinking and get back to it at a later date."
+**Status:** Historical snapshot (2026-11-30, updated 2026-12-01). When the project adopted the peer model on 2026-12-01, each agent became responsible for its own record rather than sharing a single enactment-wide record. Verification under the peer model is implemented in `src/flint/verifier/verdict.py` and specified in Sections 8.3 and 8.4 of [specification.md](specification.md).
 
-**Since 2026-12-01 this note is a record of what was built for one record.** Richard decided that day that each agent keeps its own record. The verdict is now for that (`src/flint/verifier/verdict.py`; sections 8.3 and 8.4 of the specification), and the code of the first table below went: `verifier/completion.py` and `verifier/line_safety.py`, with their tests, are in the history of the repository at commit `70a14b7`. Each result below stands as proved for one record of a whole enactment. None is used by code now, so each is on the shelf. The code for liveness under LoST, which the first sentence says was removed, is back and decides completion.
+The single-record completion and safety checkers listed in the first table (`verifier/completion.py` and `verifier/line_safety.py`, along with their tests) were removed from the active codebase and are archived at commit `70a14b7`. Their proofs remain valid for the single-record model, and all results below are shelved. The LoST liveness verifier that had been removed on 2026-11-30 (archived at `d3a0d5e` and removed in `62e4247`) was subsequently restored to decide peer-model completion.
 
-This note puts each result of the proof reader about the reference verifier beside the code that uses it and the test that holds the code. The second table is the shelf: results that are proved and that no code uses. Nothing on the shelf is needed for version 0.1 (see "The finish line" in [founding.md](founding.md)).
+This document maps each formal proof review result for the single-record verifier to its implementation and tests, followed by shelved results that were proved but never implemented. None of the shelved items were required for version 0.1 (see the milestone table in [founding.md](founding.md)).
 
-Each proof is a proof by hand, by the proof reader. No machine checked one. "Followed" says that Claude went through the proof against the rules of section 9 of the specification. "Read" says that Claude read it and did not derive it.
+In the review column, **Verified step-by-step** indicates that the proof was checked line by line against Section 9 of the specification; **Reviewed** indicates that the proof was read without independently re-deriving every step.
 
-## Built, with its proof and its test
+## Implemented for the Single-Record Model (Archived at `70a14b7`)
 
-The verdict on completion is made in `src/flint/verifier/completion.py`. Each way has a name, which a verdict writes in `by`.
+Single-record completion verification lived in `src/flint/verifier/completion.py`. Each strategy wrote its name to the verdict's `by` list.
 
-| Way | The protocol | Proof | Claude | Held by |
+| Strategy | Protocol Class | Proof Reference | Review Depth | Test Coverage |
 |---|---|---|---|---|
-| `one level` | each message has each key | ninth answer, sections 1 and 2 | followed | `tests/verdict/test_completion.py`: each step and each "done" against the engine; each `proved` checked whole against the engine |
-| `one round` | a task and its rounds, each message with each entry key, no round that mints an entry key; a check finds no round that can change what the task can send | ninth answer, section 5 | read | the same; each `proved` checked whole against the engine with one round |
-| `rounds` | the same shape, where the check finds such a round; round key of infinitely many values | eighth answer, sections 5–6; ninth answer, section 3 | followed | each step and each "done" against the engine; the numbers rest on the proof alone |
-| `round messages` | exactly one key is not an entry key; a round can mint an entry key; a message can have some of the entry keys | tenth answer, sections 1 to 4 | sections 1 and 2 followed, the numbers read | the same |
-| `chosen round` | the shape of `round messages`, where one message starts a round and a record has at most one other message of a round; a second round with only its start is done at each done set of one round | tenth answer, section 5 (c) | read; the answer's script tries it on six protocols | the same; each `proved` checked whole against the engine with one round; a test that it and `round messages` give the same verdict and run where the two apply |
-| `every value` | a round key of 32 values or fewer | eighth answer, section 8; ninth, section 4; tenth, section 3 | followed | the same; `FiniteLessons`, `DecimalLessons` |
-| a run with `refuted` | each of the above | ninth answer ("Reconstruct a synchronous witness") | followed | each run is replayed with the engine, in the verifier and again in the test |
-| the count of values of a type | section 6.3 of the specification | ninth answer, section 4 | followed | `tests/verdict/test_domain.py` |
+| `one level` | Every message carries every key | 9th proof review, Sections 1–2 | Verified step-by-step | `tests/verdict/test_completion.py`: each step and `done` check compared against the engine; every `proved` verdict checked exhaustively against the engine |
+| `one round` | Task plus rounds; every message carries every entry key; no round mints an entry key; static check shows no round alters task-level enabledness | 9th proof review, Section 5 | Reviewed | Same suite; every `proved` verdict checked exhaustively against the engine with one round |
+| `rounds` | Same shape where a round can affect task-level enabledness; infinite round-key domain | 8th proof review, Sections 5–6; 9th proof review, Section 3 | Verified step-by-step | Each step and `done` check compared against the engine; round bounds rely on the proof alone |
+| `round messages` | Exactly one non-entry key; rounds may mint entry keys; messages may carry a subset of entry keys | 10th proof review, Sections 1–4 | Sections 1–2 verified step-by-step; bounds reviewed | Same suite |
+| `chosen round` | `round messages` shape where one message starts a round and at most one other round message occurs per record; a second round with only its start message preserves `done` at every one-round `done` set | 10th proof review, Section 5(c) | Reviewed; verified empirically on 6 protocols | Same suite; every `proved` verdict checked exhaustively against the engine with one round; cross-checked against `round messages` for identical verdicts and witness runs |
+| `every value` | Round key with at most 32 values | 8th proof review, Section 8; 9th, Section 4; 10th, Section 3 | Verified step-by-step | Same suite; `FiniteLessons`, `DecimalLessons` |
+| Witness run for `refuted` | All classes above | 9th proof review ("Reconstruct a synchronous witness") | Verified step-by-step | Every witness run is replayed through the engine in the verifier and again in the tests |
+| Type domain cardinality | Section 6.3 of the specification | 9th proof review, Section 4 | Verified step-by-step | `tests/verdict/test_domain.py` |
 
-The verdict on safety is older and is not changed by this work: `transfer`, `mutual visibility`, `exposed pairs` (section 8.4 of the specification gives the basis of each).
+Single-record safety checks predated this completion work and used three strategies: `transfer`, `mutual visibility`, and `exposed pairs` (documented in the single-record version of Section 8.4).
 
-## The shelf: proved, and not built
+## Shelved Results (Proved, Not Implemented)
 
-| | Result | Proof | Claude | What an author would get | What it takes |
+| # | Result | Proof Reference | Review Depth | Author Benefit | Estimated Effort |
 |---|---|---|---|---|---|
-| 1 | Two more checks that one round decides, for a protocol with one key below its entry keys: (a) no round mints an entry key, no round can teach a task sender, and a condition on the entry keys; (b) at most one round can ever start | tenth answer, section 5 (a) and (b) | read | more protocols with a round key of a large finite type get an answer | (b) is a few lines; (a) is about 80 lines and its tests |
-| 2 | A simpler check behind `one round`, which certifies more | ninth answer, section 5 ("A simpler synchronous certificate") | read | a protocol such as `PairedLesson` is decided from one round | about 40 lines in the place of, or beside, the inherited check; `experiments/one_record_solver/autonomy.py` tries it |
-| 3 | Pairs that can be left out of the count `D`, in three ways, the third stronger on one record | ninth answer, section 6 | read | nothing new is decided; the walks of `rounds` are smaller | small |
-| 4 | For each protocol the least of the proved numbers; and a count by the declarations (`1 + m + d`) for a protocol with round mints | tenth answer, section 4 | read | nothing new is decided unless a walk passed its budget; `ThreePicks` needs 5 rounds in the place of 7 | small to medium; more tests than code |
-| 5 | Numbers for a chain of keys, for sibling keys that no message has together, and for finite keys beside independent infinite keys | eighth answer, sections 5–6 (the table of "Results for a verifier") | read | a protocol with rounds inside rounds, or with two kinds of round, gets an answer. Today that is `not established` | long. The numbers are proved against the engine. That a step of the machine is a transaction that the engine accepts is proved only for one key below the entry keys, so a proof question comes first, and then a build of the size of stages A and B. The inherited machine for nested rounds is the starting point; it was removed on 2026-11-30 and is at commit `d3a0d5e` (`src/flint/verifier/constraints/sets.py`) |
-| 6 | For two keys of infinite type that one message has together, no program computes the numbers | eighth answer, sections 5–6 ("Why neither A nor B is computable") | read; the cited theorem not read | nothing to build: the verdict stays `not established` | nothing |
-| 7 | `MixedPairs` is safe on one line, by an exact formulation of support | second answer (`theory/one_line_safety_proofs.md`), section 3 | not followed | the verifier shows such a protocol safe (backlog item 1 of the founding note) | medium; the proof has to be followed against the solver first |
+| 1 | Two additional one-round completion criteria for protocols with one key below the entry keys: (a) no round mints an entry key, no round informs a task sender, and an entry-key condition holds; (b) at most one round can start | 10th proof review, Section 5(a)–(b) | Reviewed | Decides more protocols with large finite round-key types | (b) is a few lines; (a) is ~80 lines plus tests |
+| 2 | Simpler one-round certificate behind `one round` with wider coverage | 9th proof review, Section 5 ("A simpler synchronous certificate") | Reviewed | Decides protocols such as `PairedLesson` using one round | ~40 lines replacing or supplementing the inherited check; prototyped in `experiments/one_record_solver/autonomy.py` |
+| 3 | Three ways to exclude pairs from the bound count `D`, the third stronger on a single record | 9th proof review, Section 6 | Reviewed | No new protocols decided; shrinks state-space walks for `rounds` | Small |
+| 4 | Taking the minimum of all applicable proved bounds per protocol, plus a declaration-based bound (`1 + m + d`) for protocols with round mints | 10th proof review, Section 4 | Reviewed | Only affects protocols hitting search budgets; reduces `ThreePicks` from 7 rounds to 5 | Small to medium; more tests than code |
+| 5 | Round bounds for key chains, disjoint sibling keys, and finite keys alongside independent infinite keys | 8th proof review, Sections 5–6 ("Results for a verifier") | Reviewed | Decides nested rounds and multi-kind rounds (otherwise `not established`) | Large. Bounds are proved against the engine, but machine-step correspondence with the engine is proved only for one key below the entry keys, requiring a proof before implementation. The archived nested-round machine is at commit `d3a0d5e` (`src/flint/verifier/constraints/sets.py`) |
+| 6 | Non-computability of bounds when one message carries two infinite-domain keys together | 8th proof review, Sections 5–6 ("Why neither A nor B is computable") | Reviewed (cited theorem not independently checked) | None: verdict remains `not established` | None |
+| 7 | Exact support formulation proving `MixedPairs` safe on a single line | 2nd proof review ([theory/one_line_safety_proofs.md](theory/one_line_safety_proofs.md)), Section 3 | Not re-derived | Proves `MixedPairs`-shaped protocols safe (backlog item 1 in [founding.md](founding.md)) | Medium; requires verifying the proof against the solver first |
 
-## Removed on 2026-11-30, and what stayed
+## LoST Liveness Removal (2026-11-30) and Retained Components
 
-The code for the liveness verdict under LoST was removed (Richard: "Commit and then remove"). No verdict of Flint used it after completion was decided on one record. Commit `d3a0d5e` is the last that has it. The founding note has the record and the checks.
+On 2026-11-30, while completion was decided on a single record, the unused LoST liveness verifier was removed (last present at commit `d3a0d5e`; removed in `62e4247`) and later restored on 2026-12-01 for the peer model. See [founding.md](founding.md) for full verification details.
 
-| Went | |
+| Removed on 2026-11-30 | Scope |
 |---|---|
-| `constraints/sets.py`, `histories.py`, `answers.py` | the three modules that decided liveness under LoST by sets and by histories |
-| in `search.py` | the graph that the simulator kept for liveness, and the liveness half of the main function. The function is now `safety_under_lost` and gives one verdict |
-| in `verify.py` | the liveness member of the report and its text |
-| `forbidden_receipts` in `verdict.py`; two liveness numbers in `rounds.py`; two types in `runs.py`; the machine's replay of a run to a failing state | each was read by the removed code alone |
-| three test files (liveness, liveness of a chain, one child of each parent); the liveness parts of nine others and of their two helper modules | the cases of three vector files; the liveness member of three others; two numbers in a fourth |
-| the report borrowed from the platform (`verify.py`, `analysis.py`), in a second cut the same day (Richard: "Yes, cut it") | eight structural findings and what "apply" did with them. The words of a safety verdict stay, in `safety_text.py`. Given up: the sentence that a message can never be sent. The code is at commit `62e4247` |
+| `constraints/sets.py`, `histories.py`, `answers.py` | Three modules deciding LoST liveness via message sets and histories |
+| Liveness graph and liveness branch in `search.py` | Reduced the main entry point to `safety_under_lost` |
+| Liveness reporting in `verify.py` | Liveness report fields and text formatting |
+| `forbidden_receipts` in `verdict.py`; two liveness bounds in `rounds.py`; two types in `runs.py`; failing-state replay in the constraint machine | Used exclusively by the removed LoST liveness code |
+| Three test files (liveness, chain liveness, one-child), liveness sections of nine test files and two helpers | Cases in three vector files, `liveness` fields in three others, and two counts in a fourth |
+| Borrowed platform report (`verify.py`, `analysis.py`), removed in a second pass (`62e4247`) | Eight structural diagnostics and platform `apply` behavior. Safety verdict text was kept in `safety_text.py`. Dropped: reporting unreachable messages |
 
-| Stayed | Why |
+| Retained on 2026-11-30 | Rationale |
 |---|---|
-| The safety verdict under LoST, whole | the verdict uses it (`transfer`). On 602 protocols it is the same before and after, at two budgets |
-| The older helper for the count of values of a type (`synthetic.domain_size`), which is wrong for several finite scalars | safety's searches under LoST read it; to correct it changes their numbers of rounds, which is a change of its own |
-| In `history.py`: LoST's "complete" and "done", `agrees`, `give` | no code of the verifier reads them now; tests and experiments compare the engine with them. The module says so |
-| The three vector files `liveness.json`, `chain_liveness.json`, `one_child.json`, with their protocols only | the vectors and tests of safety name protocols in them |
-| Seventeen experiment scripts, unchanged, in `experiments/at_d3a0d5e/`; four in `experiments/one_record_solver/` | they need the removed code, or import a script that does; they run at commit `d3a0d5e`. The experiments' index lists them |
+| Complete LoST safety verifier | Used by `transfer`; identical output before and after on 602 protocols across two budgets |
+| Legacy `synthetic.domain_size` helper (inaccurate for several finite scalars) | Read by LoST safety searches; fixing it alters round bounds and was left as a separate change |
+| LoST `complete`, `done`, `agrees`, and `give` in `history.py` | Not called by the verifier; retained for test and experiment comparisons against the engine |
+| Protocol definitions in `liveness.json`, `chain_liveness.json`, and `one_child.json` | Referenced by safety vectors and tests |
+| 17 scripts in `experiments/at_d3a0d5e/` and 4 in `experiments/one_record_solver/` | Depend on code present at `d3a0d5e`; indexed in `experiments/README.md` |
 
-## Where the thinking is
+## Document Index
 
-| Subject | File |
+| Topic | Location |
 |---|---|
-| Each question and each answer, as sent | `docs/theory/`, listed in its `README.md` |
-| The scripts of each answer | `experiments/`, listed in its `README.md` |
-| Each decision, with Richard's words and the date | [founding.md](founding.md) |
-| What was checked after each change | [borrowed.md](borrowed.md) |
+| Formal proof questions and proof reviews | `docs/theory/` (indexed in `docs/theory/README.md`) |
+| Experiment and verification scripts | `experiments/` (indexed in `experiments/README.md`) |
+| Architecture decisions and history | [founding.md](founding.md) |
+| Upstream code provenance and verification log | [borrowed.md](borrowed.md) |

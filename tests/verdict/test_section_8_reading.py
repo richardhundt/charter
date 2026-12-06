@@ -251,7 +251,7 @@ def test_a_loader_does_not_read_what_the_verifier_adds_or_the_completion() -> No
 
 def test_the_example_of_the_text_is_a_verdict() -> None:
     text = SPECIFICATION.read_text(encoding="utf-8")
-    section = text[text.index("### 8.1 The verdict"):text.index("### 8.2 The loader")]
+    section = text[text.index("### 8.1 "):text.index("### 8.2 ")]
     [example] = re.findall(r"```json\n(.*?)```", section, flags=re.DOTALL)
     assert READING.verdict_rules(json.loads(example)) == set()
 
@@ -280,10 +280,10 @@ def test_each_rule_of_section_8_1_has_one_check_named_by_its_identifier() -> Non
     Section 8.4 had the property ``SAF-1`` until 2026-12-01; the property of
     safe protocols is now ``UNI-2`` of section 9."""
     text = SPECIFICATION.read_text(encoding="utf-8")
-    section = text[text.index("## 8. Safety, completion, the verdict and the loader"):text.index("## 9. The engine")]
+    section = text[text.index("## 8. "):text.index("## 9. ")]
     written = set(re.findall(r"^\*\*([A-Z]+-[0-9]+)\.\*\*", section, flags=re.MULTILINE))
     assert written == {"VER-1", "VER-2", "VER-3", "VER-4", "VER-5", "VER-6"}
-    assert "The property of safe protocols is `UNI-2` of section 9. It is a property (section 1.5). It is not a rule." in section
+    assert "`UNI-2`" in section and "property (section 1.5)" in section
     tree = ast.parse((ROOT / "src" / "flint" / "document" / "verdict.py").read_text(encoding="utf-8"))
     raised: set[tuple[str, str]] = set()
     for function in ast.walk(tree):

@@ -1,16 +1,12 @@
-"""The cells of a record: where a value and a message are, and the record
-with one more message.
+"""Record cell addressing, canonical ordering, and slot insertion.
 
-A record has each value once.  A **cell** is for one set of values of the
-keys that are not entry keys.  It has the values that live at those keys,
-each under the name of its parameter, and the names of the messages that
-the record has at those keys (the specification's section 9.1).
+Each record stores every non-external value once in a **cell** keyed by a
+distinct assignment of non-entry keys. A cell holds the parameter values homed
+at those keys and the names of messages recorded there (specification section 9.1).
 
-Two sets of values of keys are the same **place** when their canonical JSON
-is the same text.  That is the equality of the specification's section 6,
-and it is the one that the order of the cells uses (``REC-22``).  Every
-lookup of a cell goes through :func:`place`; none uses the equality of the
-host language, which has ``true`` equal to ``1``.
+Cell identity uses canonical JSON bytes (:func:`place`), implementing section 6
+value equality and ``REC-22`` ordering. All cell lookups go through :func:`place`
+rather than Python equality, which conflates ``True`` and ``1``.
 """
 
 from __future__ import annotations
@@ -27,33 +23,42 @@ from flint.model.values import same_value
 
 
 def place(keys: Mapping[str, Any]) -> bytes:
-    """The place of a cell with these *keys*: their canonical JSON."""
+    """Return the canonical JSON key bytes identifying the cell for ``keys``."""
     return canonical_json(dict(keys))
 
 
 def order(keys: Mapping[str, Any]) -> tuple[int, bytes]:
-    """Where a cell with these *keys* comes among the cells (``REC-22``): a
-    cell with fewer keys comes first; two cells with the same number are in
-    the order of the canonical JSON of their keys, compared as the
-    specification's section 7.3 compares names."""
+    """Return the ``REC-22`` sort key for a cell with ``keys``.
+
+    Cells sort by key count ascending, then by the UTF-16 code-unit order of
+    their canonical JSON (specification section 7.3).
+    """
     return len(keys), code_units(place(keys).decode("utf-8"))
 
 
 def part(keys: Mapping[str, Any], names: Iterable[str]) -> Values:
-    """The values that *keys* has under *names*.  It has each of them."""
+    """Project ``keys`` onto ``names``; every name must be present in ``keys``."""
     return {name: keys[name] for name in names}
 
 
 def with_slot(rules: Rules, record: Record, slot: Slot) -> Record:
-    """The record that has the slots of *record* and one more, *slot*
-    (``ENG-2``): the name of its message in the cell of its keys, and each
-    of its values that is not external in the cell of the keys of its home.
-    *record* is not changed.
+    """Return a new record with ``slot`` inserted (``ENG-2``).
 
-    The engine accepted the message for this record, so the record does
-    not have the message at these keys, and it has no other value at a
-    place where the message has one.  A *slot* for which that is not so is
-    an error (:class:`~flint.engine.errors.InvalidOutcome`)."""
+    Inserts the message name into its cell and each non-external value into the
+    cell of its home keys without mutating ``record``.
+
+    Args:
+        rules: Precomputed protocol rules.
+        record: Existing record to extend.
+        slot: Accepted slot to insert.
+
+    Returns:
+        A new record containing ``slot``.
+
+    Raises:
+        InvalidOutcome: If ``record`` already contains the message at those keys
+            or holds a conflicting value for any parameter of ``slot``.
+    """
     message = rules.messages[slot["message"]]
     keys = slot["keys"]
     cells = [_copy(cell) for cell in record["cells"]]
@@ -69,13 +74,12 @@ def with_slot(rules: Rules, record: Record, slot: Slot) -> Record:
 
 
 def _copy(cell: Cell) -> Cell:
-    """A cell with the content of *cell*, to add to."""
+    """Return a shallow copy of ``cell`` suitable for mutation."""
     return {"keys": cell["keys"], "values": dict(cell["values"]), "messages": list(cell["messages"])}
 
 
 def _cell_at(cells: list[Cell], keys: Values) -> Cell:
-    """The cell of *cells* at *keys*.  When there is none, a cell with no
-    content is put there, at its place in the order of the cells."""
+    """Return the cell at ``keys``, inserting an empty cell in canonical order if absent."""
     wanted = place(keys)
     for cell in cells:
         if place(cell["keys"]) == wanted:
@@ -89,8 +93,7 @@ def _cell_at(cells: list[Cell], keys: Values) -> Cell:
 
 
 def _put_name(cells: list[Cell], keys: Values, name: str) -> None:
-    """Put the message *name* in the cell at *keys*, at its place in the
-    order of names."""
+    """Insert message ``name`` into the cell at ``keys`` in canonical name order."""
     names = _cell_at(cells, keys)["messages"]
     if name in names:
         raise InvalidOutcome(f"the record already has the message '{name}' at these keys")
@@ -101,8 +104,7 @@ def _put_name(cells: list[Cell], keys: Values, name: str) -> None:
 
 
 def _put_value(cells: list[Cell], keys: Values, parameter: str, value: Any) -> None:
-    """Put the value of *parameter* in the cell at *keys*.  A value that
-    the cell already has is equal to it, and is not written again."""
+    """Store ``parameter``'s value in the cell at ``keys``; reject conflicting values."""
     values = _cell_at(cells, keys)["values"]
     if parameter not in values:
         values[parameter] = value

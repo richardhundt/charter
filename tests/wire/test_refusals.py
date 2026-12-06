@@ -679,7 +679,7 @@ def test_each_rule_of_sections_5_and_6_has_one_check_named_by_its_identifier() -
     message alone, checked when the message is made, and one about the
     roles of the protocol."""
     text = SPECIFICATION.read_text(encoding="utf-8")
-    sections = text[text.index("## 5. The model"):text.index("## 7. The protocol document")]
+    sections = text[text.index("## 5. "):text.index("## 7. ")]
     rules = set(re.findall(r"^\*\*([A-Z]+-[0-9]+)\.\*\*", sections, flags=re.MULTILINE))
     # PRO-1 and TYP-6 say that a loader refuses what breaks a rule of their
     # section; neither has a check of its own.

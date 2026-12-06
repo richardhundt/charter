@@ -1,34 +1,17 @@
-"""A protocol, the one step that builds it, and its body.
+"""Compiled :class:`Protocol` model, whole-protocol validation, and canonical body I/O.
 
-A protocol is built from its parts (:mod:`flint.model.models`): a name, and
-lists of roles, parameters, messages, kinds and role types.  Building one is
-one step, the constructor of :class:`Protocol`, and it does three things in
-this order:
+Constructing a :class:`Protocol` executes three atomic steps in order:
 
-1. it puts each list in the order of names;
-2. it checks the rules of section 5 of the specification, and refuses with
-   :class:`~flint.model.models.RuleBroken` what breaks one;
-3. it works out the content hash and holds it as the member
-   ``content_hash``.
+1. Sorts every component collection into canonical UTF-16 name order.
+2. Validates all specification section 5 and 6 whole-protocol rules, raising
+   :class:`~flint.model.models.RuleBroken` on the first violation.
+3. Eagerly computes ``content_hash`` as ``sha256:<64 lowercase hex>`` over the
+   RFC 8785 canonical JSON (:func:`flint.model.identity.canonical_json`) of
+   :meth:`Protocol.to_body`.
 
-So every protocol has its hash from the moment it is built.  Nothing works
-the hash out later, and nothing hands one in: a protocol with a hash that is
-not its own cannot be written.  The hash is ``sha256:`` and the SHA-256, in
-64 lower-case hexadecimal digits, of the canonical JSON
-(:func:`flint.model.identity.canonical_json`) of the canonical form
-(:meth:`Protocol.to_body`).  :mod:`flint.model.identity` says what the form
-keeps and what it drops.
-
-This module sits above the parts and above the canonical JSON, and neither
-of those reads it.  An implementation in another language has the same
-shape: one function that takes the parts and gives a protocol or a refusal.
-A loader that has checked the hash in the head of a document against the
-body can fill the member from the head.
-
-Decided on 2026-11-28 (Richard: "Yes, at build").  Before it, a protocol
-worked its hash out the first time it was asked and kept it inside a value
-that was otherwise fixed, and two modules of the model read each other for
-it.
+Computing the hash eagerly at build time guarantees every :class:`Protocol`
+instance carries an authoritative, immutable ``content_hash`` with no lazy
+mutation or circular dependency between model modules.
 """
 
 from __future__ import annotations
@@ -67,37 +50,34 @@ from flint.model.values import same_value
 
 @dataclass(init=False)
 class Protocol:
-    """A protocol.  The rules of section 5 of the specification are checked
-    when one is built, whatever form the protocol was written in.  PRO-4,
-    what a name is, is checked by each class for its own name.  The rules
-    about one parameter are checked by :class:`ParameterDefinition` and the
-    first half of MSG-1 by :class:`MessageDefinition`; the others are in
-    ``_check_rules``, each marked with its identifier.
+    """Validated, canonically ordered protocol definition with precomputed content hash.
 
-    Each list is held in the order of names, whatever order it is handed
-    in (:mod:`flint.model.models`).  The hash is a member, filled when the
-    protocol is built (the module's doc)."""
+    Validates all specification section 5 and 6 rules on construction (component
+    rules ``PRO-4``, ``PAR-2``–``PAR-6``, and the distinct-endpoints half of
+    ``MSG-1`` are enforced by component constructors; whole-protocol rules are
+    enforced in :meth:`_check_rules`).
+
+    Attributes:
+        name: Protocol name.
+        roles: Canonically sorted role declarations.
+        parameters: Canonically sorted parameter declarations.
+        messages: Canonically sorted message declarations.
+        kinds: Canonically sorted reference kind names (no kinds are built in).
+        role_types: Canonically sorted declared role types (``Agent`` is built in
+            and excluded).
+        content_hash: Eagerly computed ``sha256:<64 hex>`` digest of the
+            canonical JSON encoding of :meth:`to_body`, used to identify the
+            protocol in records, templates, transactions, and document headers.
+    """
 
     name: str
     roles: list[RoleDefinition]
     parameters: list[ParameterDefinition]
     messages: list[MessageDefinition]
     kinds: list[str]
-    """The declared kinds the protocol's references name: each a name,
-    without structure, and part of the protocol's identity.  None is built
-    in."""
     role_types: list[RoleTypeDefinition]
-    """The role types the protocol declares, each with the type it extends.
-    They are part of the protocol's identity.  ``Agent`` is built in and is
-    not listed."""
 
     content_hash: str = field(init=False)
-    """The protocol's content hash: ``sha256:`` and 64 hexadecimal digits,
-    the hash of the canonical JSON of the protocol's canonical form
-    (:meth:`to_body`).  It is the name by which a record, a message
-    template and a transaction say which protocol they are of, and it is the
-    hash in the head of the protocol's document.  It is worked out when the
-    protocol is built and is not handed in."""
 
     def __init__(
         self,
@@ -110,44 +90,42 @@ class Protocol:
     ) -> None:
         check_name(name, "a protocol")
         where = f"Protocol '{name}'"
-        # 1. Each list, in the order of names.
+        # 1. Copy and sort every collection in canonical name order.
         self.name = name
         self.roles = sorted_by_name(list_of(roles, RoleDefinition, f"{where}, roles", "a role", DOC_7))
         self.parameters = sorted_by_name(list_of(parameters, ParameterDefinition, f"{where}, parameters", "a parameter", DOC_7))
         self.messages = sorted_by_name(list_of(messages, MessageDefinition, f"{where}, messages", "a message", DOC_7))
         self.kinds = sorted_names(list_of(kinds, str, f"{where}, kinds", "the name of a kind", DOC_7))
         self.role_types = sorted_by_name(list_of(role_types, RoleTypeDefinition, f"{where}, role_types", "a role type", DOC_7))
-        # 2. The rules of section 5.  They read the lists set above.  When
-        # one is broken the constructor refuses and no protocol is made.
+        # 2. Enforce whole-protocol specification rules (section 5 & TYP-5).
         self._check_rules()
-        # 3. The hash.  It reads the lists above, which are in order and
-        # checked, and nothing else.
+        # 3. Compute the canonical content hash from the validated fields.
         try:
             written = canonical_json(self.to_body())
         except ValueError as err:
-            # A string that holds half of a surrogate pair has no canonical
-            # JSON.  What holds one has no hash, so it is not a protocol.
+            # Lone UTF-16 surrogates cannot be serialized to UTF-8 canonical JSON.
             raise RuleBroken(DOC_4, f"{where}: {err}") from err
         self.content_hash = hash_of(written)
 
-    # -- its body: the canonical form as a JSON value ----------------------------
+    # -- Canonical JSON body serialization ---------------------------------------
 
     @classmethod
     def from_body(cls, body: object) -> Protocol:
-        """The protocol that *body* describes: a second constructor, from
-        the canonical form as a JSON value that nobody has checked.
+        """Deserialize and strictly validate a :class:`Protocol` from a canonical JSON body.
 
-        Refused (:class:`~flint.model.models.RuleBroken`) when the shape is
-        not the canonical form's, when a member has not the JSON kind the
-        form gives it (nothing is converted: ``1`` is not ``true``), when
-        the protocol that it describes breaks a rule, and when *body* is not
-        exactly the canonical form of that protocol: one protocol has one
-        body.  The refusal names the rule of the specification's section 7
-        that the body breaks: ``DOC-7`` for the members of the body,
-        ``DOC-8`` for those of a role, a role type, a parameter or a
-        message, ``DOC-9`` for those of a type, ``DOC-10`` for a list that
-        is not in the order of names, and ``DOC-11`` for a member that the
-        canonical form leaves out.
+        Enforces both protocol semantics and strict canonical body encoding
+        (no type coercion, canonical list ordering, and omission of default
+        false/empty fields).
+
+        Args:
+            body: Untrusted JSON value representing a canonical protocol body.
+
+        Returns:
+            Validated :class:`Protocol` instance.
+
+        Raises:
+            RuleBroken: On document schema violations (``DOC-7``–``DOC-11``) or
+                protocol rule violations.
         """
         members = read_members(
             body, "the body", DOC_7, required=("form", "name", "roles", "parameters", "messages"), optional=("kinds", "roleTypes"),
@@ -162,19 +140,14 @@ class Protocol:
         role_types = [RoleTypeDefinition.from_body(entry) for entry in read_list(members.get("roleTypes", []), "roleTypes", DOC_7)]
         kinds = [read_string(entry, "a kind", DOC_7) for entry in read_list(members.get("kinds", []), "kinds", DOC_7)]
         protocol = cls(name=name, roles=roles, parameters=parameters, messages=messages, kinds=kinds, role_types=role_types)
-        # One protocol has one body.  Each part of *body* has been read by
-        # now, so the two checks that follow read members that are there
-        # and of the kind the form gives.
+        # Verify strict canonical representation (list ordering and omitted defaults).
         cls._check_doc_10(members)
         protocol._check_doc_11(members)
         return protocol
 
     @staticmethod
     def _check_doc_10(body: Mapping[str, Any]) -> None:
-        """Each list of *body* is in the order of names: the roles, the
-        parameters, the messages and the role types by their names, the
-        kinds, the parameters that a message lists under each adornment,
-        and the fields of each struct."""
+        """Enforce DOC-10: all order-independent lists in ``body`` are in canonical name order."""
         for member in ("roles", "parameters", "messages", "roleTypes"):
             _check_order([entry["name"] for entry in body.get(member, [])], f"'{member}'")
         _check_order(body.get("kinds", []), "'kinds'")
@@ -185,10 +158,7 @@ class Protocol:
             _check_order_of_fields(parameter["type"], f"parameter '{parameter['name']}'")
 
     def _check_doc_11(self, body: Mapping[str, Any]) -> None:
-        """*body*, whose lists are in order, is the canonical form of this
-        protocol.  What is left to differ is a member that the canonical
-        form leaves out: a mark that is false, or an empty list of role
-        types or of kinds."""
+        """Enforce DOC-11: ``body`` must match :meth:`to_body` exactly (no redundant false/empty fields)."""
         difference = _difference(self.to_body(), body, "")
         if difference is not None:
             raise RuleBroken(
@@ -198,11 +168,11 @@ class Protocol:
             )
 
     def to_body(self) -> ProtocolBody:
-        """The canonical form of the protocol, as a JSON value: its semantic
-        core (:mod:`flint.model.identity`), and the body of its document.
-        Each list is written as the protocol holds it, which is in the order
-        of names.  It reads the name and the lists and not the hash, so the
-        constructor can call it."""
+        """Return the canonical JSON body representing this protocol's semantic core.
+
+        Does not read ``content_hash``, allowing ``__init__`` to call it while
+        computing the hash.
+        """
         body: ProtocolBody = {
             "form": FORM,
             "name": self.name,
@@ -210,30 +180,24 @@ class Protocol:
             "parameters": [parameter.to_body() for parameter in self.parameters],
             "messages": [message.to_body() for message in self.messages],
         }
-        # Absent, not empty, when the protocol declares no role type.
+        # Omit roleTypes when empty (DOC-11).
         if len(self.role_types) > 0:
             body["roleTypes"] = [role_type.to_body() for role_type in self.role_types]
-        # Absent, not empty, when the protocol declares no kind.
+        # Omit kinds when empty (DOC-11).
         if len(self.kinds) > 0:
             body["kinds"] = list(self.kinds)
         return body
 
-    # -- the rules of section 5 about a whole protocol --------------------------
+    # -- Whole-protocol specification rules (sections 5 and 6) -------------------
 
     def _check_rules(self) -> None:
-        """The rules of the specification's sections 5 and 6 about a whole
-        protocol: one check for each rule, named by the rule's identifier,
-        in the order of the specification, the rule about kinds (TYP-5)
-        after the roles.  The first rule that is broken
-        is the one that the refusal names.
+        """Run all whole-protocol validation checks in specification order, stopping at the first violation.
 
-        Three kinds of rule are not here.  PRO-1 says that a loader refuses
-        what breaks a rule of the section.  PRO-4, the form of a name, is
-        checked wherever a name is taken
-        (:func:`~flint.model.models.check_name`).  A rule about one
-        parameter or one message alone (PAR-2 to PAR-6, and the half of
-        MSG-1 that says the sender is not the receiver) is checked when
-        that part is made."""
+        ``PRO-1`` is the general refusal requirement; ``PRO-4`` (identifier
+        syntax) is checked via :func:`~flint.model.models.check_name`; single-part
+        rules (``PAR-2``–``PAR-6`` and distinct endpoints in ``MSG-1``) are
+        checked in component constructors.
+        """
         self._check_pro_2()
         self._check_pro_3()
         self._check_rol_1()
@@ -254,15 +218,14 @@ class Protocol:
         self._check_msg_9()
 
     def _check_pro_2(self) -> None:
-        """PRO-2: two or more roles and one or more messages [BSPL L1]."""
+        """Enforce PRO-2: protocol must declare at least two roles and at least one message [BSPL L1]."""
         if len(self.roles) < 2:
             raise RuleBroken("PRO-2", f"Protocol '{self.name}' must have two or more roles")
         if len(self.messages) == 0:
             raise RuleBroken("PRO-2", f"Protocol '{self.name}' must have one or more messages")
 
     def _check_pro_3(self) -> None:
-        """PRO-3: no two roles, no two parameters and no two messages have
-        one name."""
+        """Enforce PRO-3: role, parameter, and message names must each be unique."""
         declared = (
             ("Role", SubjectKind.ROLE, [role.name for role in self.roles]),
             ("Parameter", SubjectKind.PARAMETER, [parameter.name for parameter in self.parameters]),
@@ -276,11 +239,11 @@ class Protocol:
                 seen.add(name)
 
     def _declared_role_types(self) -> dict[str, str]:
-        """The type that each declared role type extends, by its name."""
+        """Map each declared role type name to its direct supertype name."""
         return {role_type.name: role_type.extends for role_type in self.role_types}
 
     def _check_rol_1(self) -> None:
-        """ROL-1: the type of a role is Agent or a declared type."""
+        """Enforce ROL-1: every role's type must be ``Agent`` or a declared role type."""
         declared = self._declared_role_types()
         for role in self.roles:
             if role.type != AGENT and role.type not in declared:
@@ -289,8 +252,7 @@ class Protocol:
                 )
 
     def _check_rol_2(self) -> None:
-        """ROL-2: Agent is built in and is not declared, and a role type is
-        declared once."""
+        """Enforce ROL-2: ``Agent`` cannot be redeclared, and declared role types must be unique."""
         seen: set[str] = set()
         for role_type in self.role_types:
             if role_type.name == AGENT:
@@ -300,8 +262,7 @@ class Protocol:
             seen.add(role_type.name)
 
     def _check_rol_3(self) -> None:
-        """ROL-3: a declared type extends Agent or a declared type, and
-        none extends itself, directly or through other types."""
+        """Enforce ROL-3: declared role types must form an acyclic hierarchy rooted at ``Agent``."""
         declared = self._declared_role_types()
         for name, base in declared.items():
             seen = {name}
@@ -316,8 +277,7 @@ class Protocol:
                 base = declared[base]
 
     def _check_typ_5(self) -> None:
-        """TYP-5: a kind is declared once, and a reference names a declared
-        kind.  The name of a kind is a name (PRO-4)."""
+        """Enforce TYP-5: kinds must be valid unique names (``PRO-4``) and every ``Ref<K>`` must reference a declared kind."""
         declared: set[str] = set()
         for kind in self.kinds:
             check_name(kind, "a kind")
@@ -340,14 +300,12 @@ class Protocol:
         return {parameter.name for parameter in self.parameters if parameter.external}
 
     def _check_par_1(self) -> None:
-        """PAR-1: at least one key [BSPL section 2, "Uniqueness"; BSPL L3]."""
+        """Enforce PAR-1: protocol must declare at least one key parameter [BSPL section 2, "Uniqueness"; BSPL L3]."""
         if len(self._key_names()) == 0:
             raise RuleBroken("PAR-1", "Protocol must have at least one key parameter")
 
     def _check_par_7(self) -> None:
-        """PAR-7: an external parameter brings an external key [LoST III-C,
-        a nonkey parameter shared with another protocol brings its key;
-        BSPL 3.3, an external value is supplied by an outer protocol]."""
+        """Enforce PAR-7: any external parameter requires at least one external key [LoST III-C; BSPL 3.3]."""
         external = self._external_names()
         for name in self._key_names():
             if name in external:
@@ -361,17 +319,14 @@ class Protocol:
                 )
 
     def _check_par_8(self) -> None:
-        """PAR-8: the role that a parameter is marked with is a role of the
-        protocol."""
+        """Enforce PAR-8: any role referenced by a parameter must be declared in the protocol."""
         roles = {role.name for role in self.roles}
         for parameter in self.parameters:
             if parameter.role is not None and parameter.role not in roles:
                 raise RuleBroken("PAR-8", f"Parameter '{parameter.name}': role '{parameter.role}' not in roles", _about_parameter(parameter.name))
 
     def _check_msg_1(self) -> None:
-        """MSG-1: the sender and the receiver of a message are roles of the
-        protocol.  That they are not the same role is checked when the
-        message is made."""
+        """Enforce MSG-1: message sender and receiver must be declared roles (distinctness is checked in ``MessageDefinition``)."""
         roles = {role.name for role in self.roles}
         for message in self.messages:
             if message.sender not in roles:
@@ -382,9 +337,7 @@ class Protocol:
                 )
 
     def _check_msg_2(self) -> None:
-        """MSG-2: a parameter of a message is a parameter of the protocol,
-        and the message has it once.  A parameter that is there twice under
-        two adornments breaks MSG-3."""
+        """Enforce MSG-2: message parameters must be declared and not duplicated with the same adornment (conflicting adornments violate ``MSG-3``)."""
         parameters = {parameter.name for parameter in self.parameters}
         for message in self.messages:
             seen: set[tuple[str, Adornment]] = set()
@@ -398,7 +351,7 @@ class Protocol:
                 seen.add((carried.name, carried.adornment))
 
     def _check_msg_3(self) -> None:
-        """MSG-3: a parameter of a message has one adornment."""
+        """Enforce MSG-3: a parameter may carry at most one adornment within a message."""
         for message in self.messages:
             adorned: dict[str, Adornment] = {}
             for carried in message.parameters:
@@ -411,7 +364,7 @@ class Protocol:
                 adorned[carried.name] = carried.adornment
 
     def _check_msg_4(self) -> None:
-        """MSG-4: every message carries a key [BSPL L3]."""
+        """Enforce MSG-4: every message must carry at least one key parameter [BSPL L3]."""
         keys = self._key_names()
         for message in self.messages:
             carries_a_key = False
@@ -422,7 +375,7 @@ class Protocol:
                 raise RuleBroken("MSG-4", f"Message '{message.name}' carries no key parameter", _about_message(message.name))
 
     def _check_msg_5(self) -> None:
-        """MSG-5: no message adorns a key nil [LoST III-C]."""
+        """Enforce MSG-5: no message may adorn a key parameter as ``nil`` [LoST III-C]."""
         keys = self._key_names()
         for message in self.messages:
             for carried in message.parameters:
@@ -432,9 +385,7 @@ class Protocol:
                     )
 
     def _check_msg_6(self) -> None:
-        """MSG-6: an external parameter is in wherever a message carries it
-        [BSPL section 3.3: such parameters "can take no adornment other
-        than in"]."""
+        """Enforce MSG-6: external parameters may only be adorned ``in`` [BSPL section 3.3]."""
         external = self._external_names()
         for message in self.messages:
             for carried in message.parameters:
@@ -446,10 +397,7 @@ class Protocol:
                     )
 
     def _check_msg_7(self) -> None:
-        """MSG-7: a parameter that is not external is adorned out by at
-        least one message [BSPL section 3.3: "a parameter that is adorned
-        out in the declaration must be out in at least one reference"].
-        Without one it never has a value."""
+        """Enforce MSG-7: every non-external parameter must be adorned ``out`` by at least one message [BSPL section 3.3]."""
         produced: set[str] = set()
         for message in self.messages:
             for carried in message.parameters:
@@ -464,27 +412,24 @@ class Protocol:
                 )
 
     def _check_msg_8(self) -> None:
-        """MSG-8: the protocol has key integrity [LoST III-C: "if two
-        constituent message schemas (or protocols) of a protocol share a
-        nonkey parameter, the constituent schemas also share the key of
-        the nonkey parameter"].  All the messages that produce a non-key
-        have the same keys, its home, and each message that mentions it
-        has the home among its keys.  Without it, "the home of a
-        parameter" names no one set of keys, and the rules of the engine
-        read the home.  The first violation is the one that the refusal
-        names (:class:`~flint.model.integrity.KeyIntegrity`)."""
+        """Enforce MSG-8: protocol must satisfy key integrity [LoST III-C].
+
+        Every producer of a non-key parameter must carry the same key set (its
+        home), and every message mentioning that parameter must carry its home
+        keys. Reports the first violation from :class:`~flint.model.integrity.KeyIntegrity`.
+        """
         violations = self.key_integrity().violations
         if violations:
             first = violations[0]
             raise RuleBroken("MSG-8", first.sentence, first.subject)
 
     def _check_msg_9(self) -> None:
-        """MSG-9: each message has each entry key of the protocol [departs:
-        BSPL L3, where a message has one key of the declaration or more].
-        The values of the entry keys in a message say which enactment the
-        message is of, and an agent keeps one record for each enactment
-        (Richard, 2026-12-01).  A message has a key as an input or as an
-        output: no message adorns a key nil (``MSG-5``)."""
+        """Enforce MSG-9: every message must carry every entry key of the protocol.
+
+        Departs from BSPL L3 (which requires only one key per message) so that
+        every message uniquely identifies its enactment for per-enactment
+        records. Keys carried by a message are always ``in`` or ``out`` (``MSG-5``).
+        """
         entry = self.entry_keys()
         for message in self.messages:
             carried = {parameter.name for parameter in message.parameters}
@@ -494,20 +439,22 @@ class Protocol:
                         "MSG-9", f"Message '{message.name}' does not have the entry key '{key}'", _about_message(message.name),
                     )
 
-    # -- what a caller asks of a protocol ----------------------------------------
+    # -- Protocol queries --------------------------------------------------------
 
     def key_integrity(self) -> KeyIntegrity:
-        """The home and the place of each non-key of this protocol
-        (:class:`~flint.model.integrity.KeyIntegrity`).  It has no
-        violation: a protocol that has one is not made (``MSG-8``)."""
+        """Return :class:`~flint.model.integrity.KeyIntegrity` (homes and places) for this protocol.
+
+        Always violation-free because ``MSG-8`` is enforced at construction.
+        """
         return KeyIntegrity(self.parameters, self.messages)
 
     def entry_keys(self) -> list[str]:
-        """The entry keys of this protocol, by name (the specification's
-        section 4): each key that is external, and each key that is an
-        output of a message that has no key among its inputs.  A record has
-        one value for each entry key, and each message has each of them
-        (``MSG-9``)."""
+        """Return canonically sorted entry key names (specification section 4).
+
+        Includes every external key and every key adorned ``out`` by a message
+        that takes no key as ``in``. Each record binds a single value per entry
+        key, and every message carries all entry keys (``MSG-9``).
+        """
         keys = {parameter.name for parameter in self.parameters if parameter.key}
         entry = {parameter.name for parameter in self.parameters if parameter.key and parameter.external}
         for message in self.messages:
@@ -518,8 +465,7 @@ class Protocol:
         return sorted_names(entry)
 
     def role_type_chain(self, name: str) -> list[str]:
-        """``[name, the type it extends, ..., "Agent"]`` for a role type of
-        this protocol."""
+        """Return the inheritance chain ``[name, ..., "Agent"]`` for role type ``name``."""
         extends = {t.name: t.extends for t in self.role_types}
         chain = [name]
         while chain[-1] != AGENT:
@@ -527,48 +473,45 @@ class Protocol:
         return chain
 
     def parameter(self, name: str) -> ParameterDefinition:
-        """The parameter named *name*.  A ``KeyError`` when the protocol has
-        no such parameter."""
+        """Return the :class:`ParameterDefinition` named ``name``, raising ``KeyError`` if absent."""
         for p in self.parameters:
             if p.name == name:
                 return p
         raise KeyError(name)
 
     def key_parameters(self) -> list[ParameterDefinition]:
-        """The key parameters, in the order of names."""
+        """Return all key :class:`ParameterDefinition` objects in canonical name order."""
         return [p for p in self.parameters if p.key]
 
 
 def _about_role(name: str) -> Subject:
-    """The subject of a refusal that is about the role *name*."""
+    """Build a :class:`Subject` targeting role ``name``."""
     return Subject(SubjectKind.ROLE, name)
 
 
 def _about_role_type(name: str) -> Subject:
-    """The subject of a refusal that is about the role type *name*."""
+    """Build a :class:`Subject` targeting role type ``name``."""
     return Subject(SubjectKind.ROLE_TYPE, name)
 
 
 def _about_message(name: str) -> Subject:
-    """The subject of a refusal that is about the message *name*."""
+    """Build a :class:`Subject` targeting message ``name``."""
     return Subject(SubjectKind.MESSAGE, name)
 
 
 def _about_parameter(name: str) -> Subject:
-    """The subject of a refusal that is about the parameter *name*."""
+    """Build a :class:`Subject` targeting parameter ``name``."""
     return Subject(SubjectKind.PARAMETER, name)
 
 
 def _check_order(names: list[str], what: str) -> None:
-    """Refuse the list *names* of a body unless it is in the order of
-    names."""
+    """Raise :class:`RuleBroken` (``DOC-10``) if ``names`` is not in canonical name order."""
     if names != sorted_names(names):
         raise RuleBroken(DOC_10, f"the body, {what}: the list is not in the order of names")
 
 
 def _check_order_of_fields(described: Mapping[str, Any], what: str) -> None:
-    """Refuse the type *described*, as a body writes one, unless the fields
-    of each struct in it are in the order of names."""
+    """Recursively verify that all nested struct field lists in ``described`` are canonically sorted."""
     match described["type"]:
         case "optional":
             _check_order_of_fields(described["inner"], what)
@@ -579,19 +522,14 @@ def _check_order_of_fields(described: Mapping[str, Any], what: str) -> None:
             for entry in described["fields"]:
                 _check_order_of_fields(entry["type"], what)
         case "scalar" | "ref" | "enum":
-            # No list in the order of names: the values of an enumeration
-            # are in the order in which the protocol declares them.
+            # Enum value order is semantically significant and not sorted by name.
             return
         case unknown:
             raise ValueError(f"{what}: the 'type' '{unknown}' is not one a type has")
 
 
 def _difference(canonical: Any, given: Any, at: str) -> str | None:
-    """The first place where *given*, a part of a body, differs from
-    *canonical*, the same part of the canonical form, in words; ``None``
-    when the two are equal.  *at* is the place of the part, for the words:
-    ``parameters[0].name``.  The members of an object are looked at in the
-    order of names, the entries of a list in their order."""
+    """Return a diagnostic describing the first canonical-order difference between ``canonical`` and ``given``, or ``None`` if equal."""
     if isinstance(canonical, Mapping) and isinstance(given, Mapping):
         names = set(canonical)
         for name in given:

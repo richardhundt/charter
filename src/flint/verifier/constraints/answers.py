@@ -1,51 +1,51 @@
-"""What a round can still teach the task, and the answer to a question of
-completion shared by the bases that cannot tell it apart (record 0021; the
-proofs' "The interface between a round and the rest of the task", "Retiring
-a round at a reachable cut", "Incomplete rounds and one common
-continuation", "The retirement test and the outer equivalence" and "Sharing
-an anchored answer").
+"""Round-to-task export analysis, round retirement, and shared completion-query caching.
 
-Section names are those of ``docs/theory/verifying_by_constraints_proofs.md``
-("the proofs").  It is used by :mod:`.histories`, on
-the machine of one limit of a safe covered protocol with a round key.
+Implements the reductions proved in ``docs/theory/verifying_by_constraints_proofs.md``
+(record 0021): "The interface between a round and the rest of the task",
+"Retiring a round at a reachable cut", "Incomplete rounds and one common
+continuation", "The retirement test and the outer equivalence", and "Sharing
+an anchored answer". Used by :mod:`.histories` on a safe, covered single-round-key
+protocol machine.
 
-**The guard facts.**  For each message of the task that mints no key and is
-not impossible, each parameter it carries ``in``, ``out`` or ``nil`` that the
-initial knowledge does not, with the message's sender: a *fact*, true at a
-cut once that role has observed the parameter (sent or received an instance
-carrying it, in any round).  Its value is fixed by its home, so whether it
-is observed is all there is to know.  A fact is *missing* when it is not true
-and some message of the task that reads it is still *viable*: not sent, not
-blocked for good by an observation of one of its forbidden parameters, not
-excluded by a key minted in its stead.
+Guard facts:
+    For every non-impossible, non-minting task message, each parameter it
+    carries (``in``, ``out``, or ``nil``) outside initial knowledge paired with
+    its sender defines a *guard fact*. A fact becomes true at a cut once that
+    role observes the parameter (via any send or receipt, in any round); because
+    home integrity fixes the parameter's value, observation alone suffices. A
+    fact is *missing* if it is currently false and some still-viable task message
+    reads it (not yet sent, not permanently disabled by a forbidden observation,
+    and not excluded by a rival mint).
 
-**What a begun round can still teach** (the retirement test): the missing
-facts it could first make true, an overestimate.  Only a receipt makes one
-true, of an ``in`` parameter of the task, at the receiver: a round sends no
-value of the task, and its sender knew it already.  Each slot of the round
-that is not yet received contributes, unless it is not sent and is a start
-(the round has one), impossible, blocked for good, or excluded.
+Retirement test:
+    Over-approximates the missing facts a begun round can still export to the
+    task. Only receipts of task-level ``in`` parameters can first teach a new
+    fact (a round binds no task-level parameter, and the sender already knows
+    it). Every unreceived slot of the round contributes unless it is unsent and
+    is a start slot (the round already started), impossible, permanently
+    disabled, or excluded.
 
-**Complete** (a round's own part): no required parameter whose every
-carrier carries the round key is unbound in the round's enactment
-(:func:`~flint.verifier.history.unbound_parameters`), read from the histories of
-the task's slots and the round's alone.  A parameter of the task still
-missing is the task's, not the round's.
+Round-local completion:
+    A round is locally complete iff no required parameter carried exclusively by
+    messages with the round key remains unbound in its enactment
+    (:func:`~flint.verifier.history.unbound_parameters`), evaluated from the
+    task slots and that round alone.
 
-**A round set aside** ("retired"): complete, nothing left to teach, nothing
-of it in flight.  Its past observations stay; its future is not explored.
+Round retirement:
+    A begun round with nothing in flight is *retirable* once it is locally
+    complete and can teach no missing fact. Past observations remain recorded,
+    and future moves in that round are not explored.
 
-**The shared answer** (:meth:`Answers.good`).  For a base, a set reached
-with every slot received, each profile of its begun rounds has a *quota*:
-none when such a round is complete and can teach nothing, otherwise
-``max(1, d)``, ``d`` how many facts it can still teach.  The first copies of
-a profile up to its quota keep taking more; the rest are frozen, and of
-those, a profile with a quota follows its first copy (its template).  The
-*key* is the task's slots of the base, the true facts, the number of begun
-rounds, and the profiles with how many copies of each are kept.  Two bases of
-one machine with the same key have the same answer ("Sharing an anchored
-answer"), which the first asked computes (:meth:`.sets.Sets.completes`) and
-the next takes.
+Shared anchored completion answers (:meth:`Answers.good`):
+    For a fully received base state, each begun round profile receives a quota:
+    ``0`` if locally complete and unable to teach any missing fact, else
+    ``max(1, d)`` where ``d`` is the number of missing facts it can still teach.
+    Up to the quota copies of each profile remain active; excess copies are
+    frozen (and if the quota is nonzero, shadow the first copy as a template).
+    The cache key consists of the base's task slots, the true guard facts, the
+    begun-round count, and the kept-copy multiplicity per profile. Bases with
+    identical keys share the same completion verdict ("Sharing an anchored
+    answer"), computed once via :meth:`.sets.Sets.completes`.
 """
 
 from __future__ import annotations
@@ -59,25 +59,36 @@ from flint.verifier.constraints.sets import Groups, Sets, histories
 
 
 class Answers:
-    """The guard facts of one machine, the retirement test, and the answers
-    shared by bases with one key (the module's doc)."""
+    """Guard-fact tracker, round-retirement oracle, and memoized completion cache.
+
+    Attributes:
+        machine: Single-round-key constraint machine for one round limit.
+        sets: Sent-set engine used to answer anchored completion queries.
+        guards: ``(slot_index, fact_mask)`` pairs for viable task-level messages.
+        observations: Per-fact event bitmask of observations establishing that fact.
+        exports: Per-slot fact bitmask exported when that slot is received.
+        local: Parameter names whose carrying messages all include the round key.
+        enactment: Synthetic total key binding for round 0.
+        completed: Memoized round-local completion flag per round slot profile.
+        answers: Memoized completion verdicts keyed by anchored equivalence class.
+    """
 
     machine: Machine
     sets: Sets
     guards: list[tuple[int, int]]
-    """For each viable-to-be message of the task, its slot and its facts."""
+    """``(slot_index, fact_mask)`` pairs for non-minting, non-impossible task slots."""
     observations: list[int]
-    """For each fact, the events that make it true."""
+    """Per-fact bitmask of events establishing the fact."""
     exports: list[int]
-    """For each slot, the facts its receipt makes true."""
+    """Per-slot bitmask of facts established upon receiving that slot."""
     local: frozenset[str]
-    """The parameters every carrier of which carries the round key."""
+    """Parameters carried exclusively by messages that also carry the round key."""
     enactment: dict[str, Any]
-    """The enactment of round 0."""
+    """Synthetic key binding for round 0 used to check local completion."""
     completed: dict[int, bool]
-    """Whether a round of each profile is complete."""
+    """Cached local-completion result per round slot profile."""
     answers: dict[tuple[int, int, int, tuple[tuple[int, int], ...]], bool]
-    """The answer of each key asked."""
+    """Cached anchored completion verdicts by equivalence key."""
 
     def __init__(self, machine: Machine, sets: Sets) -> None:
         if machine.inner is None:
@@ -117,7 +128,7 @@ class Answers:
         self.answers = {}
 
     def facts(self, sent: int, events: int) -> tuple[int, int]:
-        """The facts true at a cut, and those missing (the module's doc)."""
+        """Return ``(known, missing)`` guard-fact bitmasks at the given cut."""
         m = self.machine
         known = sum(1 << j for j, observed in enumerate(self.observations) if observed & events)
         relevant = 0
@@ -127,8 +138,7 @@ class Answers:
         return known, relevant & ~known
 
     def teaches(self, sent: int, events: int, c: int, missing: int) -> int:
-        """The missing facts begun round *c* can still make true (the module's
-        doc)."""
+        """Return the bitmask of ``missing`` facts that begun round ``c`` may still export."""
         if not missing:
             return 0
         m = self.machine
@@ -145,7 +155,7 @@ class Answers:
         return found
 
     def complete(self, sent: int, c: int) -> bool:
-        """Whether begun round *c* is complete (the module's doc)."""
+        """Return whether begun round ``c`` has bound all round-local required parameters."""
         m = self.machine
         profile = m.profile(sent, c)
         found = self.completed.get(profile)
@@ -156,13 +166,11 @@ class Answers:
         return found
 
     def retirable(self, sent: int, events: int, c: int, missing: int) -> bool:
-        """Whether begun round *c*, with nothing in flight, can be set aside
-        (the module's doc)."""
+        """Return whether begun round ``c`` (with nothing in flight) can be retired."""
         return self.complete(sent, c) and not self.teaches(sent, events, c, missing)
 
     def good(self, base: int) -> bool:
-        """Whether *base* can be completed, the answer shared by its key (the
-        module's doc)."""
+        """Return whether fully received slot set ``base`` can be completed, reusing cached equivalence answers."""
         m = self.machine
         events = self.sets.events(base)
         known, missing = self.facts(base, events)

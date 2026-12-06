@@ -1,198 +1,94 @@
-"""The search under LoST, with messages in flight, and the two verdicts.
+"""Explicit-state LoST model checker and top-level safety/liveness verdict dispatcher.
 
-Records 0014 to 0016 state the language's rules over each role's own
-history; :mod:`flint.verifier.history` writes them once.  This module explores a
-protocol as those rules run it and reports the first send of a second value
-(R-17A-1), with the run that reaches it.  It adds no rule of its own: what a
-role may send is :func:`~flint.verifier.history.enabled_candidates`, and what a
-store takes is :func:`~flint.verifier.history.insert`.  :func:`verdicts` searches
-as many rounds as :func:`flint.verifier.rounds.rounds` says and gives the safety
-and the liveness verdicts; for a protocol the constraints cover
-(:mod:`flint.verifier.constraints`, record 0021) both verdicts are theirs, and
-this search is not made.  Its vectors are in ``tests/wire/vectors/search.json``,
-``tests/wire/vectors/safety.json`` and ``tests/wire/vectors/liveness.json``.
-Numbers are those of the 0.4 draft
-(``docs/agent-protocol-language-spec-v0.4-draft.md``); "the study" is
+Explores asynchronous protocol executions (with messages in flight) strictly
+according to the per-role history rules in :mod:`flint.verifier.history`
+(records 0014–0016), using :func:`~flint.verifier.history.enabled_candidates`
+and :func:`~flint.verifier.history.insert` directly. :func:`verdicts` decides
+both safety and liveness using bounds from :func:`flint.verifier.rounds.rounds`,
+dispatching covered protocols to :mod:`flint.verifier.constraints` (record
+0021) and falling back to :func:`search` otherwise. Conformance vectors live in
+``tests/wire/vectors/search.json``, ``tests/wire/vectors/safety.json``, and
+``tests/wire/vectors/liveness.json``. Rule numbers refer to the 0.4 draft
+(``docs/agent-protocol-language-spec-v0.4-draft.md``); "the study" refers to
 ``docs/theory/how_many_siblings_are_enough.md``.
 
-**A state** is every role's history, as a set of instances, and the set of
-instances in flight.  An instance in flight goes to its message's receiver,
-so the instance names it.  Two states with the same sets are one state,
-whatever path reached them.  Every role's initial knowledge is the same and
-never changes: every ``@external`` binding of the protocol, each with the
-value :func:`~flint.verifier.synthetic.synthetic_value` makes first for its type
-(R-13.2-1, R-13.2-2).  Nothing is in flight at the start.
+State representation:
+    A state pairs each role's history (set of message instances) with the set
+    of in-flight instances (each implicitly addressed to its message's
+    receiver). States with identical sets are merged regardless of path. All
+    roles share immutable initial knowledge containing every ``@external``
+    parameter bound to ``synthetic_value(type, name, 0)`` (R-13.2-1, R-13.2-2),
+    with nothing initially in flight.
 
-**Two kinds of step**, from each state in this order:
+Transitions (evaluated per state in order):
+    * *Send*: for each role in protocol order and each candidate from
+      ``enabled_candidates``, supplies synthetic ``out`` values, inserts into
+      the sender's history, and places the instance in flight (R-13.3-1).
+      Duplicate sends already in the sender's history are skipped (LoST
+      Algorithm 3 lines 17–20, Algorithm 1 line 5; R-10.7-2, R-11.7-1).
+      Refused insertions emit nothing (R-13.3-1).
+    * *Receive*: delivers each in-flight instance (in first-interned order) to
+      its receiver's history and removes it from flight (R-13.4-1, R-13.4-2,
+      R-13.7-1). Refused receipts are dropped without modifying the receiver's
+      history (R-13.4-4).
 
-* *send*: for each role in the protocol's order, each of its enabled
-  candidates in the order ``enabled_candidates`` gives them, with the ``out``
-  values supplied below; the instance is inserted into the sender's history
-  and is then in flight (R-13.3-1).  If the insertion is refused, nothing is
-  sent (R-13.3-1);
-* *receive*: each instance in flight, in the order the search first made
-  them, is inserted into its receiver's history and leaves flight (R-13.4-1,
-  R-13.4-2, R-13.7-1).  A refused instance leaves flight and the receiver's
-  history is unchanged (R-13.4-4).
+Deterministic synthetic values:
+    * Non-key ``out`` parameter: ``synthetic_value(type, p, i)`` where ``i`` is
+      the message's ordinal index among producers of ``p``.
+    * Minted key: ``synthetic_value(type, k, n)`` using the smallest ``n``
+      unused by any state instance agreeing on the message's parent keys
+      (R-11.2-1, R-14.3-1). Finite keys with no remaining values under their
+      parent cannot be minted.
+    * Single enactment: entry keys (minted without input keys, section 11.6)
+      take at most one value; nested keys take at most ``rounds`` values per
+      parent binding (messages throttled by ``rounds`` are recorded in
+      :attr:`Outcome.held_back`).
 
-A history lists its instances in the order the search first made them, so
-``enabled_candidates`` answers in the same order in every run.  A message
-with no ``out`` parameter stays enabled after it is sent, but an instance
-already in its sender's history is not a step: the sender's insertion is a
-duplicate, so nothing is forwarded (LoST Algorithm 3 lines 17 to 20,
-Algorithm 1 line 5; R-10.7-2, R-11.7-1).
+Symmetry reduction (``reduced=True``):
+    For ``Basis.PROVED`` protocols with a single nested (*inner*) key (multi-key
+    chains use constraints, record 0024), states differing only by a permutation
+    of round key values are equivalent (the study, "Are rounds
+    interchangeable?"). Each round is summarized by its per-role and in-flight
+    sorted instance codes (message index + synthetic-value ordinals for
+    non-inner parameters); rounds are relabeled by ascending shape into a
+    canonical state, and per-step renamings are recorded so witness traces
+    reconstruct consistent chronological round names.
 
-**Values.**  A value is the same whichever path reaches the instance:
+Safety checks:
+    * Duplicate non-key production (R-17A-1; the study, "Words used"): a send
+      binding non-key ``p`` ``out`` conflicts if any stored instance (including
+      initial knowledge) already carries ``p`` under the same home keys
+      (R-11.5-1, R-11.5-2), regardless of value equality.
+    * Dual-role key minting (R-17A-8, record 0018): before assigning fresh key
+      values (including for throttled or exhausted sends), checks every
+      enabled minting candidate against instances of other roles minting the
+      same key ``k``; if substituting the other instance's minted key values
+      yields an enabled coincidence candidate for the sender, reports a minting
+      conflict.
 
-* a non-key ``out`` parameter takes ``synthetic_value(type, p, i)``, where
-  ``i`` is the place of the sending message among the messages that bind
-  ``p`` ``out``, in the protocol's order.  Two messages that bind one
-  parameter supply different values where its type has more than one;
-* a minted key takes ``synthetic_value(type, k, n)``, where ``n`` is the
-  least for which no instance in the state carries that value of ``k`` and
-  agrees with the binding of the keys the message takes (its parent
-  binding) on the keys both carry (R-11.2-1).  So the value is new to its
-  sender (R-14.3-1), also for a key minted under two sets of keys.  For a
-  type with finitely many values, a key with every value used under its
-  parent cannot be minted there, and that send does not exist.
+    Paths do not expand past a conflict; the first conflict breadth-first is
+    reported while all conflict-free paths are explored exhaustively up to
+    ``max_states``. Any refusal prior to a conflict contradicts draft safety
+    assumptions (paragraphs after R-13.3-1 and R-13.4-5) and is recorded in
+    :attr:`Outcome.refusals`.
 
-So no value but a minted key's depends on the round it is sent in, and the
-values of a key minted under one set of keys only are always its first ``n``
-under each binding of them.
+Liveness graph (``graph=True``):
+    Records all transition edges and per-state flags (done per R-9.10-4,
+    limited by round cap, idle, and round count). On completion, classifies
+    states via backward reachability (:class:`Graph`):
 
-**One enactment.**  A key an entry message mints (one that takes no key,
-section 11.6) takes one value: entry messages that mint the same key are
-alternatives, each its own start, and entry messages that mint different
-keys are parts of one enactment.  A key minted by a message that takes keys
-takes at most ``rounds`` values under each binding of those keys; a send
-kept back by that limit is named in :attr:`Outcome.held_back`.
+    * *good*: can reach a done state in zero or more steps (R-17A-3).
+    * *open*: can reach a limited state (unexplored beyond the round cap).
+    * *exact failure*: non-initial state that is neither good nor open; because
+      the state graph is acyclic, an exact failure guarantees a reachable
+      *stuck* (R-9.10-3) idle state with no successor (:attr:`Graph.exact`).
+    * *failure through the bound* (proved basis): non-initial, non-good state
+      with ``k`` rounds satisfying ``max(1, k) + D <= rounds`` (the study,
+      "Liveness: the bound, proved", Claim B).
 
-**Rounds as one state under renaming.**  When the protocol's basis is
-:attr:`~flint.verifier.rounds.Basis.PROVED` with one key minted under another
-(one entry key, one key minted under it: the *inner key*; a chain of more
-keys is the constraints', record 0024), two states that differ only in
-which round is called what are one state (the study, "Are rounds
-interchangeable?"): nothing compares one round's value of the inner key
-with another's.  With
-``reduced`` the search keeps one state of each such class, its *canonical
-form*:
-
-* an instance's *code* is its message's place in the protocol's order, then,
-  for each parameter it carries a value of other than the inner key, in the
-  message's order, the least ``n`` for which ``synthetic_value(type, p, n)``
-  is that value;
-* a round's *shape* is, for each role in the protocol's order, the sorted
-  codes of the instances it holds that carry the round's value, then the
-  sorted codes of those in flight.  Shapes are compared as sequences, item by
-  item, a shorter one first when it is the start of the other;
-* the canonical form gives the round with the least shape the first value of
-  the inner key, the next the second, and so on.  Rounds with the same shape
-  hold the same things, so which of them comes first does not change the
-  state; the sort keeps them in the order of their values.
-
-A minted key takes the next value unused under its parent, as above.  Every
-other basis is searched without renaming.  With ``rounds = 1`` there is one
-round and nothing is renamed.
-
-**The run** of a conflict or a refusal is one real run: each round keeps one
-name from start to end, the order in which the run first sends it (the first
-round it starts takes the inner key's first value).  The search records, at
-each step, how the canonical form renamed the rounds, and the run is rebuilt
-through those renamings.  Instances, home bindings and key bindings it reports
-are in the run's names.
-
-**Safety** (R-17A-1; the study, "Words used").  A send that binds a non-key
-parameter ``out`` is a conflict when an instance some role holds, its
-initial knowledge included, carries that parameter under the same binding of
-its home.  The home of the parameter is the sending message's key (R-11.5-1);
-an instance is compared on the home keys it carries (every message that
-carries the parameter carries them all, R-11.5-2).  Every instance in flight
-is in its sender's history, so the histories cover them.  The test is the
-second binding, not a difference of values.
-
-**Two roles that mint one key** (R-17A-8, record 0018).  For an enabled
-candidate of a role that mints a key ``k``, and an instance some role holds,
-sent by another role, of a message that mints ``k``: let the candidate's
-coincidence be the candidate with, for every key it mints that the instance
-carries, the instance's value.  The send is a conflict when the instance has
-the candidate's values for the keys the candidate takes that both carry, and
-the coincidence is enabled for the sender
-(:func:`~flint.verifier.history.is_enabled`, R-14.3-1): the sender may then pick those values, and one binding of ``k``
-would have two producers.  A sender that holds the other role's value, or
-whose other minted keys could not take the instance's values, is not in
-conflict.  Two messages of one role that mint one key are never such a
-conflict, and a key minted by messages of one role only is not tested.  The
-test is made for every enabled candidate that mints, before a value is
-supplied, so also for one the search does not send: one the round limit
-keeps back, a second entry message, one whose finite key has no value left.
-A mint conflict needs the other role's round to exist, not a new one.  The
-conflict names ``k``, the binding of the keys the message takes as its
-home, the other role's instance as the first, the candidate's sender, and as
-the second the coincidence: the candidate with the instance's values of the
-keys it mints.  Its other ``out`` parameters have no value, as a
-candidate's need not (R-4.8-4).  The run ends with the send of that second.
-
-The search does not explore past a conflict of either kind on that path, and
-it reports the first one breadth-first.  It explores every other path to the
-end, so when it finishes the number of states does not depend on the order
-of the search.
-
-**A refusal with no conflict before it.**  No state past a conflict is
-explored, so any refusal the search meets is one the draft's reasoning says a
-safe protocol never has (the paragraphs after R-13.3-1 and R-13.4-5).  Each is kept with its run.
-
-**The guard.**  ``max_states`` limits the states the search holds; when one
-more would pass it, the search stops and :attr:`Outcome.finished` is false.
-
-**The graph, for liveness.**  Asked with ``graph``, and only then, the search
-keeps every edge between the states it holds (an edge to a state already
-held included) and, for each state, whether it is done, whether it is
-limited, how many rounds it has and whether anything is in flight.  When the
-search finishes it judges every state (:class:`Graph`), in these words:
-
-* a *done* state: :func:`~flint.verifier.history.is_done` holds of its history
-  vector (R-9.10-4);
-* a *good* state: a done state can be reached from it, in zero or more steps
-  (R-17A-3);
-* a *limited* state: one at which a send was kept back by the round limit
-  (:attr:`Outcome.held_back` names the same sends).  A send that does not
-  exist because a key of a finite type has no value left under its parent
-  is not kept back;
-* an *open* state: a limited state can be reached from it, itself included.
-  What follows an open state was not fully explored;
-* the *rounds* of a state, for a proved basis: how many values of the inner
-  key its instances carry;
-* an *exact failure*: a state that is neither good nor open.  Everything
-  after it was explored and nothing done was found, so R-17A-3 fails,
-  whatever the basis;
-* *stuck* (R-9.10-3): an exact failure with nothing in flight and no
-  successor.  A candidate that mints a key with no value left (a second value
-  of an entry key, or a finite key with every value used under its parent)
-  is not a send that exists; R-9.10-3's wording ("no role has an enabled
-  message") does not cover that case;
-* a *failure through the bound*, for a proved basis searched to ``rounds``:
-  a state that is not good and has ``k`` rounds with
-  ``max(1, k) + D <= rounds``, ``D`` the count of
-  :func:`~flint.verifier.rounds.rounds`.  By the bound on rounds (Claim B of the
-  study, "Liveness: the bound, proved") a state with ``k`` rounds from which
-  a done state can be reached reaches one within ``max(1, k) + D`` rounds,
-  so this one reaches none with any number.  A state with no round yet needs
-  one before anything can complete, and the ``D`` count beyond it.
-
-The initial state is never a failure, exact or through the bound, and is not counted
-among the states that are not good: it has begun nothing, and R-17A-3 asks
-only that what a history vector has begun can be completed.
-
-Every step adds an instance to a history or takes one out of flight, so no
-run returns to a state, and every path ends in a state with no successor:
-one with nothing in flight.  The states after an exact failure are exact
-failures too, so when there is one there is a stuck one, and the stuck one
-is what :attr:`Graph.exact` reports.  With ``reduced`` the edges are between
-canonical forms; done, good, limited and open do not depend on which round
-is called what, and the plain search's classes are counted to check it.
-
-:func:`search` reports nothing as safe or live.  :func:`verdicts` does, by the
-rules on its doc (R-17A-5, R-17A-6).
+    The initial state is never treated as a liveness failure. :func:`search`
+    returns raw exploration data without issuing verdicts; :func:`verdicts`
+    applies the verdict rules (R-17A-5, R-17A-6).
 """
 
 from __future__ import annotations
@@ -242,8 +138,15 @@ from flint.verifier.synthetic import domain_size, synthetic_value
 
 @dataclass(frozen=True)
 class RefusedStep:
-    """An insertion refused on a path with no conflict: *step* is the send
-    or receipt refused, by *role*'s store, after *run*."""
+    """History-store refusal encountered on a conflict-free trace.
+
+    Attributes:
+        step: Refused send or receive step.
+        role: Role whose store rejected ``step``.
+        code: Refusal reason code.
+        detail: Conflicting message, parameter, or relation name.
+        run: Trace prefix leading up to ``step``.
+    """
 
     step: Step
     role: str
@@ -254,61 +157,95 @@ class RefusedStep:
 
 @dataclass(frozen=True)
 class Graph:
-    """The judgement of every state of a finished search (the module's doc).
-    Counts are of classes under renaming the rounds, as
-    :attr:`Outcome.classes` is."""
+    """Liveness classification of every state in a completed search.
+
+    Counts reflect symmetry equivalence classes under round renaming (matching
+    :attr:`Outcome.classes`).
+
+    Attributes:
+        done: Number of done state classes.
+        good: Number of state classes that can reach a done state.
+        limited: Number of state classes where a send was throttled by the round limit.
+        open: Number of state classes that can reach a limited state.
+        not_good: Tuple indexed by round count ``k`` giving non-good non-initial
+            state classes (all counted at index 0 for non-proved bases).
+        edges: Total transitions recorded in the state graph.
+        exact: First stuck state witness in BFS order if an exact failure exists.
+        bound: First bound-based liveness failure witness (proved basis only).
+    """
 
     done: int
     good: int
     limited: int
     open: int
     not_good: tuple[int, ...]
-    """How many states are not good, by their rounds: ``not_good[k]`` has
-    ``k`` rounds, the initial state left out.  For a basis other than
-    proved every state counts as 0."""
+    """Non-good non-initial state class counts indexed by round count ``k``."""
     edges: int
-    """How many edges the search kept."""
+    """Total directed transitions recorded."""
     exact: Witness | None
-    """The first stuck state in the search's order, when there is an exact
-    failure; it is stuck."""
+    """First stuck exact-failure witness in BFS order, or ``None``."""
     bound: Witness | None
-    """The first failure through the bound in the search's order, for a
-    proved basis."""
+    """First bound-based failure witness in BFS order (proved basis), or ``None``."""
 
 
 @dataclass(frozen=True)
 class Outcome:
-    """What the search found.  It says safe nowhere: see the module's doc."""
+    """Raw output of a single bounded LoST state-space search (:func:`search`).
+
+    Does not assign safety or liveness verdicts; see :func:`verdicts`.
+
+    Attributes:
+        conflict: First safety conflict found breadth-first, or ``None``.
+        finished: ``True`` if the reachable state space finished within ``max_states``.
+        held_back: Message names throttled by the round cap on at least one path
+            (excludes sends prevented by finite key exhaustion).
+        states: Total states explored, including the initial state.
+        classes: Distinct symmetry classes under round renaming (equals ``states``
+            if ``reduced=True`` or the basis is not proved).
+        sent: Message names sent on at least one path (including conflicting sends).
+        refusals: Conflict-free store refusals encountered in discovery order.
+        graph: Liveness :class:`Graph` if ``graph=True`` and ``finished=True``, else ``None``.
+    """
 
     conflict: Conflict | None
-    """The first conflict, breadth-first, or none."""
+    """First conflict found breadth-first, or ``None``."""
     finished: bool
-    """Every state was explored; false when the guard stopped the search."""
+    """Whether exploration finished without hitting ``max_states``."""
     held_back: frozenset[str]
-    """The messages the round limit kept from being sent on some path; not a
-    send whose finite key has no value left under its parent."""
+    """Messages throttled by the round limit on some path."""
     states: int
-    """How many states the search held, the initial state included."""
+    """Total states explored (including the initial state)."""
     classes: int
-    """How many of those are different under renaming the rounds: the same
-    as :attr:`states` when the search reduced or the basis is not proved."""
+    """Distinct state classes under round renaming."""
     sent: frozenset[str]
-    """The messages sent on some path, a conflicting send included."""
+    """Messages sent on at least one path (including conflicting sends)."""
     refusals: tuple[RefusedStep, ...]
-    """Every insertion refused on a path with no conflict, in the order met."""
+    """Conflict-free store refusals in discovery order."""
     graph: Graph | None
-    """The judgement of every state, when asked for and the search finished."""
+    """Liveness graph analysis if requested and finished, else ``None``."""
 
 
 _State = tuple[tuple[frozenset[int], ...], frozenset[int]]
 
 
 def search(protocol: Protocol, *, rounds: int, max_states: int, reduced: bool, graph: bool = False) -> Outcome:
-    """Explore one enactment of *protocol*, each key minted under another
-    taking at most *rounds* values under each binding of its parent, until
-    every state is explored or *max_states* are held.  With *reduced*, and a
-    proved basis, states that differ only by the names of rounds are one.
-    With *graph*, keep the edges and judge every state (the module's doc)."""
+    """Run bounded BFS over one enactment of ``protocol`` under LoST semantics.
+
+    Args:
+        protocol: Protocol definition to explore.
+        rounds: Maximum minted values per parent binding for each nested key (>= 1).
+        max_states: Maximum distinct states to store before aborting (>= 1).
+        reduced: If ``True`` and ``protocol`` has a proved single-round-key
+            basis, merge states equivalent under round renaming.
+        graph: If ``True``, record transitions and compute liveness :class:`Graph`.
+
+    Returns:
+        An :class:`Outcome` summarizing conflicts, exploration counts, refusals,
+        and optional liveness graph.
+
+    Raises:
+        ValueError: If ``rounds < 1`` or ``max_states < 1``.
+    """
     if rounds < 1:
         raise ValueError(f"rounds must be at least 1, not {rounds}")
     if max_states < 1:
@@ -411,7 +348,7 @@ class _Search:
         self.held_back = set()
         self.sent = set()
         self.refusals = []
-        # The graph: successors of state i are targets[offsets[i]:offsets[i + 1]].
+        # CSR adjacency list for liveness graph: successors of state i are targets[offsets[i]:offsets[i + 1]].
         self.graph = graph
         self.targets = array("q")
         self.offsets = array("q", [0])
@@ -465,21 +402,17 @@ class _Search:
             graph=self._judge(canon) if self.graph and finished else None,
         )
 
-    # -- the graph, for liveness ----------------------------------------------
+    # -- liveness graph analysis ----------------------------------------------
 
     @staticmethod
     def _classes(flags: bytearray | list[bool], canon: list[_State] | None) -> int:
-        """How many states are flagged: counted as states when the search
-        is reduced, and as classes of states under renaming, by their
-        canonical forms *canon*, when it is plain."""
+        """Count flagged states (or distinct canonical equivalence classes when ``canon`` is provided)."""
         if canon is None:
             return sum(1 for flag in flags if flag)
         return len({canon[i] for i in range(len(flags)) if flags[i]})
 
     def _judge(self, canon: list[_State] | None) -> Graph:
-        """Judge every state of the finished search (the module's doc);
-        *canon* is each state's canonical form when the search is plain and
-        the basis proved."""
+        """Classify all states in the completed state graph for liveness."""
         n = len(self.order)
         if len(self.offsets) != n + 1:
             raise RuntimeError(f"{len(self.offsets) - 1} of {n} states expanded in a finished search")
@@ -488,7 +421,7 @@ class _Search:
         opened = self._back(self.limited, before)
 
         not_good: list[set[int]] = []
-        for i in range(1, n):  # the initial state is never a failure
+        for i in range(1, n):  # Initial state (0) is never a liveness failure.
             if not good[i]:
                 while len(not_good) <= self.rounds_of[i]:
                     not_good.append(set())
@@ -526,8 +459,7 @@ class _Search:
         )
 
     def _predecessors(self) -> tuple[array[int], array[int]]:
-        """The edges reversed: the predecessors of state j are
-        ``sources[starts[j]:starts[j + 1]]``."""
+        """Transpose the CSR edge list so predecessors of ``j`` are ``sources[starts[j]:starts[j + 1]]``."""
         n = len(self.order)
         starts = array("q", bytes(8 * (n + 1)))
         for t in self.targets:
@@ -544,7 +476,7 @@ class _Search:
         return starts, sources
 
     def _back(self, seeds: bytearray, before: tuple[array[int], array[int]]) -> bytearray:
-        """The states from which a seed can be reached, the seeds included."""
+        """Compute backward reachability from ``seeds`` over the transposed edge list ``before``."""
         starts, sources = before
         reached = bytearray(seeds)
         todo = [i for i, s in enumerate(seeds) if s]
@@ -558,7 +490,7 @@ class _Search:
         return reached
 
     def _histories(self, held: tuple[frozenset[int], ...]) -> dict[str, History]:
-        """The history vector of a state, by role name in sorted order."""
+        """Build a role-sorted history vector for a state's held instance sets."""
         return {
             role: History(tuple(self.instances[j] for j in sorted(h)), self.initial)
             for role, h in sorted(zip(self.roles, held, strict=True))
@@ -580,15 +512,14 @@ class _Search:
             unextended=tuple(self._named(b, names) for b in unextended(self.protocol, histories)),
         )
 
-    # -- rounds under renaming ------------------------------------------------
+    # -- symmetry reduction by round renaming ---------------------------------
 
     def _round_value(self, n: int) -> Any:
         assert self.inner is not None
         return synthetic_value(self.types[self.inner], self.inner, n)
 
     def _round_of(self, value: Any) -> int:
-        """Which value of the inner key *value* is: the values used are always
-        its first ones (the module's doc)."""
+        """Return the synthetic ordinal ``0 .. rounds-1`` corresponding to inner-key ``value``."""
         frozen = _freeze(value)
         for n in range(self.rounds):
             if _freeze(self._round_value(n)) == frozen:
@@ -596,7 +527,7 @@ class _Search:
         raise ValueError(f"{self.inner} = {value!r} is none of its first {self.rounds} values")
 
     def _code(self, t: Instance) -> tuple[int, ...]:
-        """The instance's code (the module's doc)."""
+        """Compute the symmetry-invariant integer tuple encoding instance ``t`` (omitting the inner key)."""
         m = self.protocol.messages[self.messages[t.message]]
         code = [self.messages[t.message]]
         for mp in m.parameters:
@@ -614,9 +545,7 @@ class _Search:
         return tuple(code)
 
     def _canonical(self, state: _State) -> tuple[_State, tuple[int, ...] | None]:
-        """The canonical form of *state*, and the renaming that gives it (the
-        new place of each round, by its old place), or none when nothing is
-        renamed."""
+        """Canonicalize ``state`` by sorting rounds by ascending shape, returning ``(canonical_state, renaming)``."""
         held, flight = state
         used = {self.round[n] for h in held for n in h} - {None}
         if len(used) < 2:
@@ -637,14 +566,13 @@ class _Search:
         return (after, frozenset(rename[n] for n in flight)), tuple(renaming)
 
     def _shape(self, x: int, state: _State) -> tuple[tuple[tuple[int, ...], ...], ...]:
-        """The shape of the round *x* in *state*: for each role, the codes
-        of the instances of that round it holds, and those in flight."""
+        """Compute the comparison key for round ``x`` across all roles and in-flight instances."""
         held, flight = state
         per_role = tuple(tuple(sorted(self.code[n] for n in h if self.round[n] == x)) for h in held)
         return (*per_role, tuple(sorted(self.code[n] for n in flight if self.round[n] == x)))
 
     def _move(self, n: int, renaming: list[int]) -> int:
-        """Instance *n* with its round renamed."""
+        """Return the interned ID of instance ``n`` with its inner key relabeled via ``renaming``."""
         x = self.round[n]
         if x is None or renaming[x] == x:
             return n
@@ -657,8 +585,7 @@ class _Search:
         return found
 
     def _named(self, values: Mapping[str, Any], names: list[int]) -> dict[str, Any]:
-        """*values* with the inner key in the run's names: *names* gives the
-        run's name of each round by its place in the state."""
+        """Translate inner-key values in ``values`` from canonical indices back to chronological trace names."""
         out = dict(values)
         if self.inner is not None and self.inner in out:
             x = self._round_of(out[self.inner])
@@ -666,8 +593,7 @@ class _Search:
         return out
 
     def _run_to(self, i: int) -> tuple[tuple[Step, ...], list[int]]:
-        """The run to state *i* in the run's names, and the run's name of
-        each round by its place in state *i*."""
+        """Reconstruct the chronological trace to state ``i`` and the final canonical-to-trace round mapping."""
         links: list[tuple[Step, tuple[int, ...] | None]] = []
         link = self.came_from[i]
         while link is not None:
@@ -685,7 +611,7 @@ class _Search:
                 names = [names[x] if x < len(names) else x for x in before]
         return tuple(steps), names
 
-    # -- the steps ------------------------------------------------------------
+    # -- transition generation ------------------------------------------------
 
     def _intern(self, t: Instance) -> int:
         key = (t.message, _freeze(dict(t.values)))
@@ -723,7 +649,7 @@ class _Search:
                     continue
                 t = Instance(c.message, values)
                 if t in histories[r].instances:
-                    continue  # a duplicate is not forwarded (R-10.7-2)
+                    continue  # Duplicate instances are not forwarded (R-10.7-2).
                 step = self._step(Move.SEND, t)
                 conflict = self._conflict(t, histories)
                 if conflict is not None:
@@ -763,8 +689,7 @@ class _Search:
     def _report(
         self, i: int, parameter: str, home: Mapping[str, Any], first: Instance, second: Instance, sender: str | None
     ) -> None:
-        """Keep the conflict met at the send of *second* from state *i*, in
-        the run's names."""
+        """Record the first conflict reached upon sending ``second`` from state ``i`` using chronological round names."""
         run, names = self._run_to(i)
         step = self._step(Move.SEND, second)
         self.conflict = Conflict(
@@ -782,9 +707,7 @@ class _Search:
         self.refusals.append(RefusedStep(named, role, refused.code, refused.detail, run))
 
     def _values(self, c: Candidate, held: tuple[frozenset[int], ...]) -> dict[str, Any] | None:
-        """The candidate's values with its ``out`` values supplied, or none
-        when a key it mints has no value left: the one value of an entry
-        key, the round limit, or every value of a finite type."""
+        """Populate synthetic ``out`` values for ``c``, or return ``None`` if a minted key is capped or exhausted."""
         values = dict(c.inputs)
         taken = self.taken[c.message]
         for p in c.outputs:
@@ -806,8 +729,7 @@ class _Search:
         return values
 
     def _used(self, key: str, parent: Mapping[str, Any], held: tuple[frozenset[int], ...]) -> list[Any]:
-        """The values of *key* the instances held carry that agree with
-        *parent* on the keys both carry."""
+        """Return distinct values of ``key`` present in ``held`` under bindings agreeing with ``parent``."""
         seen: list[Any] = []
         for n in frozenset().union(*held):
             v = self.instances[n].values
@@ -816,11 +738,7 @@ class _Search:
         return seen
 
     def _minted(self, c: Candidate, role: str, histories: list[History]) -> tuple[str, Instance, Instance] | None:
-        """The first key *c* mints, in the message's order, and the first
-        instance another role sent that mints it, for which *c* with that
-        instance's values of the keys *c* mints is enabled for *role*
-        (R-17A-8; the module's doc): the key, that instance, and that
-        candidate."""
+        """Detect a dual-role key-minting conflict (R-17A-8) for candidate ``c``, returning ``(key, first, coincidence)``."""
         mine = histories[self.roles.index(role)]
         for k in c.outputs:
             minters = self.minters.get(k)
@@ -839,9 +757,7 @@ class _Search:
         return None
 
     def _conflict(self, t: Instance, histories: list[History]) -> tuple[str, dict[str, Any], Instance] | None:
-        """The first parameter *t* binds ``out`` that an instance held
-        already carries under the same binding of its home, with that
-        binding and that instance."""
+        """Detect a duplicate non-key production (R-17A-1) for ``t``, returning ``(parameter, home, first)``."""
         m = next(x for x in self.protocol.messages if x.name == t.message)
         home = {k: v for k, v in t.values.items() if k in self.keys}  # R-11.5-1
         for mp in m.parameters:
@@ -856,142 +772,120 @@ class _Search:
         return None
 
 
-# -- the verdict ----------------------------------------------------------------
+# -- verdicts -------------------------------------------------------------------
 
 
 class Verdict(StrEnum):
-    """What the safety verdict of :func:`verdicts` says (R-17A-1, R-17A-5)."""
+    """Safety verdict produced by :func:`verdicts` (R-17A-1, R-17A-5)."""
 
     SAFE = "safe"
-    """No conflict in any number of rounds of a task."""
+    """Proven conflict-free across arbitrary numbers of rounds."""
     UNSAFE = "unsafe"
-    """A conflict, with the run that reaches it."""
+    """Counterexample conflict trace found."""
     BOUNDED = "bounded"
-    """Neither shown: :attr:`Safety.reason` says why.  It never means safe."""
+    """Inconclusive (never implies safe); see :attr:`Safety.reason`."""
 
 
 class Reason(StrEnum):
-    """Why a verdict, of safety or of liveness, is bounded."""
+    """Explanation for a ``BOUNDED`` safety or liveness verdict."""
 
     BUDGET = "budget"
-    """A search did not finish within ``max_states``."""
+    """Exploration exhausted ``max_states`` before completing."""
     ARGUED_NUMBER = "argued number"
-    """Nothing found up to a number the study argues and does not prove: the
-    argued basis only (three keys that are neither a chain nor two kinds of
-    round, a kind with rounds under it, an entry key nothing mints)."""
+    """No counterexample up to an informally argued (unproved) bound."""
     NO_NUMBER = "no number"
-    """The study gives no number: for safety, no conflict in one and two
-    rounds; for liveness, no search, or one enactment with a send kept
-    back."""
+    """No theoretical round bound applies (structural breach, or limited one-enactment search)."""
     NOT_SAFE = "not safe"
-    """Liveness only: a search met a conflict, past which it does not
-    explore, so nothing is judged; or, where liveness is decided by the
-    constraints (:class:`LivenessBy`), safety found a conflict, so liveness
-    was not asked."""
+    """Liveness skipped or invalidated because safety found a conflict."""
 
 
 class SafetyBy(StrEnum):
-    """Which way decided a safety verdict, and so what the counts of its
-    searches are counts of."""
+    """Verification backend that decided a safety verdict (defines the unit of :attr:`Searched.states`)."""
 
     SEARCH = "search"
-    """The search: each :class:`Searched` counts the states it held."""
+    """Explicit-state BFS (:attr:`Searched.states` counts stored states)."""
     CONSTRAINTS = "constraints"
-    """The constraints (record 0021): each counts the candidate supports
-    tried (:mod:`flint.verifier.constraints.safety`)."""
+    """Constraint solver (record 0021; :attr:`Searched.states` counts candidate supports tried)."""
 
 
 class LivenessBy(StrEnum):
-    """Which way decided a liveness verdict (record 0021), and so what the
-    counts of its searches are counts of."""
+    """Verification backend that decided a liveness verdict (record 0021; defines :attr:`Searched.states`)."""
 
     SEARCH = "search"
-    """The search: each :class:`Searched` counts the states it held."""
+    """Explicit-state BFS (:attr:`Searched.states` counts stored states)."""
     ONE_ENACTMENT = "one enactment"
-    """The sets of sent messages of the one enactment, for one key level:
-    one :class:`Searched` counts the sets examined
-    (:mod:`flint.verifier.constraints.sets`)."""
+    """Single-level sent-set search (:mod:`flint.verifier.constraints.sets`; counts examined sets)."""
     ONE_ROUND = "one round"
-    """The sets of sent messages with one round, where no round can change
-    what the task may send (:mod:`flint.verifier.constraints.autonomy`): one
-    :class:`Searched` counts the sets examined."""
+    """Autonomy-certified one-round sent-set search (:mod:`flint.verifier.constraints.autonomy`; counts examined sets)."""
     HISTORIES = "histories"
-    """The walk over send and receive histories, for the other covered
-    protocols with a round key (:mod:`flint.verifier.constraints.histories`):
-    each :class:`Searched` counts the histories visited and the sets
-    examined at its round limit."""
+    """History-cut walk for uncertified single-round-key protocols (:mod:`flint.verifier.constraints.histories`; counts cuts + sets)."""
     ONE_PATH = "one path"
-    """A chain (record 0024) of which no child can change what its parent
-    may send: the sets with one child of each parent
-    (:class:`~flint.verifier.constraints.sets.ChainBy`); one :class:`Searched`
-    counts the sets examined."""
+    """Fully certified chain on one child per parent (record 0024, :class:`~flint.verifier.constraints.sets.ChainBy`; counts examined sets)."""
     ONE_CHILD_OF_THE_TASK = "one child of the task"
-    """A chain of which no child of the task can change what the task may
-    send, and a child below can: the sets with one child of the task and the
-    full numbers below it; one :class:`Searched` counts the sets examined."""
+    """Task-certified chain with one task child and full lower degrees (counts examined sets)."""
     SERIES = "series"
-    """A chain, or two kinds of round (record 0025), decided by the series
-    of points of the sets
-    (:func:`~flint.verifier.constraints.sets.chain_liveness`), for a chain after
-    one child of the task when that found a failure: each :class:`Searched`
-    counts the sets examined at its point, the one budget over all of
-    them."""
+    """Lazy capacity series for chains or two sibling kinds (record 0025, :func:`~flint.verifier.constraints.sets.chain_liveness`; counts examined sets)."""
 
 
 @dataclass(frozen=True)
 class Searched:
-    """One search a verdict of :func:`verdicts` rests on: its round limit,
-    what it counted (the states it held, or what the way that decided the
-    verdict counts), and whether it finished."""
+    """Record of one bounded pass contributing to a safety or liveness verdict.
+
+    Attributes:
+        rounds: Per-round-key capacities in protocol key order (:func:`~flint.verifier.rounds.round_keys`); empty for single-level protocols.
+        states: Work units consumed (states, candidate supports, or sets/cuts per backend).
+        finished: ``True`` if this pass completed within budget.
+    """
 
     rounds: tuple[int, ...]
-    """The round limit, a count for each round key
-    (:func:`~flint.verifier.rounds.round_keys`) in the protocol's order of keys:
-    empty for one key level."""
+    """Per-round-key capacities in protocol key order (empty for one key level)."""
     states: int
     finished: bool
 
 
 @dataclass(frozen=True)
 class Safety:
-    """The safety verdict, and what it rests on."""
+    """Complete safety verdict and supporting search metadata.
+
+    Attributes:
+        verdict: ``SAFE``, ``UNSAFE``, or ``BOUNDED``.
+        reason: Reason for ``BOUNDED``, else ``None``.
+        basis: Proof basis from :func:`~flint.verifier.rounds.rounds`.
+        needed: Per-round-key bounds required for safety (1 per key if ``NOT_NEEDED``, ``None`` if ``NONE``).
+        breaches: Structural key-tree breaches reported by :func:`~flint.verifier.rounds.rounds`.
+        searches: Completed and aborted passes in execution order.
+        searched: Capacities of the last completed pass (0 per key if none completed).
+        conflict: Minimized conflict witness if ``UNSAFE``, else ``None``.
+        by: Verification backend that produced the verdict.
+    """
 
     verdict: Verdict
     reason: Reason | None
-    """Why the verdict is bounded; none otherwise."""
+    """Reason for ``BOUNDED`` verdict, or ``None``."""
     basis: Basis
-    """From :func:`~flint.verifier.rounds.rounds`."""
+    """Proof basis from :func:`~flint.verifier.rounds.rounds`."""
     needed: tuple[int, ...] | None
-    """The rounds safety needs, a count for each round key
-    (:func:`~flint.verifier.rounds.round_keys`): the number of each, 1 for each
-    when the basis is not needed (empty for one key level), none when there
-    is no number."""
+    """Per-round-key safety bounds in protocol key order, or ``None`` if unavailable."""
     breaches: tuple[Broken, ...]
-    """The conditions :func:`~flint.verifier.rounds.rounds` found broken."""
+    """Structural breaches found by :func:`~flint.verifier.rounds.rounds`."""
     searches: tuple[Searched, ...]
-    """Each search made, in order of its round limit."""
+    """Passes executed in ascending capacity order."""
     searched: tuple[int, ...]
-    """The rounds the last finished search covered, a count for each round
-    key: the most covered to the end, as the searches rise; 0 for each for
-    none.  For a chain, the capacities of the last point walked to the end."""
+    """Capacities of the last finished pass (0 per key if none finished)."""
     conflict: Conflict | None
-    """The conflict, with its run, when the verdict is unsafe."""
+    """Conflict witness if ``verdict`` is ``UNSAFE``, else ``None``."""
     by: SafetyBy
-    """Which way decided it."""
+    """Backend that decided the safety verdict."""
 
 
 def _rounds_there_are(protocol: Protocol, c: KeyCount) -> int:
-    """The rounds of key *c* there are to search: its number, or its type's
-    number of values when that is fewer."""
+    """Return the effective safety bound for key ``c``, clamped to any finite domain size."""
     size = domain_size(next(p.type for p in protocol.parameters if p.name == c.key))
     return c.safety if size is None else min(size, c.safety)
 
 
 def _in_order(chain: Sequence[str], counts: Sequence[int], keys: Sequence[str]) -> tuple[int, ...]:
-    """*counts*, one for each key of *chain* in the chain's order, by depth,
-    given in the order of *keys*, the protocol's round keys
-    (:func:`~flint.verifier.rounds.round_keys`): the one place a chain's lists
-    are mapped by key name."""
+    """Reorder depth-ordered ``counts`` for ``chain`` into protocol round-key order ``keys``."""
     if sorted(chain) != sorted(keys):
         raise AssertionError(f"the chain {tuple(chain)} is not of the round keys {tuple(keys)}")
     by_key = dict(zip(chain, counts, strict=True))
@@ -999,9 +893,7 @@ def _in_order(chain: Sequence[str], counts: Sequence[int], keys: Sequence[str]) 
 
 
 def _children(witness: Witness, chain: Sequence[str], keys: Sequence[str]) -> tuple[int, ...]:
-    """For each round key of a chain, in the order of *keys*, the most
-    children any parent has of it in the state the witness's run reaches:
-    the distinct values of the key under one binding of the keys above it."""
+    """Compute per-round-key maximum distinct children under any parent in ``witness.run``, in protocol key order."""
     most: list[int] = []
     for depth, k in enumerate(chain):
         below = set(chain[depth:])
@@ -1018,92 +910,92 @@ def _children(witness: Witness, chain: Sequence[str], keys: Sequence[str]) -> tu
 
 
 class Life(StrEnum):
-    """What the liveness verdict of :func:`verdicts` says (R-17A-3, R-17A-5)."""
+    """Liveness verdict produced by :func:`verdicts` (R-17A-3, R-17A-5)."""
 
     LIVE = "live"
-    """Every state the search can reach can still reach a done state, and the
-    search covered every run there is, or, for a proved basis with an
-    unlimited round key, every state with at most ``1 + D`` rounds can (the
-    bound on rounds, Claim A).  Decided by the constraints
-    (:class:`LivenessBy`): every set of sent messages of the one enactment,
-    or every one with one round where no round can change what the task may
-    send, can still be completed; or the walk over histories found no
-    failure at any limit of the series (record 0021); or, for a chain, the
-    sets found no failure in the way :attr:`Liveness.by` names (record
-    0024)."""
+    """Every reachable state can still reach a done state (via exhaustive search, Claim A bound, or constraints: records 0021, 0024, 0025)."""
     NOT_LIVE = "not live"
-    """A state from which no done state can be reached:
-    :attr:`Liveness.rests` says on what."""
+    """Counterexample state found from which no done state is reachable; see :attr:`Liveness.rests`."""
     BOUNDED = "bounded"
-    """Neither shown: :attr:`Liveness.reason` says why.  It never means live."""
+    """Inconclusive (never implies live); see :attr:`Liveness.reason`."""
 
 
 class Rests(StrEnum):
-    """What a *not live* rests on."""
+    """Evidentiary basis for a ``NOT_LIVE`` verdict."""
 
     EXACT = "exact"
-    """An exact failure: everything after the state was explored."""
+    """Exhaustively explored exact failure (terminal/stuck state)."""
     BY_THE_BOUND = "by the bound"
-    """A failure through the bound: the search and the bound on rounds (the
-    study, "Liveness: the bound, proved", Claim B)."""
+    """Established via the round bound (the study, "Liveness: the bound, proved", Claim B)."""
 
 
 @dataclass(frozen=True)
 class Liveness:
-    """The liveness verdict, and what it rests on."""
+    """Complete liveness verdict and supporting search metadata.
+
+    Attributes:
+        verdict: ``LIVE``, ``NOT_LIVE``, or ``BOUNDED``.
+        rests: Ground for ``NOT_LIVE`` (``EXACT`` or ``BY_THE_BOUND``), else ``None``.
+        reason: Reason for ``BOUNDED``, else ``None``.
+        basis: Proof basis from :func:`~flint.verifier.rounds.rounds`.
+        count: Per-round-key count ``D`` (or ``d_j``) for proved/argued bases, else ``None``.
+        search_to: Per-round-key liveness search degree, or ``None``.
+        report_to: Per-round-key liveness report degree, or ``None``.
+        searches: Completed and aborted passes in execution order.
+        searched: Capacities of the last finished pass (0 per key if none finished).
+        judged: Highest per-key child counts within which all states were judged
+            by a finished pass (0 if none judged through the bound), or ``None``.
+        witness: Counterexample state and trace if ``NOT_LIVE``, else ``None``.
+        by: Verification backend that decided (or would have decided) liveness.
+    """
 
     verdict: Life
     rests: Rests | None
-    """What *not live* rests on; none otherwise."""
+    """Ground for ``NOT_LIVE``, or ``None``."""
     reason: Reason | None
-    """Why the verdict is bounded; none otherwise."""
+    """Reason for ``BOUNDED``, or ``None``."""
     basis: Basis
-    """From :func:`~flint.verifier.rounds.rounds`."""
+    """Proof basis from :func:`~flint.verifier.rounds.rounds`."""
     count: tuple[int, ...] | None
-    """``D`` of each round key, for a proved or argued basis."""
+    """Per-round-key ``D`` count for proved or argued bases."""
     search_to: tuple[int, ...] | None
-    """The liveness search number of each round key
-    (:func:`~flint.verifier.rounds.rounds`), for a proved or argued basis."""
+    """Per-round-key liveness search bound."""
     report_to: tuple[int, ...] | None
-    """The number of rounds of each round key up to which a state is
-    reported, for a proved or argued basis."""
+    """Per-round-key liveness report bound."""
     searches: tuple[Searched, ...]
-    """Each search made, in order of its round limit."""
+    """Passes executed in order."""
     searched: tuple[int, ...]
-    """The rounds the last finished search covered, a count for each round
-    key: the most covered to the end, as the searches rise; 0 for each for
-    none.  For a chain, the capacities of the last point walked to the end."""
+    """Capacities of the last finished pass (0 per key if none finished)."""
     judged: tuple[int, ...] | None
-    """For a proved basis, the most rounds up to which every state of a
-    finished search was judged, a state with no round counting as one: the
-    round limit when no send was kept back, otherwise the limit less ``D``;
-    a count for each round key.  0 means no state was judged for a failure
-    through the bound, not even one with no round.  For a chain, the most
-    children of a parent within which the states of a finished walk were
-    judged, for each round key."""
+    """Maximum per-key child counts judged across finished passes (proved basis), or ``None``."""
     witness: Witness | None
-    """For *not live*, the state and the run to it."""
+    """Counterexample witness if ``NOT_LIVE``, else ``None``."""
     by: LivenessBy
-    """Which way decided it, or for a bounded verdict would have."""
+    """Backend that decided (or would have decided) liveness."""
 
 
-# -- both verdicts, from one series of searches -----------------------------------
+# -- combined verdict orchestration ---------------------------------------------
 
 
 MAX_STATES = 50_000
-"""The budget of states each search of a deployment holds, and of candidate
-supports the constraints try at each round limit (record 0021): every caller
-in a deployment passes it.  Step 4 of issue 103 measured 35,962 states for
-``Development`` at its four rounds, the largest proved protocol in the
-repository."""
+"""Default deployment verification budget (states for BFS; candidate supports/sets for constraints, record 0021).
+
+Calibrated above the 35,962 states measured for ``Development`` at 4 rounds
+(issue 103, step 4), the largest proved protocol in the repository.
+"""
 
 
 class NoVerdict(ValueError):
-    """A search met a refusal with no conflict before it, which the draft says
-    a safe protocol never has (the paragraphs after R-13.3-1 and R-13.4-5):
-    no verdict was reached.  It names the protocol and the refusal, with the
-    run to it.  A ``ValueError``, so a protocol being applied is refused
-    with its text."""
+    """Raised when explicit-state search encounters a store refusal prior to any conflict.
+
+    Such refusals contradict the draft's invariant for safe protocols
+    (paragraphs after R-13.3-1 and R-13.4-5). Subclasses ``ValueError`` so
+    protocol application rejects the protocol with this diagnostic.
+
+    Attributes:
+        protocol: Name of the protocol being verified.
+        refused: First unexpected :class:`RefusedStep`.
+    """
 
     protocol: str
     refused: RefusedStep
@@ -1119,161 +1011,81 @@ class NoVerdict(ValueError):
 
 
 def verdicts(protocol: Protocol, *, max_states: int) -> tuple[Safety, Liveness]:
-    """The safety and the liveness verdicts of *protocol* under LoST, each
-    search holding at most *max_states*, from one series of searches: each
-    round limit is searched once, with its graph while liveness still needs
-    one, and each verdict is the one its own series of searches gives.
+    """Compute LoST safety and liveness verdicts for ``protocol`` within ``max_states``.
 
-    **Safety** (R-17A-1), the rounds of its series given first:
+    Dispatches covered protocols (:func:`~flint.verifier.constraints.machine.coverage`)
+    to the constraint verifier (record 0021) and falls back to explicit-state
+    BFS (:func:`search`) for uncovered protocols.
 
-    * A conflict found by any search is real whatever the basis: *unsafe*.
-    * Basis *not needed*: one enactment.  Finished with no conflict: *safe*.
-    * Basis *proved*: rounds 1, 2, up to the number, each searched with
-      rounds treated as one state under renaming.  Finished at the number
-      with no conflict: *safe*, for any number of rounds of a task (the
-      study, "Enabling by absence": a run cut at its first conflict keeps it
-      with at most the number of rounds).  A search that does not finish:
-      *bounded*, "budget".
-    * Basis *argued*: the same searches.  No conflict at the number:
-      *bounded*, "argued number"; never *safe*.  Two kinds of round are
-      *proved* (record 0025) and decided by the constraints, below.
-    * Basis *none*: one and two rounds.  No conflict: *bounded*, "no
-      number", with the breaches.
+    Explicit-state fallback rules:
+        * *Safety* (R-17A-1): any conflict yields ``UNSAFE``. ``NOT_NEEDED``
+          searches 1 enactment; ``PROVED`` searches rounds ``1 .. safety_top``
+          with symmetry reduction (the study, "Enabling by absence") and yields
+          ``SAFE`` on completion; ``ARGUED`` yields ``BOUNDED``
+          (``ARGUED_NUMBER``); ``NONE`` searches 1–2 rounds and yields
+          ``BOUNDED`` (``NO_NUMBER``). Finite key bounds clamp to domain size.
+        * *Liveness* (R-17A-3; proved in "Liveness: the bound, proved" and
+          "The lemma, the renaming and the values, proved", record 0019):
+            1. ``Basis.NONE``: ``NOT_LIVE`` (exact, empty run) if
+               :func:`~flint.verifier.history.never_together` holds (record
+               0022), else ``BOUNDED`` (``NO_NUMBER``).
+            2. Any safety conflict: ``BOUNDED`` (``NOT_SAFE``).
+            3. Any exact failure in a finished pass: ``NOT_LIVE`` (``EXACT``).
+            4. ``Basis.NOT_NEEDED``: ``LIVE`` if no limited state, else
+               ``BOUNDED`` (``NO_NUMBER``).
+            5. ``Basis.PROVED``: rounds ``1 .. min(|k|, 1 + 2*D)``; exact
+               failure, then bound failure (Claim B), else ``LIVE`` at the
+               final limit (Claim A).
+            6. ``Basis.ARGUED``: exact failures only, else ``BOUNDED``
+               (``ARGUED_NUMBER``).
+            7. Budget exhaustion: ``BOUNDED`` (``BUDGET``).
 
-    At the number a send kept back by the round limit is expected and does
-    not prevent *safe*: the study's deletion shows that a run needing more
-    rounds reaches its first conflict with fewer.  A key of a finite type
-    takes no more rounds than it has values, so the search stops there and
-    covers every round there is.  The series ends at the first search that
-    does not finish.
+    Constraint-verifier dispatch (record 0021):
+        * Single level / single round key: safety via
+          :func:`~flint.verifier.constraints.safety.safety` for ``1 .. safety_top``;
+          once ``SAFE``, liveness via :func:`~flint.verifier.constraints.sets.one_enactment`
+          (no round key), :func:`~flint.verifier.constraints.sets.one_round` (if
+          :func:`~flint.verifier.constraints.autonomy.disturbance` returns ``None``),
+          or :func:`~flint.verifier.constraints.histories.liveness`.
+        * Multi-key chain (record 0024): safety via
+          :func:`~flint.verifier.constraints.safety.series`; once ``SAFE``,
+          liveness via :func:`~flint.verifier.constraints.sets.one_child`
+          (``ONE_PATH``, ``ONE_CHILD_OF_THE_TASK``, or ``SERIES``).
+        * Two sibling kinds (record 0025): safety via
+          :func:`~flint.verifier.constraints.safety.series` (both kinds raised
+          together); once ``SAFE``, liveness via
+          :func:`~flint.verifier.constraints.sets.chain_liveness` (``SERIES``).
 
-    **Liveness** (R-17A-3), judged in the words of the module's doc, by
-    these rules in this order:
+    All per-key vectors in the returned verdicts are mapped from depth order to
+    protocol key order (:func:`~flint.verifier.rounds.round_keys`).
 
-    1. Basis *none*: *bounded*, "no number", with no search; except when
-       no task can ever exist (:func:`~flint.verifier.history.never_together`,
-       record 0022): the entry keys are not all ``@external`` and no message
-       carries them all.  Then *not live*, exact, with the empty run: its
-       witness has one :class:`Unbound`, the empty binding lacking the entry
-       keys.
-    2. A conflict in any search made, by either verdict: *bounded*, "not
-       safe", also when an earlier limit had settled liveness by the rules
-       below.  The search does not explore past a conflict, so nothing is
-       judged.
-    3. An exact failure in any finished search: *not live*, exact, whatever
-       the basis, with the first stuck state in the search's order.
-    4. Basis *not needed*: one search.  No exact failure and no limited
-       state: *live*.  A limited state: *bounded*, "no number".
-    5. Basis *proved*: round limits 1 up to the liveness search number
-       ``1 + 2D``, a key of a finite type no further than its values.  After
-       each finished search, an exact failure (rule 3), or else a failure
-       through the bound gives *not live*, by the bound, with the first in
-       the search's order.  At the last limit with neither: *live*.  For an
-       unlimited round key the states judged there are exactly those with at
-       most ``1 + D`` rounds, and by Claim A of the study ("Liveness: the
-       bound, proved") a failure with more rounds implies one with at most
-       ``1 + D``; a finite key has every value used there, so nothing is
-       kept back and the search is exact.
-    6. Basis *argued*: round limits 1 up to the largest liveness search
-       number.  Exact failures only; at the last limit with none, *bounded*,
-       "argued number".
-    7. A search that does not finish ends the series: *bounded*, "budget",
-       with how far the searches got (:attr:`Liveness.searched`,
-       :attr:`Liveness.judged`).
+    Args:
+        protocol: Protocol definition to verify.
+        max_states: Per-pass budget (states for BFS; supports or sets/cuts for
+            constraints).
 
-    *Live* and *not live* rest on the search, and for a proved basis on the
-    bound on rounds, proved in the study's "Liveness: the bound, proved" and
-    "The lemma, the renaming and the values, proved" (record 0019).  The
-    argued basis has no proof: only an exact failure is reported for it.
+    Returns:
+        Tuple ``(safety, liveness)``.
 
-    **Safety by constraints** (record 0021).  For a protocol the constraints
-    cover (:func:`~flint.verifier.constraints.machine.coverage`), the safety
-    verdict is not the search's: the same round limits, 1 up to the number,
-    are each decided by :func:`flint.verifier.constraints.safety.safety`, a
-    conflict giving *unsafe*, the last limit with none *safe*, a limit that
-    reaches the budget *bounded*, "budget".  Each of its
-    :class:`Searched` counts the candidate supports tried, not states.
-
-    **Liveness by the constraints** (record 0021).  For a covered protocol
-    liveness is not the search's either, and is decided one of three ways,
-    read from the protocol (:attr:`Liveness.by`), once safety is *safe*:
-
-    * one key level: :func:`~flint.verifier.constraints.sets.one_enactment`, in
-      one :class:`Searched` of round limit 1 counting the sets examined;
-    * a round key where :func:`~flint.verifier.constraints.autonomy.disturbance`
-      certifies that no round can change what the task may send:
-      :func:`~flint.verifier.constraints.sets.one_round`, likewise;
-    * any other round key: :func:`~flint.verifier.constraints.histories.liveness`,
-      the walk over send and receive histories through the series of rule 6,
-      with its priorities, one :class:`Searched` for each limit walked,
-      counting the histories visited and the sets examined there, the one
-      budget counted over the whole series.  :attr:`Liveness.judged` is the
-      limit at the last value of a finite round key, otherwise the limit
-      less ``D``.
-
-    Each gives *live*, *not live* exact or by the bound with its replayed run,
-    or *bounded*, "budget".  An unsafe safety verdict gives *bounded*, "not
-    safe", and one at its budget *bounded*, "budget", with no liveness asked.
-    The search is made only for a protocol that is not covered.
-
-    **A chain** (record 0024): a covered protocol with two round keys or more.
-    *Safety* is :func:`flint.verifier.constraints.safety.series`, each of its
-    points one :class:`Searched` (its capacities, the candidate supports
-    tried, finished): a conflict is *unsafe*, every point finished with none
-    *safe*, a point at its budget *bounded*, "budget"; :attr:`Safety.needed`
-    is the series' bounds.  *Liveness*, once safety is *safe*, is
-    :func:`flint.verifier.constraints.sets.one_child`, each of its points one
-    :class:`Searched` (its capacities, the sets examined, finished), and
-    :attr:`Liveness.by` its way: ``one path``, ``one child of the task`` or
-    ``series``; the way the certificate gives when liveness is not asked.
-    No failure is *live*; a failure is *not live*, exact or by the bound;
-    unfinished is *bounded*, "budget".  :attr:`Liveness.judged` is, for each
-    round key, the most children of a parent within which the states of a
-    finished walk were judged; :attr:`Liveness.count` is ``D`` of each level,
-    :attr:`Liveness.search_to` and :attr:`Liveness.report_to` each level's
-    degrees (:func:`flint.verifier.constraints.sets.degrees`), and the witness's
-    :attr:`Witness.rounds` the most children any parent has of each round
-    key in its state.  :attr:`Safety.searched` and :attr:`Liveness.searched`
-    follow the one rule, the rounds of the last finished search: for a
-    failure by the series the point that decided it.  The most of each level
-    taken apart would name counts no one walk covered, since the walk with
-    one child of the task and the full numbers below it comes before the
-    series' points.  The constraints answer in the chain's order, by depth; every
-    list here is in the protocol's order of keys
-    (:func:`~flint.verifier.rounds.round_keys`), mapped by key name.
-
-    **Two kinds of round** (record 0025): a covered protocol whose
-    :attr:`~flint.verifier.rounds.Rounds.kinds` are given, told from a chain by
-    ``rounds``, not by the number of round keys.  Safety is the series as
-    for a chain, both kinds raised together; liveness, once safety is *safe*,
-    is :func:`flint.verifier.constraints.sets.chain_liveness`, the series with
-    no certificate before it, and :attr:`Liveness.by` is ``series``.  The
-    counts, degrees, judged and searched rounds and the witness's rounds are
-    a chain's, each kind's of children of the task.
-
-    A refusal with no conflict before it, in a search either verdict makes,
-    is one the draft says a safe protocol never has: :class:`NoVerdict`.
+    Raises:
+        ValueError: If ``max_states < 1``.
+        NoVerdict: If explicit-state search encounters an unexpected refusal
+            before any safety conflict.
     """
     return _Verdicts(protocol, max_states).decide()
 
 
 class _Verdicts:
-    """The two verdicts of one protocol being decided (:func:`verdicts`).
-
-    It holds what every step of the decision reads and adds to: the number
-    of rounds, the searches made so far for each verdict, and the two
-    verdicts once they are reached.  :meth:`decide` takes the route that the
-    shape of the protocol's keys asks for.
-    """
+    """Stateful orchestrator computing ``(Safety, Liveness)`` for a single protocol."""
 
     protocol: Protocol
     max_states: int
     number: Rounds
     counts: tuple[KeyCount, ...]
     keys: tuple[str, ...]
-    """The round keys, in the protocol's order of keys."""
+    """Protocol round keys in protocol key order."""
     count: int | None
-    """The largest count of a round key; none when there is no round key."""
+    """Maximum ``D`` count across round keys, or ``None`` for single-level protocols."""
     safety_searches: list[Searched]
     liveness_searches: list[Searched]
     judged: list[tuple[int, ...]]
@@ -1311,30 +1123,30 @@ class _Verdicts:
         self.safety_by = SafetyBy.SEARCH
         self.liveness_by = LivenessBy.SEARCH
 
-    # -- small helpers ---------------------------------------------------------
+    # -- helpers ---------------------------------------------------------------
 
     @staticmethod
     def _per_key(numbers: list[int]) -> tuple[int, ...] | None:
         return tuple(numbers) if numbers else None
 
     def _each(self, n: int) -> tuple[int, ...]:
-        """*n* for every round key: a number the search takes for all."""
+        """Broadcast scalar bound ``n`` across all round keys."""
         return tuple(n for _ in self.keys)
 
     @staticmethod
     def _most(lists: list[tuple[int, ...]]) -> tuple[int, ...] | None:
-        """For each round key, the most of *lists*; none for no list."""
+        """Compute element-wise maximum across per-key tuples, or ``None`` if empty."""
         return tuple(max(column) for column in zip(*lists, strict=True)) if lists else None
 
     def _searched(self, searches: list[Searched]) -> tuple[int, ...]:
-        """The rounds of the last finished search; 0 for each for none."""
+        """Return capacities of the last finished pass, or zeros if none finished."""
         for made in reversed(searches):
             if made.finished:
                 return made.rounds
         return self._each(0)
 
     def _safe(self, verdict: Verdict, reason: Reason | None = None, conflict: Conflict | None = None) -> Safety:
-        """A safety verdict, with what was searched for it so far."""
+        """Construct a :class:`Safety` verdict from accumulated search state."""
         return Safety(
             verdict, reason, self.number.basis, self.needed, self.number.breaches, tuple(self.safety_searches),
             self._searched(self.safety_searches), conflict, self.safety_by,
@@ -1343,14 +1155,14 @@ class _Verdicts:
     def _live(
         self, verdict: Life, rests: Rests | None = None, reason: Reason | None = None, witness: Witness | None = None
     ) -> Liveness:
-        """A liveness verdict, with what was searched for it so far."""
+        """Construct a :class:`Liveness` verdict from accumulated search state."""
         return Liveness(
             verdict, rests, reason, self.number.basis, self._per_key([c.count for c in self.counts]), self.to_search,
             self.to_report, tuple(self.liveness_searches), self._searched(self.liveness_searches), self._most(self.judged),
             witness, self.liveness_by,
         )
 
-    # -- the decision ------------------------------------------------------------
+    # -- decision routing --------------------------------------------------------
 
     def decide(self) -> tuple[Safety, Liveness]:
         self._start_from_the_basis()
@@ -1366,8 +1178,7 @@ class _Verdicts:
         return self.safety, self.liveness
 
     def _start_from_the_basis(self) -> None:
-        """What the basis of the number settles before any search: how
-        many rounds each series goes up to."""
+        """Initialize safety/liveness round limits and handle ``Basis.NONE`` liveness upfront."""
         protocol, number, counts = self.protocol, self.number, self.counts
         if number.basis is Basis.NOT_NEEDED:
             self.needed, self.safety_top, self.liveness_top = self._each(1), 1, 1
@@ -1390,9 +1201,7 @@ class _Verdicts:
                 self.liveness_top = max(c.liveness_search for c in counts)
 
     def _by_constraints_of_a_chain_or_two_kinds(self, covered: Covered) -> None:
-        """Both verdicts of a covered protocol whose round keys are a chain
-        of two or more, or two kinds: safety by the series of the
-        constraints, liveness by the sets."""
+        """Decide both verdicts for a covered multi-key chain or two-kind protocol via constraints."""
         protocol, max_states, keys = self.protocol, self.max_states, self.keys
         chain = covered.round_keys
         self.safety_by = SafetyBy.CONSTRAINTS
@@ -1414,8 +1223,7 @@ class _Verdicts:
             self._liveness_of_a_chain(chain)
 
     def _liveness_not_asked_of_a_chain(self, chain: tuple[str, ...]) -> None:
-        """Safety was not shown, so liveness is bounded; the way that would
-        have decided it is still named."""
+        """Record bounded liveness when chain/two-kind safety failed, while naming the prospective liveness method."""
         found = None if self.number.kinds else certificate(self.protocol, chain)
         self.liveness_by = (
             LivenessBy.SERIES if found is None
@@ -1448,9 +1256,7 @@ class _Verdicts:
             self.liveness = self._live(Life.NOT_LIVE, rests=rests, witness=replace(w, rounds=_children(w, chain, keys)))
 
     def _by_constraints_of_one_round_key(self, covered: Covered) -> None:
-        """Both verdicts of a covered protocol with one round key, or none:
-        safety by the constraints at each number of rounds, liveness by the
-        way that fits the protocol."""
+        """Decide both verdicts for a covered single-level or single-round-key protocol via constraints."""
         protocol, max_states = self.protocol, self.max_states
         inner = covered.round_keys[0] if covered.round_keys else None
         self.safety_by = SafetyBy.CONSTRAINTS
@@ -1518,9 +1324,7 @@ class _Verdicts:
             self.liveness = self._live(Life.NOT_LIVE, rests=rests, witness=found.witness)
 
     def _by_search(self) -> None:
-        """Each verdict that is still open, by the search under LoST: one
-        search for each number of rounds, with its graph while liveness
-        still needs one."""
+        """Resolve any remaining undecided verdicts via explicit-state LoST BFS."""
         n = 0
         while self.safety is None or self.liveness is None:
             n += 1
@@ -1536,8 +1340,7 @@ class _Verdicts:
                 self.liveness = self._liveness_after(found, n)
 
     def _safety_after(self, found: Outcome, n: int) -> Safety | None:
-        """The safety verdict after the search of *n* rounds, or none when
-        the series goes on."""
+        """Evaluate whether pass ``n`` settles safety, returning :class:`Safety` or ``None`` to continue."""
         basis = self.number.basis
         if found.conflict is not None:
             return self._safe(Verdict.UNSAFE, conflict=found.conflict)
@@ -1552,8 +1355,7 @@ class _Verdicts:
         return None
 
     def _liveness_after(self, found: Outcome, n: int) -> Liveness | None:
-        """The liveness verdict after the search of *n* rounds, or none
-        when the series goes on."""
+        """Evaluate whether pass ``n`` settles liveness, returning :class:`Liveness` or ``None`` to continue."""
         basis = self.number.basis
         if found.conflict is not None:
             return self._live(Life.BOUNDED, reason=Reason.NOT_SAFE)
@@ -1576,26 +1378,24 @@ class _Verdicts:
         return None
 
 
-# -- the texts of runs ------------------------------------------------------------
+# -- trace formatting -----------------------------------------------------------
 
 
 def bindings_text(values: Mapping[str, Any]) -> str:
-    """A binding as the verifier's texts give it: ``k=v, …`` by name, each
-    value its canonical JSON (RFC 8785)."""
+    """Format a parameter binding mapping as sorted ``k=v`` pairs using RFC 8785 canonical JSON."""
     return ", ".join(f"{k}={canonical_json(values[k]).decode()}" for k in sorted(values))
 
 
 def step_text(step: Step) -> str:
-    """A step as the verifier's texts give it: ``send Offer(id="id_0")``."""
+    """Format a single run step as ``<move> <Message>(<keys>)``."""
     return f"{step.move} {step.message}({bindings_text(step.keys)})"
 
 
 def run_text(run: Sequence[Step]) -> str:
-    """A run as the verifier's texts give it: its steps joined by `` > ``."""
+    """Format a sequence of run steps joined by `` > ``."""
     return " > ".join(step_text(s) for s in run)
 
 
 def safety_under_lost(protocol: Protocol, *, max_states: int) -> Safety:
-    """The safety verdict of *protocol* under LoST alone: the first of the
-    two verdicts of :func:`verdicts`."""
+    """Return only the LoST :class:`Safety` verdict for ``protocol`` (shorthand for ``verdicts(...)[0]``)."""
     return verdicts(protocol, max_states=max_states)[0]

@@ -1,120 +1,76 @@
-"""Safety by constraints: the first conflict of one task at a limit of
-rounds, or of a chain of keys or two kinds of round at their capacities, and
-the series of limits that decides the safety of a chain or of two kinds
-(records 0021, 0024 and 0025; the proofs' A3, "Safety search design and its
-limits" and "Pruning a first-conflict query by its possible predecessors";
-for a chain, sections 2.2 and 2.4 of ``docs/theory/key_shapes_proofs.md``,
-"part 2"; for two kinds, its sections 2.4 and 4.1).
+"""Constraint-based first-conflict safety verification for covered protocols.
 
-Section names are those of ``docs/theory/verifying_by_constraints_proofs.md``
-("the proofs").  The vectors are ``tests/wire/vectors/safety.json`` and
+Implements single-limit safety queries (:func:`safety`) and multi-level capacity
+series (:func:`series`) for single-level, single-round-key, chain, and two-kind
+protocols (records 0021, 0024, and 0025). Proofs reside in
+``docs/theory/verifying_by_constraints_proofs.md`` (A3, "Safety search design
+and its limits", "Pruning a first-conflict query by its possible predecessors",
+"Solving the first-conflict question", "Copy symmetry and the last safety
+limit") and ``docs/theory/key_shapes_proofs.md`` (part 2, sections 2.2, 2.4,
+and 4.1). Conformance vectors live in ``tests/wire/vectors/safety.json`` and
 ``tests/wire/vectors/chain_safety.json``.
 
-The machine is :class:`~flint.verifier.constraints.machine.Machine`: a limit of
-rounds of the round key and, for a chain, the capacity of each level below
-it, how many children each parent has, or for two kinds, how many children
-of the second kind the task has.  With no level below, everything here
-is the machine of one round key, slot for slot and choice for choice.
+Rival pairs:
+    A safety conflict (R-17A-1, R-17A-8) corresponds to an ordered pair of
+    same-position slots with distinct senders that share an ``out`` parameter,
+    where the first is sent earlier and the second is the final send of the
+    run. For a shared minted key, the second takes the first's key value and
+    its sender must not have observed that value. By copy symmetry (A1; part 2,
+    A2 step 5), the first slot is canonicalized to child index 0 at every step
+    of its path. Pairs are evaluated in ``(first, second)`` slot order. If no
+    parameter has multiple senders, there are no pairs and the protocol is
+    immediately safe (A4, independent of key shape).
 
-**The pairs.**  A conflict (R-17A-1, R-17A-8) is the send of a second
-producer: an ordered pair of slots at one position (both task-level, both in
-one round, or both at one position of a chain or of one kind) whose messages
-have different senders and bind a parameter ``out`` in common, the first
-sent earlier, the second the last send of the run.  When the two mint a key
-in common the second takes the first's value of it, and its sender must not
-have observed that value.  The first of a pair is a task-level slot or a slot at the first
-child of each parent on its path (round 0, step 0 of round 0, and so on):
-any witness can be renamed so (A1; for a chain, part 2's A2, step 5: the
-children of each parent can be permuted on their own, each with the tree
-under it).  Pairs are tried in the order of their first slot, then of their
-second.  A protocol whose parameters each have one sender has no pair and is
-safe (A4, which needs no shape of keys).
+Possible-predecessor pruning ("Pruning a first-conflict query by its possible
+predecessors"):
+    * Positive closure (:func:`closure`, Lemma 1): least fixed point adding
+      every non-impossible slot send whose inputs all have reached teachers
+      (plus its receipt if allowed).
+    * Possible events (Lemma 2): iteratively prunes any slot whose send cannot
+      be taught in the closure obtained after removing its own send and
+      forbidden observations.
+    * Per-pair prefix (Lemma 3): removes the second slot's send, forbidden
+      observations, and (for key pairs) sender observations of the contested
+      key; retains the pair iff the resulting closure contains the first send
+      and teaches all inputs of the second.
 
-**The filter** ("Pruning a first-conflict query by its possible
-predecessors").  The *positive closure* of a set of events adds, until
-nothing changes, the send of every slot not impossible whose teachers each
-meet what was added, with its receipt when the receipt is in the set
-(Lemma 1).  Starting from every event, the *possible* events are the
-closure, less, while any is found, every slot whose send could not be
-taught from the closure of the possible events without its send and its
-forbidden observations (Lemma 2).  A pair is kept only when the closure of
-the possible events, without the second's send, its forbidden observations
-and, for a key, its sender's observations of that key, holds the first's
-send and teaches the second (Lemma 3); the events it may use are that
-closure and the second's send.
+Support search (A3, "Solving the first-conflict question"):
+    Searches M1-closed event supports depth-first (LIFO) starting from
+    ``{send(first), send(second)}``. Each support is checked for admissibility
+    (no impossible slots, no M4 dual-mint violations except the rival key pair
+    itself, and no forbidden key observation for key pairs) and greedily
+    scheduled with ``send(second)`` last under M1–M3. A complete schedule is
+    replayed via :meth:`~flint.verifier.constraints.machine.Machine.replay`; an
+    incomplete schedule branches on allowed teachers outside the support,
+    symmetry-broken to the first unoccupied child at the first unoccupied
+    ancestor position and child 0 below it (A1; part 2, A2 step 5).
 
-**The search for a support** (A3, "Solving the first-conflict question").
-A *support* is a set of events closed under M1.  It begins with the two
-sends of the pair, and is tried, depth first, the last one pushed first:
+Chains and two kinds at depth (part 2, section 2.4):
+    Lemmas 1–3 and parent-wise copy symmetry carry over unchanged to chains
+    (part 2 A1, A2 step 5, A3: "Otherwise no local observation at or below that
+    child agrees and the other guards reduce to the fresh row") and to two
+    sibling kinds (section 2.4, "The sibling table: pruning, renaming and the
+    series"), where positions tag each step with its kind so child-0
+    canonicalization and first-unused-child selection operate independently per
+    kind.
 
-* it is refused when it holds an impossible slot, two slots that mint one
-  key in one round (M4; the second of a pair on a key is exempt), or, for a
-  pair on a key, an observation of that key at the second's sender;
-* otherwise its events are ordered: the second's send last, a receipt after
-  its send (M1), a send before every forbidden observation of it (M3), and
-  a send once each of its inputs has a teacher placed (M2).  In each pass
-  every event that can be placed is placed, least first;
-* when every event is placed, the order is replayed
-  (:meth:`~flint.verifier.constraints.machine.Machine.replay`) and its first
-  conflict is the answer;
-* when a pass places nothing, every teacher outside the support of a send
-  that lacks one, among the events the pair may use, extends the support by
-  itself and its send, least first; a teacher in a round no event of the
-  support is in counts only for the first such round (A1, renaming).  In a
-  chain this is read at each parent: going down the teacher's path, at the
-  first position no event of the support is at or under, the teacher counts
-  only if that position is the first such child of its parent and the
-  teacher's path below it takes the first child at every level.
+Capacity series (:func:`series`):
+    * Chain (:attr:`~flint.verifier.rounds.Rounds.chain`): per-parent bound is
+      ``min(n, 1 + D)`` (part 2, section 2.2). Starts at ``(1, ..., 1)`` and
+      increments the deepest level still below its bound until all bounds are
+      reached (``(1, 1), (1, 2), ..., (1, b2), (2, b2), ...``).
+    * Two kinds (:attr:`~flint.verifier.rounds.Rounds.kinds`): per-task bound
+      is ``min(n_j, 1 + d_j)`` (section 4.1). Both kinds advance together as
+      ``min(t, b_j)``.
 
-**At depth.**  The filter and the renaming are used for a chain as for one
-round key, on these grounds.  The filter's Lemmas 1 and 2 use only the scope
-table and M1 to M3, which part 2's A1 gives row by row for a chain; Lemma 3
-uses that a rival mint's sender has observed nothing at or under the earlier
-child and that its other guards are those of a fresh mint, which part 2's A3
-proves at every depth ("Otherwise no local observation at or below that
-child agrees and the other guards reduce to the fresh row").  The renaming,
-the first of a pair at the first children and a teacher in the first unused
-child, is "Copy symmetry and the last safety limit" read at one parent: part
-2's A2, step 5, proves that permuting the children of each parent, each with
-its tree, keeps every teacher set, and the pruning theorem's argument that
-the first unused copy survives the filter is the same permutation.
+    Each point runs :func:`safety` with its own ``max_states`` budget. The
+    series stops at the first conflict (not necessarily the shortest run) or
+    the first unfinished point.
 
-**Two kinds** (section 2.4, "The sibling table: pruning, renaming and the
-series").  The filter and the renaming hold for the sibling table, read as
-that section requires of the code: a position names the kind of each step,
-and two positions are one only when their kinds are; the first of a pair is
-at copy index zero of its own kind, the test looking at the index alone, so
-the first child of the second kind is eligible though it is laid out after
-the first kind's; and the first unused child is taken for the task and each
-kind on its own, never from a pool of both kinds' indices.  The two kinds
-then need nothing here the chain does not: a kind is a level with the task
-as its one parent.
-
-**The series** (:func:`series`).  For a protocol whose keys form a chain
-(:attr:`~flint.verifier.rounds.Rounds.chain`, the first round key under the task,
-each under the one before), the bound of each level is ``min(n, 1 + D)``,
-``n`` the number of values of its key's type and ``D`` its count
-(:class:`~flint.verifier.rounds.KeyCount`), children of each parent (part 2,
-section 2.2's safety theorem).  The series begins with one child at every
-level and raises, one at a time, the deepest level below its bound, until
-every level is at its bound: ``(1, 1), (1, 2), …, (1, b2), (2, b2), …``.
-Each point is decided by :func:`safety`, with its own budget; the series
-ends at the first conflict, which is the verdict's run, or at the first point
-that does not finish; every point before a conflict was decided with none.
-With one round key it is the series of :func:`flint.verifier.search.verdicts`:
-rounds 1 up to the number.  For two kinds of round
-(:attr:`~flint.verifier.rounds.Rounds.kinds`) the bound of each kind is
-``min(n_j, 1 + d_j)`` children of the task, ``d_j`` section 4.1's count
-(:attr:`~flint.verifier.rounds.Rounds.keys`), senders included; both kinds are
-raised together, at the ``t``-th point each has ``min(t, b_j)``.  The series
-reports the first point that admits a conflict, not a shortest run.
-
-**The budget** is ``max_states``, counted in *candidate supports*: each
-support the search takes from its stack that it has not tried before for the
-same pair counts one, refused or not, over all pairs of one limit.  When one
-more would pass the budget, the search stops: not finished.  The count is
-the same in every run for the same protocol.  Nothing else is counted and
-no clock is read.
+Budget:
+    ``max_states`` counts unique candidate supports popped from the DFS stack
+    across all pairs at a single limit, whether admissible or not. Exceeding
+    the budget terminates with ``finished=False``. Deterministic across runs.
 """
 
 from __future__ import annotations
@@ -131,14 +87,20 @@ from flint.verifier.constraints.machine import Machine, Position, indices
 
 @dataclass(frozen=True)
 class Found:
-    """What the safety search at one limit found."""
+    """Result of a single-limit constraint safety query.
+
+    Attributes:
+        conflict: Replayed and minimized first conflict, or ``None``.
+        tried: Number of unique candidate supports evaluated.
+        finished: ``True`` if all rival pairs were decided within budget.
+    """
 
     conflict: Conflict | None
-    """The first conflict of a run, replayed, or none."""
+    """Replayed conflict witness, or ``None``."""
     tried: int
-    """The candidate supports tried (the module's doc)."""
+    """Candidate supports evaluated."""
     finished: bool
-    """Every pair was decided; false when the budget stopped the search."""
+    """Whether all pairs completed within budget."""
 
 
 @dataclass(frozen=True)
@@ -146,14 +108,12 @@ class _Pair:
     first: int
     second: int
     key: bool
-    """The two mint a key in common."""
+    """Whether the two rival slots mint a common key parameter."""
 
 
 @dataclass(frozen=True)
 class Limit:
-    """One point of a :func:`series`: the capacities of the chain's levels,
-    or of the two kinds, the candidate supports tried there, and whether it
-    finished."""
+    """Result for a single capacity point in :func:`series`."""
 
     capacities: tuple[int, ...]
     tried: int
@@ -162,35 +122,49 @@ class Limit:
 
 @dataclass(frozen=True)
 class Series:
-    """The safety of a chain, or of two kinds of round, through its series of
-    capacities (the module's doc): unsafe when :attr:`conflict` is given,
-    safe when every point finished with none, otherwise stopped by the
-    budget at the last point."""
+    """Aggregate result of multi-level safety verification (:func:`series`).
+
+    Unsafe if ``conflict`` is not ``None``, safe if every point finished with
+    no conflict, and budget-bounded otherwise.
+
+    Attributes:
+        chain: Chain round keys in depth order, or ``()`` for two kinds.
+        kinds: Sibling round keys in protocol order, or ``()`` for a chain.
+        bounds: Theoretical per-parent safety bounds ``min(n, 1 + D)`` or ``min(n, 1 + d)``.
+        limits: Per-point safety search records in evaluation order.
+        conflict: Minimized conflict witness from the final point, or ``None``.
+    """
 
     chain: tuple[str, ...]
-    """The round keys of a chain, the first under the task, each under the
-    one before; none with kinds."""
+    """Chain round keys in depth order; empty for two kinds."""
     kinds: tuple[str, ...]
-    """The two kinds of round under the task; none for a chain."""
+    """Sibling round keys in protocol order; empty for a chain."""
     bounds: tuple[int, ...]
-    """For each level, ``min(n, 1 + D)`` children of each parent; for each
-    kind, ``min(n, 1 + d)`` children of the task."""
+    """Per-parent safety bounds for each chain level or sibling kind."""
     limits: tuple[Limit, ...]
-    """Each point decided, in order."""
+    """Evaluated capacity points in order."""
     conflict: Conflict | None
-    """The first conflict of a run at the last point, replayed and reduced."""
+    """Minimized conflict witness from the terminating point, or ``None``."""
 
     @property
     def finished(self) -> bool:
-        """Every point was decided; false when the budget stopped one."""
+        """Return ``True`` if every evaluated point completed within budget."""
         return all(x.finished for x in self.limits)
 
 
 def series(protocol: Protocol, *, max_states: int) -> Series:
-    """The safety of one task of *protocol*, whose keys form a chain or two
-    kinds of round, each point of the series trying at most *max_states*
-    candidate supports (the module's doc).  Raises ``ValueError`` when they
-    form neither."""
+    """Decide safety of a chain or two-kind protocol across its capacity series.
+
+    Args:
+        protocol: Protocol whose keys form a chain or two sibling kinds.
+        max_states: Per-point candidate-support budget.
+
+    Returns:
+        A :class:`Series` summarizing bounds, evaluated points, and any conflict.
+
+    Raises:
+        ValueError: If the protocol's keys form neither a chain nor two kinds.
+    """
     number = number_of_rounds(protocol)
     keys = number.chain or number.kinds
     if not keys:
@@ -228,12 +202,23 @@ def safety(
     below: Sequence[tuple[str, int]] = (),
     beside: tuple[str, int] | None = None,
 ) -> Found:
-    """The first conflict of one task of *protocol* with at most *rounds*
-    rounds of the round key *inner* (none for one key level) and either,
-    under each round, the levels *below*, each a round key and how many
-    children each parent has of it, or *beside* the rounds a second kind of
-    round, its key and how many children the task has of it, trying at most
-    *max_states* candidate supports (the module's doc)."""
+    """Search for a first safety conflict at a fixed machine capacity configuration.
+
+    Args:
+        protocol: Covered protocol definition.
+        inner: First-level round key name, or ``None`` for a single-level protocol.
+        rounds: Capacity of ``inner``.
+        max_states: Maximum candidate supports to evaluate across all rival pairs.
+        below: Nested ``(key, capacity)`` levels for a chain.
+        beside: Optional sibling ``(key, capacity)`` for two kinds of round.
+
+    Returns:
+        A :class:`Found` object with any replayed conflict, support count, and
+        completion flag.
+
+    Raises:
+        ValueError: If ``max_states < 1`` or machine capacities are invalid.
+    """
     if max_states < 1:
         raise ValueError(f"max_states must be at least 1, not {max_states}")
     machine = Machine(protocol, inner, rounds, below, beside)
@@ -281,7 +266,7 @@ def _pairs(machine: Machine) -> list[_Pair]:
 
 
 def closure(machine: Machine, allowed: int) -> int:
-    """The positive closure of *allowed* (the module's doc)."""
+    """Compute the positive event closure of ``allowed`` (Lemma 1)."""
     pending = [i for i in range(len(machine.slots)) if allowed >> (2 * i) & 1 and not machine.impossible >> i & 1]
     reached = 0
     while pending:
@@ -298,7 +283,7 @@ def closure(machine: Machine, allowed: int) -> int:
 
 
 def _possible(machine: Machine) -> int:
-    """The events that can occur in a run up to its first conflict (Lemma 2)."""
+    """Compute the bitmask of events reachable prior to a first conflict (Lemma 2)."""
     possible = (1 << (2 * len(machine.slots))) - 1
     while True:
         possible = closure(machine, possible)
@@ -316,7 +301,7 @@ def _possible(machine: Machine) -> int:
 
 
 def _prefix(machine: Machine, possible: int, pair: _Pair) -> int:
-    """The events a witness of *pair* may use, or none (Lemma 3)."""
+    """Compute the bitmask of events usable in a conflict witness for ``pair``, or ``0`` if pruned (Lemma 3)."""
     first = 1 << (2 * pair.first)
     second = 1 << (2 * pair.second)
     if not possible & first or not possible & second:
@@ -342,8 +327,7 @@ def _admissible(machine: Machine, support: int, pair: _Pair) -> bool:
 
 
 def _schedule(machine: Machine, support: int, pair: _Pair) -> tuple[list[int] | None, int]:
-    """An order of *support* with the second's send last, or none and the
-    teachers outside it of the sends that lack one."""
+    """Schedule ``support`` with ``send(pair.second)`` last, or return ``(None, missing_teachers)``."""
     last = 2 * pair.second
     before = dict.fromkeys(indices(support), 0)
     before[last] = support ^ (1 << last)
@@ -384,9 +368,7 @@ def _extensions(machine: Machine, support: int, teachers: int) -> list[int]:
 
 
 def _first_unused(occupied: set[Position], v: Position) -> bool:
-    """Whether *v* is the representative of its class under renaming: at the
-    first position on its path that is not *occupied*, the first child of its
-    parent not occupied, and the first child at every level below it."""
+    """Return whether ``v`` is canonical under child renaming relative to ``occupied`` positions."""
     for d in range(1, len(v) + 1):
         if v[:d] in occupied:
             continue

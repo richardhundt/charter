@@ -1,53 +1,48 @@
-"""A protocol as a document: a head and a body.
+"""Protocol document representation, validation, and reference loader.
 
-A protocol travels as data, a JSON document of two members::
+A protocol travels as a two-key JSON document::
 
     {"head": {"hash": "sha256:...", "roleTypes": {...}, "instructions": {...}, "annotations": {...},
               "verdicts": [...]},
      "body": {"form": "flint.protocol/1", "name": ..., "roles": [...], ...}}
 
-* The **body** is the canonical form of the protocol
-  (:meth:`flint.model.protocol.Protocol.to_body`): the protocol's meaning and
-  nothing of its text.  The protocol's hash is the hash of the body alone,
-  and the rules, the verifier and the engine read only the body.
-* The **head** holds what travels with the protocol and is not part of its
-  identity: ``hash``, the hash of the body; ``roleTypes``, the body of each
-  role type's declaration, by the type's name; ``instructions``, each
-  message's instruction, by the message's name; ``annotations``, the
-  passed-through annotations a parameter carries, by the parameter's name
-  and then the annotation's, each with its JSON argument or ``null`` for
-  none; ``verdicts``, what verifiers have said of the protocol, each in
-  the form of :mod:`flint.document.verdict`.  Changing the head does not
-  change the hash.
+- **body**: Canonical semantic representation of the protocol
+  (:meth:`flint.model.protocol.Protocol.to_body`), stripped of surface syntax.
+  The protocol content hash is computed strictly over ``body``; semantic rules,
+  verifiers, and the engine read ``body`` only.
+- **head**: Non-identity metadata accompanying the protocol: ``hash`` (hash of
+  ``body``), ``roleTypes`` (role-type declaration entries keyed by type name),
+  ``instructions`` (message instructions keyed by message name),
+  ``annotations`` (pass-through parameter annotations keyed by parameter then
+  annotation name, mapped to a JSON argument or ``null``), and ``verdicts``
+  (verifier verdicts conforming to :mod:`flint.document.verdict`). Editing
+  ``head`` leaves the content hash unchanged.
 
-What is here:
+Package contents:
+    - :class:`ProtocolDocument` (:mod:`flint.document.document`): Pairs a
+      :class:`~flint.model.protocol.Protocol` with its head, parses and
+      validates documents from JSON values or text, serializes documents, and
+      appends verdicts without requiring any verdict to be present.
+    - :func:`load`, :func:`load_text`, :func:`check`, :func:`check_text`
+      (:mod:`flint.document.loader`): Reference loader enforcing ``CONF-4``
+      (requiring a safety verdict) and structured conformance reporting
+      (``CONF-7``).
+    - :mod:`flint.document.verdict`: Verdict schema validation (``VER-1`` to
+      ``VER-5``).
+    - :mod:`flint.document.types`: ``TypedDict`` definitions for document,
+      head, verdict, and loader answer shapes.
 
-* :class:`ProtocolDocument` (:mod:`flint.document.document`) holds a
-  protocol and its head.  It reads a document from a JSON value or from
-  text, checks the head against the protocol, writes the document, and
-  adds a verdict.  It asks for no verdict.
-* :func:`load` and :func:`load_text` (:mod:`flint.document.loader`) are the
-  reference loader: they read a document and refuse it unless a verdict in
-  its head shows the protocol safe.  :func:`check` and :func:`check_text`
-  give the loader's answer as data: accepted, or refused with the rules of
-  the specification that the document breaks.
-* :mod:`flint.document.verdict` is the form of a verdict, and
-  :mod:`flint.document.types` describes the shape of each form as a typed
-  dictionary.
+Callers needing only the canonical body (such as verifiers or engines) can use
+:meth:`flint.model.protocol.Protocol.from_body` directly. This package imports
+neither the AIL front end nor the verifier so loaders remain self-contained and
+portable.
 
-A body alone is read by :meth:`flint.model.protocol.Protocol.from_body`:
-what a verifier or an engine needs.
-
-This package reads documents only.  It imports nothing of the language and
-nothing of the verifier: a loader can be read, and ported, without either.
-
-**One protocol has one body.**  A body is accepted only when it is exactly
-the canonical form of the protocol it describes, as a JSON value: each list
-in the order of names (the values of an enumeration in their own order), and
-a member that is false or empty left out.  A body that describes a protocol
-in any other way is refused, with the first place where it differs.  So two
-documents of one protocol have equal bodies, and the hash in the head is the
-hash of the body as it is written.
+Canonical body invariant:
+    Each protocol has a unique canonical body JSON value: lists are sorted by
+    name (except enum values, which preserve declaration order), and false or
+    empty optional fields are omitted. Non-canonical bodies are rejected at the
+    first mismatch, guaranteeing that ``head.hash`` hashes the exact serialized
+    body.
 """
 
 from flint.document.document import ProtocolDocument, annotation_refusal

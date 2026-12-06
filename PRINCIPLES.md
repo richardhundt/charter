@@ -1,29 +1,29 @@
 # Principles
 
-Read this before any design discussion and before changing behaviour. A proposal that breaks one of these is raised with Richard first.
+Review these principles before any design discussion or behavioral change. Any proposal that conflicts with a principle requires explicit architectural review before proceeding.
 
-1. **A library, not a framework.** The engine is functions that take values and return values. Nothing registers with it and nothing runs inside it.
-2. **Pure.** `step`, `receive`, `enabled` and `verify` do no I/O, read no clock, hold no state between calls and hold no secret. For `step`, `receive` and `enabled` the same inputs give the same outputs in every implementation, equal as JSON values; the form of the state is part of the specification. `verify` has one reference implementation; its verdicts are recorded against the protocol's hash. A canonical form for hashing is defined once in the specification, outside the engine, so that two implementations hash the same state to the same value.
-3. **The caller owns the truth.** The engine's guarantees are statements about the record it was handed. Whether that record has what the agent sent and received, and whether the agent sends from one copy of it, is the caller's claim. Copying a record to simulate is a normal use.
-4. **Signals are data.** Nothing intercepts. There is no place to register something that could stop or change a step.
-5. **One language, no modes.** A protocol is in the language or it is refused, with the reason. There is no second, looser variant behind a switch.
-6. **A claim has a proof, or says it has none.** Each statement in the specification and the paper names what it rests on: proved (by whom, checked how), run, or argued. A hedge is replaced by a proof question.
-7. **Where we depart from BSPL and LoST, we say so.** `in`, `out`, `nil` and the key keep the papers' meaning. Each rule names its source. Appendix A of the specification lists each departure, with its place in the paper and the reason. A guarantee rests on a proof against the specification, not on the papers.
-8. **A rule has a vector.** Every rule of the specification comes with a test vector, and the vectors are what a second implementation is checked against.
-9. **Small.** Prefer removing to adding. The engine (`step`, `receive` and `enabled`, with their vectors) should be implementable in a weekend. The verifier and the loader are not held to that. Signing, hash chains, capsules and transports are optional documents and optional packages that depend on the core, never the reverse.
-10. **Borrowed code is copied.** No import of the Flint platform and no dependency on it. Copied code is cut down to what the language needs.
-11. **Fail loud.** A protocol the verifier has not shown safe is refused, with the reason: by the verifier, and by the reference loader when it is handed a protocol with no safe verdict for its hash. `step` does not check the verdict: it is unsigned, and that it is genuine is the caller's claim. Whether it completes is a verdict, returned as data: proved (and by what), refuted (with the run that sticks), or not established. The engine runs a safe protocol whatever that verdict says.
-12. **No GPL code or dependency.**
+1. **A library, not a framework.** The engine consists of functions that take values and return values. Nothing registers with it, and nothing runs inside it.
+2. **Pure and deterministic.** `step`, `receive`, `enabled`, and `verify` perform no I/O, read no clock, retain no state between calls, and hold no secrets. For `step`, `receive`, and `enabled`, identical inputs must produce JSON-equal outputs across every implementation; the state format is part of the specification. `verify` has a single reference implementation, and its verdicts are bound to the protocol's content hash. A canonical serialization for hashing is defined once in the specification, outside the engine, so independent implementations hash identical states to identical values.
+3. **The caller owns the truth.** The engine's guarantees apply strictly to the record it is handed. Ensuring that a record reflects what an agent actually sent and received—and that the agent sends from a single, unforked copy—is the caller's responsibility. Cloning a record to simulate future moves is a normal, supported use case.
+4. **Signals are data.** Outcomes are returned as values, never intercepted. There are no hooks, middleware, or callbacks that can halt or mutate an engine step.
+5. **One language, no modes.** A protocol either conforms to the language or is rejected with an explicit reason. Do not introduce compatibility flags, permissive switches, or relaxed dialects.
+6. **Every claim cites its evidence.** Every formal statement in the specification and accompanying papers must declare its basis: proved (by whom and checked how), empirically run, or argued. Never hedge; replace unverified assumptions with explicit proof questions.
+7. **Document every departure from BSPL and LoST.** `in`, `out`, `nil`, and keys preserve their meanings from the BSPL and LoST papers. Every rule cites its source, and Appendix A of the specification catalogs each departure with its paper reference and rationale. Guarantees rest on proofs against this specification directly, never on citations to the papers.
+8. **Every rule has a test vector.** Every normative rule in the specification ships with a corresponding test vector; the vector suite is the conformance target for independent implementations.
+9. **Small.** Prefer removing to adding. The core engine (`step`, `receive`, and `enabled`, passing its test vectors) must remain small enough to implement in a weekend; the verifier and loader are exempt from that budget. Signing, hash chains, capsules, and transports belong in optional specifications and packages that depend on the core—never the reverse.
+10. **Copy and trim borrowed code.** Do not import or depend on any host platform codebase. Any borrowed code is copied into the repository and pared down to only what the language requires.
+11. **Fail loud.** Any protocol the verifier has not proven safe is rejected with an explicit reason—both by the verifier and by the reference loader when handed a document lacking a safe verdict for its protocol hash. `step` does not verify the verdict: verdicts are unsigned, so authenticity is the caller's responsibility. Completion is returned as data—`proved` (and by what method), `refuted` (with a counterexample run that stalls), or `not established`—and the engine executes any safe protocol regardless of its completion verdict.
+12. **No GPL code or dependencies.** The repository contains no GPL-licensed code and takes no GPL-licensed dependencies.
 
 ## Tripwires
 
-Ask these before a design change. A "yes" means stop and talk first.
+Check every design change against these questions. A **yes** means stop and resolve the conflict before proceeding.
 
-1. Does it make the engine do I/O, read a clock, or remember something between calls?
-2. Does it let something stop or alter a step from outside?
-3. Does it add a mode, a flag, or a second way to say the same thing?
-4. Does it need two parties to agree on an order, or on which of two messages wins? That is consensus, and it is out of scope.
-5. Does it change what a BSPL construct means?
-6. Does it rest on an argument nobody has proved?
-7. Does it make the core depend on an adapter, a transport, a store or a key?
-8. Does it add a rule with no vector?
+1. Does it make the engine perform I/O, read a clock, or retain state between calls?
+2. Does it allow external code to intercept, block, or alter a step?
+3. Does it add a mode, a flag, or a second way to express the same construct?
+4. Does it require two parties to agree on message order or on which competing message wins? (That is consensus, and it is out of scope.)
+5. Does it change the meaning of a BSPL construct?
+6. Does it rely on an unproven claim?
+7. Does it make the core depend on an adapter, a transport, a data store, or a cryptographic key?
+8. Does it add a specification rule without a corresponding test vector?

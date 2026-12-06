@@ -1,10 +1,10 @@
-"""The normal form of a value: the form in which an accepted value is stored
-and compared.
+"""Canonical value normalization for storage and equality comparison.
 
-:func:`normalize_value` puts a value that the check accepted
-(:func:`flint.model.check.type_problem`) in its normal form.  A decimal and a
-timestamp have normal forms of their own (:func:`normalize_decimal`,
-:func:`normalize_datetime`); both work on the text and read no number.
+:func:`normalize_value` converts values that have already passed type validation
+(:func:`flint.model.check.type_problem`) into their canonical representation.
+Decimal and timestamp normalizers (:func:`normalize_decimal`,
+:func:`normalize_datetime`) operate purely on string representations to avoid
+floating-point rounding.
 """
 
 from __future__ import annotations
@@ -20,11 +20,7 @@ _PLAIN_DECIMAL_RE = re.compile(PLAIN_DECIMAL_PATTERN)
 
 
 def _normalized_plain(text: str) -> str:
-    """The normalised form of *text*, a plain decimal (an optional ``-``,
-    digits, and optionally a point and digits): no zero before the first
-    digit but the one before the point, no zero after the last digit behind
-    the point, no point with nothing behind it, and zero as ``0`` with no
-    sign."""
+    """Strip redundant leading/trailing zeros from a validated plain decimal string, normalizing ``-0`` to ``0``."""
     negative = text.startswith("-")
     body = text[1:] if negative else text
     whole, _, places = body.partition(".")
@@ -39,16 +35,22 @@ def _normalized_plain(text: str) -> str:
 
 
 def normalize_decimal(value: str) -> str:
-    """The normalised decimal string of *value*, a plain decimal.
+    """Normalize a plain decimal string without numeric conversion.
 
-    Optional ``-``, digits, optional ``.`` and digits; no exponent, no
-    leading zeros but the one before the point, no trailing zeros after
-    it, no trailing point, ``-0`` as ``0``.  The string is normalised as
-    text and never read as a number: a ``Decimal`` is always a string,
-    because a JSON number is a double and cannot carry exact digits.
+    Strips redundant leading integer zeros, trailing fractional zeros, and
+    trailing decimal points, and normalizes negative zero to ``"0"``. Operates
+    strictly on text because IEEE 754 doubles cannot preserve arbitrary decimal
+    precision.
 
-    Raises :class:`ValueError` for a string that is not a plain decimal and
-    :class:`TypeError` for anything that is not a string.
+    Args:
+        value: Plain decimal string (optional ``-``, digits, optional ``.digits``).
+
+    Returns:
+        Normalized plain decimal string.
+
+    Raises:
+        TypeError: If ``value`` is not a ``str``.
+        ValueError: If ``value`` does not match the plain decimal pattern.
     """
     if not isinstance(value, str):
         raise TypeError("a decimal is a string")
@@ -58,8 +60,7 @@ def normalize_decimal(value: str) -> str:
 
 
 def _days_in(year: int, month: int) -> int:
-    """The days of *month* in *year*: February has 29 in a leap year, a
-    year divisible by 4 and not by 100 unless by 400."""
+    """Return the number of days in ``month`` of Gregorian ``year``."""
     if month == 2:
         leap = year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
         return 29 if leap else 28
@@ -69,26 +70,19 @@ def _days_in(year: int, month: int) -> int:
 
 
 def _padded(number: int, width: int) -> str:
-    """*number*, which is not negative, in base ten with zeros before it up
-    to *width* digits."""
+    """Zero-pad non-negative integer ``number`` on the left to ``width`` digits."""
     return str(number).rjust(width, "0")
 
 
 def normalize_datetime(value: str) -> str:
-    """The normalised form of a ``DateTime``: the instant *value* names, as
-    RFC 3339 in UTC with ``Z`` and six fractional digits,
-    ``2026-11-04T09:30:00.250000Z``.
+    """Normalize a validated RFC 3339 ``DateTime`` string to UTC with ``Z`` and 6 fractional digits.
 
-    *value* is one the type's pattern accepts (an RFC 3339 ``date-time`` with
-    an offset, fractional digits past the sixth only zeros, and in the years
-    0001 and 9999 a zero offset), so reading it keeps six fractional digits
-    and rounds nothing, and its instant is in the years 0001 to 9999.  A
-    *value* of another shape is not checked here; the check of the type
-    comes first.
+    Example: ``"2026-11-04T09:30:00.250000Z"``.
 
-    The steps: read the fields by their places; take the offset from the
-    hour and the minute; when that passes midnight, move the date one day,
-    and with it the month and the year when the day passes the end of one.
+    Assumes ``value`` has already passed :func:`flint.model.check.type_problem`
+    (valid RFC 3339 with offset, zero-only digits beyond microsecond precision,
+    and zero offset in boundary years 0001 and 9999), so shifting to UTC
+    requires no rounding and remains within years 0001–9999.
     """
     year, month, day = int(value[0:4]), int(value[5:7]), int(value[8:10])
     hour, minute, second = int(value[11:13]), int(value[14:16]), value[17:19]
@@ -131,13 +125,14 @@ def normalize_datetime(value: str) -> str:
 
 
 def with_places(plain: str, scale: int) -> str:
-    """The normal form of a ``Decimal(p, s)``: the normalised decimal string
-    *plain* written with exactly *scale* digits after the point, and with no
-    point when the scale is 0.  ``9.9`` at two places is ``9.90`` and ``0`` is
-    ``0.00``.
+    """Pad normalized decimal string ``plain`` to exactly ``scale`` fractional digits.
 
-    *plain* has at most *scale* digits after the point: the check of the
-    type (:func:`flint.model.check.type_problem`) has accepted the value."""
+    Omits the decimal point when ``scale == 0``. Expects ``plain`` to have at
+    most ``scale`` fractional digits (as guaranteed after type validation).
+
+    Raises:
+        ValueError: If ``plain`` has more than ``scale`` fractional digits.
+    """
     whole, _, places = plain.partition(".")
     if len(places) > scale:
         raise ValueError(f"{plain!r} has more than {scale} digits after the point")
@@ -145,23 +140,27 @@ def with_places(plain: str, scale: int) -> str:
 
 
 def normalize_value(value: Any, t: ParamType) -> Any:
-    """*value*, which the check of the type
-    (:func:`flint.model.check.type_problem`) accepted for *t*, in the form it is stored and compared in:
+    """Normalize a type-validated ``value`` for parameter type ``t``.
 
-    * a ``Decimal`` as its normalised string, and a ``Decimal(p, s)`` as
-      that string with exactly ``s`` digits after the point
-      (:func:`with_places`);
-    * a ``DateTime`` as its timestamp in UTC;
-    * a ``UUID`` in lower case;
-    * a number, under ``Integer``, ``Float`` or inside a ``JSON`` value, as
-      the double that it is, in the one form of
-      :func:`flint.model.values.number_form`;
-      A ``Decimal`` is a string, so it is not among them.
+    Normalization rules:
+    * ``Decimal``: normalized plain decimal string; ``Decimal(p, s)`` padded to
+      exactly ``s`` fractional digits (:func:`with_places`).
+    * ``DateTime``: UTC RFC 3339 with ``Z`` and 6 fractional digits.
+    * ``UUID``: lowercase hexadecimal.
+    * ``Integer``, ``Float``, and numbers inside ``JSON``: canonical double form
+      via :func:`flint.model.values.number_form` (``Decimal`` is a string and
+      unaffected).
+    * All other validated values are returned unchanged.
 
-    Anything else is returned as it is.  Every value the check accepts has a
-    normal form, so this never fails for one.  A number that is not finite
-    is no value of any type, so the check refuses it; one that reaches here
-    unchecked is returned as it is.
+    Args:
+        value: Value previously accepted by :func:`flint.model.check.type_problem`.
+        t: Declared parameter type.
+
+    Returns:
+        Normalized value ready for storage and equality comparison.
+
+    Raises:
+        TypeError: If ``t`` is not a recognized :class:`ParamType`.
     """
     if value is None:
         return None
@@ -200,8 +199,7 @@ def _normalize_scalar(value: Any, t: ScalarType) -> Any:
 
 
 def _json_form(value: Any) -> Any:
-    """*value*, a JSON value, with every number in it as the double that it
-    is (:func:`flint.model.values.number_form`), at any depth."""
+    """Recursively normalize all numbers in a JSON value via :func:`flint.model.values.number_form`."""
     if is_number(value):
         double = double_of(value)
         return value if double is None else number_form(double)

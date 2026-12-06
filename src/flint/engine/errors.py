@@ -1,14 +1,11 @@
-"""What the engine raises.
+"""Engine exception hierarchy.
 
-An error is not an outcome.  An outcome is the engine's answer to a
-transaction (``malformed``, ``refused`` and the others are outcomes, and
-they are data).  An error says that a method was handed something that is
-not what it takes: a record that is not a record of this protocol, a role
-that the protocol does not have.  The caller handed it in, and the caller
-has to correct it.
+Exceptions signal invalid caller arguments (for example, a malformed record or
+an undeclared role) rather than protocol outcomes. Protocol outcomes such as
+``malformed`` and ``refused`` are returned as structured data, never raised.
 
-Every error here is a ``ValueError``, so a caller that does not tell them
-apart can catch that.
+All exceptions inherit from :class:`ValueError` so callers that do not need
+fine-grained handling can catch a single base type.
 """
 
 from __future__ import annotations
@@ -17,23 +14,19 @@ from flint.engine.types import Problem, RecordRefused, RoleRefused
 
 
 class EngineError(ValueError):
-    """The base of every error that the engine raises."""
+    """Base class for all exceptions raised by the engine."""
 
 
 class InvalidRecord(EngineError):
-    """A record whose form is wrong, or that is of another protocol: it
-    breaks one of the rules ``REC-1`` to ``REC-4`` or ``REC-15`` to
-    ``REC-22`` of the specification.
+    """Raised when a record violates the record schema or targets another protocol.
 
-    ``rules`` names the rule that is broken, by its identifier, as a list
-    of one.  The text is a sentence for a person and is not part of any
-    answer that is compared.  :meth:`answer` is the engine's answer for
-    such a record, as data: every engine refuses it, and none gives an
-    outcome for it.
+    Covers specification rules ``REC-1``–``REC-4`` and ``REC-15``–``REC-22``.
+    Value types inside a record are not checked (``REC-9``): callers store
+    values as produced by prior accepted outcomes.
 
-    Whether a value inside a record is a value of its type is not looked
-    at (``REC-9``): the values are the caller's to keep as the engine made
-    them."""
+    Attributes:
+        rules: Single-element list containing the violated specification rule ID.
+    """
 
     rules: list[str]
 
@@ -42,15 +35,18 @@ class InvalidRecord(EngineError):
         self.rules = [rule]
 
     def answer(self) -> RecordRefused:
-        """``{"record": "refused", "rules": [...]}``."""
+        """Return the structured refusal ``{"record": "refused", "rules": [...]}``."""
         return {"record": "refused", "rules": list(self.rules)}
 
 
 class InvalidSeed(EngineError):
-    """A seed that ``initial_record`` refuses.  ``problems`` lists everything
-    wrong with it, each in the form of a problem of a ``malformed`` outcome,
-    with its place counted from the top of the seed.  The message is for a
-    person and is not part of any answer that is compared."""
+    """Raised when ``initial_record`` rejects a seed.
+
+    Attributes:
+        problems: Structural and type problems found in the seed, using the
+            same ``Problem`` shape as a ``malformed`` outcome with paths rooted
+            at the seed object.
+    """
 
     problems: list[Problem]
 
@@ -64,9 +60,13 @@ class InvalidSeed(EngineError):
 
 
 class UnknownRole(EngineError):
-    """A role that the protocol does not have, handed to ``enabled``: it
-    breaks the rule ``TPL-1`` of the specification.  :meth:`answer` is the
-    engine's answer for it, as data."""
+    """Raised when ``enabled`` is called with a role not declared by the protocol.
+
+    Violates specification rule ``TPL-1``.
+
+    Attributes:
+        rules: Single-element list ``["TPL-1"]``.
+    """
 
     rules: list[str]
 
@@ -75,20 +75,20 @@ class UnknownRole(EngineError):
         self.rules = ["TPL-1"]
 
     def answer(self) -> RoleRefused:
-        """``{"role": "refused", "rules": ["TPL-1"]}``."""
+        """Return the structured refusal ``{"role": "refused", "rules": ["TPL-1"]}``."""
         return {"role": "refused", "rules": list(self.rules)}
 
 
 class InvalidOutcome(EngineError):
-    """An outcome whose form is wrong, handed to ``apply``."""
+    """Raised when ``apply`` or ``sent_message`` receives a malformed outcome."""
 
 
 class InvalidTemplate(EngineError):
-    """A message template whose form is wrong, handed to ``fill``."""
+    """Raised when ``fill`` receives a malformed message template."""
 
 
 class InvalidValues(EngineError):
-    """Values to supply that are not an object, handed to ``fill``."""
+    """Raised when ``fill`` receives a non-mapping ``values`` argument."""
 
 
 __all__ = [

@@ -1,14 +1,10 @@
-"""Key integrity: messages that share a non-key parameter share its key
-(the specification's section 5.5; LoST III-C).
+"""Key integrity analysis (specification section 5.5; LoST section III-C).
 
-This is the one place that works it out (:class:`KeyIntegrity`).  The
-model reads it when it makes a protocol and refuses one that has a
-violation (the rule ``MSG-8``).  So every protocol that exists has key
-integrity, and nothing checks it a second time: the engine and the verifier
-read the home and the place of a parameter from the protocol
-(:meth:`flint.model.protocol.Protocol.key_integrity`).  This module reads
-the parameters and the messages of a protocol, and not the protocol: it
-sits below it.
+Computes parameter homes, places, and key-integrity violations from raw
+parameter and message definitions. :class:`~flint.model.protocol.Protocol`
+validates key integrity during construction and rejects violations under
+``MSG-8``; downstream consumers (engine, verifier) query the result via
+:meth:`~flint.model.protocol.Protocol.key_integrity` without re-validating.
 """
 
 from __future__ import annotations
@@ -22,61 +18,58 @@ from flint.model.models import Adornment, MessageDefinition, ParameterDefinition
 
 @dataclass(frozen=True)
 class KeyIntegrityViolation:
-    """One way in which a protocol breaks key integrity."""
+    """A single key-integrity violation found in a protocol.
+
+    Attributes:
+        sentence: Human-readable diagnostic description.
+        subject: Offending protocol element (parameter with multiple homes, or
+            message omitting a parameter's home keys).
+    """
 
     sentence: str
-    """What is broken, for a person."""
     subject: Subject
-    """The part of the protocol that breaks it: the parameter that has two
-    homes, or the message that mentions a parameter without its home."""
 
 
 Mention = tuple[str, Adornment]
-"""A message that mentions a parameter, by its name, and the adornment."""
+"""Pair of ``(message_name, adornment)`` for one message referencing a parameter."""
 
 Home = tuple[list[str], list[str]]
-"""A set of keys under which a parameter is produced, and the messages that
-produce it under them."""
+"""Pair of ``(home_keys, producer_message_names)`` for a non-key parameter."""
 
 
 class KeyIntegrity:
-    """The key integrity of one protocol, from its parameters and its
-    messages: messages that share a non-key parameter share its key.
+    """Key-integrity analysis for a protocol's parameters and messages.
 
-    LoST, section III-C: "if two constituent message schemas (or protocols)
-    of a protocol share a nonkey parameter, the constituent schemas also
-    share the key of the nonkey parameter".  The keys of a message are the
-    keys that it carries, taken (``in``) or minted (``out``).
+    Enforces LoST section III-C ("if two constituent message schemas of a
+    protocol share a nonkey parameter, the constituent schemas also share the
+    key of the nonkey parameter"), where a message's carried keys are its
+    ``in`` and ``out`` key parameters:
 
-    - **One home.** Every message that produces a non-key parameter
-      (``out``) has the same keys; they are the home of the parameter.  Two
-      producers under different keys are one violation for the parameter.
-    - **Home carried.** Every message that mentions the parameter (``in``,
-      ``out`` or ``nil``) carries its home among its keys.  Each message
-      that does not is one violation.
+    * **Single home:** Every message producing a non-key parameter (``out``)
+      must carry the exact same set of keys (the parameter's *home*). Multiple
+      distinct producer key sets produce one violation for the parameter.
+    * **Home carried:** Every message mentioning the parameter (``in``, ``out``,
+      or ``nil``) must carry all keys of its home (a superset is permitted, so
+      inner-round messages may read task-level values). Each omitting message
+      produces one violation.
 
-    This is the permissive reading: a message with more keys may mention a
-    parameter whose home has fewer, so a message of one round can read a
-    value that belongs to the whole task.
+    All key lists are canonically sorted.
 
-    Every list of keys here is by name.
+    Attributes:
+        violations: Key-integrity violations ordered by parameter, then message
+            (always empty on a constructed :class:`~flint.model.protocol.Protocol`
+            per ``MSG-8``).
+        homes: Mapping from each single-home produced non-key to its home keys.
+        places: Mapping from each non-key (excluding multi-home violations) to
+            its query key set: equal to ``homes[p]`` for produced parameters,
+            or the intersection of carried keys across mentioning messages for
+            external non-keys. ("Place" is an internal concept; the
+            specification defines only "home".)
     """
 
     violations: list[KeyIntegrityViolation]
-    """Each way in which the protocol breaks key integrity, in the order of
-    the protocol's parameters and then of its messages.  Empty when the
-    protocol has key integrity, as every protocol that the model has made
-    does (``MSG-8``)."""
     homes: dict[str, list[str]]
-    """The home of each non-key that a message produces and that has one
-    home."""
     places: dict[str, list[str]]
-    """The place of each non-key: the keys under which a question about
-    its value is asked.  For a non-key that has a home, the place is the
-    home.  An external non-key has no home, since no message produces it;
-    its place is the keys that every message that mentions it carries.  A
-    non-key with two homes has no place.  "Place" is this code's word: the
-    specification defines the home only."""
 
     def __init__(self, parameters: Sequence[ParameterDefinition], messages: Sequence[MessageDefinition]) -> None:
         self.violations = []
@@ -89,7 +82,7 @@ class KeyIntegrity:
                 self._add_parameter(parameter.name)
 
     def _carried_keys(self, parameters: Sequence[ParameterDefinition]) -> dict[str, list[str]]:
-        """The keys that each message carries, taken or minted, by name."""
+        """Return canonically sorted non-``nil`` keys carried by each message."""
         key_names = {parameter.name for parameter in parameters if parameter.key}
         carried: dict[str, list[str]] = {}
         for message in self._messages:
@@ -99,7 +92,7 @@ class KeyIntegrity:
         return carried
 
     def _add_parameter(self, parameter: str) -> None:
-        """The home, the place and the violations of one non-key."""
+        """Compute home, place, and any key-integrity violations for non-key ``parameter``."""
         mentions = self._mentions(parameter)
         homes = self._homes_of(mentions)
         if len(homes) > 1:
@@ -113,8 +106,7 @@ class KeyIntegrity:
             self.places[parameter] = self._keys_that_every_mention_carries(mentions)
 
     def _mentions(self, parameter: str) -> list[Mention]:
-        """Every message that mentions *parameter*, with the adornment, in
-        the order of the protocol's messages."""
+        """Return all ``(message_name, adornment)`` mentions of ``parameter`` in message order."""
         mentions: list[Mention] = []
         for message in self._messages:
             for adorned in message.parameters:
@@ -123,8 +115,7 @@ class KeyIntegrity:
         return mentions
 
     def _homes_of(self, mentions: list[Mention]) -> list[Home]:
-        """Each set of keys that a producer carries, with the producers that
-        carry it, in the order of the protocol's messages."""
+        """Group ``out`` producer messages by their carried key sets in message order."""
         homes: list[Home] = []
         for name, adornment in mentions:
             if adornment != Adornment.OUT:
@@ -139,8 +130,7 @@ class KeyIntegrity:
         return homes
 
     def _keys_that_every_mention_carries(self, mentions: list[Mention]) -> list[str]:
-        """The keys that each of the messages in *mentions* carries: none
-        when no message mentions the parameter."""
+        """Return keys carried by every message in ``mentions`` (empty if ``mentions`` is empty)."""
         if not mentions:
             return []
         first_message = mentions[0][0]
@@ -150,7 +140,7 @@ class KeyIntegrity:
         return common
 
     def _more_than_one_home(self, parameter: str, homes: list[Home]) -> KeyIntegrityViolation:
-        """One home: two producers under different keys, reported once."""
+        """Build the single-home violation when ``parameter`` is produced under multiple key sets."""
         listed = " and ".join(
             f"by {', '.join(repr(m) for m in messages)} under {list(keys)}" for keys, messages in homes
         )
@@ -160,8 +150,7 @@ class KeyIntegrity:
         )
 
     def _home_not_carried(self, parameter: str, home: Home, mentions: list[Mention]) -> list[KeyIntegrityViolation]:
-        """Home carried: a violation for each message that mentions
-        *parameter* and does not carry every key of its home."""
+        """Build violations for every mention of ``parameter`` that omits any key of ``home``."""
         keys, home_messages = home
         violations: list[KeyIntegrityViolation] = []
         for name, adornment in mentions:

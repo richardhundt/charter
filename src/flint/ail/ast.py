@@ -1,10 +1,10 @@
-"""Charter syntax tree.
+"""Abstract syntax tree for AIL charter source files.
 
-One node per declaration in the v0.3 language spec, each carrying the
-:class:`~flint.ail.errors.Span` of its source text.  The tree is
-syntax only: names are unresolved strings, types are unresolved
-expressions.  Resolution and lowering to :class:`flint.model.protocol.Protocol`
-happen in :mod:`flint.ail.compiler`.
+Defines one frozen dataclass per declaration and type-expression form in the
+v0.3 language specification, carrying source :class:`~flint.ail.errors.Span`
+metadata. Nodes are purely syntactic (unresolved names and raw type
+expressions); name resolution and lowering to
+:class:`flint.model.protocol.Protocol` occur in :mod:`flint.ail.compiler`.
 """
 
 from __future__ import annotations
@@ -16,59 +16,63 @@ from flint.model.models import Adornment
 
 # --- Type expressions ---------------------------------------------------------
 #
-# A type as an author wrote it.  The names in it are not resolved: the
-# compiler replaces a declared type by its definition and makes the model's
-# type (``flint.model.models``) of what is left.
+# Surface type syntax prior to resolution. The compiler expands declared type
+# aliases and lowers the resulting expressions into ``flint.model.models`` types.
 
 
 @dataclass(frozen=True)
 class NameExpr:
-    """A reference to a built-in or declared type: ``String``, ``ReviewId``."""
+    """Reference to a built-in scalar or declared type alias (e.g. ``String``, ``ReviewId``)."""
 
     name: str
 
 
 @dataclass(frozen=True)
 class OptionalExpr:
-    """``T?``"""
+    """Optional type expression (``T?``)."""
 
     inner: TypeExpr
 
 
 @dataclass(frozen=True)
 class ListExpr:
-    """``T[]``"""
+    """List type expression (``T[]``)."""
 
     item: TypeExpr
 
 
 @dataclass(frozen=True)
 class RefExpr:
-    """``Ref<K>``: ``K`` is a kind the charter declares (``kind Reviewer;``).
-    Unresolved here; the compiler checks ``K`` against the declarations."""
+    """Typed reference expression (``Ref<K>``).
+
+    ``of`` holds the unresolved kind name ``K``, validated against ``kind``
+    declarations during compilation.
+    """
 
     of: str
 
 
 @dataclass(frozen=True)
 class StructExpr:
-    """``{ amount: Decimal; currency: String; }``"""
+    """Anonymous struct type expression (``{ amount: Decimal; currency: String; }``)."""
 
     fields: tuple[tuple[str, TypeExpr], ...]
 
 
 @dataclass(frozen=True)
 class DecimalExpr:
-    """``Decimal(p, s)``: a ``Decimal`` declaring its digits (record 0030).
-    *args* are the arguments as written, unchecked; the compiler refuses
-    any but two whole numbers and keeps them as ``int`` spells them."""
+    """Parameterized decimal type expression (``Decimal(p, s)``, record 0030).
+
+    ``args`` preserves raw argument tokens prior to compilation, which
+    validates that exactly two integer precision/scale arguments are supplied.
+    """
 
     args: tuple[str, ...]
 
 
 @dataclass(frozen=True)
 class EnumExpr:
-    """``"approve" | "reject"``: a closed set of string values (spec 6.9)."""
+    """Closed string-enumeration type expression (``"approve" | "reject"``, spec 6.9)."""
 
     values: tuple[str, ...]
 
@@ -81,8 +85,10 @@ TypeExpr = NameExpr | OptionalExpr | ListExpr | RefExpr | StructExpr | EnumExpr 
 
 @dataclass(frozen=True)
 class Annotation:
-    """``@key``, ``@role(Name)`` or a declared ``@retention({"days": 30})``: a
-    name and the raw text between its parens."""
+    """Binding annotation (e.g. ``@key``, ``@role(Name)``, ``@retention({"days": 30})``).
+
+    ``args`` holds the raw text inside parentheses, or ``None`` if omitted.
+    """
 
     name: str
     args: str | None = None
@@ -96,7 +102,7 @@ Literal = str | int | float | bool
 
 @dataclass(frozen=True)
 class TypeDecl:
-    """``type Money = { ... };``"""
+    """Top-level type alias declaration (``type Money = { ... };``)."""
 
     name: str
     type: TypeExpr
@@ -105,8 +111,7 @@ class TypeDecl:
 
 @dataclass(frozen=True)
 class KindDecl:
-    """``kind Reviewer;``: a kind ``Ref<Reviewer>`` may name (spec 6.10).
-    Nominal, without structure."""
+    """Nominal kind declaration (``kind Reviewer;``, spec 6.10) usable in ``Ref<K>``."""
 
     name: str
     span: Span
@@ -114,9 +119,11 @@ class KindDecl:
 
 @dataclass(frozen=True)
 class AnnotationDecl:
-    """``annotation retention;``: a name a binding may then carry as
-    ``@retention`` or ``@retention(<JSON>)``.  Nominal, without structure:
-    the compiler passes the annotation through and reads nothing into it."""
+    """Nominal pass-through annotation declaration (``annotation retention;``).
+
+    Allows bindings to carry ``@<name>`` or ``@<name>(<JSON>)``, which the
+    compiler validates syntactically and forwards verbatim into the document head.
+    """
 
     name: str
     span: Span
@@ -124,8 +131,10 @@ class AnnotationDecl:
 
 @dataclass(frozen=True)
 class RoleTypeDecl:
-    """``roleType Reviewer extends Human { interactive: true; }``.  *base* is
-    ``None`` when ``extends`` is left out, which means ``extends Agent``."""
+    """Role-type declaration (``roleType Reviewer extends Human { interactive: true; }``).
+
+    ``base`` is ``None`` when ``extends`` is omitted, defaulting to ``Agent``.
+    """
 
     name: str
     base: str | None
@@ -138,7 +147,7 @@ class RoleTypeDecl:
 
 @dataclass(frozen=True)
 class RoleDecl:
-    """``collector: Agent;``"""
+    """Role declaration inside a protocol (``collector: Agent;``)."""
 
     name: str
     type: str
@@ -147,7 +156,7 @@ class RoleDecl:
 
 @dataclass(frozen=True)
 class BindingDecl:
-    """``reviewId: UUID @key;``"""
+    """Parameter binding declaration inside a protocol (``reviewId: UUID @key;``)."""
 
     name: str
     type: TypeExpr
@@ -161,7 +170,7 @@ class BindingDecl:
 
 @dataclass(frozen=True)
 class MessageParam:
-    """``in reviewId;``"""
+    """Adorned parameter reference inside a message (``in reviewId;``)."""
 
     adornment: Adornment
     name: str
@@ -170,10 +179,10 @@ class MessageParam:
 
 @dataclass(frozen=True)
 class MessageDecl:
-    """``requester -> reviewer.Request { out reviewId; }``
+    """Message declaration inside a protocol (``requester -> reviewer.Request { out reviewId; }``).
 
-    ``doc`` holds the text of ``///`` comments immediately above the
-    message, which lowers to the protocol message's instruction.
+    ``doc`` captures adjacent leading ``///`` doc-comment lines, lowered into
+    ``head.instructions``.
     """
 
     sender: str
@@ -186,7 +195,7 @@ class MessageDecl:
 
 @dataclass(frozen=True)
 class IncludeDecl:
-    """``include Review as review;``"""
+    """Protocol inclusion directive (``include Review as review;``)."""
 
     protocol: str
     alias: str
@@ -195,7 +204,7 @@ class IncludeDecl:
 
 @dataclass(frozen=True)
 class AliasDecl:
-    """``collector: collect.collector | review.requester;``"""
+    """Role-alias mapping in a composite protocol (``collector: collect.collector | review.requester;``)."""
 
     name: str
     members: tuple[str, ...]
@@ -204,6 +213,8 @@ class AliasDecl:
 
 @dataclass(frozen=True)
 class ProtocolDecl:
+    """Protocol declaration block."""
+
     name: str
     span: Span
     doc: str = ""
@@ -216,8 +227,7 @@ class ProtocolDecl:
 
 @dataclass(frozen=True)
 class Module:
-    """One charter source file: type, kind, role-type and annotation
-    declarations and protocols."""
+    """Parsed charter module containing all top-level declarations and protocols."""
 
     types: tuple[TypeDecl, ...] = field(default=())
     role_types: tuple[RoleTypeDecl, ...] = field(default=())
@@ -227,6 +237,7 @@ class Module:
     source: str | None = field(default=None, compare=False, repr=False)
 
     def protocol(self, name: str) -> ProtocolDecl:
+        """Return the :class:`ProtocolDecl` named ``name``, or raise ``KeyError``."""
         for p in self.protocols:
             if p.name == name:
                 return p

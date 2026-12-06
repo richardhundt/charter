@@ -1,43 +1,27 @@
-"""The parts of a protocol: its roles, parameters and messages, and the types
-of parameters.  A protocol itself, with the step that builds it, is in
-:mod:`flint.model.protocol`, which sits above this module.
+"""Protocol component models: roles, role types, parameters, messages, and parameter types.
 
-**A value is made by its constructor and in no other way.**  The constructor
-of each class is written out as plain steps: it checks what it is handed,
-puts a list in order, and sets each member once.  When a check fails it
-refuses with :class:`RuleBroken`, which names the rule that is broken and
-holds a sentence for a person, and no value is made.  So no unchecked value
-exists.  A list handed in is copied.  Every rule about a whole protocol is
-checked by the constructor of :class:`~flint.model.protocol.Protocol`.
+Whole-protocol assembly and cross-component validation live in
+:mod:`flint.model.protocol`, which builds on this module.
 
-A constructor also checks that each thing it is handed is of the declared
-type, with no conversion (``1`` is not ``True``, ``"in"`` is not an
-adornment).  A language with static types gets that from its types and
-leaves those checks out.
+Construction and invariants
+    Every model class validates its arguments in ``__init__`` (with strict
+    runtime type checks and no implicit coercion—e.g. ``1`` is not ``True``),
+    copies input sequences, sorts order-independent lists, and raises
+    :class:`RuleBroken` on any violation so invalid instances cannot exist.
+    Model objects are treated as immutable value objects (enforced by
+    ``tests/wire/test_constructors.py``) and are not hashable.
 
-**Each class reads and writes its own part of a body.**  ``from_body`` is a
-second constructor: it takes the part of a body that describes the value, a
-JSON value that nobody has checked, checks the JSON kind of every member,
-and hands the members to the constructor.  ``to_body`` writes that part.
-:mod:`flint.model.body` describes the shape of each part.
+Canonical body serialization
+    Each class implements ``from_body`` (deserializing untrusted JSON with
+    strict kind checks before delegating to ``__init__``) and ``to_body``
+    (emitting the canonical JSON structure typed in :mod:`flint.model.body`).
 
-Each class is a dataclass of the standard library for two things only: two
-values are equal when their members are equal, and a value has a printed
-form.  Nothing changes a member after the constructor has set it; the host
-does not enforce that, and a test holds the source to it
-(``tests/wire/test_constructors.py``).  A value is not used as a member of a
-set or as a key of a table.
-
-**One protocol is held in one way.**  A protocol is a set of roles,
-parameters and messages, and the order in which they are written says
-nothing.  So each class puts its lists in the order of names
-(:mod:`flint.model.names`) when it is built: the roles, parameters,
-messages, role types and kinds of a protocol, and the fields of a struct.
-The parameters of a message are held as the body of a protocol document
-lists them: those adorned ``in``, then ``out``, then ``nil``, each in the
-order of names.  Two protocols with one hash are then equal, and no reader
-of a protocol can see the order in which it was written.  The values of an
-enumeration are the exception: their order is part of the type and is kept.
+Canonical ordering
+    Declaration order is discarded on construction: roles, parameters,
+    messages, role types, kinds, and struct fields are sorted by UTF-16 code
+    units (:mod:`flint.model.names`). Message parameters are grouped ``in``,
+    then ``out``, then ``nil``, each sorted by name. Enum values are the sole
+    exception and retain their declared order.
 """
 
 from __future__ import annotations
@@ -66,57 +50,52 @@ from flint.model.names import first_name, sorted_by_name
 from flint.model.values import double_of, is_number, kind_of
 
 
-# The rules of the specification's section 7, the protocol document.  A
-# check of the form of a document names the one that it checks.  A function
-# that reads a JSON value is told which one that is, since one reader serves
-# several rules: a string is read for a role (DOC-8) and for a type (DOC-9).
-# DOC-12 defines the hash and no check names it.
+# Specification section 7 protocol-document rules. Shared JSON decoders accept
+# the governing rule ID as an argument so each error reports the exact rule
+# violated (e.g. DOC-8 for roles vs. DOC-9 for types). DOC-12 defines the
+# content hash and is not a validation failure code.
 DOC_1 = "DOC-1"
-"""The text is a JSON text."""
+"""Document text must be valid JSON."""
 DOC_2 = "DOC-2"
-"""No object of the text has a member twice."""
+"""JSON objects must not contain duplicate keys."""
 DOC_3 = "DOC-3"
-"""Each number of the text is a finite double."""
+"""JSON numbers must be representable as finite IEEE 754 doubles."""
 DOC_4 = "DOC-4"
-"""No string of the text has half of a surrogate pair."""
+"""JSON strings must not contain lone UTF-16 surrogates."""
 DOC_5 = "DOC-5"
-"""The text is nested 64 deep or less."""
+"""JSON nesting depth must not exceed 64."""
 DOC_6 = "DOC-6"
-"""The document is a head and a body."""
+"""Document root must be an object with ``head`` and ``body``."""
 DOC_7 = "DOC-7"
-"""The members of the body."""
+"""Protocol body must have valid top-level members and form identifier."""
 DOC_8 = "DOC-8"
-"""The members of a role, a role type, a parameter and a message."""
+"""Role, role type, parameter, and message objects must have valid members."""
 DOC_9 = "DOC-9"
-"""The members of a type."""
+"""Parameter type objects must have valid members and types."""
 DOC_10 = "DOC-10"
-"""Each list of the body is in the order of names."""
+"""Canonical body lists must be sorted in canonical name order."""
 DOC_11 = "DOC-11"
-"""A member that is false or empty is left out."""
+"""Canonical body must omit false flags and empty optional lists."""
 DOC_13 = "DOC-13"
-"""The members of the head, and its hash."""
+"""Document head must have valid members and a matching protocol hash."""
 DOC_14 = "DOC-14"
-"""The entries of role types, in the head."""
+"""Head ``roleTypes`` metadata entries must be well-formed."""
 DOC_15 = "DOC-15"
-"""The instructions, in the head."""
+"""Head message ``instructions`` entries must be well-formed."""
 DOC_16 = "DOC-16"
-"""The annotations, in the head."""
+"""Head ``annotations`` entries must be well-formed."""
 DOC_17 = "DOC-17"
-"""The verdicts, in the head: a list, and each verdict in it is about the
-body.  The form of a verdict has rules of its own, ``VER-1`` to ``VER-5``
-(:mod:`flint.document.verdict`)."""
+"""Head ``verdicts`` list must be well-formed and refer to the body (see ``VER-1``–``VER-5`` in :mod:`flint.document.verdict`)."""
 
 DOCUMENT_RULES = (
     DOC_1, DOC_2, DOC_3, DOC_4, DOC_5, DOC_6, DOC_7, DOC_8, DOC_9, DOC_10, DOC_11,
     DOC_13, DOC_14, DOC_15, DOC_16, DOC_17,
 )
-"""Every rule about the form of a protocol document that a refusal can
-name.  A compiler that meets one of them says that the charter is at
-fault: what it makes is a protocol document."""
+"""All document-schema rule IDs reportable by protocol document loaders."""
 
 
 class SubjectKind(StrEnum):
-    """The kinds of thing in a protocol that a refusal can be about."""
+    """Protocol component categories attachable to a :class:`RuleBroken` diagnostic."""
 
     ROLE = "role"
     ROLE_TYPE = "role type"
@@ -125,9 +104,7 @@ class SubjectKind(StrEnum):
 
 
 class Subject:
-    """What a refusal is about: one role, role type, parameter or message
-    of the protocol, by its name.  It is a part of a refusal and not a value
-    of the model."""
+    """Identifies the specific role, role type, parameter, or message at fault in a refusal."""
 
     kind: SubjectKind
     name: str
@@ -138,24 +115,17 @@ class Subject:
 
 
 class RuleBroken(ValueError):
-    """What refuses a protocol, or a protocol document, that breaks a rule of
-    the specification.
+    """Raised when a protocol or protocol document violates a specification rule.
 
-    ``rules`` names the rule that is broken, by its identifier, as a list of
-    one.  It is a list because the answer of a loader names one or more rules
-    (:func:`flint.document.check`).  A rule that is named is one that is
-    really broken.  Not every broken rule is named: a check stops at the
-    first one it finds.
+    Validation stops at the first violation encountered. Only ``rules`` is part
+    of the normative comparison output; the exception message and ``subject``
+    are diagnostic aids (for example, mapping failures back to source lines).
 
-    The text is a sentence for a person.  It is not part of any answer that
-    is compared, so another implementation can word it in its own way.
-
-    ``subject`` says which role, role type, parameter or message of the
-    protocol breaks the rule, when it is one of them.  It is ``None`` when
-    the rule is about the protocol as a whole or about the form of a
-    document.  A caller that holds the source of the protocol finds the
-    line by it: the model knows no source.  Like the sentence, it is not
-    part of any answer that is compared."""
+    Attributes:
+        rules: Single-element list containing the violated specification rule ID.
+        subject: Specific protocol component at fault, or ``None`` for
+            whole-protocol or document-envelope violations.
+    """
 
     rules: list[str]
     subject: Subject | None
@@ -167,8 +137,7 @@ class RuleBroken(ValueError):
 
 
 def _is(value: Any, kind: type | tuple[type, ...], what: str, expected: str, rule: str) -> None:
-    """Refuse *value*, with *rule*, unless it is exactly of *kind*; ``True``
-    and ``False`` are never numbers."""
+    """Raise :class:`RuleBroken` with ``rule`` unless ``value`` matches ``kind`` (excluding ``bool`` from numeric types)."""
     kinds = kind if isinstance(kind, tuple) else (kind,)
     if not isinstance(value, kinds) or (isinstance(value, bool) and bool not in kinds):
         raise RuleBroken(rule, f"{what}: {expected} is expected, not {value!r}")
@@ -178,15 +147,13 @@ _LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
 _DIGITS = "0123456789"
 
 PART_FORM = "a letter, then letters, digits and '_'"
-"""What one part of a name is, in the words a refusal uses."""
+"""Diagnostic description of a single identifier segment."""
 NAME_FORM = "one or more parts joined by '.', each " + PART_FORM
-"""What a name is, in the words a refusal uses."""
+"""Diagnostic description of a full dotted protocol identifier."""
 
 
 def is_part(value: Any) -> bool:
-    """Whether *value* is one part of a name: a string that begins with a
-    letter ``A`` to ``Z`` or ``a`` to ``z`` and goes on with such letters,
-    the digits ``0`` to ``9`` and ``_``."""
+    """Return whether ``value`` is an ASCII identifier segment matching ``[A-Za-z][A-Za-z0-9_]*``."""
     if not isinstance(value, str) or len(value) == 0:
         return False
     if value[0] not in _LETTERS:
@@ -198,11 +165,12 @@ def is_part(value: Any) -> bool:
 
 
 def is_name(value: Any) -> bool:
-    """Whether *value* is a name (PRO-4): one or more parts
-    (:func:`is_part`) joined by single dots, ``Decision`` or
-    ``review.Decision``.  A name of one part is what an author declares.  A
-    name of several parts is what composition writes for a name of an
-    included protocol: the alias, a dot, and the name."""
+    """Return whether ``value`` is a valid protocol identifier (``PRO-4``).
+
+    Matches one or more dot-separated segments (:func:`is_part`), supporting
+    both unqualified authored names (``Decision``) and composition-prefixed
+    names (``review.Decision``).
+    """
     if not isinstance(value, str):
         return False
     for part in value.split("."):
@@ -212,15 +180,14 @@ def is_name(value: Any) -> bool:
 
 
 def check_name(value: Any, what: str) -> None:
-    """Refuse *value* unless it is a name (:func:`is_name`)."""
+    """Raise :class:`RuleBroken` (``PRO-4``) if ``value`` is not a valid protocol name."""
     _is(value, str, what, "a name", "PRO-4")
     if not is_name(value):
         raise RuleBroken("PRO-4", f"{what}: the name {value!r} is not {NAME_FORM}")
 
 
 def list_of(value: Any, kind: type | tuple[type, ...], what: str, expected: str, rule: str) -> list[Any]:
-    """*value*, a list or a tuple whose items are each of *kind*, as a new
-    list; refused with *rule* when it is not one."""
+    """Validate that ``value`` is a list/tuple of ``kind`` elements and return a fresh list."""
     if not isinstance(value, (list, tuple)):
         raise RuleBroken(rule, f"{what}: a list is expected, not {value!r}")
     for item in value:
@@ -229,13 +196,10 @@ def list_of(value: Any, kind: type | tuple[type, ...], what: str, expected: str,
 
 
 # ---------------------------------------------------------------------------
-# Reading a JSON value that nobody has checked
+# Strict JSON-body decoders (specification section 7)
 # ---------------------------------------------------------------------------
-#
-# Each function takes a JSON value and gives it back as the kind that is
-# expected there, or refuses, naming the kind that was found in the words of
-# JSON.  *what* names the place, for the sentence.  *rule* is the rule of
-# section 7 that asks for that kind at that place: the refusal names it.
+# Each helper asserts the expected JSON kind for an untrusted value and raises
+# RuleBroken(rule, ...) on mismatch using JSON kind terminology in diagnostics.
 
 
 def read_object(value: object, what: str, rule: str) -> Mapping[str, Any]:
@@ -263,9 +227,7 @@ def read_boolean(value: object, what: str, rule: str) -> bool:
 
 
 def read_whole_number(value: object, what: str, rule: str) -> int:
-    """*value*, a JSON number with no fraction, as an integer.  Every JSON
-    number is a double (:mod:`flint.model.values`), so ``12.0`` is the whole
-    number 12."""
+    """Decode an integral JSON number (including e.g. ``12.0``) as a Python ``int``."""
     if not is_number(value):
         raise RuleBroken(rule, f"{what}: a whole number is expected, not {kind_of(value)}")
     double = double_of(value)
@@ -275,13 +237,12 @@ def read_whole_number(value: object, what: str, rule: str) -> int:
 
 
 def read_members(value: object, what: str, rule: str, required: Collection[str], optional: Collection[str] = ()) -> Mapping[str, Any]:
-    """*value* as an object with exactly these members: every one of
-    *required*, and any of *optional*.  Where several names are at fault,
-    the refusal reports the first in the order of names.
+    """Validate that ``value`` is a JSON object with all ``required`` keys and only ``required | optional`` keys.
 
-    A member that is ``null`` is not looked at here.  Each member is read
-    by the reader of its kind, and no kind is ``null``: a member with no
-    value is left out."""
+    When multiple keys are missing or unexpected, reports the first in canonical
+    name order. Does not inspect member values (including ``null``), which are
+    validated by per-field decoders.
+    """
     members = read_object(value, what, rule)
     missing = first_name(name for name in required if name not in members)
     if missing is not None:
@@ -292,12 +253,11 @@ def read_members(value: object, what: str, rule: str, required: Collection[str],
     return members
 
 # ---------------------------------------------------------------------------
-# The types of parameters (the specification's section 6)
+# Parameter types (specification section 6)
 # ---------------------------------------------------------------------------
 
 class Scalar(StrEnum):
-    """The twelve built-in scalars.  The value of a member is the name that
-    a charter and a body write."""
+    """Built-in scalar parameter types; values match charter and canonical body names."""
 
     STRING = "String"
     BOOLEAN = "Boolean"
@@ -314,22 +274,21 @@ class Scalar(StrEnum):
 
 
 SCALAR_NAMES: frozenset[str] = frozenset(scalar.value for scalar in Scalar)
-"""The names of the scalars, as a charter and a body write them."""
+"""Set of valid built-in scalar type names."""
 
 
 DIGITS_ARGUMENTS = "Decimal(p, s) takes two whole numbers, its precision p and its scale s"
-"""Why digits are refused when one of the two is missing or not a whole number."""
+"""Diagnostic message for invalid ``Decimal(p, s)`` precision/scale arguments."""
 
 
 @dataclass(init=False)
 class ScalarType:
-    """A built-in scalar: ``String``, ``UUID``, ``Decimal`` and so on.
+    """Built-in scalar type, with optional ``(precision, scale)`` for ``Decimal``.
 
-    A ``Decimal`` may declare its digits, ``Decimal(p, s)``: at most
-    *precision* digits in all, at most *scale* of them after the point.
-    Both are absent otherwise, and then absent from the canonical form.
-    No other scalar has digits.  The constructor checks all of that, so no
-    scalar with wrong digits exists."""
+    Only ``Scalar.DECIMAL`` permits ``precision`` and ``scale``, and both must
+    be specified together (``TYP-2``); both are omitted from the canonical body
+    when ``None``.
+    """
 
     name: Scalar
     precision: int | None
@@ -348,15 +307,13 @@ class ScalarType:
 
     @staticmethod
     def _check_typ_1(name: str) -> None:
-        """TYP-1: the name of a scalar is one of the twelve."""
+        """Enforce TYP-1: scalar name must be one of the twelve built-in scalars."""
         if name not in SCALAR_NAMES:
             raise RuleBroken("TYP-1", f"a scalar type: {name!r} is not the name of a scalar")
 
     @staticmethod
     def _check_typ_2(name: Scalar, precision: int | None, scale: int | None) -> None:
-        """TYP-2: only a ``Decimal`` declares digits; it declares both or
-        neither; the precision is from 1 to 38 and the scale from 0 to the
-        precision."""
+        """Enforce TYP-2: only ``Decimal`` accepts precision/scale; both or neither; ``1 <= precision <= 38`` and ``0 <= scale <= precision``."""
         if name is not Scalar.DECIMAL and (precision is not None or scale is not None):
             raise RuleBroken("TYP-2", f"{name.value} declares no digits; a Decimal does")
         if precision is None and scale is None:
@@ -385,7 +342,7 @@ class ScalarType:
 
     def to_body(self) -> ScalarBody:
         body: ScalarBody = {"type": "scalar", "name": self.name.value}
-        # The digits are members only when the type declares them.
+        # Omit precision and scale unless explicitly declared.
         if self.precision is not None:
             body["precision"] = self.precision
         if self.scale is not None:
@@ -400,7 +357,7 @@ def _is_type(value: Any, what: str, rule: str) -> None:
 
 @dataclass(init=False)
 class OptionalType:
-    """``T?``: the values of ``T``, and ``null``."""
+    """Nullable type ``T?`` permitting values of ``inner`` or ``null``."""
 
     inner: ParamType
 
@@ -419,7 +376,7 @@ class OptionalType:
 
 @dataclass(init=False)
 class ListType:
-    """``T[]``."""
+    """Homogeneous list type ``T[]``."""
 
     item: ParamType
 
@@ -438,7 +395,7 @@ class ListType:
 
 @dataclass(init=False)
 class StructField:
-    """A field of a struct: its name and its type."""
+    """Named, typed field within a :class:`StructType`."""
 
     name: str
     type: ParamType
@@ -460,8 +417,7 @@ class StructField:
 
 @dataclass(init=False)
 class StructType:
-    """``{ amount: Decimal; currency: String; }``.  The fields are held in
-    the order of names."""
+    """Record/struct type with canonically sorted unique fields."""
 
     fields: list[StructField]
 
@@ -472,7 +428,7 @@ class StructType:
 
     @staticmethod
     def _check_typ_3(fields: list[StructField]) -> None:
-        """TYP-3: no two fields of a struct have one name."""
+        """Enforce TYP-3: struct field names must be unique."""
         seen: list[str] = []
         for struct_field in fields:
             if struct_field.name in seen:
@@ -493,16 +449,12 @@ class StructType:
 
 @dataclass(init=False)
 class RefType:
-    """``Ref<K>``: a reference, a pointer to something that is not carried
-    inline.  Its value is a URI, a string, of any scheme.
+    """Typed external reference ``Ref<K>``, represented at runtime as a URI string.
 
-    ``of`` names what is addressed there: a kind the protocol declares,
-    which the :class:`~flint.model.protocol.Protocol` lists in its ``kinds``.
-    No kind is built in.  The engine checks that the value is a URI and
-    compares it by equality; it never reads ``of``, never looks at the URI's
-    scheme or path, and never follows it.  A caller that wants to pin what
-    is addressed can put a hash in the URI, in its fragment for one.  A
-    pointer about which nothing is said is the scalar ``URI``.
+    ``of`` names a protocol-declared kind listed in ``Protocol.kinds`` (no kinds
+    are built in). The engine validates URI syntax and compares values by
+    equality without interpreting ``of``, the URI scheme, or resolving targets;
+    untyped pointers use ``Scalar.URI``.
     """
 
     of: str
@@ -521,15 +473,12 @@ class RefType:
 
 
 EMPTY_ENUMERATION = "an enumeration has at least one value"
-"""Why an enumeration with no values is not a type.  The one wording for
-every caller."""
+"""Diagnostic message for an empty enumeration type."""
 
 
 @dataclass(init=False)
 class EnumType:
-    """``"approve" | "reject"``: a closed set of string values, in declared
-    order, at least one.  The set is part of the protocol and of its
-    identity."""
+    """Closed enumeration of one or more distinct strings in declared order."""
 
     values: list[str]
 
@@ -540,8 +489,7 @@ class EnumType:
 
     @staticmethod
     def _check_typ_4(values: list[str]) -> None:
-        """TYP-4: an enumeration has one or more values, and no value
-        twice."""
+        """Enforce TYP-4: enumeration must be non-empty and contain no duplicate values."""
         if len(values) == 0:
             raise RuleBroken("TYP-4", EMPTY_ENUMERATION)
         seen: list[str] = []
@@ -569,8 +517,7 @@ STRING_TYPE = ScalarType(Scalar.STRING)
 
 
 def type_from_body(value: object) -> ParamType:
-    """The parameter type that *value* describes, as a body writes one.  Its
-    member ``type`` says which type it is."""
+    """Deserialize a :class:`ParamType` from its canonical JSON body dict, dispatching on ``type``."""
     described = read_object(value, "a type", DOC_9)
     if "type" not in described:
         raise RuleBroken(DOC_9, "a type: the member 'type' is missing")
@@ -592,8 +539,7 @@ def type_from_body(value: object) -> ParamType:
 
 
 def ref_types(t: ParamType) -> list[RefType]:
-    """Every ``Ref<K>`` inside *t*, through ``?``, ``[]`` and the fields of a struct,
-    in the order they are written."""
+    """Collect all nested :class:`RefType` nodes inside ``t`` in traversal order."""
     match t:
         case RefType():
             return [t]
@@ -613,21 +559,20 @@ def ref_types(t: ParamType) -> list[RefType]:
 
 
 AGENT = "Agent"
-"""The one built-in role type, and the top one: every role type is ``Agent``
-or is declared to extend it, directly or through other declared types.  A
-role declared ``Agent`` says nothing of who plays it; a declared type narrows
-that.  Nothing in the rules reads a role's type: it is part of the protocol's
-identity, and it is there for a system around the engine to route by."""
+"""Built-in root role type extended (directly or transitively) by all declared role types.
+
+Role types are part of protocol identity for external routing and are ignored by
+execution rules.
+"""
 
 
 @dataclass(init=False)
 class RoleTypeDefinition:
-    """A role type the protocol declares, with the type it extends, which it
-    narrows.
+    """Protocol-declared role type narrowing ``extends``.
 
-    The entries of the declaration, such as ``interactive: true``, are not
-    here: they are not part of the protocol's identity, and they travel in
-    the head of the protocol document (:mod:`flint.document`)."""
+    Role type body attributes (e.g. ``interactive: true``) are excluded from
+    protocol identity and stored in the document header (:mod:`flint.document`).
+    """
 
     name: str
     extends: str
@@ -649,9 +594,7 @@ class RoleTypeDefinition:
 
 
 class Adornment(StrEnum):
-    """The adornment of a parameter in a message: ``in``, the sender reads
-    it; ``out``, the sender produces it; ``nil``, the sender does not know
-    it (MSG-3)."""
+    """Parameter adornment in a message: ``in`` (read), ``out`` (produced), or ``nil`` (must be unknown) (``MSG-3``)."""
 
     IN = "in"
     OUT = "out"
@@ -667,8 +610,7 @@ class Adornment(StrEnum):
 
 @dataclass(init=False)
 class RoleDefinition:
-    """Protocol-level role with its declared role type: ``Agent`` or the name
-    of a type the protocol declares."""
+    """Protocol role declaration with its role type (``Agent`` or a declared role type)."""
 
     name: str
     type: str
@@ -690,17 +632,11 @@ class RoleDefinition:
 
 
 BUILTIN_ANNOTATIONS: frozenset[str] = frozenset({"key", "external", "role", "private", "nilable", "personal"})
-"""The names of the built-in marks of a parameter.  An annotation that a
-charter passes through takes none of these names; such an annotation is in
-the head of the protocol document and not in the model."""
+"""Reserved built-in parameter modifier names; pass-through charter annotations live in the document head."""
 
 
 def is_json_value(value: Any) -> bool:
-    """Whether *value* is a JSON value: ``null``, ``true`` or ``false``, a
-    string, a number that is a finite double
-    (:func:`flint.model.values.double_of`), an array of JSON values, or an
-    object whose member names are strings and whose members are JSON
-    values."""
+    """Return whether ``value`` is a valid JSON value (with finite IEEE 754 doubles and string dict keys)."""
     if value is None or isinstance(value, (bool, str)):
         return True
     if is_number(value):
@@ -714,31 +650,33 @@ def is_json_value(value: Any) -> bool:
 
 @dataclass(init=False)
 class ParameterDefinition:
-    """A parameter of a protocol, with its declared type and its marks."""
+    """Protocol parameter declaration with its type and modifiers.
+
+    Attributes:
+        name: Parameter name.
+        type: Declared :class:`ParamType`.
+        key: Whether this parameter is a protocol key.
+        external: Whether bound externally in the record seed before any message
+            (serialized as ``"is": "in"``, versus ``"is": "out"`` for produced
+            parameters, matching BSPL).
+        role: Optional owning participant role name.
+        private: Whether excluded from the protocol's public completion interface
+            (BSPL); keys cannot be private (``PAR-2``).
+        nilable: Whether allowed to remain unbound at enactment completion;
+            cannot combine with ``key``, ``private``, or ``external``
+            (``PAR-3``, ``PAR-6``).
+        personal: Marks personal data as part of protocol identity; cannot be
+            combined with ``key`` (``PAR-5``).
+    """
 
     name: str
     type: ParamType
-    """The declared type."""
     key: bool
     external: bool
-    """An *external* parameter: its value is given before the first message,
-    in the seed of a record.  A body writes ``"is": "in"`` for it, and
-    ``"is": "out"`` for every other parameter, as BSPL adorns the parameters
-    of a protocol."""
     role: str | None
     private: bool
-    """A *private* parameter (BSPL): bound, carried and known like any other,
-    but not part of the protocol's public interface, so an enactment can be
-    done while it has no value.  A key is always public (PAR-2)."""
     nilable: bool
-    """A *nilable* parameter: public and not a key, and an enactment can be
-    done while it has no value.  It changes nothing else.  Never a key,
-    private or external (PAR-3, PAR-6)."""
     personal: bool
-    """A *personal* parameter: its values are personal data.  Its one effect
-    in the core is that it is never a key (PAR-5); it is part of the
-    protocol's identity.  What a driver or a mapper does with the mark is
-    theirs."""
 
     def __init__(
         self,
@@ -761,8 +699,7 @@ class ParameterDefinition:
         _is_type(type, where, DOC_8)
         if role is not None:
             _is(role, str, f"{where}, role", "the name of a role", DOC_8)
-        # The rules of section 5 about one parameter alone, one check for
-        # each, in the order of the specification.
+        # Enforce single-parameter rules (specification section 5) in spec order.
         self._check_par_2(name, key, private)
         self._check_par_3(name, key, nilable)
         self._check_par_4(name, key, type)
@@ -779,28 +716,25 @@ class ParameterDefinition:
 
     @staticmethod
     def _check_par_2(name: str, key: bool, private: bool) -> None:
-        """PAR-2: a key is not private [BSPL section 3.4.3]."""
+        """Enforce PAR-2: a key cannot be private [BSPL section 3.4.3]."""
         if key and private:
             raise RuleBroken("PAR-2", f"parameter '{name}': a key is public and cannot be private", Subject(SubjectKind.PARAMETER, name))
 
     @staticmethod
     def _check_par_3(name: str, key: bool, nilable: bool) -> None:
-        """PAR-3: a key is not nilable [BSPL L1]."""
+        """Enforce PAR-3: a key cannot be nilable [BSPL L1]."""
         if key and nilable:
             raise RuleBroken("PAR-3", f"parameter '{name}': a key is required and cannot be nilable", Subject(SubjectKind.PARAMETER, name))
 
     @staticmethod
     def _check_par_4(name: str, key: bool, type: ParamType) -> None:
-        """PAR-4: a key has no optional type.  A key value names an
-        enactment, and null names nothing."""
+        """Enforce PAR-4: a key cannot have an optional type (``null`` cannot identify an enactment)."""
         if key and isinstance(type, OptionalType):
             raise RuleBroken("PAR-4", f"parameter '{name}': a key cannot have an optional type", Subject(SubjectKind.PARAMETER, name))
 
     @staticmethod
     def _check_par_5(name: str, key: bool, personal: bool) -> None:
-        """PAR-5: a key is not personal.  A key is in the clear in every
-        record, every message template and every transaction, and can never
-        be withheld or erased, so personal data is never a key."""
+        """Enforce PAR-5: a key cannot be personal (keys appear in cleartext in every record and cannot be erased)."""
         if key and personal:
             raise RuleBroken(
                 "PAR-5",
@@ -810,7 +744,7 @@ class ParameterDefinition:
 
     @staticmethod
     def _check_par_6(name: str, nilable: bool, private: bool, external: bool) -> None:
-        """PAR-6: a nilable parameter is not private and not external."""
+        """Enforce PAR-6: a nilable parameter cannot be private or external."""
         if nilable and private:
             raise RuleBroken(
                 "PAR-6", f"parameter '{name}': a private parameter is never required and cannot be nilable", Subject(SubjectKind.PARAMETER, name),
@@ -835,15 +769,14 @@ class ParameterDefinition:
         role = None
         if "role" in members:
             role = read_string(members["role"], f"parameter '{name}', role", DOC_8)
-        # A mark that is left out is false.
+        # Omitted boolean modifiers default to False.
         marks = {"private": False, "nilable": False, "personal": False}
         for mark in ("private", "nilable", "personal"):
             if mark in members:
                 marks[mark] = read_boolean(members[mark], f"parameter '{name}', {mark}", DOC_8)
         written = Adornment.from_body(members["is"], f"parameter '{name}'")
         if written is Adornment.NIL:
-            # nil is an adornment of a parameter in a message; a parameter of a
-            # protocol is given from outside (in) or produced by a message (out)
+            # Protocol-level parameters are only ``in`` (external) or ``out`` (produced), never ``nil``.
             raise RuleBroken(
                 DOC_8, f"parameter '{name}': a parameter of a protocol is in or out, not nil", Subject(SubjectKind.PARAMETER, name),
             )
@@ -859,8 +792,7 @@ class ParameterDefinition:
         )
 
     def to_body(self) -> ParameterBody:
-        """A mark that is false is left out, and so is the role when the
-        parameter names none: a protocol without them keeps its hash."""
+        """Serialize to canonical body dict, omitting ``role`` if ``None`` and false boolean flags."""
         body: ParameterBody = {
             "name": self.name,
             "is": "in" if self.external else "out",
@@ -880,7 +812,7 @@ class ParameterDefinition:
 
 @dataclass(init=False)
 class MessageParameter:
-    """A parameter in the list of a message, with its adornment (MSG-3)."""
+    """Reference to a protocol parameter within a message, paired with its adornment (``MSG-3``)."""
 
     name: str
     adornment: Adornment
@@ -894,13 +826,12 @@ class MessageParameter:
 
 @dataclass(init=False)
 class MessageDefinition:
-    """A message in the protocol.  Its instruction, a text for whoever
-    sends it, is not here: it is not part of the protocol's identity, and it
-    travels in the head of the protocol document.
+    """Protocol message definition with sender, receiver, and adorned parameters.
 
-    The parameters are held as the body of a protocol document lists them:
-    those adorned ``in``, then ``out``, then ``nil``, each in the order of
-    names."""
+    Message instructions are excluded from protocol identity and stored in the
+    document header. Parameters are stored grouped by adornment (``in``, then
+    ``out``, then ``nil``), canonically sorted by name within each group.
+    """
 
     name: str
     sender: str
@@ -928,8 +859,7 @@ class MessageDefinition:
 
     @staticmethod
     def _check_msg_1(name: str, sender: str, receiver: str) -> None:
-        """MSG-1, the half about one message alone: the sender is not the
-        receiver.  That both are roles is the protocol's to check."""
+        """Enforce the single-message half of MSG-1: sender and receiver must differ."""
         if sender == receiver:
             raise RuleBroken("MSG-1", f"Message '{name}': sender and receiver must differ", Subject(SubjectKind.MESSAGE, name))
 
@@ -950,8 +880,7 @@ class MessageDefinition:
         )
 
     def to_body(self) -> MessageBody:
-        """The parameters by their adornment, each list in the order of
-        names."""
+        """Serialize parameters partitioned into sorted ``in``, ``out``, and ``nil`` name lists."""
         carried: dict[str, list[str]] = {"in": [], "out": [], "nil": []}
         for parameter in self.parameters:
             carried[parameter.adornment.value].append(parameter.name)

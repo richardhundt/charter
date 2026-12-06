@@ -49,7 +49,7 @@ MAX = 2**53 - 1
 
 def _patterns_of_the_specification() -> dict[str, str]:
     """Each pattern that section 6.4 prints, by the name of its scalar."""
-    section = SPECIFICATION[SPECIFICATION.index("### 6.4 The patterns of six scalars"):SPECIFICATION.index("### 6.5 The first problem of a value")]
+    section = SPECIFICATION[SPECIFICATION.index("### 6.4 "):SPECIFICATION.index("### 6.5 ")]
     found = re.findall(r"^`([A-Za-z]+)` \[[^\n]*\]:\n\n```\n([^\n]+)\n```$", section, flags=re.MULTILINE)
     return dict(found)
 

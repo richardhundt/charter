@@ -1,17 +1,18 @@
-"""The JSON Schema of a declared type and of a message.
+"""JSON Schema generation for declared parameter types and protocol messages.
 
-:func:`json_schema` and :func:`message_schema` write the rule of the check
-of a value (:mod:`flint.model.check`) as a JSON Schema, for a form, a
-constrained decoder or any other system that reads one.  It is written in a
-keyword subset such a decoder enforces as well (``type``, ``properties``,
-``required``, ``additionalProperties``, ``items``, ``enum``, ``anyOf``,
-``pattern``, ``minimum``, ``maximum``), positively, without ``format``,
-``contentEncoding``, conditionals or lookaround.  ``x-type`` and ``x-ref``
-are annotations, which nothing relies on.
+:func:`json_schema` and :func:`message_schema` translate the value validation
+rules in :mod:`flint.model.check` into JSON Schema for form generators,
+constrained decoders, and other external consumers. Generated schemas stay
+within a positive keyword subset supported by constrained decoders (``type``,
+``properties``, ``required``, ``additionalProperties``, ``items``, ``enum``,
+``anyOf``, ``pattern``, ``minimum``, ``maximum``), avoiding ``format``,
+``contentEncoding``, conditionals, and lookaround. ``x-type`` and ``x-ref``
+are non-functional annotations.
 
-Nothing here runs a schema, and the engine reads none: the tests hold the
-published schema to the check, value by value, with a JSON Schema validator
-of their own.  The patterns are the model's (:mod:`flint.model.patterns`).
+This module does not execute schemas, and the engine never reads them; the test
+suite verifies schema-to-checker equivalence value-by-value using an external
+JSON Schema validator. Regex patterns are shared directly from
+:mod:`flint.model.patterns`.
 """
 
 from __future__ import annotations
@@ -36,32 +37,47 @@ from flint.model.protocol import Protocol
 from flint.model.values import MAX_SAFE_INTEGER
 
 JSON_SCHEMA_DIALECT = "https://json-schema.org/draft/2020-12/schema"
-"""The dialect every message schema names in ``$schema`` and is validated in."""
+"""JSON Schema dialect URI emitted in ``$schema`` for every message schema."""
 
 JsonSchema = dict[str, Any]
-"""A JSON Schema, as a JSON object."""
+"""JSON Schema document represented as a JSON-compatible mapping."""
 
 X_TYPE_SCALARS = frozenset({
     Scalar.DECIMAL, Scalar.DATE, Scalar.DATETIME, Scalar.DURATION, Scalar.URI, Scalar.UUID, Scalar.BYTES, Scalar.INTEGER,
     Scalar.FLOAT, Scalar.JSON,
 })
-"""The scalars whose schema carries ``x-type``: those the JSON type alone
-does not name, and ``Integer`` and ``Float``.  ``String`` and ``Boolean`` are
-their JSON type."""
+"""Scalars annotated with ``x-type`` in generated schemas.
+
+Includes every scalar not uniquely identified by its JSON type alone, plus
+``Integer`` and ``Float``; ``String`` and ``Boolean`` map directly to their
+native JSON types.
+"""
 
 
 def json_schema(t: ParamType) -> JsonSchema:
-    """JSON Schema for a declared parameter type.
+    """Build the JSON Schema corresponding to a declared parameter type.
 
-    ``T?`` admits ``null`` (:func:`_optional_schema`); structs close over
-    their fields; an ``Integer`` is bounded by ±(2^53 − 1); a ``Decimal`` is
-    a plain decimal string, never a number, which normalisation turns into
-    its canonical string; a string scalar is its pattern
-    (:data:`flint.model.patterns.STRING_PATTERNS`); a ``Ref<K>`` is
-    :func:`_ref_schema`.
-    ``x-type`` (the name of the scalar, :data:`X_TYPE_SCALARS`, as ``x-ref``
-    names ``K``) is an annotation, for forms, which nothing relies on.  No
-    schema has ``format`` or ``contentEncoding``.
+    Type mappings:
+        - ``T?`` permits ``null`` via :func:`_optional_schema`.
+        - Structs close over their declared fields (``additionalProperties: false``).
+        - ``Integer`` is bounded to ±(2^53 − 1).
+        - ``Decimal`` is encoded as a plain decimal string (never a JSON number)
+          so normalization produces its canonical string representation.
+        - String scalars use their regex from
+          :data:`flint.model.patterns.STRING_PATTERNS`.
+        - ``Ref<K>`` delegates to :func:`_ref_schema`.
+        - ``x-type`` (:data:`X_TYPE_SCALARS`) and ``x-ref`` are non-binding
+          annotations for UI/form tooling. No ``format`` or ``contentEncoding``
+          keywords are emitted.
+
+    Args:
+        t: Declared parameter type to translate.
+
+    Returns:
+        A JSON Schema object matching the validation rules for ``t``.
+
+    Raises:
+        TypeError: If ``t`` is not a recognized :class:`ParamType`.
     """
     match t:
         case ScalarType():
@@ -86,18 +102,18 @@ def json_schema(t: ParamType) -> JsonSchema:
 
 
 def _scalar_schema(t: ScalarType) -> JsonSchema:
-    """The schema of a scalar, with ``x-type`` when the JSON type alone does
-    not name it (:data:`X_TYPE_SCALARS`)."""
+    """Build the schema for a scalar type, adding ``x-type`` for members of
+    :data:`X_TYPE_SCALARS`."""
     schema: JsonSchema
     match t.name:
         case Scalar.JSON:
-            # Any JSON value but ``null``: a null inside one is data.
+            # Any JSON value except top-level null; nested nulls are valid data.
             schema = {"anyOf": [{"type": kind} for kind in ("string", "number", "boolean", "object", "array")]}
         case Scalar.DECIMAL if t.precision is not None and t.scale is not None:
             schema = _digits_schema(t.precision, t.scale)
         case Scalar.DECIMAL:
-            # A string only: a JSON number is a double and cannot carry
-            # exact digits.  It is held as the normalised string.
+            # String only: JSON numbers are IEEE-754 doubles and lose decimal
+            # precision. Values are stored as normalized decimal strings.
             schema = {"type": "string", "pattern": PLAIN_DECIMAL_PATTERN}
         case Scalar.FLOAT:
             schema = {"type": "number"}
@@ -108,7 +124,7 @@ def _scalar_schema(t: ScalarType) -> JsonSchema:
         case name if name in STRING_PATTERNS:
             schema = {"type": "string", "pattern": STRING_PATTERNS[name]}
         case _:
-            schema = {"type": "string"}     # a String
+            schema = {"type": "string"}     # Plain String scalar.
     if t.name in X_TYPE_SCALARS:
         schema["x-type"] = t.name.value
     return schema
@@ -120,13 +136,15 @@ _WIDENED = "widened"
 
 
 def _schema_shape(t: ParamType) -> str:
-    """Which of three shapes the schema of *t* has, said from *t* alone:
+    """Classify the structural shape of ``json_schema(t)`` from ``t`` alone.
 
-    * one ``type`` that is a string: every type but those below;
-    * alternatives under ``anyOf`` and no ``type``: ``JSON``, and ``T?``
-      when the schema of ``T`` is not of the first shape;
-    * a ``type`` that is a list with ``"null"`` in it: ``T?`` when the
-      schema of ``T`` is of the first shape."""
+    Returns one of three sentinels:
+        - ``_ONE_TYPE``: single string ``type`` keyword (default for most types).
+        - ``_ALTERNATIVES``: ``anyOf`` without a top-level ``type`` (``JSON``,
+          or ``T?`` where ``T`` is not ``_ONE_TYPE``).
+        - ``_WIDENED``: list-valued ``type`` containing ``"null"`` (``T?``
+          where ``T`` is ``_ONE_TYPE``).
+    """
     match t:
         case OptionalType(inner=inner):
             return _WIDENED if _schema_shape(inner) == _ONE_TYPE else _ALTERNATIVES
@@ -137,27 +155,26 @@ def _schema_shape(t: ParamType) -> str:
 
 
 def _optional_schema(t: OptionalType) -> JsonSchema:
-    """The schema of ``T?``: that of ``T``, with ``null`` let in in the way
-    that fits its shape (:func:`_schema_shape`)."""
+    """Build the schema for ``T?``, admitting ``null`` according to the shape
+    of ``T`` (:func:`_schema_shape`)."""
     inner = json_schema(t.inner)
     shape = _schema_shape(t.inner)
     if shape == _ONE_TYPE:
-        # The one type becomes a list of that type and "null".  An
-        # enumeration also lists null among its values.
+        # Widen the single string type to [type, "null"]; enums also include null.
         widened: dict[str, Any] = {**inner, "type": [inner["type"], "null"]}
         if isinstance(t.inner, EnumType):
             widened["enum"] = [*inner["enum"], None]
         return widened
     if shape == _ALTERNATIVES:
-        # Null is one more alternative, and the annotations stay beside them.
+        # Append null as another anyOf branch while preserving sibling annotations.
         return {**inner, "anyOf": [*inner["anyOf"], {"type": "null"}]}
-    # ``T`` is itself optional and its ``type`` is already a list.
+    # Inner type is already optional with a list-valued ``type``; wrap in anyOf.
     return {"anyOf": [inner, {"type": "null"}]}
 
 
 def _digits_schema(precision: int, scale: int) -> JsonSchema:
-    """``Decimal(p, s)``: a string only, its pattern the validity.  The three
-    ``x-`` members are annotations."""
+    """Build the schema for ``Decimal(precision, scale)`` with pattern
+    validation and ``x-type``/``x-precision``/``x-scale`` annotations."""
     return {
         "type": "string", "pattern": digits_pattern(precision, scale),
         "x-type": "Decimal", "x-precision": precision, "x-scale": scale,
@@ -165,25 +182,32 @@ def _digits_schema(precision: int, scale: int) -> JsonSchema:
 
 
 def _ref_schema(t: RefType) -> JsonSchema:
-    """``Ref<K>``: a URI, as the scalar ``URI`` is
-    (:data:`flint.model.patterns.URI_PATTERN`), of
-    any scheme.  ``x-ref`` names ``K``; it is an annotation, and nothing
-    checks the value against it."""
+    """Build the schema for ``Ref<K>`` as an unconstrained-scheme URI
+    (:data:`flint.model.patterns.URI_PATTERN`) with a non-binding ``x-ref``
+    annotation naming ``K``."""
     return {"type": "string", "pattern": URI_PATTERN, "x-ref": t.of}
 
 
 def message_schema(message: MessageDefinition, protocol: Protocol) -> JsonSchema:
-    """The JSON Schema of the values a sender supplies for *message*: a
-    value for each parameter the message adorns ``out`` and for no other
-    name, each of its declared type.  That is the rule the engine applies
-    to the ``out`` of a transaction, written as a schema.
+    """Build the JSON Schema for the ``out`` payload of a protocol message.
 
-    A key the message mints is among them: the sender makes its value.  The
-    ``required`` is by name, as the ``required`` of a struct is, so the
-    schema is a function of the protocol and the message alone, whatever
-    order the protocol's parts were written in;
-    ``tests/wire/vectors/message_schemas.json`` holds it for every
-    implementation.
+    Describes an object containing exactly the parameters adorned ``out`` on
+    ``message`` (including any key minted by the message), each constrained to
+    its declared type in ``protocol``. This mirrors the engine's structural
+    validation of transaction ``out`` payloads.
+
+    ``required`` is sorted canonically by parameter name (matching struct
+    schemas) so the output is a deterministic function of ``protocol`` and
+    ``message`` regardless of declaration order. Cross-implementation test
+    vectors live in ``tests/wire/vectors/message_schemas.json``.
+
+    Args:
+        message: Message definition whose ``out`` parameters are described.
+        protocol: Protocol declaring the parameter types referenced by ``message``.
+
+    Returns:
+        A Draft 2020-12 JSON Schema object with ``$schema`` set to
+        :data:`JSON_SCHEMA_DIALECT`.
     """
     properties: dict[str, Any] = {}
     required: list[str] = []

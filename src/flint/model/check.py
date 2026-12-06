@@ -1,14 +1,9 @@
-"""The check of a value against its declared type.
+"""Runtime validation of JSON values against declared protocol parameter types.
 
-A message's out values are accepted when there is a value for each out
-parameter and no other, and each is a value of its parameter's declared type
-(:func:`type_problem`, one case for each ``type`` a type has).  That is the
-whole rule, and it is the engine's own: it reads the declared types, not a
-schema.  What is wrong is reported as data, which problem it is and the
-place (:func:`problem`), and never as a text.
-
-Nothing here writes or runs a JSON Schema.  An adapter writes the same rule
-as one, and the tests hold the two together, value by value.
+Validates values directly against the model's :class:`~flint.model.models.ParamType`
+AST rather than delegating to JSON Schema, reporting structured :class:`Problem`
+diagnostics without prose. Equivalent JSON Schema generation lives in the
+schema adapter and is cross-checked against this module by tests.
 """
 
 from __future__ import annotations
@@ -33,27 +28,29 @@ from flint.model.values import MAX_SAFE_INTEGER, double_of
 
 
 class Problem(TypedDict):
-    """One thing that is wrong with a value, as data: which problem it is,
-    and the place, a list of steps from the top of what was checked (a
-    string for a member of an object, a whole number for a position in a
-    list)."""
+    """Structured validation diagnostic without human-readable prose.
+
+    Attributes:
+        problem: Problem code (e.g. ``missing``, ``not expected``, ``wrong type``).
+        at: Path from the validated root using ``str`` object keys and ``int`` list indices.
+    """
 
     problem: str
     at: list[Any]
 
 
 def _ecma_regex(pattern: str) -> re.Pattern[str]:
-    """*pattern* compiled to match as ECMA-262 does, the dialect JSON Schema
-    names: a final ``$`` matches only at the end of the input, where Python's
-    also matches before a final newline.  The patterns use no other construct
-    whose meaning differs between the two."""
+    """Compile ``pattern`` with ECMA-262 end-of-input semantics for JSON Schema parity.
+
+    Replaces a trailing unescaped ``$`` with ``\\Z`` because Python's ``$``
+    matches before a trailing newline whereas ECMA-262 ``$`` does not.
+    """
     if pattern.endswith("$") and not pattern.endswith("\\$"):
         pattern = pattern[:-1] + r"\Z"
     return re.compile(pattern)
 
 
-# The fixed patterns, compiled once when the module is read.  They are
-# constants: nothing is added to them later, and nothing else is kept.
+# Precompiled immutable pattern tables initialized once at import time.
 _STRING_REGEXES: dict[Scalar, re.Pattern[str]] = {name: _ecma_regex(pattern) for name, pattern in STRING_PATTERNS.items()}
 _URI_REGEX = _ecma_regex(URI_PATTERN)
 _PLAIN_DECIMAL_REGEX = _ecma_regex(PLAIN_DECIMAL_PATTERN)
@@ -64,12 +61,13 @@ def _matches(value: Any, regex: re.Pattern[str]) -> bool:
 
 
 def has_digits(value: Any, precision: int, scale: int) -> bool:
-    """Whether *value* is a string of ``Decimal(precision, scale)``.  It
-    says by counting exactly what
-    :func:`flint.model.patterns.digits_pattern` says as a pattern:
-    a plain decimal with at most ``precision - scale`` digits before the
-    point and at most ``scale`` after it; ``0`` before the point when the
-    two are equal; no point when the scale is 0."""
+    """Return whether ``value`` is a valid ``Decimal(precision, scale)`` string.
+
+    Matches the exact language of :func:`flint.model.patterns.digits_pattern`:
+    a plain decimal with at most ``precision - scale`` integer digits and at
+    most ``scale`` fractional digits, requiring ``0`` before the decimal point
+    when ``precision == scale`` and forbidding a decimal point when ``scale == 0``.
+    """
     if not _matches(value, _PLAIN_DECIMAL_REGEX):
         return False
     body = value[1:] if value.startswith("-") else value
@@ -85,26 +83,20 @@ def has_digits(value: Any, precision: int, scale: int) -> bool:
 
 
 def _number(value: Any) -> bool:
-    """A JSON number: a finite double (:func:`flint.model.values.double_of`).
-    Never ``true`` or ``false``, never infinite or not-a-number, and never
-    an integer too long for a double."""
+    """Return whether ``value`` is a finite JSON number (excluding booleans)."""
     return double_of(value) is not None
 
 
 MISSING = "missing"
-"""A problem: a value must be at the place, and none is."""
+"""Problem code: a required member is absent at ``at``."""
 NOT_EXPECTED = "not expected"
-"""A problem: a member is at the place, and the form has no such member."""
+"""Problem code: an undeclared member is present at ``at``."""
 WRONG_TYPE = "wrong type"
-"""A problem: the value at the place is not of the type that belongs there."""
+"""Problem code: the value at ``at`` does not conform to its declared type."""
 
 
 def problem(name: str, at: list[Any]) -> Problem:
-    """A problem, as data: which problem it is, and the place where it is.  The place
-    is a list of steps from the top of what was checked: a string for a
-    member of an object, a whole number for a position in a list.  A problem
-    holds no text, not the faulty value (it is at the place) and not the
-    type that was expected (the protocol has it)."""
+    """Construct a :class:`Problem` record for code ``name`` at path ``at``."""
     return {"problem": name, "at": list(at)}
 
 
@@ -115,8 +107,7 @@ def _is_scalar_value(value: Any, t: ScalarType) -> bool:
         case Scalar.BOOLEAN:
             return isinstance(value, bool)
         case Scalar.INTEGER:
-            # A double with no fraction, within the range in which a double
-            # holds every integer exactly.
+            # Integral IEEE 754 double within the exact safe integer range ±(2^53 - 1).
             double = double_of(value)
             return double is not None and double.is_integer() and -MAX_SAFE_INTEGER <= double <= MAX_SAFE_INTEGER
         case Scalar.FLOAT:
@@ -124,32 +115,44 @@ def _is_scalar_value(value: Any, t: ScalarType) -> bool:
         case Scalar.DECIMAL if t.precision is not None and t.scale is not None:
             return has_digits(value, t.precision, t.scale)
         case Scalar.DECIMAL:
-            # A string only, with or without declared digits.
+            # Always represented as a decimal string, never a JSON number.
             return _matches(value, _PLAIN_DECIMAL_REGEX)
         case Scalar.JSON:
-            # Any JSON value but ``null``: a null inside one is data.  A
-            # number inside one is held to the same rule as a number alone.
+            # Any non-null JSON value; nested nulls and finite doubles are allowed.
             return value is not None and is_json_value(value)
         case name:
-            return _matches(value, _STRING_REGEXES[name])    # one of the six string scalars
+            return _matches(value, _STRING_REGEXES[name])    # remaining patterned string scalars
 
 
 def type_problem(value: Any, t: ParamType, at: list[Any]) -> Problem | None:
-    """What keeps *value* from being a value of the declared type *t*, as a
-    problem (:func:`problem`) whose place starts with *at*; ``None`` when
-    nothing does.  The first problem is the answer: for a struct, the first
-    field by name that is missing, then the first member by name that is no
-    field, then inside each field, by name; for a list, its items in order.
-    The order in which a struct's fields were declared is not read.
+    """Return the first type validation :class:`Problem` for ``value`` against ``t``, or ``None``.
 
-    ``T?`` admits ``null``; a list is a JSON array of its item's type; a
-    struct is an object with exactly its fields; an enumeration is one of
-    its strings; a ``Ref<K>`` is a URI, as the scalar ``URI`` is, whatever
-    ``K``; a string scalar is its pattern
-    (:data:`flint.model.patterns.STRING_PATTERNS`); an
-    ``Integer`` is within ±(2^53 − 1); a ``Decimal`` is a plain decimal
-    string and never a number, and with declared digits a string of at most
-    those digits; ``true`` and ``false`` are never numbers.
+    Traversal order is deterministic and independent of struct declaration
+    order: for structs, checks missing fields by canonical name, then unexpected
+    members by canonical name, then field values recursively by canonical name;
+    for lists, checks elements by index.
+
+    Type rules:
+    * ``T?`` permits ``None`` or a valid ``T``.
+    * ``List<T>`` requires a JSON list of ``T`` elements.
+    * ``Struct`` requires a dict with exact declared field names.
+    * ``Enum`` requires one of its declared string values.
+    * ``Ref<K>`` requires a valid URI regardless of kind ``K``.
+    * Patterned string scalars must match :data:`flint.model.patterns.STRING_PATTERNS`.
+    * ``Integer`` requires an integral double within ±(2^53 − 1); booleans are rejected.
+    * ``Decimal`` requires a plain decimal string (never a JSON number),
+      enforcing ``(precision, scale)`` bounds when declared.
+
+    Args:
+        value: Candidate JSON value to validate.
+        t: Declared parameter type.
+        at: Path prefix from the validation root.
+
+    Returns:
+        First :class:`Problem` found, or ``None`` if ``value`` conforms to ``t``.
+
+    Raises:
+        TypeError: If ``t`` is not a recognized :class:`ParamType`.
     """
     match t:
         case OptionalType(inner=inner):
@@ -169,8 +172,7 @@ def type_problem(value: Any, t: ParamType, at: list[Any]) -> Problem | None:
 
 
 def _list_problem(value: Any, item: ParamType, at: list[Any]) -> Problem | None:
-    """The first problem of *value* as a list of *item*: it is no list, or
-    the first of its items, in order, that has a problem."""
+    """Return the first problem validating ``value`` as a list of ``item`` elements."""
     if not isinstance(value, list):
         return problem(WRONG_TYPE, at)
     for i in range(len(value)):
@@ -181,9 +183,7 @@ def _list_problem(value: Any, item: ParamType, at: list[Any]) -> Problem | None:
 
 
 def _struct_problem(value: Any, t: StructType, at: list[Any]) -> Problem | None:
-    """The first problem of *value* as a struct of type *t*: it is no
-    object; the first field by name that is missing; the first member by
-    name that is no field; then inside each field, by name."""
+    """Return the first problem validating ``value`` against ``StructType`` ``t`` in canonical name order."""
     if not isinstance(value, dict):
         return problem(WRONG_TYPE, at)
     types = {struct_field.name: struct_field.type for struct_field in t.fields}

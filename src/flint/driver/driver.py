@@ -1,5 +1,4 @@
-"""The driver: it runs the transducer and calls the mappers (the package's
-doc)."""
+"""Stateless protocol driver implementation (see :mod:`flint.driver`)."""
 
 from __future__ import annotations
 
@@ -11,23 +10,30 @@ from flint.engine.types import Step, Template
 from flint.model.protocol import Protocol
 
 Mapper = Callable[[list[Template]], Any]
-"""A mapper: the message templates its role may fill, in; a transaction, or
-``None`` for no move, out.  What it returns is the engine's to judge."""
+"""Role handler mapping enabled message templates to a transaction or ``None``.
+
+Returned transactions are validated by the engine.
+"""
 
 Registration = tuple[Protocol, str, Mapper]
-"""A mapper as it is registered: the protocol, the role, the function."""
+"""Mapper registration tuple: ``(protocol, role_name, mapper_callable)``."""
 
 
 class Driver:
-    """What stands between the engine and the mappers.  It is made from the
-    mappers, which it checks, and it keeps nothing else: every record is
-    handed in and handed back."""
+    """Stateless mediator between protocol engines and registered role mappers.
+
+    Validates registrations at construction time and retains no enactment state
+    across calls; callers pass records in and receive step results out.
+
+    Attributes:
+        mappers: Registered ``(protocol, role, mapper)`` tuples in poll order.
+        engines: Mapping from protocol content hash to its :class:`Engine`.
+    """
 
     mappers: list[Registration]
-    """The mappers, in the order they are asked."""
+    """Registered mappers in poll order."""
     engines: dict[str, Engine]
-    """The engine of each protocol that a mapper is registered for, by the
-    protocol's hash."""
+    """Engine instances keyed by protocol content hash."""
 
     def __init__(self, mappers: Sequence[Registration]) -> None:
         if isinstance(mappers, (str, bytes, Mapping)) or not isinstance(mappers, Sequence):
@@ -42,9 +48,8 @@ class Driver:
 
     @staticmethod
     def _checked(registration: object) -> Protocol:
-        """The protocol of *registration*, having checked that it is
-        ``(protocol, role, function)`` and that the role is one of the
-        protocol's."""
+        """Validate ``registration`` as ``(protocol, role, callable)`` with a
+        declared role and return its :class:`Protocol`."""
         if not isinstance(registration, tuple) or len(registration) != 3:
             raise ValueError("a mapper is registered as (protocol, role, function)")
         protocol, role, function = registration
@@ -57,12 +62,24 @@ class Driver:
         return protocol
 
     def hop(self, record: Any) -> Step | None:
-        """One step from *record*, or ``None`` when no mapper moves.  The
-        mappers registered for the record's protocol are asked in order,
-        each with the templates of its role, and the first to return a
-        transaction has it handed to ``step``.  A record of a protocol that
-        no mapper is registered for, and a mapper that returns another
-        role's message, are each a ``ValueError``."""
+        """Execute at most one enactment step from ``record``.
+
+        Polls mappers registered for ``record``'s protocol in registration
+        order, passing each its enabled templates. The first non-``None``
+        transaction is submitted to ``Engine.step``.
+
+        Args:
+            record: Current enactment record.
+
+        Returns:
+            The :class:`Step` returned by ``Engine.step``, or ``None`` if no
+            mapper produces a transaction.
+
+        Raises:
+            ValueError: If ``record`` is malformed or references an
+                unregistered protocol, or if a mapper returns a message whose
+                declared sender is another role.
+        """
         engine = self._engine_of(record)
         protocol = engine.protocol
         for registered, role, mapper in self.mappers:
@@ -79,20 +96,36 @@ class Driver:
         return None
 
     def drive(self, records: Iterable[Any]) -> Iterator[Step]:
-        """``hop`` over *records*: for each one, in order, what ``step``
-        returned for the step taken from it; nothing for a record that no
-        mapper moves on."""
+        """Yield ``hop(record)`` for each record in ``records`` where a mapper moves.
+
+        Args:
+            records: Iterable of enactment records.
+
+        Yields:
+            Non-``None`` :class:`Step` results in input order.
+        """
         for record in records:
             result = self.hop(record)
             if result is not None:
                 yield result
 
     def run(self, record: Any, *, limit: int) -> Iterator[Step]:
-        """From *record*, step after step, each accepted record fed back in:
-        what ``step`` returned each time.  It ends when no mapper moves, and
-        after the first outcome that is not ``accepted`` (the same mapper
-        would only be asked the same again).  An enactment still moving
-        after *limit* steps is a ``RuntimeError``."""
+        """Step ``record`` repeatedly until quiescence or a non-accepted outcome.
+
+        Feeds each accepted step's resulting record back into :meth:`hop`.
+        Stops immediately after yielding the first non-``accepted`` outcome
+        (because retrying would re-invoke the same mapper with identical input).
+
+        Args:
+            record: Initial enactment record.
+            limit: Maximum number of steps before aborting.
+
+        Yields:
+            Each :class:`Step` returned by :meth:`hop`.
+
+        Raises:
+            RuntimeError: If a mapper can still move after ``limit`` steps.
+        """
         for _ in range(limit):
             result = self.hop(record)
             if result is None:
@@ -105,8 +138,7 @@ class Driver:
             raise RuntimeError(f"the enactment has not stopped after {limit} steps")
 
     def _engine_of(self, record: Any) -> Engine:
-        """The engine of the protocol that *record* names, which is one a
-        mapper is registered for."""
+        """Look up the :class:`Engine` registered for ``record["protocol"]``."""
         if not isinstance(record, Mapping) or "protocol" not in record:
             raise ValueError("a record: an object that names its 'protocol' is expected")
         engine = self.engines.get(record["protocol"])
@@ -116,8 +148,10 @@ class Driver:
 
     @staticmethod
     def _check_it_fills_its_own_role(protocol: Protocol, role: str, transaction: Any) -> None:
-        """A mapper fills its own role.  Anything else that it returns is
-        the engine's to judge."""
+        """Reject transactions naming a message sent by a role other than ``role``.
+
+        All other transaction validation is delegated to the engine.
+        """
         if not isinstance(transaction, Mapping):
             return
         message = transaction.get("message")

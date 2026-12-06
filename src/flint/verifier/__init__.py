@@ -1,6 +1,6 @@
-"""The reference verifier: the verdict about a protocol, the checks that
-show it safe on one line, and the search and the constraints behind them.
-Part I of the specification, section 8.
+"""Reference verifier for Flint protocols (Specification Part I, section 8).
 
-There is one reference verifier.  An engine does not import it.
+Provides protocol verdicts, single-line safety checks, state-space search, and
+constraint-based verification. There is a single reference verifier; runtime
+engines do not import this package.
 """

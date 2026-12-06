@@ -1,7 +1,6 @@
-"""The engine of one protocol: :class:`Engine`.
+"""Stateless protocol execution engine (:class:`Engine`).
 
-The package's text (:mod:`flint.engine`) says what each form means and what
-each method answers.  This module is the methods.
+See :mod:`flint.engine` for data model definitions and specification overview.
 """
 
 from __future__ import annotations
@@ -53,24 +52,23 @@ TRANSACTION_MEMBERS = frozenset({"protocol", "message", "keys", "out"})
 SENT_MEMBERS = frozenset({"protocol", "message", "keys", "in", "out"})
 TEMPLATE_MEMBERS = frozenset({"protocol", "message", "keys", "in", "supply"})
 ACCEPTED_MEMBERS = frozenset({"outcome", "message", "keys", "in", "out"})
-"""The members of a transaction, of a sent message, of a message template
-and of an accepted outcome: exactly these."""
+"""Required top-level keys for transactions, sent messages, templates, and accepted outcomes."""
 
 
 class Engine:
-    """The engine of one protocol.
+    """Stateless execution engine for a single protocol.
 
-    It is made from a protocol and holds the protocol and its rules, which
-    it works out once.  It holds nothing of a record or of an earlier call:
-    every method is a pure function of the protocol and of what the method
-    is handed.
+    Precomputes protocol rule tables once at initialization and retains no
+    record or per-call state; every method is a pure function of the protocol
+    and its arguments.
 
-    ``step`` calls ``decide`` and ``apply`` as methods, so a subclass that
-    wraps one of them, to write a log for one, wraps every step.
+    :meth:`step` delegates to :meth:`decide` and :meth:`apply`, so subclasses
+    overriding either method (for example, to add logging) automatically wrap
+    ``step``.
 
-    A record is what one caller has of one enactment.  It can have the
-    messages of one agent, or of several.  An agent sends a message with
-    ``decide``, and receives one with ``receive``.
+    Attributes:
+        protocol: The protocol definition executed by this engine.
+        rules: Precomputed rule tables derived from ``protocol``.
     """
 
     protocol: Protocol
@@ -80,15 +78,23 @@ class Engine:
         self.protocol = protocol
         self.rules = Rules(protocol)
 
-    # -- the record of a new enactment -------------------------------------------
+    # -- Record initialization ---------------------------------------------------
 
     def initial_record(self, seed: Mapping[str, Any]) -> Record:
-        """The record of an enactment in which nothing has been accepted:
-        *seed*, a value of its declared type for each external parameter of
-        the protocol and for no other name, normalised, and no cell.  A seed
-        that is not that is refused with
-        :class:`~flint.engine.errors.InvalidSeed`, which lists every
-        problem."""
+        """Create an empty enactment record initialized with ``seed``.
+
+        Validates that ``seed`` contains a value of the declared type for every
+        external parameter and no unexpected keys, then normalizes each value.
+
+        Args:
+            seed: Mapping from external parameter name to value.
+
+        Returns:
+            A fresh record with normalized seed values and no cells.
+
+        Raises:
+            InvalidSeed: If ``seed`` has missing, unexpected, or mistyped values.
+        """
         rules = self.rules
         problems = _member_problems(seed, rules.external, [])
         if len(problems) == 0:
@@ -105,19 +111,28 @@ class Engine:
             "cells": [],
         }
 
-    # -- what a role may send ------------------------------------------------------
+    # -- Enabled message templates -----------------------------------------------
 
     def enabled(self, record: object, role: str) -> list[Template]:
-        """What *role* may send now, as of *record*: a message template for
-        each message it sends and each choice of the keys the message
-        takes, among the values the role has seen, under which the message
-        is enabled.  A template has the protocol's hash, the message's name,
-        those ``keys``, the values it reads (``in``), and the names the
-        sender must ``supply``: the keys it mints and the non-keys it
-        produces, which are the members of the transaction's ``out``.  The
-        templates are by the name of the message, then by the choices of its
-        keys; ``supply`` is by name (the package's text, "The order of a
-        list")."""
+        """Return templates for all messages ``role`` may currently send.
+
+        Enumerates every message sent by ``role`` and every combination of
+        observed values for its read keys that satisfies the sender's knowledge
+        rules. Templates are ordered by message name, then by key combinations
+        (last key varying fastest); each template's ``supply`` list is sorted
+        by parameter name.
+
+        Args:
+            record: Current enactment record.
+            role: Declared role name.
+
+        Returns:
+            Canonically ordered list of message templates.
+
+        Raises:
+            InvalidRecord: If ``record`` fails record validation.
+            UnknownRole: If ``role`` is not declared by the protocol (``TPL-1``).
+        """
         reading = Reading(self.rules, record)
         if role not in {declared.name for declared in self.protocol.roles}:
             raise UnknownRole(f"{role!r} is not a role of protocol '{self.protocol.name}'")
@@ -130,10 +145,11 @@ class Engine:
         return templates
 
     def _held_entry_keys(self, reading: Reading, message: MessageRules) -> Values:
-        """The value that the record has for each entry key that *message*
-        mints, for those that the record has a value for.  A record has one
-        value for each entry key, so this is the one value of the key that
-        the engine can accept (``TPL-3``, statement 4)."""
+        """Return bound values for any entry keys minted by ``message`` (``TPL-3``, clause 4).
+
+        A record holds at most one value per entry key, so any already-bound
+        entry key constrains the only acceptable value for that minted key.
+        """
         held: Values = {}
         for key in message.minted:
             if key in self.rules.entry:
@@ -143,11 +159,11 @@ class Engine:
         return held
 
     def _templates_of(self, reading: Reading, view: list[Row], name: str) -> list[Template]:
-        """The templates of the message *name* for the role whose *view*
-        this is: one for each choice of the keys it takes under which it is
-        enabled.  A message that takes no key has the one empty choice, so
-        it is still a candidate: a message that mints all its keys is
-        offered that way."""
+        """Return all enabled templates for message ``name`` given the sender's ``view``.
+
+        Messages that read no keys still yield one empty key combination so
+        messages that mint all of their keys remain eligible.
+        """
         rules = self.rules
         message = rules.messages[name]
         taken = message.taken
@@ -170,8 +186,7 @@ class Engine:
 
     @staticmethod
     def _choices(view: list[Row], taken: list[str]) -> list[list[Any]]:
-        """For each key of *taken*, the values of it that the role has seen,
-        each once, in the order of the role's view."""
+        """Return deduplicated observed values for each key in ``taken``, in view order."""
         choices: list[list[Any]] = []
         for key in taken:
             values: list[Any] = []
@@ -181,22 +196,34 @@ class Engine:
             choices.append(values)
         return choices
 
-    # -- one transaction -------------------------------------------------------------
+    # -- Transaction and message evaluation --------------------------------------
 
     def decide(self, record: object, transaction: object) -> Outcome:
-        """The outcome of *transaction* as of *record* (the package's text).
-        A record whose form is wrong is an error and not an outcome
-        (:class:`~flint.engine.errors.InvalidRecord`)."""
+        """Evaluate a sender ``transaction`` against ``record``.
+
+        Checks transaction form and types, enactment key consistency, duplicate
+        detection, sender knowledge rules, and value-conflict detection.
+
+        Args:
+            record: Current enactment record.
+            transaction: Sender-submitted transaction payload.
+
+        Returns:
+            An outcome dict (``accepted``, ``duplicate``, ``refused``,
+            ``malformed``, or ``conflict``).
+
+        Raises:
+            InvalidRecord: If ``record`` fails record validation.
+        """
         rules = self.rules
         reading = Reading(rules, record)
         problems = self._problems(transaction)
         if len(problems) > 0:
             return {"outcome": MALFORMED, "problems": problems}
 
-        name = transaction["message"]   # type: ignore[index]  # its form has no problem
+        name = transaction["message"]   # type: ignore[index]  # validated above
         message = rules.messages[name]
-        # The message as its slot would hold it: every key it carries, read
-        # or minted, together; and the non-keys it produces.
+        # Re-partition into slot shape: all carried keys (read + minted) and produced non-keys.
         given = {**transaction["keys"], **transaction["out"]}   # type: ignore[index]
         keys = self._in_normal_form(given, message.carried_keys)
         out = self._in_normal_form(given, message.produced)
@@ -208,8 +235,7 @@ class Engine:
         if reading.has_slot(name, keys, out):
             return {"outcome": DUPLICATE}
 
-        # The candidate: the transaction with the values that its sender has
-        # seen for what it reads.
+        # Augment the transaction with sender-observed values for its read non-keys.
         view = reading.view(message.sender)
         read = reading.read_values(view, name, keys)
         candidate = {**keys, **out, **read}
@@ -224,18 +250,30 @@ class Engine:
         return {"outcome": ACCEPTED, "message": name, "keys": keys, "in": read, "out": out}
 
     def receive(self, record: object, sent: object) -> Outcome:
-        """The outcome of the sent message *sent* as of *record*, the record
-        of an agent that receives it (``RCV-5``).  No rule here reads what a
-        role knows: an agent can receive a message at any time, also before
-        the message that produced one of its inputs.  A record whose form is
-        wrong is an error and not an outcome."""
+        """Evaluate an incoming ``sent`` message against a receiver's ``record`` (``RCV-5``).
+
+        Does not evaluate sender-side knowledge rules: receivers may ingest
+        messages out of causal order, including before the messages that
+        produced their inputs.
+
+        Args:
+            record: Receiver's current enactment record.
+            sent: Wire-format sent message.
+
+        Returns:
+            An outcome dict (``malformed``, ``refused``, ``duplicate``,
+            ``conflict``, or ``accepted``).
+
+        Raises:
+            InvalidRecord: If ``record`` fails record validation.
+        """
         rules = self.rules
         reading = Reading(rules, record)
         problems = self._sent_problems(sent)
         if len(problems) > 0:
             return {"outcome": MALFORMED, "problems": problems}
 
-        name = sent["message"]   # type: ignore[index]  # its form has no problem
+        name = sent["message"]   # type: ignore[index]  # validated above
         message = rules.messages[name]
         slot: Slot = {
             "message": name,
@@ -258,9 +296,17 @@ class Engine:
         return {"outcome": ACCEPTED, "message": name, "keys": slot["keys"], "in": slot["in"], "out": slot["out"]}
 
     def sent_message(self, outcome: Outcome) -> SentMessage:
-        """What a sender passes on after *outcome*, an ``accepted`` outcome
-        of ``decide``: the message with each of its values, and the hash of
-        the protocol.  An *outcome* that is not ``accepted`` is an error."""
+        """Convert an ``accepted`` outcome into a wire-format :class:`SentMessage`.
+
+        Args:
+            outcome: Outcome returned by :meth:`decide`.
+
+        Returns:
+            Sent message including the protocol content hash and all values.
+
+        Raises:
+            InvalidOutcome: If ``outcome`` is malformed or not ``accepted``.
+        """
         _check_outcome(outcome)
         if outcome["outcome"] != ACCEPTED:
             raise InvalidOutcome("a sent message is made from an accepted outcome")
@@ -271,15 +317,26 @@ class Engine:
         }
 
     def apply(self, record: Record, outcome: Outcome) -> Record:
-        """The record after *outcome*, an outcome of ``decide`` or of
-        ``receive`` for *record*: for ``accepted``, the record that has the
-        messages of *record* and the accepted message (``ENG-2``): its name
-        in the cell of its keys, and each of its values in its cell; for any
-        other outcome, *record* as it is.  No rule that accepts or refuses
-        a message is run, so a kept list of accepted outcomes is replayed by
-        folding this over it, in any order.  A *record* or an *outcome*
-        whose form is wrong is an error: the form is checked, member by
-        member, and what a member holds is not."""
+        """Return the record resulting from applying ``outcome`` to ``record`` (``ENG-2``).
+
+        For an ``accepted`` outcome, returns a new record with the message name
+        and its values inserted into their respective cells; for any other
+        outcome, returns ``record`` unchanged. Because no decision rules are
+        re-evaluated, a log of accepted outcomes can be replayed by folding
+        ``apply`` in any order. Structural shape is validated on both arguments,
+        but parameter value types are not re-checked.
+
+        Args:
+            record: Current enactment record.
+            outcome: Outcome from :meth:`decide` or :meth:`receive`.
+
+        Returns:
+            Updated record if ``outcome`` is ``accepted``, else ``record``.
+
+        Raises:
+            InvalidRecord: If ``record`` fails basic structural checks.
+            InvalidOutcome: If ``outcome`` is malformed or conflicts with ``record``.
+        """
         Reading._check_rec_1(record)
         Reading._check_rec_4(record["cells"])
         for cell in record["cells"]:
@@ -295,9 +352,7 @@ class Engine:
         return with_slot(self.rules, record, slot)
 
     def _check_accepted_names(self, outcome: Mapping[str, Any]) -> None:
-        """An accepted outcome names a message of the protocol, and has a
-        value for each key of the message, for each non-key that it reads
-        and for each non-key that it produces, and for no other name."""
+        """Verify that an accepted outcome names a valid message and exact parameter sets."""
         name = outcome["message"]
         if not isinstance(name, str) or name not in self.rules.messages:
             raise InvalidOutcome(f"an accepted outcome: {name!r} is not a message of the protocol")
@@ -307,18 +362,29 @@ class Engine:
                 raise InvalidOutcome(f"an accepted outcome of '{name}': its '{member}' has a value for each of {names} and no other")
 
     def step(self, record: object, transaction: object) -> Step:
-        """``apply`` after ``decide``: the outcome, and the record after it."""
+        """Evaluate ``transaction`` via :meth:`decide` and apply the outcome via :meth:`apply`."""
         outcome = self.decide(record, transaction)
-        return {"outcome": outcome, "record": self.apply(record, outcome)}  # type: ignore[arg-type]  # decide checked the record
+        return {"outcome": outcome, "record": self.apply(record, outcome)}  # type: ignore[arg-type]  # validated by decide
 
     @staticmethod
     def fill(template: Template, values: Mapping[str, Any]) -> Transaction:
-        """The transaction made of a message *template* by supplying
-        *values*: the template's protocol, message and keys as they are, and
-        *values* as ``out``.  Nothing is judged here: whether *values* has
-        what the template asks for, of the right types, is ``decide``'s to
-        say, with every problem.  A *template* that is not one of
-        ``enabled``'s, or *values* that is not an object, is an error."""
+        """Build a :class:`Transaction` by filling ``template`` with ``values``.
+
+        Copies ``protocol``, ``message``, and ``keys`` from ``template`` and
+        attaches ``values`` as ``out``. Performs no value validation; missing,
+        extra, or mistyped outputs are reported by :meth:`decide`.
+
+        Args:
+            template: Message template returned by :meth:`enabled`.
+            values: Mapping of supplied output parameter values.
+
+        Returns:
+            Transaction dict ready to pass to :meth:`decide` or :meth:`step`.
+
+        Raises:
+            InvalidTemplate: If ``template`` does not match the template shape.
+            InvalidValues: If ``values`` is not a mapping.
+        """
         if not isinstance(template, Mapping) or set(template) != TEMPLATE_MEMBERS:
             raise InvalidTemplate(
                 "a message template: an object with exactly 'protocol', 'message', 'keys', 'in' and 'supply' is expected"
@@ -331,14 +397,10 @@ class Engine:
             "protocol": template["protocol"], "message": template["message"], "keys": dict(template["keys"]), "out": dict(values),
         }
 
-    # -- the stages of decide and of receive --------------------------------------------
+    # -- Validation and rule-evaluation stages for decide() and receive() --------
 
     def _problems(self, transaction: object) -> list[Problem]:
-        """Everything wrong with the form of *transaction*, each as a
-        problem.  The order: the members of the transaction itself; then,
-        when those are right, the names under ``keys`` and under ``out``;
-        then the types of the values, those of ``keys`` first, each list by
-        name."""
+        """Collect all structural and type problems in ``transaction`` in canonical order."""
         problems = self._head_problems(transaction, TRANSACTION_MEMBERS)
         if len(problems) > 0:
             return problems
@@ -346,9 +408,7 @@ class Engine:
         return self._part_problems(transaction, [("keys", message.taken), ("out", message.supplied)])   # type: ignore[arg-type]
 
     def _sent_problems(self, sent: object) -> list[Problem]:
-        """Everything wrong with the form of the sent message *sent*
-        (``RCV-1`` to ``RCV-4``), in the order of a transaction's problems,
-        with ``keys``, then ``in``, then ``out``."""
+        """Collect all structural and type problems in ``sent`` (``RCV-1``–``RCV-4``)."""
         problems = self._head_problems(sent, SENT_MEMBERS)
         if len(problems) > 0:
             return problems
@@ -356,10 +416,7 @@ class Engine:
         return self._part_problems(sent, [("keys", message.carried_keys), ("in", message.read), ("out", message.produced)])   # type: ignore[arg-type]
 
     def _head_problems(self, given: object, members: frozenset[str]) -> list[Problem]:
-        """What is wrong with *given* before its message is known: its
-        members, which are to be exactly *members*; then the protocol that
-        it names; then the message that it names.  The first of the three
-        that has a problem is the answer: nothing after it can be read."""
+        """Validate envelope keys, protocol hash, and message name, stopping at the first failing stage."""
         problems = _member_problems(given, members, [])
         if len(problems) > 0:
             return problems
@@ -371,9 +428,7 @@ class Engine:
         return []
 
     def _part_problems(self, given: Mapping[str, Any], parts: list[tuple[str, list[str]]]) -> list[Problem]:
-        """What is wrong with the *parts* of *given*, each a member and the
-        names that belong under it: first the names under each member, then
-        the types of the values under each member, each list by name."""
+        """Validate parameter names then parameter value types across ``parts`` in canonical order."""
         problems: list[Problem] = []
         for member, names in parts:
             problems += _member_problems(given[member], names, [member])
@@ -387,17 +442,14 @@ class Engine:
         return problems
 
     def _in_normal_form(self, given: Mapping[str, Any], names: list[str]) -> Values:
-        """The value that *given* has under each of *names*, in its normal
-        form (section 6 of the specification)."""
+        """Normalize values for ``names`` from ``given`` per specification section 6."""
         values: Values = {}
         for name in names:
             values[name] = normalize_value(given[name], self.rules.types[name])
         return values
 
     def _of_another_enactment(self, reading: Reading, message: str, keys: Values) -> list[Reason]:
-        """One enactment in a record: an entry key has one value in it.  A
-        reason for each entry key of *message* that the record holds with
-        another value."""
+        """Return ``another enactment`` reasons for entry keys differing from the record's bound values."""
         reasons: list[Reason] = []
         for key in self.rules.messages[message].carried_keys:
             if key in self.rules.entry:
@@ -407,9 +459,7 @@ class Engine:
         return reasons
 
     def _of_another_seed(self, reading: Reading, read: Values) -> list[Reason]:
-        """A sent message is of a record with the same seed (``OUT-12``): a
-        reason for each external parameter, not a key, that the message
-        read with another value than the seed has."""
+        """Return ``another seed`` reasons for non-key external parameters differing from the seed (``OUT-12``)."""
         reasons: list[Reason] = []
         for parameter in read:
             if parameter in self.rules.external and not same_value(read[parameter], reading.seed[parameter]):
@@ -417,9 +467,7 @@ class Engine:
         return reasons
 
     def _reasons(self, view: list[Row], message: MessageRules, candidate: Row) -> list[Reason]:
-        """Every parameter that keeps *candidate* from being sent by the
-        role whose *view* this is, by the name of the parameter: an ``in``
-        it does not know, an ``out`` or a ``nil`` it knows."""
+        """Return sorted refusal reasons for ``candidate`` under the sender's ``view``."""
         reasons: list[Reason] = []
         for carried in message.parameters:
             known = self._knows(view, message, candidate, carried.name)
@@ -432,18 +480,14 @@ class Engine:
         return reasons
 
     def _knows(self, view: list[Row], message: MessageRules, candidate: Row, parameter: str) -> bool:
-        """Whether the role whose *view* this is knows *parameter* for
-        *candidate*: a row it has seen carries the parameter and agrees with
-        the candidate."""
+        """Return whether ``view`` contains a row carrying ``parameter`` that agrees with ``candidate``."""
         for row in view:
             if parameter in row and self._agrees(row, message, candidate):
                 return True
         return False
 
     def _agrees(self, row: Row, message: MessageRules, candidate: Row) -> bool:
-        """Whether *row* agrees with a candidate of *message*: they have the
-        same value for every parameter both carry, leaving out every ``nil``
-        of the message and every non-key that it produces."""
+        """Return whether ``row`` agrees with ``candidate`` on shared non-``nil``, non-produced-non-key parameters."""
         for carried in message.parameters:
             name = carried.name
             if name not in row or carried.adornment is Adornment.NIL:
@@ -455,11 +499,7 @@ class Engine:
         return True
 
     def _collisions(self, reading: Reading, values: Row) -> list[Collision]:
-        """Each slot of the record that has another value than the message
-        with these *values* for a parameter, under the keys of the home of
-        the parameter (``OUT-10``).  By slot, in the order of the cells of
-        the record and, in a cell, of its names; for one slot, by the name
-        of the parameter."""
+        """Return all value collisions between ``values`` and recorded slots in canonical order (``OUT-10``)."""
         collisions: list[Collision] = []
         for slot in reading.slots:
             for parameter in sorted_names(self._collided(Reading.row(slot), values)):
@@ -467,11 +507,7 @@ class Engine:
         return collisions
 
     def _collided(self, row: Row, values: Row) -> list[str]:
-        """The parameters on which *row*, the row of a slot, collides with
-        a message that has these *values*: a non-key that is not external,
-        that both have a value for, with equal values for each key of its
-        home and with two values that are not equal.  A message that has a
-        parameter has each key of its home (``MSG-8``)."""
+        """Return non-key, non-external parameters where ``row`` and ``values`` share home keys but differ (``MSG-8``)."""
         collided: list[str] = []
         for parameter in values:
             if parameter in self.rules.keys or parameter in self.rules.external or parameter not in row:
@@ -480,14 +516,27 @@ class Engine:
                 collided.append(parameter)
         return collided
 
-    # -- whether an enactment is done ---------------------------------------------------
+    # -- Enactment completion ----------------------------------------------------
 
     def done(self, record: object) -> bool:
-        """Whether the enactment is done as of *record* (``DON-1``): the
-        record has a task; it has one or more whole binding; in each whole
-        binding, every required parameter (public, not nilable) is bound;
-        and each binding is part of a whole one.  A level: it can be true,
-        then false after another message is accepted, then true again."""
+        """Evaluate whether the enactment is complete as of ``record`` (``DON-1``).
+
+        An enactment is complete when the record has a task (a row binding all
+        entry keys), at least one full-key binding exists via compatible joins,
+        every required parameter (public, non-key, non-nilable) is bound under
+        every full-key binding, and every partial binding extends to at least
+        one full-key binding. Completion is a level predicate and may become
+        ``False`` again after subsequent messages are accepted.
+
+        Args:
+            record: Current enactment record.
+
+        Returns:
+            ``True`` if ``DON-1`` holds for ``record``, ``False`` otherwise.
+
+        Raises:
+            InvalidRecord: If ``record`` fails record validation.
+        """
         rows = Reading(self.rules, record).rows()
         if not self._has_task(rows):
             return False
@@ -505,18 +554,14 @@ class Engine:
         return True
 
     def _has_task(self, rows: list[Row]) -> bool:
-        """Whether the record has a task: one row has a value for each entry
-        key.  A record has one value for each entry key (in the seed or
-        under ``entry``), so it is about one task."""
+        """Return whether any row binds all entry keys."""
         for row in rows:
             if has_all(row, self.rules.entry):
                 return True
         return False
 
     def _bindings(self, rows: list[Row]) -> list[Values]:
-        """The bindings of the record, each once: the values that a row has
-        for the keys, for each row that has a value for one or more entry
-        key."""
+        """Return deduplicated key bindings projected from rows carrying at least one entry key."""
         bindings: list[Values] = []
         for row in rows:
             if has_any(row, self.rules.entry):
@@ -526,12 +571,12 @@ class Engine:
         return bindings
 
     def _bound(self, rows: list[Row], parameter: str, enactment: Values) -> bool:
-        """Whether *parameter* has a value under *enactment*, a binding of
-        the whole key (``DON-1``).  An external parameter has: the seed has
-        its value, and the record has one value for each entry key, so
-        every slot is of the seed's enactment.
-        Any other has when some row carries the parameter and has the
-        enactment's value for each key of the parameter's home."""
+        """Return whether ``parameter`` is bound under full-key binding ``enactment`` (``DON-1``).
+
+        External parameters are always bound via the seed; non-external
+        parameters require a row carrying ``parameter`` that matches
+        ``enactment`` on all of ``parameter``'s home keys.
+        """
         if parameter in self.rules.external:
             return True
         home = self.rules.home[parameter]
@@ -542,11 +587,11 @@ class Engine:
 
 
 def _member_problems(given: object, expected: Iterable[str], at: list[Any]) -> list[Problem]:
-    """What is wrong with the members of *given*, the value at the place
-    *at*, which is to be an object with a value for each of *expected* and
-    no other: each one missing, then each one that is not expected, each
-    list in sorted order.  A *given* that is no object is one problem, of
-    the wrong type."""
+    """Check that ``given`` is a mapping with exact keys ``expected`` at path ``at``.
+
+    Returns ``WRONG_TYPE`` if ``given`` is not a mapping; otherwise returns
+    sorted ``MISSING`` problems followed by sorted ``NOT_EXPECTED`` problems.
+    """
     if not isinstance(given, Mapping):
         return [problem(WRONG_TYPE, at)]
     expected = set(expected)
@@ -556,14 +601,13 @@ def _member_problems(given: object, expected: Iterable[str], at: list[Any]) -> l
 
 
 def _check_outcome(outcome: object) -> None:
-    """An outcome is an object whose ``outcome`` is one of the five words."""
+    """Verify that ``outcome`` is a mapping whose ``outcome`` field is in ``OUTCOMES``."""
     if not isinstance(outcome, Mapping) or outcome.get("outcome") not in OUTCOMES:
         raise InvalidOutcome(f"an outcome: an object whose 'outcome' is one of {', '.join(OUTCOMES)} is expected")
 
 
 def _check_accepted(outcome: Mapping[str, Any]) -> None:
-    """An accepted outcome has exactly its five members, and its ``keys``,
-    its ``in`` and its ``out`` are objects."""
+    """Verify that an accepted outcome has its five required keys and mapping ``keys``/``in``/``out``."""
     if set(outcome) != ACCEPTED_MEMBERS:
         raise InvalidOutcome("an accepted outcome: an object with exactly 'outcome', 'message', 'keys', 'in' and 'out' is expected")
     for member in ("keys", "in", "out"):
@@ -572,15 +616,13 @@ def _check_accepted(outcome: Mapping[str, Any]) -> None:
 
 
 def _by_parameter(reasons: list[Reason]) -> list[Reason]:
-    """*reasons* in the order of the names of their parameters (``ORD-1``)."""
+    """Return ``reasons`` sorted by parameter name (``ORD-1``)."""
     by_name = {reason["parameter"]: reason for reason in reasons}
     return [by_name[name] for name in sorted_names(by_name)]
 
 
 def _combinations(choices: list[list[Any]]) -> list[list[Any]]:
-    """Every way to pick one value from each list of *choices*, one list
-    after the other.  The order: the last list varies fastest.  With no list
-    there is exactly one way, the empty one."""
+    """Return the Cartesian product of ``choices`` (last list varying fastest; ``[[]]`` if empty)."""
     found: list[list[Any]] = [[]]
     for values in choices:
         longer: list[list[Any]] = []
@@ -592,8 +634,7 @@ def _combinations(choices: list[list[Any]]) -> list[list[Any]]:
 
 
 def _joins(begun: list[Values]) -> list[Values]:
-    """*begun*, and every union of bindings in it that agree pairwise on the
-    keys they share, each once."""
+    """Return the closure of ``begun`` under compatible pairwise unions, deduplicated."""
     grown = list(begun)
     i = 0
     while i < len(grown):
@@ -609,8 +650,7 @@ def _joins(begun: list[Values]) -> list[Values]:
 
 
 def _carried_through(binding: Values, whole: list[Values]) -> bool:
-    """Whether *binding*, a binding of some keys, is part of one of the
-    *whole* bindings: one of them has its value for each of its keys."""
+    """Return whether partial ``binding`` is a sub-binding of at least one binding in ``whole``."""
     for enactment in whole:
         if same_at(enactment, binding, binding.keys()):
             return True

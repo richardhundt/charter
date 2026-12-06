@@ -1,15 +1,11 @@
-"""The forms of the engine, as typed dictionaries.
+"""TypedDict definitions and closed-set constants for engine data structures.
 
-Each form is a JSON object.  :mod:`flint.engine` says what each one means;
-this module describes its shape, for a reader and for a type checker.  It
-checks nothing: the engine checks a record, a transaction and a sent message
-that it is handed.
+Each structure represents a JSON object exchanged with :class:`~flint.engine.Engine`.
+See :mod:`flint.engine` for execution semantics; this module defines static shapes
+only and performs no runtime validation.
 
-A value under ``seed``, ``keys``, ``in`` or ``out`` is a JSON value of the
-type that the protocol declares for the parameter, by the parameter's name.
-
-The words that the forms use are here too: the five outcomes, the five
-reasons, the five problems.  Each is a closed set.
+Values under ``seed``, ``keys``, ``in``, and ``out`` are JSON values conforming to
+the parameter types declared by the protocol.
 """
 
 from __future__ import annotations
@@ -18,7 +14,7 @@ from typing import Any, Literal, TypedDict
 
 from flint.model.check import MISSING, NOT_EXPECTED, WRONG_TYPE, Problem
 
-# The five outcomes.  A closed set: ``OUTCOMES`` lists it.
+# Closed set of outcome discriminators (enumerated by OUTCOMES).
 ACCEPTED = "accepted"
 DUPLICATE = "duplicate"
 REFUSED = "refused"
@@ -26,51 +22,51 @@ MALFORMED = "malformed"
 CONFLICT = "conflict"
 OUTCOMES = (ACCEPTED, DUPLICATE, REFUSED, MALFORMED, CONFLICT)
 
-# The five reasons a message is refused.  A closed set: ``REASONS`` lists it.
+# Closed set of refusal reasons (enumerated by REASONS).
 UNKNOWN = "unknown"
-"""Why an ``in`` parameter refuses a message: the sender does not know it."""
+"""Refusal reason for an ``in`` parameter unknown to the sender."""
 ALREADY_KNOWN = "already known"
-"""Why an ``out`` parameter refuses a message: the sender already knows it."""
+"""Refusal reason for an ``out`` parameter already known to the sender."""
 MUST_BE_UNKNOWN = "must be unknown"
-"""Why a ``nil`` parameter refuses a message: the sender knows it."""
+"""Refusal reason for a ``nil`` parameter already known to the sender."""
 ANOTHER_ENACTMENT = "another enactment"
-"""Why an entry key refuses a message: the record holds another value of it."""
+"""Refusal reason for an entry key whose value conflicts with the record's enactment."""
 ANOTHER_SEED = "another seed"
-"""Why an external parameter that is not a key refuses a sent message: the
-seed has another value of it (``OUT-12``)."""
+"""Refusal reason for a non-key external parameter whose value conflicts with the seed (``OUT-12``)."""
 REASONS = (UNKNOWN, ALREADY_KNOWN, MUST_BE_UNKNOWN, ANOTHER_ENACTMENT, ANOTHER_SEED)
 
-# The five problems of a ``malformed`` outcome.  A closed set:
-# ``PROBLEMS`` lists it.  The first three are the model's, since the check
-# of a value against its type reports them too.
+# Closed set of malformed-outcome problem codes (enumerated by PROBLEMS).
+# MISSING, NOT_EXPECTED, and WRONG_TYPE are shared with model type checking.
 ANOTHER_PROTOCOL = "another protocol"
-"""A problem: the transaction names a protocol that is not this one."""
+"""Problem code: the protocol hash does not match this engine's protocol."""
 UNKNOWN_MESSAGE = "unknown message"
-"""A problem: the transaction names a message the protocol does not have."""
+"""Problem code: the message name is not declared by this protocol."""
 PROBLEMS = (MISSING, NOT_EXPECTED, WRONG_TYPE, ANOTHER_PROTOCOL, UNKNOWN_MESSAGE)
 
 Values = dict[str, Any]
-"""JSON values, by the name of a parameter."""
+"""Mapping from parameter name to JSON value."""
 
 
-# ``in`` is a word of Python, so the forms that have it are written in the
-# other form of a typed dictionary.
+# Functional TypedDict syntax is required because ``in`` is a Python keyword.
 Slot = TypedDict("Slot", {
     "message": str,
     "keys": Values,
     "in": Values,
     "out": Values,
 })
-"""A message that a record has, with each of its values: the keys it
-carries, the non-key values it read and the non-key values it produced.  A
-record does not hold a slot in this form: the engine reads it from the
-cells (the specification's section 9.3, "row of a slot")."""
+"""Materialized message in a record with its carried keys, read non-keys, and
+produced non-keys. Reconstructed from cells rather than stored directly
+(specification section 9.3, "row of a slot")."""
 
 
 class Cell(TypedDict):
-    """What a record has at one set of values of the keys that are not
-    entry keys: the values that live there, each under the name of its
-    parameter, and the names of the messages of the record there."""
+    """Record entries homed at one assignment of non-entry keys.
+
+    Attributes:
+        keys: Non-entry key assignment identifying this cell.
+        values: Non-external parameter values homed at ``keys``.
+        messages: Sorted names of messages recorded at ``keys``.
+    """
 
     keys: Values
     values: Values
@@ -78,8 +74,14 @@ class Cell(TypedDict):
 
 
 class Record(TypedDict):
-    """What one caller has of one enactment of a protocol: the seed, the
-    values of the entry keys that are not external, and the cells."""
+    """One caller's serialized state for a single protocol enactment.
+
+    Attributes:
+        protocol: Content hash of the enacted protocol.
+        seed: External parameter values shared across all roles.
+        entry: Non-external entry key values (empty until a message is recorded).
+        cells: Canonically ordered cells storing values and message names.
+    """
 
     protocol: str
     seed: Values
@@ -88,24 +90,22 @@ class Record(TypedDict):
 
 
 class RoleRefused(TypedDict):
-    """The answer of an engine for the name of a role that the protocol
-    does not have (the specification's ``TPL-1``)."""
+    """Structured refusal for an undeclared role (specification ``TPL-1``)."""
 
     role: Literal["refused"]
     rules: list[str]
 
 
 class RecordRefused(TypedDict):
-    """The answer of an engine for a record whose form is wrong: the rules
-    of the specification's section 9.1 that the record breaks, one or more
-    of them and no other."""
+    """Structured refusal for an invalid record, naming one or more violated
+    specification section 9.1 rule IDs."""
 
     record: Literal["refused"]
     rules: list[str]
 
 
 class Transaction(TypedDict):
-    """What a sender hands in."""
+    """Sender-submitted transaction containing read keys and produced outputs."""
 
     protocol: str
     message: str
@@ -120,8 +120,8 @@ SentMessage = TypedDict("SentMessage", {
     "in": Values,
     "out": Values,
 })
-"""What a sender passes on, and a receiver hands in: the message of an
-accepted outcome with each of its values, and the hash of the protocol."""
+"""Wire representation of an accepted message, carrying all parameter values
+and the protocol content hash."""
 
 Template = TypedDict("Template", {
     "protocol": str,
@@ -130,21 +130,22 @@ Template = TypedDict("Template", {
     "in": Values,
     "supply": list[str],
 })
-"""What a role may send now: a shape to fill in (``enabled``)."""
+"""Enabled message template returned by ``Engine.enabled`` for a caller to fill."""
 
 
 class Reason(TypedDict):
-    """Why the sender may not send a message now: a parameter, and what is
-    the matter with it."""
+    """Single parameter-level reason a message was refused."""
 
     parameter: str
     reason: str
 
 
 class Collision(TypedDict):
-    """A parameter of the message for which a slot of the record has another
-    value, with the message and the keys of that slot.  The two values are
-    not here."""
+    """Parameter value collision between an incoming message and an existing slot.
+
+    Identifies the conflicting parameter, slot message name, and slot keys
+    without exposing either value.
+    """
 
     parameter: str
     message: str
@@ -158,45 +159,42 @@ Accepted = TypedDict("Accepted", {
     "in": Values,
     "out": Values,
 })
-"""The message may be sent now: the completed message."""
+"""Outcome indicating an accepted message with all resolved parameter values."""
 
 
 class Duplicate(TypedDict):
-    """The record already has a slot that is equal to this message."""
+    """Outcome indicating the record already contains an identical slot."""
 
     outcome: Literal["duplicate"]
 
 
 class Refused(TypedDict):
-    """The sender may not send it now, or the message is not a message of
-    this record, with every reason."""
+    """Outcome indicating the message cannot be accepted, with all refusal reasons."""
 
     outcome: Literal["refused"]
     reasons: list[Reason]
 
 
 class Malformed(TypedDict):
-    """The form of the transaction, or of the sent message, is wrong, with
-    every problem."""
+    """Outcome indicating structural or type errors in a transaction or sent message."""
 
     outcome: Literal["malformed"]
     problems: list[Problem]
 
 
 class Conflict(TypedDict):
-    """The record has another value for a parameter of the message."""
+    """Outcome indicating a parameter value conflict with an existing slot."""
 
     outcome: Literal["conflict"]
     collisions: list[Collision]
 
 
 Outcome = Accepted | Duplicate | Refused | Malformed | Conflict
-"""What ``decide`` and ``receive`` give.  Its member ``outcome`` says which
-one it is."""
+"""Union of outcomes returned by ``decide`` and ``receive``, discriminated by ``outcome``."""
 
 
 class Step(TypedDict):
-    """What ``step`` gives: the outcome, and the record after it."""
+    """Return value of ``Engine.step``: the decision outcome and resulting record."""
 
     outcome: Outcome
     record: Record
