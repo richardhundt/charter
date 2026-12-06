@@ -107,13 +107,13 @@ engine.done(theirs)                           # True when this record satisfies 
 
 | Artifact | Location | Status |
 |---|---|---|
-| Specification | [specification.md](specification.md) | All sections written; several in draft |
-| Model, loader, and engine | [src/flint/model/](../src/flint/model/), [src/flint/document/](../src/flint/document/), [src/flint/engine/](../src/flint/engine/) | Built |
-| AIL compiler and printer | [src/flint/ail/](../src/flint/ail/) | Built |
-| Reference verifier | [src/flint/verifier/](../src/flint/verifier/) | Built |
-| Conformance vectors | [tests/](../tests/) | Built (language-agnostic JSON vectors) |
-| Formal proofs | [theory/README.md](theory/README.md) | 30 proof & problem-statement documents |
-| Adapters | [src/flint/adapters/](../src/flint/adapters/) | Built (JSON Schema & malformed-transaction diagnostics) |
+| Specification | [specification.md](specification.md) | <span class="flint-dot flint-dot--amber"></span>All sections written; several in draft |
+| Model, loader, and engine | [src/flint/model/](../src/flint/model/), [src/flint/document/](../src/flint/document/), [src/flint/engine/](../src/flint/engine/) | <span class="flint-dot"></span>Built |
+| AIL compiler and printer | [src/flint/ail/](../src/flint/ail/) | <span class="flint-dot"></span>Built |
+| Reference verifier | [src/flint/verifier/](../src/flint/verifier/) | <span class="flint-dot"></span>Built |
+| Conformance vectors | [tests/](../tests/) | <span class="flint-dot"></span>Built (language-agnostic JSON vectors) |
+| Formal proofs | [theory/README.md](theory/README.md) | <span class="flint-dot"></span>30 proof &amp; problem-statement documents |
+| Adapters | [src/flint/adapters/](../src/flint/adapters/) | <span class="flint-dot"></span>Built (JSON Schema &amp; diagnostics) |
 
 ## Non-goals
 
