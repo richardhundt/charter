@@ -23,6 +23,9 @@ test = [
   "pytest>=8",
 ]
 
+[project.urls]
+Repository = "https://github.com/richardhundt/flint-lang"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
