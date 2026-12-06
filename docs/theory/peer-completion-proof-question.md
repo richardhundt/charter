@@ -1,15 +1,15 @@
-# A question for the proof reader: completion for peers
+# Completion for Peers: Problem Statement
 
-Drafted 2026-12-01 by Claude, sent to the proof reader by Richard the same day as it is at commit `afc2d70`, and answered that day in `peer_completion_proofs.md`: claim 1 holds; claim 2 holds when the enactment value has the seed's value for each external key, and fails as it was written, with the two chosen freely (`SeedMismatch`); claim 3 holds, with "determined" read for the set of slots and not for their order; claim 4 holds, with `CrossStuck` confirmed and a condition on the declarations that is sufficient for the two senses to agree. The text below is as it was sent. This is self-contained: every rule asked about is written out below. The model is the model of the eleventh and the twelfth question, written out again word for word: the protocol with rule W, the engine as the draft of section 9 has it, and model L. What is new is the definition of "completes" for agents that each keep a record, from the draft `docs/section-8-for-peers.md`. No engine is built for the text. Nothing here is to be built by the reader, and nothing in the rules or in the model is to be changed to make a proof go through: where a claim fails, say so and give the counterexample.
+Formal problem statement for peer completion under rule W (`MSG-9`), based on [section-8-for-peers.md](../section-8-for-peers.md), [section-9-for-peers.md](../section-9-for-peers.md), and the model in [enactment-key-proof-question.md](enactment-key-proof-question.md). See [peer_completion_proofs.md](peer_completion_proofs.md) for the formal proofs and counterexamples.
 
 ## What is being considered
 
 Section 8.3 of the specification says what the words "safe" and "completes" of a verdict mean. As it stands it is about one record of a whole enactment. The draft writes the two for peers:
 
-- **safe**: no reached peer state has a second production. The eleventh and the twelfth answer are about this, and it is not asked again.
+- **safe**: no reached peer state has a second production. Safety is established in [peer_records_proofs.md](peer_records_proofs.md) and [enactment_key_proofs.md](enactment_key_proofs.md), and is not asked again.
 - **completes**: from each reached peer state, a peer state is reached in which the sent messages make a done record.
 
-The draft says three things about "completes" that rest on an argument of Claude's: that whether an enactment is done is a fact about the sent messages alone; that "completes" is liveness with the histories of LoST, so that a verdict of a search with those histories is a verdict about it; and how it differs from "completes" on one record. This question asks for them. It does not ask for a procedure that decides "completes".
+The draft states three claims about "completes": that whether an enactment is done is a fact about the sent messages alone; that "completes" is liveness with the histories of LoST, so that a verdict of a search with those histories is a verdict about it; and how it differs from "completes" on one record. This problem statement asks for them. It does not ask for a procedure that decides "completes".
 
 ## The model: the protocol
 
@@ -65,7 +65,7 @@ Values are JSON values of the declared types, each in one normal form. Equality 
 5. `conflict` (`OUT-10`): one or more slot of the record collides with the candidate.
 6. `accepted`, with `keys` (each key of `m`), `in` (the value of each input that is not a key, as the sender has seen it) and `out` (each output that is not a key).
 
-There is no step for a minted entry key: `OUT-11` of the seventh question is gone.
+There is no step for a minted entry key: `OUT-11` is removed.
 
 **A sent message** has the message name, `keys`, `in` and `out` of an `accepted` outcome.
 
@@ -85,7 +85,7 @@ There is no step for a minted entry key: `OUT-11` of the seventh question is gon
 
 ## Peers, for one enactment
 
-- One **seed** and one **enactment value** (one value for each entry key) are fixed. With rule W, each transaction and each sent message has a value for each entry key. Below, each has the fixed enactment value. The twelfth answer (sections 3 and 4) shows that two enactments do not meet, so one is enough.
+- One **seed** and one **enactment value** (one value for each entry key) are fixed. With rule W, each transaction and each sent message has a value for each entry key. Below, each has the fixed enactment value. [enactment_key_proofs.md](enactment_key_proofs.md) (sections 3 and 4) shows that two enactments do not meet, so one is enough.
 - There is one **agent** for each role. Each agent has one record. At the **start**, each record has the seed and no slot.
 - A **peer state** is the records of the agents and the set of the sent messages.
 - **Send.** The agent of the role `s` chooses a transaction of a message whose sender is `s`. If the outcome for its record is `accepted`, its record becomes the next record, and the sent message joins the set. Otherwise nothing changes.
@@ -101,7 +101,7 @@ There is no step for a minted entry key: `OUT-11` of the seventh question is gon
 
 ## Model L, as the safety search has it
 
-From `src/flint/verifier/history.py` and `src/flint/verifier/search.py` in this repository; the first is the `history.py` of the earlier questions.
+From [history.py](../../src/flint/verifier/history.py) and [search.py](../../src/flint/verifier/search.py).
 
 - An **instance** is a message name and a value for each `in` and `out` parameter of the message.
 - Each role has a **history**: the instances that it sent or received, and its initial knowledge, which is one row of values of the external parameters, the same for every role (C3).
@@ -120,19 +120,19 @@ From `src/flint/verifier/history.py` and `src/flint/verifier/search.py` in this 
 
 For each claim: holds, fails, or holds with a correction; the proof or the counterexample; and what it assumes. Rule W is a premise of each claim.
 
-1. **Done is a fact about the sent messages.** Let the protocol be safe. In each reached peer state: (a) the record of the enactment keeps `REC-11`, `REC-13` and `REC-14` (this is `UNI-2`; the eleventh answer, section 6, and the twelfth, section 4; say whether anything is left to prove for the list of all the sent messages, of which some were never delivered); (b) the answer of `DON-1` for it is "done in L" for the histories that have, for each agent, the rows of the slots of its record, with the seed as the initial knowledge (the eleventh answer, section 6 (c), has this for a valid union); (c) a delivery does not change whether a peer state is done; (d) a send can change it in the two directions: from not done to done, and from done to not done. Give the example for the second direction, or say that there is none.
+1. **Done is a fact about the sent messages.** Let the protocol be safe. In each reached peer state: (a) the record of the enactment keeps `REC-11`, `REC-13` and `REC-14` (this is `UNI-2`; [peer_records_proofs.md](peer_records_proofs.md), section 6, and [enactment_key_proofs.md](enactment_key_proofs.md), section 4; say whether anything is left to prove for the list of all the sent messages, of which some were never delivered); (b) the answer of `DON-1` for it is "done in L" for the histories that have, for each agent, the rows of the slots of its record, with the seed as the initial knowledge ([peer_records_proofs.md](peer_records_proofs.md), section 6 (c), has this for a valid union); (c) a delivery does not change whether a peer state is done; (d) a send can change it in the two directions: from not done to done, and from done to not done. Give the example for the second direction, or say that there is none.
 
-2. **"Completes" is liveness in L.** Let the protocol be safe in L. (a) Each reached peer state, with a delivery that changes nothing left out, is a state that L reaches by the same sends and the same deliveries, with the same histories; and each state that L reaches in one enactment is a reached peer state in that sense. The eleventh answer, section 4, has the two directions for runs with no second production. (b) So the protocol completes exactly when it is live in L. (c) Say what the equivalence needs of L: one value for each entry key (the twelfth answer, section 5 (a), has a renaming for safety; say whether the same renaming is right for "from each state a done state is reached", also for a key of a type with few values); and that a sent message can be delivered again here and is consumed in L. (d) Say whether (b) holds for each safe protocol, also one for which the search of L reports a conflict (`PartialPickW` of the twelfth answer), when "live in L" is read on the concrete runs of L and not on the search.
+2. **"Completes" is liveness in L.** Let the protocol be safe in L. (a) Each reached peer state, with a delivery that changes nothing left out, is a state that L reaches by the same sends and the same deliveries, with the same histories; and each state that L reaches in one enactment is a reached peer state in that sense. [peer_records_proofs.md](peer_records_proofs.md), section 4, has the two directions for runs with no second production. (b) So the protocol completes exactly when it is live in L. (c) Say what the equivalence needs of L: one value for each entry key ([enactment_key_proofs.md](enactment_key_proofs.md), section 5 (a), has a renaming for safety; say whether the same renaming is right for "from each state a done state is reached", also for a key of a type with few values); and that a sent message can be delivered again here and is consumed in L. (d) Say whether (b) holds for each safe protocol, also one for which the search of L reports a conflict (`PartialPickW` of [enactment_key_proofs.md](enactment_key_proofs.md)), when "live in L" is read on the concrete runs of L and not on the search.
 
-3. **Settled states.** Let the protocol be safe. (a) From each reached peer state, the deliveries of each sent message that its receiver does not have are all accepted, in any order, and they give the settled peer state that has the same sent messages; that state is determined by the set of the sent messages. (b) So the protocol completes exactly when, from the settled state of each reached peer state, a done state is reached. (c) The path from a settled state to a done state cannot always be made of steps at once. The candidate is `RetryCross` (the first answer, `forked_line_proofs.md`, section 2): confirm that it is safe and completes here, and that it has a settled peer state from which each path to a done state has two messages that cross. Say whether the one-record states are exactly the settled states whose sent messages can be put in an order in which each is accepted with the ones before it delivered.
+3. **Settled states.** Let the protocol be safe. (a) From each reached peer state, the deliveries of each sent message that its receiver does not have are all accepted, in any order, and they give the settled peer state that has the same sent messages; that state is determined by the set of the sent messages. (b) So the protocol completes exactly when, from the settled state of each reached peer state, a done state is reached. (c) The path from a settled state to a done state cannot always be made of steps at once. The candidate is `RetryCross` ([forked_line_proofs.md](forked_line_proofs.md), section 2): confirm that it is safe and completes here, and that it has a settled peer state from which each path to a done state has two messages that cross. Say whether the one-record states are exactly the settled states whose sent messages can be put in an order in which each is accepted with the ones before it delivered.
 
-4. **One record and peers.** Let the protocol be safe in L. (a) A protocol can complete here and not complete on one record (`RetryCross`). (b) A protocol can complete on one record and not complete here. The candidate is `CrossStuck`, below: confirm or refute it. If it stands, say for which protocols "completes on one record" gives "completes" here; the first answer, section 2, has a text check ("for each message `m` and each schema `n` received by the sender of `m`, `n` carries none of the parameters forbidden by `m`") that is sufficient for each L send sequence to be a one-line run; say whether that check, or another on the declarations, is sufficient for the two senses of "completes" to agree. (c) The first answer, section 2, says that with finitely many concrete emissions for a task, live in L gives completion on one record. Say whether that stands for the definitions here, and whether `CrossStuck` shows that the reverse fails also in the finite case.
+4. **One record and peers.** Let the protocol be safe in L. (a) A protocol can complete here and not complete on one record (`RetryCross`). (b) A protocol can complete on one record and not complete here. The candidate is `CrossStuck`, below: confirm or refute it. If it stands, say for which protocols "completes on one record" gives "completes" here; [forked_line_proofs.md](forked_line_proofs.md), section 2, has a text check ("for each message `m` and each schema `n` received by the sender of `m`, `n` carries none of the parameters forbidden by `m`") that is sufficient for each L send sequence to be a one-line run; say whether that check, or another on the declarations, is sufficient for the two senses of "completes" to agree. (c) [forked_line_proofs.md](forked_line_proofs.md), section 2, says that with finitely many concrete emissions for a task, live in L gives completion on one record. Say whether that stands for the definitions here, and whether `CrossStuck` shows that the reverse fails also in the finite case.
 
 5. **What each claim needs.** For each of claims 1 to 4: whether it needs key integrity, one seed, rule W, the premise "safe", and the stronger premise "safe in L".
 
 ## Candidate counterexamples
 
-Each is a charter in `experiments/peer_completion/examples.charter` or in the file named, and compiles.
+Each is a charter in [examples.charter](../../experiments/peer_completion/examples.charter) or in the file named, and compiles.
 
 - **`CrossStuck`** (claims 3 and 4 (b)). `x` and `y` are nilable, and `g` is required. Each of `a` and `b` can take the first step, and each step forbids the other.
 
@@ -148,7 +148,7 @@ a -> b.G2   { in id; in y; nil x; out g; }
 
 - **`CrossMended`** (claim 4 (b)). `CrossStuck` with one more message, `a -> b.G3 { in id; in x; in y; out g; }`. The expectation: it completes in the two senses.
 
-- **`RetryCross`** (claims 3 (c) and 4 (a); `experiments/one_line_walk/RetryCross.charter`; the first answer, section 2). `p` and `q` are nilable, and `g` is required.
+- **`RetryCross`** (claims 3 (c) and 4 (a); [RetryCross.charter](../../experiments/one_line_walk/RetryCross.charter); [forked_line_proofs.md](forked_line_proofs.md), section 2). `p` and `q` are nilable, and `g` is required.
 
 ```text
 a -> b.Open   { out t; }
@@ -159,13 +159,13 @@ a -> c.Win    { in t; in r; in p; in q; }
 c -> a.Finish { in t; out g; }
 ```
 
-- **A send that makes a done state not done** (claim 1 (d); `UnseenRound` of the eleventh answer, in `experiments/peer_records/cases.charter`). After a round is whole, the start of a second round begins a binding that no whole binding extends.
+- **A send that makes a done state not done** (claim 1 (d); `UnseenRound` of [peer_records_proofs.md](peer_records_proofs.md), in [cases.charter](../../experiments/peer_records/cases.charter)). After a round is whole, the start of a second round begins a binding that no whole binding extends.
 
-- **A message that is never delivered** (claim 1 (c)). `Purchase` of the LoST paper, Listing 1 (`cases.charter`): after `rfq`, `quote`, `accept`, `ship` and `deliver` are sent, the peer state is done by the definition here, whichever of them were delivered. The candidate against (c): a parameter that is bound only for a role that has not received it. The definition asks nothing of a role.
+- **A message that is never delivered** (claim 1 (c)). `Purchase` of the LoST paper, Listing 1 ([cases.charter](../../experiments/peer_records/cases.charter)): after `rfq`, `quote`, `accept`, `ship` and `deliver` are sent, the peer state is done by the definition here, whichever of them were delivered. The candidate against (c): a parameter that is bound only for a role that has not received it. The definition asks nothing of a role.
 
-- **A protocol with no opening** (`NoEntryKey` of the twelfth question). No message is ever sent, the start is the only reached peer state, and it is not done. The expectation: it does not complete, in each sense.
+- **A protocol with no opening** (`NoEntryKey` of [enactment-key-proof-question.md](enactment-key-proof-question.md)). No message is ever sent, the start is the only reached peer state, and it is not done. The expectation: it does not complete, in each sense.
 
-- **A key of a round with one value** (claim 2 (c); `FiniteRound` of the twelfth answer). One round is possible.
+- **A key of a round with one value** (claim 2 (c); `FiniteRound` of [enactment_key_proofs.md](enactment_key_proofs.md)). One round is possible.
 
 ## Where it is expected to be hard
 
@@ -175,7 +175,7 @@ c -> a.Finish { in t; out g; }
 
 ## What was run
 
-By Claude, 2026-12-01, with `experiments/peer_completion/walk.py`. It uses `experiments/peer_records/draft_rules.py`, a reading of the draft's rules of section 9 that checks no form; it is not the engine. "Done" in the walk is `is_done` of `history.py` for the histories of the agents. Bounds: 240 seconds, and 12,000 states for one walk. `walk.txt` is what it printed.
+Experimental checks were run with [walk.py](../../experiments/peer_completion/walk.py) using [draft_rules.py](../../experiments/peer_records/draft_rules.py), a reading of the draft's rules of section 9 that checks no form (not the engine). "Done" in the walk is `is_done` of [history.py](../../src/flint/verifier/history.py) for the histories of the agents. Bounds: 240 seconds, and 12,000 states for one walk. Output is in [walk.txt](../../experiments/peer_completion/walk.txt).
 
 The protocols: 77 distinct ones from the charters of the experiments and of `tests/wire/protocols/`; 59 have rule W. For each of the 59: every peer state of one enactment, with one value of each entry key and of each non-key, and two values of each other key. 58 walks close, and one stops at the bound. Two values of a key of a round can give out, so a state can be stuck in the walk only because no third value exists; the output says for which protocols that can be so.
 
@@ -191,7 +191,3 @@ The protocols: 77 distinct ones from the charters of the experiments and of `tes
 | Of the 43, the answer for peers and the answer by steps at once differ | For one: `CrossStuck`. |
 
 Not run: claim 1 (a) to (c) as statements (the walk computes "done" from the histories, so (b) is assumed by it); claim 2, for which L's own steps were not run beside the peer steps; claim 3 (a) as a check at each state.
-
-## What to send back
-
-For each claim: the finding, the proof or the counterexample, and what it assumes. A counterexample as a charter that compiles, with the run that shows it. Say which statements were checked with a program and which are proofs by hand. If a claim holds only with a correction, give the corrected statement in full.

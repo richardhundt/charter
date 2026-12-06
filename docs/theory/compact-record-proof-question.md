@@ -1,14 +1,14 @@
-# A question for the proof reader: the record as cells
+# The Record as Cells: Problem Statement
 
-Drafted 2026-12-01 by Claude, for the draft `../record-as-cells.md`. Richard sent it to the proof reader that day, and it was answered that day in `compact_record_proofs.md`: claims 1, 2, 4 and 5 hold; claim 3 fails as it is written below, for rows without the names of their messages (`NameOnly`), and holds for pairs of a message name and a row, with equality asked in both directions; each of the nine candidates keeps the representation; none of the rules C-15 to C-22 follows from the other seven. The answer also found a defect in the reading of the experiment (`JsonRound`). The text below is the question with the claims as they were sent. One part is not as it was sent: the section "The model: what the engine reads" had the rules in short when the question went out, and Claude put them in full afterwards (Richard: "Sorry, I saw you amendment too late!"). The proof reader read the rules in the working checkout: her proofs cite the specification and the draft by line.
+Formal problem statement for the cell-based record representation specified in [record-as-cells.md](../record-as-cells.md). See [compact_record_proofs.md](compact_record_proofs.md) for the formal proofs, counterexamples, and rule independence witnesses.
 
 ## What is being considered
 
 An engine is a pure function of a record. A record is what one agent has of one enactment: the seed, and the messages that the agent sent or received. Today the record is a list of slots, one for each message, and a slot has each value of its message. A value that five messages have is in the record five times.
 
-The draft writes the record in another form. A value is in the record once, under its parameter and the keys of its home. The messages are names. The draft says that the two forms say the same thing, that the new form has one record for one set of messages, and that no decision of the engine changes. Each of the three rests on an argument of Claude's. This question asks for them.
+The draft writes the record in another form. A value is in the record once, under its parameter and the keys of its home. The messages are names. The draft says that the two forms say the same thing, that the new form has one record for one set of messages, and that no decision of the engine changes. The claims below ask for formal proofs or counterexamples for each of the three.
 
-It does not ask whether the rules of the engine are right. They were asked in the eleventh, the twelfth and the thirteenth question, and they do not change. They are given in full below, so that this question can be read alone.
+It does not ask whether the rules of the engine are right. They are examined in [peer_records_proofs.md](peer_records_proofs.md), [enactment_key_proofs.md](enactment_key_proofs.md), and [peer_completion_proofs.md](peer_completion_proofs.md), and do not change. They are given in full below, so that this problem statement can be read alone.
 
 ## The model: the protocol
 
@@ -77,7 +77,7 @@ A record of form C is **valid** when it keeps these eight rules.
 
 ## The model: what the engine reads
 
-Each rule below is said with **rows**. It is given here for form S, as the thirteenth question gave it. For form C the same text is read with the slots and the rows of form C; the three places where the text names a member of a slot of form S are given after it.
+Each rule below is said with **rows**. It is given here for form S, as in [peer-completion-proof-question.md](peer-completion-proof-question.md). For form C the same text is read with the slots and the rows of form C; the three places where the text names a member of a slot of form S are given after it.
 
 **The row of the seed**: the members of the seed; a protocol with no external parameter has none.
 
@@ -135,10 +135,11 @@ Each rule below is said with **rows**. It is given here for form S, as the thirt
 3. **One record for one set of messages.** Two valid records of form C that have the same protocol, equal seeds and the same rows of slots are equal: the same cells, in the same order, with the same values and the same names.
 4. **The next record exists.** Let `Q` be a valid record of form C, and let the engine accept a message for it, as a transaction of a sender or as a received message. Then there is a valid record of form C whose slots are those of `Q` and the slot of the accepted message with its row. By claim 3 there is one. In particular: no value of the accepted row has to be put where `Q` has another value, and `entry` does not change when `Q` has a cell.
 5. **No decision changes.** For a valid record `R` of form S and a message: the engine's answer for `R` and its answer for `cells(R)` are the same outcome, with the same reasons; the same set of slots in a conflict; the same answer to done; and the same set of message templates for each role. Only the order of the two lists named above can differ.
+6. **Independence of the cell rules.** Whether any of the rules C-15 to C-22 follows from the other seven.
 
 ## Candidate counterexamples
 
-Each is a place where Claude expects a failure to show, if there is one. Claude argued each and found none; only the shapes that the run below has were run. Please try each, and others.
+Each candidate below identifies a shape where a failure could appear if one exists; only the shapes covered by the experimental run below were checked programmatically.
 
 - **`ThirdReader`.** A role receives one message of a round and nothing else. The message has an input whose home is the entry key alone. In form C the value is in the cell with no key, and that cell has no message. Claims 2 (a) and 3, with C-19 and C-21.
 - **`Siblings`.** A message has two keys `r` and `s`, each minted under the entry key by another message, and an input `p` with `H(p)` = the entry key and `r`. The slot is in the cell of `r` and `s`; the value is in the cell of `r`. C-21 asks for equal values "for each name under `keys` of the cell" of the value. Claim 2 (b).
@@ -158,11 +159,4 @@ Each is a place where Claude expects a failure to show, if there is one. Claude 
 
 ## What was run
 
-`experiments/compact_record/draft_checks.py`, with a reading of the rules C-15 to C-22 that is written from the draft. On 2,779 valid records of form S that the reference engine made (19 of the engine's vectors, 3 recorded runs of an example, 3 of a negotiation with up to 100 rounds, and 2,754 records of single agents from walks of 57 protocols, of which six have keys that are not a tree: the shapes of `Siblings` and `TwoParents` are among them): claim 2 (a) holds for each; the engine gives the same answer to done and the same set of message templates for `R` and for the rows that are read from `cells(R)`; and the accepted messages in three orders give equal records of form C. Not run: claim 2 (b), for a record of form C that no engine made; claim 5 for a transaction or a received message; a record of several agents, but for the 19 of the vectors.
-
-## What to send back
-
-- For each claim: holds, or fails with a protocol and a record. For a claim that holds, the proof.
-- For each candidate: the result.
-- Whether one of the rules C-15 to C-22 follows from the others.
-- Do not change the model to make a proof go through. If a claim needs a condition that is not here, say which.
+[draft_checks.py](../../experiments/compact_record/draft_checks.py), with a reading of the rules C-15 to C-22 that is written from the draft. On 2,779 valid records of form S that the reference engine made (19 of the engine's vectors, 3 recorded runs of an example, 3 of a negotiation with up to 100 rounds, and 2,754 records of single agents from walks of 57 protocols, of which six have keys that are not a tree: the shapes of `Siblings` and `TwoParents` are among them): claim 2 (a) holds for each; the engine gives the same answer to done and the same set of message templates for `R` and for the rows that are read from `cells(R)`; and the accepted messages in three orders give equal records of form C. Not run: claim 2 (b), for a record of form C that no engine made; claim 5 for a transaction or a received message; a record of several agents, but for the 19 of the vectors.

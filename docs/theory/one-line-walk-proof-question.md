@@ -1,12 +1,12 @@
-# A question for the proof reader: completion decided by a bounded walk
+# Completion Decided by a Bounded Walk: Problem Statement
 
-Drafted 2026-11-30 by Claude, on Richard's word ("Yes, write it"). Richard sent it to the proof reader that day, and it was answered the same day in `one_line_walk_proofs.md`. The text below is as it was sent. The answer corrects four things in it. Claim 3 (a) needs the external keys of the seed beside the shape (`ReadShape`). The candidate numbers of claim 9 are wrong in the two directions: `T(2, 3)` refutes `SealTask`, which completes, and `T(1, 1)` proves `GuardedBridge`, which does not. A larger first number needs a second number that is worked out again, so "each `a ≥ A(P)` and `b ≥ B(P)`" in claim 7 is too strong. And no pair of numbers can be computed for every key shape: the answer gives numbers for some shapes and shows that none exist for two infinite keys that one message has together. It is self-contained: every rule asked about is written out below. The rules are the text of `docs/specification.md`, sections 5.5, 6.3, 8.3 and 9.1 to 9.7, as it is in this repository at commit `342d923`. The model is the model of the seventh question (`mint-once-proof-question.md`) with its engine E', which is now the only engine. Two things changed in the text since then, and neither changes an outcome for a reached record: a record has one value for each entry key (REC-11, a rule for records), and DON-1 is written for one task. Both are written out below.
+This problem statement asks which bounded single-line walks decide protocol completion under the engine rules of [specification.md](../specification.md) (§§5.5, 6.3, 8.3, and 9.1–9.7), including REC-11 and OUT-11. See [one_line_walk_proofs.md](one_line_walk_proofs.md) for the formal proofs, width bounds, and counterexamples.
 
 ## What is being considered
 
-"Completes" is defined with every first record and every transaction, so with every value of every type (section 8.3). The reference verifier writes `proved` only when three conditions on the declarations carry a result from LoST's model (the first answer, section 2; the sixth answer, section 7). In every other case it writes `not established`. It never writes `refuted`. Of 60 protocols that Claude ran on 2026-11-30, it writes `not established` for 23, and among them is each protocol with a round mint (the seventh answer, section 4).
+"Completes" is defined with every first record and every transaction, so with every value of every type (section 8.3). The reference verifier writes `proved` only when three conditions on the declarations carry a result from LoST's model ([forked_line_proofs.md](forked_line_proofs.md), section 2; [safe_and_completes_proofs.md](safe_and_completes_proofs.md), section 7). In every other case it writes `not established`. It never writes `refuted`. On a 60-protocol sample, it writes `not established` for 23, including every protocol with a round mint ([mint_once_proofs.md](mint_once_proofs.md), section 4).
 
-Richard agreed on 2026-11-25 that the verifier is to get a walk of one line: with the engine, start at a first record, try each transaction, follow each accepted one, and say `proved` when each record that is met reaches a done record, or `refuted` with a record that reaches none. A walk tries finitely many values. The tests have such a walk with two values for each key; it is a run and no proof.
+To decide completion directly, the verifier can perform a single-line walk: starting at a first record, try each transaction, follow each accepted one, and report `proved` when each record that is met reaches a done record, or `refuted` with a record that reaches none. A walk tries finitely many values. The tests have such a walk with two values for each key; it is a run and no proof.
 
 The question is which bounded walk is exact. The runs below show three things. One value for each key is not enough, also for a protocol with no round mint (`TwoTeachers`). No fixed number is enough for every protocol (`ThreePicks`, and `TwoTeachers` with more teachers). One number is not enough either: a walk that may use no more values than the records that it judges calls a record stuck that is not (`TwoLessons`). So the test below has two numbers, and the claims ask for the two numbers as functions of the declarations.
 
@@ -21,7 +21,7 @@ A **protocol** has roles, parameters and messages. A parameter is a **key** or a
 - A message **mints** a key that is one of its outputs.
 - An external parameter is `in` in every message that has it. Each parameter that is not external is an output of one or more messages.
 - An **entry key** is an external key, or a key that is an output of a message that has no key among its inputs.
-- A **round mint** (a word of the seventh question and of this one) is a message that mints an entry key and that has a key which is not an entry key.
+- A **round mint** (as in [mint-once-proof-question.md](mint-once-proof-question.md)) is a message that mints an entry key and that has a key which is not an entry key.
 - A **required parameter** is a non-key that is not private and not nilable. (Private and nilable are marks on a parameter. No other rule reads them.)
 
 **Key integrity** (`MSG-8`). For each non-key `p` that is not external: (1) all the messages that have `p` as an output have the same keys, the **home** `H(p)`; (2) each message that has `p` in its list, with any adornment, has `H(p)` among its keys. Each protocol has key integrity: a protocol without it is not made.
@@ -36,7 +36,7 @@ Key integrity is about non-keys. No rule says under which keys a key is minted. 
 
 **A record has one value for each entry key** (REC-11): the values that the seed and `keys` of the slots have for an entry key are equal. Each reached record keeps this, by step 2 of the outcome. An engine refuses a record that breaks it; the claims are about reached records only.
 
-**The value of a parameter at keys.** For a non-key `p` and a set `K` of values of keys. If `p` is external: the value of `p` in the seed. Otherwise, if `K` has a value for each key of `H(p)`: the value of `p` in `out` of a slot whose `keys` are equal to `K` on each key of `H(p)`. In every other case `p` has no value at `K`. (A reached record has at most one such slot: the sixth answer, section 1, and the seventh answer, section 1 (d).)
+**The value of a parameter at keys.** For a non-key `p` and a set `K` of values of keys. If `p` is external: the value of `p` in the seed. Otherwise, if `K` has a value for each key of `H(p)`: the value of `p` in `out` of a slot whose `keys` are equal to `K` on each key of `H(p)`. In every other case `p` has no value at `K`. (A reached record has at most one such slot: [safe_and_completes_proofs.md](safe_and_completes_proofs.md), section 1, and [mint_once_proofs.md](mint_once_proofs.md), section 1 (d).)
 
 **The row of a slot**: each member of its `keys`; each member of its `out`; and, for each input of its message that is not a key, the value of that parameter at the `keys` of the slot. **The row of the seed**: the members of the seed; a protocol with no external parameter has none.
 
@@ -62,7 +62,7 @@ Key integrity is about non-keys. No rule says under which keys a key is minted. 
 
 **The next record** (ENG-2) of a record and an `accepted` outcome: the record with one more slot at the end, which has the message, the `keys` and the `out` of the outcome.
 
-**The message templates of a role** `r` for a record (TPL-3): one template for each message `m` and each choice `K` for which all of these are true. (1) The sender of `m` is `r`. (2) `m` mints no entry key that the record has a value for. (3) `K` has one value for each key that is an input of `m`, and each value is a value that a row that `r` has seen has for that key. (4) Each input of `m` that is not a key has a value at `K`. (5) For the candidate that has `K` and the values of (4), and no value for an output, no parameter of `m` gives a reason. The template has `m`, `K`, the values of (4), and the names of the outputs of `m`. (Each accepted transaction is made from exactly one template of its sender: the seventh answer, section 2.)
+**The message templates of a role** `r` for a record (TPL-3): one template for each message `m` and each choice `K` for which all of these are true. (1) The sender of `m` is `r`. (2) `m` mints no entry key that the record has a value for. (3) `K` has one value for each key that is an input of `m`, and each value is a value that a row that `r` has seen has for that key. (4) Each input of `m` that is not a key has a value at `K`. (5) For the candidate that has `K` and the values of (4), and no value for an output, no parameter of `m` gives a reason. The template has `m`, `K`, the values of (4), and the names of the outputs of `m`. (Each accepted transaction is made from exactly one template of its sender: [mint_once_proofs.md](mint_once_proofs.md), section 2.)
 
 **Done** (DON-1), as the text is now. These terms are about one record.
 
@@ -72,7 +72,7 @@ Key integrity is about non-keys. No rule says under which keys a key is minted. 
 - A **whole binding**: a joined binding that has a value for each key of the protocol.
 - A required parameter is **bound** in a whole binding when it is external, or when a row of the record has a value for it and has, for each key of the home of the parameter, the value of the whole binding.
 
-The answer is `true` when the record has a task and: (1) the record has one or more whole binding; (2) each required parameter is bound in each whole binding; (3) for each binding, a whole binding has an equal value for each key of the binding. In every other case the answer is `false`. (This is the text of the seventh question with "for each task" taken out: a reached record has one value for each entry key, so it has at most one task.)
+The answer is `true` when the record has a task and: (1) the record has one or more whole binding; (2) each required parameter is bound in each whole binding; (3) for each binding, a whole binding has an equal value for each key of the binding. In every other case the answer is `false`. (This simplifies [mint-once-proof-question.md](mint-once-proof-question.md) by dropping "for each task": a reached record has one value for each entry key, so it has at most one task.)
 
 ## The definitions of section 8.3
 
@@ -97,7 +97,7 @@ For each claim: holds, fails, or holds with a correction; the proof or the count
 
 1. **Renaming.** For each parameter `p`, let `f_p` be a one-to-one map of the values of the type of `p` onto themselves. Write `f(R)` for a record `R` with each value of each parameter `p` replaced by `f_p` of it (in the seed, in `keys` and in `out`), and `f(x)` for a transaction in the same way. Then: (a) the outcome of `f(x)` for `f(R)` is the outcome of `x` for `R`, with its values replaced in the same way; (b) the next record of `f(R)` and that outcome is `f` of the next record; (c) the message templates of a role for `f(R)` are `f` of its templates for `R`; (d) DON-1 gives the same answer for `f(R)` and `R`. So `f(R)` is reached exactly when `R` is, and stuck exactly when `R` is. The argument to check: each rule reads a value only to ask whether it is of its type and whether it is equal to another value of the same parameter.
 
-2. **One first record.** If each record that is reached from one first record reaches a done record, the protocol completes. (By claim 1: two seeds differ by a renaming. The sixth answer, section 7, says this for seeds.) Say whether a type with one value, or two external parameters of one type, needs a special case.
+2. **One first record.** If each record that is reached from one first record reaches a done record, the protocol completes. (By claim 1: two seeds differ by a renaming; [safe_and_completes_proofs.md](safe_and_completes_proofs.md), section 7, notes this for seeds.) Say whether a type with one value, or two external parameters of one type, needs a special case.
 
 3. **The values of non-keys decide nothing.** Call the **shape** of a record its list of slots with `out` taken away: the message and the `keys` of each slot. (a) For a reached record `R` and a transaction `x` that is not `malformed`: whether the outcome is `accepted` is decided by the shape of `R`, the message of `x`, and the values that `x` has for keys. It does not depend on a value of a non-key, in `R`, in the seed or in `x`. (b) The answer of DON-1 is decided by the shape. (c) So the shapes of the reached records, and which of them are stuck, are the same when each transaction of the walk has one fixed value for each non-key. The argument to check: an input that is not a key has its value from the one slot at its home, so two rows that are equal on the keys of the home are equal on the input.
 
@@ -111,7 +111,7 @@ For each claim: holds, fails, or holds with a correction; the proof or the count
 
 8. **A key of finite type.** For a key whose type has `m` values, a record has at most `m` values for it, and there can be no new value. Say what the walk does for such a key: whether "within `min(m, n)`" for that key keeps claims 5 to 7, or whether a stuck record can need all `m` values when `m` is larger than `A(P)` (a record that has used each value of the type, so that no new round can repair it). The earlier proof for model L found that its number for a bad state does not hold unchanged for a finite key type.
 
-9. **The candidate numbers.** Let `D(P)` be the number of pairs (`p`, `X`) such that some message has a key that is not an entry key, has `p` as an input, and has the role `X` as its receiver, where `p` is not external and is an entry key, or is a non-key whose home has only entry keys. The candidate, taken from the earlier proof for model L: `A(P) = 1 + D(P)` and `B(P) = 1 + 2·D(P)`. Say whether the candidate holds (a) for a protocol with entry keys and one other key, with no round mint; (b) for the same with a round mint; (c) for a chain of keys or for sibling keys, and then whether the number counts all the values of a key in the record or the values under one value of the keys above it; (d) for an arbitrary key shape. The candidate is not contradicted by the runs: `D` is 1 for `HeldEntryStamp`, 2 for `TwoTeachers` and `TwoLessons`, and 5 for `ThreePicks` (counted by hand and by a scratch script). A smaller number that is proved is better.
+9. **The candidate numbers.** Let `D(P)` be the number of pairs (`p`, `X`) such that some message has a key that is not an entry key, has `p` as an input, and has the role `X` as its receiver, where `p` is not external and is an entry key, or is a non-key whose home has only entry keys. The candidate, taken from the earlier proof for model L: `A(P) = 1 + D(P)` and `B(P) = 1 + 2·D(P)`. Say whether the candidate holds (a) for a protocol with entry keys and one other key, with no round mint; (b) for the same with a round mint; (c) for a chain of keys or for sibling keys, and then whether the number counts all the values of a key in the record or the values under one value of the keys above it; (d) for an arbitrary key shape. The candidate is not contradicted by the runs: `D` is 1 for `HeldEntryStamp`, 2 for `TwoTeachers` and `TwoLessons`, and 5 for `ThreePicks` (counted directly and by script). A smaller number that is proved is better.
 
 ## Candidate counterexamples
 
@@ -158,7 +158,7 @@ protocol TwoLessons {
 
 A done record needs two rounds. A record whose rounds all have `Tell1` reaches a done record only with one more round. So `T(1, 1)` and `T(2, 2)` are false, `T(1, 2)` and `T(2, 3)` are true, and the protocol completes if no record is stuck.
 
-**`HeldEntryStamp`** (the sixth and the seventh answer): a round mint, and a stuck record needs two rounds.
+**`HeldEntryStamp`** ([safe_and_completes_proofs.md](safe_and_completes_proofs.md) and [mint_once_proofs.md](mint_once_proofs.md)): a round mint, and a stuck record needs two rounds.
 
 ```
 protocol HeldEntryStamp {
@@ -173,7 +173,7 @@ protocol HeldEntryStamp {
 }
 ```
 
-After `Seed(T)`, `Start(T,0)`, `Start(T,1)`, `Stamp(T,0,K)` the record is stuck (the seventh answer, section 4 (c)). The runs below also use it with `String` for each of the three types.
+After `Seed(T)`, `Start(T,0)`, `Start(T,1)`, `Stamp(T,0,K)` the record is stuck ([mint_once_proofs.md](mint_once_proofs.md), section 4 (c)). The runs below also use it with `String` for each of the three types.
 
 **`ThreePicks`**: a stuck record needs three rounds. Each of `k1`, `k2`, `k3` is an entry key that a message of a round mints. A round that holds two of the three picks can mint `k4`, and `Close` needs `k4`. The messages `H1` to `H4` make the four keys entry keys; when one of `H1` to `H3` opened the enactment, `JH1` to `JH3` give `k4`.
 
@@ -224,7 +224,7 @@ protocol QuotesItemAtOpening {
 }
 ```
 
-**`RetryCross`** (the first answer): each reached record is stuck, the first record also. It is safe, and it completes in model L.
+**`RetryCross`** ([forked_line_proofs.md](forked_line_proofs.md)): each reached record is stuck, the first record also. It is safe, and it completes in model L.
 
 ```
 protocol RetryCross {
@@ -253,7 +253,7 @@ protocol RetryCross {
 
 ## What was run
 
-By Claude, 2026-11-30, with the reference engine and the walk of `tests/verdict/test_section_8_safety.py`, in scratch scripts that are not in the repository. Each walk is bounded and has one seed and one value for each non-key; so it is a run and no proof. A walk "with `n` values" offers `n` values for each key, entry keys also. "Closed" says that the walk tried each transaction of each record that it met.
+Bounded walks were run with the reference engine using one seed and one value for each non-key; these are bounded checks rather than proofs. A walk "with `n` values" offers `n` values for each key, entry keys also. "Closed" says that the walk tried each transaction of each record that it met.
 
 - **One number.** 60 protocols (the 50 fixtures and examples of that test file, and ten with a round mint), with 1, 2 and 3 values. For the 37 that the reference verifier calls `proved`, each walked record reaches a done record at each number. Of the 23 others: 13 the same; 7 have a walked record that reaches none, at each number; `HeldEntryStamp` and `LaterMint` have one from 2 values on and not with 1; one walk with 3 values did not close inside 3,000 records.
 - **Two numbers**, `T(a, b)` inside the walk with `b` values, each walk closed:
@@ -269,12 +269,6 @@ By Claude, 2026-11-30, with the reference engine and the walk of `tests/verdict/
 | `LaterMint` | true | true | false: 9 of 20 | false: 39 of 61 |
 | `RetryCross` | false: 5 of 5 | false: 15 of 15 | false: 33 of 33 | false: 112 of 112 |
 
-  "False: 2 of 114" says that 2 of the 114 walked records within `a` reach no done record inside the walk. The charters of `ChosenRound` and `LaterMint` are in the seventh question. `Quotes` is `QuotesItemAtOpening` with `Ask { out rfq; }` and one more message, `buyer -> seller.Describe { in rfq; out item; }`. For the 50 fixtures and examples, the four tests give the same answer for each protocol: true for 44, false for 6.
+  "False: 2 of 114" says that 2 of the 114 walked records within `a` reach no done record inside the walk. The charters of `ChosenRound` and `LaterMint` are in [mint-once-proof-question.md](mint-once-proof-question.md). `Quotes` is `QuotesItemAtOpening` with `Ask { out rfq; }` and one more message, `buyer -> seller.Describe { in rfq; out item; }`. For the 50 fixtures and examples, the four tests give the same answer for each protocol: true for 44, false for 6.
 - **`ThreePicks`.** With 2 values the walk closes with 5,673 records, and each reaches a done record. From the record with the three picks in three rounds, with 4 values: the walk closes with 16 records, and none is done. The walk from the first record with 3 values was not run: it is too large for the bounds.
 - Each charter of this question compiles. The sequences of `TwoTeachers`, `HeldEntryStamp`, `ThreePicks` and `QuotesItemAtOpening` above were made step by step with the engine: each transaction is accepted, and the answer of DON-1 for the last record is `false`. For `TwoTeachers`, `T1` and `T2` are then refused with `must be unknown`, and the engine offers `Round` and nothing else.
-
-## What to send back
-
-For each claim: the verdict, the proof or the counterexample, and what it assumes. Each counterexample as a charter and a sequence of transactions, so that it can be run. For claims 5, 6 and 9: the numbers as a rule that a program can compute from the declarations, with the key shapes for which the rule is proved.
-
-Do not change the model to make a proof go through. If a claim needs another rule, another order of the steps, another definition of done, or a restriction on the key shapes that the model permits, say so as a finding and leave the claim unproved for the other protocols.

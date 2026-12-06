@@ -1,6 +1,6 @@
-# A question for the proof reader: what does a step need in the clear?
+# Sealed Values and Erasure: Problem Statement
 
-Drafted 2026-11-25 by Claude and answered the same day in `sealed_values_proofs.md`: the claim holds on reached lines, with corrections to claims 3, 4 and 6, a qualification on the token's equality, and one defect found in the engine, since fixed. The numbers under "What was run" are as they were when the question was asked. This is self-contained: every rule asked about is written out below. The rules are those of Spall's engine, `src/spall/engine.py` at commit `fdc099a`; if the reader can open that file, the code is what is asked about, and a place where this text differs from it should be named. Nothing here is to be built by the reader, and nothing in the rules or the model is to be changed to make a proof go through: where a claim fails, say so and give the counterexample.
+Problem statement on which values a single-line engine step requires in the clear, characterizing per-role sealing, two-party reveals, and permanent erasure. See [sealed_values_proofs.md](sealed_values_proofs.md) for the formal proofs and counterexamples.
 
 ## What is being considered
 
@@ -21,7 +21,7 @@ The **entry keys** are the external keys, and the keys minted by a message that 
 - The **seed**: one value for each external parameter.
 - The **slots**, one for each accepted message: the message's name, a value for each key it carries, and a value for each non-key it produces. A slot does not hold the values the message read.
 
-Every claim is about a state reached by the rules below from an empty one, for a protocol with key integrity, on which no second production has occurred (as in the fourth answer, `slot_rebuild_proofs.md`: no two slots have the same message and the same keys, and each non-key is produced at most once at each binding of its home). Say for each claim whether it needs that last condition.
+Every claim is about a state reached by the rules below from an empty one, for a protocol with key integrity, on which no second production has occurred (as in [slot_rebuild_proofs.md](slot_rebuild_proofs.md): no two slots have the same message and the same keys, and each non-key is produced at most once at each binding of its home). Say for each claim whether it needs that last condition.
 
 **Lookup.** For a non-key `p` and values `κ` for some keys: if `p` is external, `V(p, κ)` is the seed's value. Otherwise, if `κ` lacks a key of `H(p)`, there is none. Otherwise it is the value of `p` in the slot that produced `p` and has the same values as `κ` for the keys of `H(p)`, if there is one.
 
@@ -84,26 +84,22 @@ Each is a place where a claim might fail. Run it or rule it out.
 - **`nil` on a value that exists and the sender does not know.** The message is enabled in `σ`. Under any sealing?
 - **A protocol that is not safe** (`ThirdProducer`: `a -> b.X { in id; out p; }`, `c -> b.Y { in id; out p; }`). The conflict in step 5 reads only which parameters a slot produced. Claim 2 and claim 4.
 - **A present `null`** (a `T?` parameter produced as `null`) against `⊥` and against no value.
-- **`StopAbove`** (of the fourth question): a message in a round reads a value homed at the task. Its row in another round carries the same value at the same home.
+- **`StopAbove`** ([slots-rebuild-proof-question.md](slots-rebuild-proof-question.md)): a message in a round reads a value homed at the task. Its row in another round carries the same value at the same home.
 - **Normal forms.** The engine normalises supplied values and compares stored ones as they are. `⊥` is of no type. Does any rule assume a stored value is of its declared type?
 - **Erasing what a `nil` tests.** `m` has `nil p`; `p` was produced and later erased. Is `m` enabled?
 
-## Where it is expected to be hard
+## Key Difficulties
 
-- Claim 2: that no comparison of a non-key value ever decides agreement. The route is that two rows carrying one non-key both carry its home, so they agree on the value whenever they agree on the home's keys (the fourth answer's rebuild), and otherwise already disagree on a key.
+- Claim 2: that no comparison of a non-key value ever decides agreement. The route is that two rows carrying one non-key both carry its home, so they agree on the value whenever they agree on the home's keys (the rebuild theorem of [slot_rebuild_proofs.md](slot_rebuild_proofs.md)), and otherwise already disagree on a key.
 - Claim 4(b): that a repeat that cannot be recognised is treated exactly as a changed re-sending, with no other difference.
 - Claim 8: an exact characterisation, and that presence alone carries safety.
 - Claim 3 for the receiver: stating what `τ|Q` is, since `Q`'s knowledge grows in the step.
 
-## What was run
+## Executable checks
 
-`experiments/sealed_value_checks.py` (Claude's, 2026-11-25), bounded at 40 lines for each protocol and 45 seconds in all, finished within both. Every charter fixture with key integrity, and the returns desk example: 46 protocols, 751 lines, 1,169 templates, 5,744 transactions (1,754 accepted, 2,569 duplicate, 1,405 refused, 16 conflict). At every line and for every role, the engine was asked the same questions of `σ`, of `σ|R` and of `σ|∅`.
+[sealed_value_checks.py](../../experiments/sealed_value_checks.py), bounded at 40 lines for each protocol and 45 seconds in all, finished within both. Every charter fixture with key integrity, and the returns desk example: 46 protocols, 751 lines, 1,169 templates, 5,744 transactions (1,754 accepted, 2,569 duplicate, 1,405 refused, 16 conflict). At every line and for every role, the engine was asked the same questions of `σ`, of `σ|R` and of `σ|∅`.
 
 - Sealed for the role: every answer identical, and no `⊥` in any template or outcome (claims 1 and 2, on these lines).
 - Sealed for all: every answer the same but for the values read; of the 2,569 exact repeats, 1,933 were refused and 636, of messages that produce only keys, were still duplicate (claim 4, on these lines; each of the 1,933 was refused exactly as the same message with one produced value changed is refused in the clear).
 
-Not run: claims 3, 5, 6, 7 and 8. The script's notion of what a role knows is computed from the protocol and the slots, not taken from the engine.
-
-## What to send back
-
-For each claim: holds, fails, or holds with a correction, with the proof or the counterexample, and what it assumes. For each counterexample: a charter and the run, in a bounded script. Say what was run and what was only argued.
+Not run in this script: claims 3, 5, 6, 7 and 8. The script's notion of what a role knows is computed from the protocol and the slots, not taken from the engine.

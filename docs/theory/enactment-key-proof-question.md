@@ -1,14 +1,14 @@
-# A question for the proof reader: one enactment, by its entry keys
+# One Enactment, by Its Entry Keys: Problem Statement
 
-Drafted 2026-12-01 by Claude, and sent to the proof reader by Richard the same day, as it was in the working tree (it is not in a commit before the answer), and answered that day in `enactment_key_proofs.md`: claims 1 and 4 hold; claim 2 holds with a correction to (b); claim 3 holds for the outcomes of messages that have the seed's external keys, and fails for the templates as they were put; claim 5 (a) holds and 5 (b) fails; claim 6 is answered with qualifications. The text below is as it was sent. This is self-contained: every rule asked about is written out below. The model is the model of the eleventh question (`peer-records-proof-question.md`), written out again word for word, with one new rule of the protocol (rule W) and with a record for each enactment in place of one record for each agent. The rules are the text of `docs/section-9-for-peers.md` laid over `docs/specification.md`, sections 5.5 and 9, as the two are in this repository on 2026-12-01. No engine is built for the text. Nothing here is to be built by the reader, and nothing in the rules or in the model is to be changed to make a proof go through: where a claim fails, say so and give the counterexample.
+Formal problem statement for enactment separation under rule W (`MSG-9`), based on [section-9-for-peers.md](../section-9-for-peers.md) and [specification.md](../specification.md) (sections 5.5 and 9). The model extends [peer-records-proof-question.md](peer-records-proof-question.md) with rule W and one record per enactment. See [enactment_key_proofs.md](enactment_key_proofs.md) for the formal proofs and counterexamples.
 
 ## What is being considered
 
-The eleventh answer (`peer_records_proofs.md`, section 6) shows that the union of the records of the agents is a record exactly when the records agree on each entry key, and that the rules do not give that: in `ForkEntry` two agents take two values of one entry key, no second production is reached, and each agent then refuses the other's messages.
+[peer_records_proofs.md](peer_records_proofs.md) (section 6) shows that the union of the records of the agents is a record exactly when the records agree on each entry key, and that the rules do not give that: in `ForkEntry` two agents take two values of one entry key, no second production is reached, and each agent then refuses the other's messages.
 
-Richard decided on 2026-12-01 how one enactment is told from another. Each message has each entry key (rule W below; `MSG-9` of the draft). The values of the entry keys in a message say which enactment the message is of, and a caller gives the message to the record that has those values. An agent has one record for each enactment that it takes part in, and no record has two enactments.
+One enactment is told from another by its entry keys: each message has each entry key (rule W below; `MSG-9` of the draft). The values of the entry keys in a message say which enactment the message is of, and a caller gives the message to the record that has those values. An agent has one record for each enactment that it takes part in, and no record has two enactments.
 
-That this is enough is an argument of Claude's on top of section 6 of the eleventh answer. This question asks for it: that each message is of exactly one enactment, that two enactments never meet, that the records of one enactment have a union, that the verdict of the search is a verdict about it, and which rules of the draft never apply once the rule is there.
+Building on section 6 of [peer_records_proofs.md](peer_records_proofs.md), the claims below ask whether this is enough: that each message is of exactly one enactment, that two enactments never meet, that the records of one enactment have a union, that the verdict of the search is a verdict about it, and which rules of the draft never apply once the rule is there.
 
 "Completes" is not asked here.
 
@@ -66,7 +66,7 @@ Values are JSON values of the declared types, each in one normal form. Equality 
 5. `conflict` (`OUT-10`): one or more slot of the record collides with the candidate.
 6. `accepted`, with `keys` (each key of `m`), `in` (the value of each input that is not a key, as the sender has seen it) and `out` (each output that is not a key).
 
-There is no step for a minted entry key: `OUT-11` of the seventh question is gone.
+There is no step for a minted entry key: `OUT-11` is removed.
 
 **A sent message** has the message name, `keys`, `in` and `out` of an `accepted` outcome.
 
@@ -93,14 +93,14 @@ There is no step for a minted entry key: `OUT-11` of the seventh question is gon
 - **Send.** The agent of the role `s` chooses a transaction `x` of a message whose sender is `s`. Let `E` be the enactment value of `x`. If the outcome of `x` for the agent's record at `E` is `accepted`, the store has the next record for `E`, and the sent message joins the set. Otherwise nothing changes.
 - **Deliver.** Any sent message `t` of the set is given to the agent whose role is the receiver of its message. Let `E` be the enactment value of `t`. If the outcome of `t` for that agent's record at `E` is `accepted`, the store has the next record for `E`. Otherwise nothing changes. A sent message can be delivered at any time after it is sent, more than once, or never, and in any order with the others.
 - A **reached peer state** is one that sends and deliveries give from the start.
-- A **second production** in a peer state, as in the eleventh question: two distinct sent messages whose messages both have `p` as an output, where for a non-key `p` they have equal values of each key of `H(p)`, and for a key `p` they have equal values of `p` and of every key that both have.
+- A **second production** in a peer state, as in [peer-records-proof-question.md](peer-records-proof-question.md): two distinct sent messages whose messages both have `p` as an output, where for a non-key `p` they have equal values of each key of `H(p)`, and for a key `p` they have equal values of `p` and of every key that both have.
 - **The whole store** of an agent: the list that has each slot of each record of its store, once. **The engine without enactments**: the outcome of a transaction and of a sent message with step 2 left out ("another enactment"), the reason `another seed` kept; and the message templates with statement (4) reading "the whole store" where it reads "the record". This is LoST as it is: everything that an agent has of the protocol in one list, with no `REC-11`.
 
-The model of the eleventh question is this model with one difference: there each agent had one record, and step 2 refused a message of another enactment value than the record's.
+The model of [peer-records-proof-question.md](peer-records-proof-question.md) is this model with one difference: there each agent had one record, and step 2 refused a message of another enactment value than the record's.
 
 ## Model L, as the safety search has it
 
-From `src/flint/verifier/history.py` and `src/flint/verifier/search.py` in this repository; the first is the `history.py` of the earlier questions.
+From [history.py](../../src/flint/verifier/history.py) and [search.py](../../src/flint/verifier/search.py).
 
 - An **instance** is a message name and a value for each `in` and `out` parameter of the message.
 - Each role has a **history**: the instances that it sent or received, and its initial knowledge, which is one row of values of the external parameters, the same for every role (C3).
@@ -122,17 +122,17 @@ For each claim: holds, fails, or holds with a correction; the proof or the count
 
 3. **Two enactments do not meet.** In each reached peer state, for each agent, each transaction `x` of its role and each sent message `t` of which it is the receiver: the outcome for the record at the enactment value of the message is the outcome of the engine without enactments for the whole store, with the same word, the same reasons, the same collisions, and for `accepted` the same `in`. And the message templates of the role for the whole store are the templates for the record with no slot together with the templates for each record of the store, less the templates that are in two of those lists. So the runs of this model are the runs of LoST as it is, with everything that an agent has in one list, and rule W with a record for each enactment neither adds a run nor loses one. The argument to check: with rule W the home of each non-key has each entry key, a row of another enactment has another value for an entry key that the candidate has, and so such a row does not agree, gives no value that the role has seen at the keys, is not a duplicate and does not collide.
 
-4. **The union.** Let no reached peer state have a second production. Then in each reached peer state, for each enactment value `E` and each set of agents: (a) the list that has the seed and each slot of their records at `E`, once, in any order, keeps `REC-11`, `REC-13` and `REC-14`; (b) giving each slot of one agent's record at `E` to the engine with another agent's record at `E`, as a sent message, in any order, has the outcome `accepted` or `duplicate` each time, and ends with that list for the two. Section 6 of the eleventh answer proves (a) and (b) for records that agree on each entry key; say whether it carries over as it is, with claim 1 giving the agreement. (c) Say whether the premise can be weaker: no second production among the sent messages of one enactment value, for each value. With rule W two sent messages of two enactment values are never a second production of a non-key, since each home has each entry key; say whether that is so for a key also.
+4. **The union.** Let no reached peer state have a second production. Then in each reached peer state, for each enactment value `E` and each set of agents: (a) the list that has the seed and each slot of their records at `E`, once, in any order, keeps `REC-11`, `REC-13` and `REC-14`; (b) giving each slot of one agent's record at `E` to the engine with another agent's record at `E`, as a sent message, in any order, has the outcome `accepted` or `duplicate` each time, and ends with that list for the two. Section 6 of [peer_records_proofs.md](peer_records_proofs.md) proves (a) and (b) for records that agree on each entry key; say whether it carries over as it is, with claim 1 giving the agreement. (c) Say whether the premise can be weaker: no second production among the sent messages of one enactment value, for each value. With rule W two sent messages of two enactment values are never a second production of a non-key, since each home has each entry key; say whether that is so for a key also.
 
-5. **The verdict.** (a) If the protocol is safe in L (one enactment, as the search has it; the verdict `transfer`), then no reached peer state of this model has a second production. The eleventh answer, section 5 (a), has this for one record for each agent; say whether it carries over, for each number of enactment values in one run, for an entry key whose type has few values or one, and when two roles mint the same enactment value in two entry messages. (b) The eleventh answer, section 5 (c), shows that the search can report a conflict for a protocol in which no second production is reached (`PartialPick`). `PartialPick` does not have rule W. Say whether, with rule W, the protocol is safe in L exactly when no reached peer state has a second production, or give a protocol with rule W for which the search reports a conflict and no second production is reached.
+5. **The verdict.** (a) If the protocol is safe in L (one enactment, as the search has it; the verdict `transfer`), then no reached peer state of this model has a second production. [peer_records_proofs.md](peer_records_proofs.md), section 5 (a), has this for one record for each agent; say whether it carries over, for each number of enactment values in one run, for an entry key whose type has few values or one, and when two roles mint the same enactment value in two entry messages. (b) [peer_records_proofs.md](peer_records_proofs.md), section 5 (c), shows that the search can report a conflict for a protocol in which no second production is reached (`PartialPick`). `PartialPick` does not have rule W. Say whether, with rule W, the protocol is safe in L exactly when no reached peer state has a second production, or give a protocol with rule W for which the search reports a conflict and no second production is reached.
 
-6. **What no longer applies.** (a) Statement (4) of `TPL-3` gives a minted entry key the value that the record has. The eleventh answer, section 8, needs it for `HeldEntryStamp`, which does not have rule W. With rule W, for the record of one agent: say whether the statement can read "for the candidate that has `K` and the values of (3)" with nothing about entry keys, and still each `accepted` transaction has exactly one template; and say which templates then have no `accepted` transaction for that record. The expectation: a template of an entry message, for a record that has a slot; each transaction for it is of another enactment or is refused with `already known`. (b) Section 7 of the eleventh answer gives two reasons why one record for several roles is not those roles with a record each: a message between two of the roles is known when it is sent (`EarlyKnowledge`), and the test of step 2 reads the whole record (`OnlyOpen`). Say whether, with rule W and a record for each enactment, the first reason is the only one left. (c) Say which of the counterexamples of the eleventh answer need a protocol without rule W. The run below finds that `ForkEntry`, `PartialPick`, `HeldEntryStamp` and `Again` do not have it.
+6. **What no longer applies.** (a) Statement (4) of `TPL-3` gives a minted entry key the value that the record has. [peer_records_proofs.md](peer_records_proofs.md), section 8, needs it for `HeldEntryStamp`, which does not have rule W. With rule W, for the record of one agent: say whether the statement can read "for the candidate that has `K` and the values of (3)" with nothing about entry keys, and still each `accepted` transaction has exactly one template; and say which templates then have no `accepted` transaction for that record. The expectation: a template of an entry message, for a record that has a slot; each transaction for it is of another enactment or is refused with `already known`. (b) Section 7 of [peer_records_proofs.md](peer_records_proofs.md) gives two reasons why one record for several roles is not those roles with a record each: a message between two of the roles is known when it is sent (`EarlyKnowledge`), and the test of step 2 reads the whole record (`OnlyOpen`). Say whether, with rule W and a record for each enactment, the first reason is the only one left. (c) Say which of the counterexamples of [peer_records_proofs.md](peer_records_proofs.md) need a protocol without rule W. The run below finds that `ForkEntry`, `PartialPick`, `HeldEntryStamp` and `Again` do not have it.
 
 7. **What each claim needs.** For each of claims 1 to 6: whether it needs key integrity, one seed, and the premise of no second production.
 
 ## Candidate counterexamples
 
-Each is given as the messages of a protocol. Unless the text says otherwise, each parameter is a string of any value and no parameter is external. Each that Claude wrote is a charter in `experiments/peer_records/way1_candidates.charter`, under the name given, and compiles.
+Each is given as the messages of a protocol. Unless the text says otherwise, each parameter is a string of any value and no parameter is external. Each charter below is in [way1_candidates.charter](../../experiments/peer_records/way1_candidates.charter), under the name given, and compiles.
 
 - **A round mints the entry key** (claim 2; `PingPongChain` of the tests, with shorter names). `id` is an entry key by `Start`. `Ping` has a key among its inputs and mints `id`. Each message has `id`. The expectation is that `Ping` is never accepted.
 
@@ -149,7 +149,7 @@ a -> b.Make { in t; out k; }
 b -> a.Use  { in t; in k; out v; }
 ```
 
-- **Two roles begin** (claims 4 and 5; `EitherOpens` of the eleventh answer). The buyer and the seller each have an entry message that mints `id`. With two values of `id` there are two enactments, and nothing is shared. With one value, `Bid` and `Ask` are a second production of the key `id` and of `price`, and the two agents have records at one enactment value. The expectation is that the search says unsafe, and that claim 4 says nothing about the protocol. run: with two values, the walk reaches states with a second production, and no check of a record fails.
+- **Two roles begin** (claims 4 and 5; `EitherOpens` of [peer_records_proofs.md](peer_records_proofs.md)). The buyer and the seller each have an entry message that mints `id`. With two values of `id` there are two enactments, and nothing is shared. With one value, `Bid` and `Ask` are a second production of the key `id` and of `price`, and the two agents have records at one enactment value. The expectation is that the search says unsafe, and that claim 4 says nothing about the protocol. run: with two values, the walk reaches states with a second production, and no check of a record fails.
 
 ```text
 buyer -> seller.Bid  { out id; out price; }
@@ -190,7 +190,7 @@ b -> a.Answer { in id; in p; out q; }
 a -> b.Cancel { in id; nil q; out c; }
 ```
 
-- **An external non-key** (claims 2 (a), 3 and 4; `ExternalLimit`). `limit` is external and not a key. A charter with an external parameter has an external key (the charter's rule `PAR-7`), here `t`, so the entry key is `t` and the seed gives the enactment value. Each record has the seed's value of `limit`. Two agents whose seeds differ are outside the model (`SplitSeed` of the eleventh answer; the reason `another seed`).
+- **An external non-key** (claims 2 (a), 3 and 4; `ExternalLimit`). `limit` is external and not a key. A charter with an external parameter has an external key (the charter's rule `PAR-7`), here `t`, so the entry key is `t` and the seed gives the enactment value. Each record has the seed's value of `limit`. Two agents whose seeds differ are outside the model (`SplitSeed` of [peer_records_proofs.md](peer_records_proofs.md); the reason `another seed`).
 
 ```text
 a -> b.Open   { in t; in limit; out p; }
@@ -205,14 +205,14 @@ b -> a.Answer { in t; in limit; in p; out q; }
 
 - **Claim 5.** The search gives one value to each key that an entry message mints, and it tests a candidate that is enabled, not one that is sent. This model has a record for each value. That one value stands for each value needs an argument about renaming, and it must be right for a key of a type with few values and for two roles that mint one value.
 - **Claim 3, the templates.** Statement (4) of `TPL-3` reads "the record has a value" for an entry key. The whole store has many values. The claim is written for the outcomes first; the part on the templates may need a correction.
-- **Claim 6 (a).** The eleventh answer gives an exact criterion for a template with no accepted filling. The question is which part of it is left with rule W.
+- **Claim 6 (a).** [peer_records_proofs.md](peer_records_proofs.md) gives an exact criterion for a template with no accepted filling. The question is which part of it is left with rule W.
 - **Claim 2 for a key of a type with one value**, where two messages of two rounds cannot have two values.
 
 ## What was run
 
-By Claude, 2026-12-01, with `experiments/peer_records/way1_checks.py`. It uses `draft_rules.py`, a reading of the draft's rules that checks no form; it is not the engine. Bounds: 240 seconds, and for each walk 3,000 states and 150,000 transactions tried. `way1_checks.txt` is what it printed.
+Experimental checks were run with [way1_checks.py](../../experiments/peer_records/way1_checks.py) using [draft_rules.py](../../experiments/peer_records/draft_rules.py), a reading of the draft's rules that checks no form (not the engine). Bounds: 240 seconds, and for each walk 3,000 states and 150,000 transactions tried. Output is in [way1_checks.txt](../../experiments/peer_records/way1_checks.txt).
 
-The protocols: the 20 of the eleventh answer (`cases.charter`), the 8 candidates above that have a charter (`way1_candidates.charter`), and the 9 of `tests/wire/protocols/`. 37 in all. Four do not have rule W, all of the eleventh answer: `ForkEntry`, `PartialPick`, `HeldEntryStamp` and `Again`.
+The protocols: the 20 from [cases.charter](../../experiments/peer_records/cases.charter), the 8 candidates above in [way1_candidates.charter](../../experiments/peer_records/way1_candidates.charter), and the 9 in `tests/wire/protocols/`. 37 in all. Four do not have rule W, all from `cases.charter`: `ForkEntry`, `PartialPick`, `HeldEntryStamp` and `Again`.
 
 For each of the other 33: every state of the model above that is reached with two values of each parameter that is not external, and one value of each external parameter, in any order of deliveries. 24 walks closed, and 9 stopped at a bound.
 
@@ -226,8 +226,4 @@ For each of the other 33: every state of the model above that is reached with tw
 
 Not run: the message templates of claim 3 and of claim 6 (a); claim 4 (b); claim 5, for which the search was not called; and claim 6 (b).
 
-Also run, 2026-12-01, on the 356 distinct protocols of the tests with the verdicts of 2026-11-30 (a scratch script that reads the declarations only): four do not have rule W (`MissingAbove`, `PairPartial`, `TwoEntries`, `EntryGrid`), and each of the four is safe on one record and not safe in L, or the search did not finish for it. Each of the 246 protocols that are safe in L has rule W.
-
-## What to send back
-
-For each claim: the finding, the proof or the counterexample, and what it assumes. A counterexample as a charter that compiles, with the run that shows it. Say which statements were checked with a program and which are proofs by hand. If a claim holds only with a correction, give the corrected statement in full.
+A declaration-level check over the 356 distinct protocols of the test suite found that four do not have rule W (`MissingAbove`, `PairPartial`, `TwoEntries`, `EntryGrid`), and each of the four is safe on one record and not safe in L, or the search did not finish for it. Each of the 246 protocols that are safe in L has rule W.

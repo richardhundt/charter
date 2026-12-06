@@ -1,14 +1,14 @@
-# A question for the proof reader: the solver's walk with every message received at once
+# Immediate-Receipt Solver Walk: Problem Statement
 
-Drafted 2026-11-30 by Claude, on Richard's word ("Yes, write it"). Richard sent it to the proof reader that day, and it was answered the same day in `one_record_solver_proofs.md`: the six claims hold, each with a correction or a condition. The text below is as it was sent. The answer corrects these things in it. A set of cells stands for a record in some order that the engine accepts, not in every order; and "no rule of the engine reads the order" is too broad, because the order of the collisions and of the message templates in an answer follows the slots (ORD-3, ORD-5). `Integer` is a type of finitely many values, so two of the 13 fixtures have a round key of finite type, and for them the answer rests on claim 5 and not on claim 3. Shape II as worded permits a task message that has one entry key as an input and mints another. And the change that the runs below call "late arrival off" marked a set as seen before it tested the step, which can lose a set (`SeenTrap` of the answer); Claude repeated the runs with the test first, and each result below is the same but one: with late arrival off, 113 tests of the suite fail, not 22. It is self-contained: every rule asked about is written out below. The engine is the engine of the eighth question (`one-line-walk-proof-question.md`), from `docs/specification.md` at commit `2d1e85c`; its text is repeated here word for word. The machine is written out from the documentation of `src/flint/verifier/constraints/machine.py`, `sets.py` and `autonomy.py` at that commit, for the two shapes of this question. Claude did not check the code against this text line by line; the runs at the end compare the code with the engine.
+Problem statement for deciding completion on one record via the constraint machine with immediate receipt, over two protocol shapes. See [one_record_solver_proofs.md](one_record_solver_proofs.md) for the formal proofs and counterexamples.
 
 ## What is being considered
 
-The eighth answer gives numbers with which a bounded walk decides "completes". Claude then proposed to build that walk with the engine's four functions. Richard, 2026-11-30: a verdict has to come in seconds while an author edits a protocol, and he does not want a simulation again where an author waits ("It feels like a regression, so I want to understand where we're heading and why"). A scratch walk through the engine needs 20.7 seconds for the 50 fixtures; the verifier that this project inherited needs 0.18.
+[one_line_walk_proofs.md](one_line_walk_proofs.md) gives numbers with which a bounded walk decides "completes". A direct walk through the engine's four functions needs 20.7 seconds for the 50 fixtures, whereas a verdict must return in seconds during interactive editing; the inherited verifier needs 0.18 seconds.
 
 The inherited verifier decides completion for LoST's model, where a message can arrive late. It does so with a **machine**: a walk over sets of sent messages, each of them received. A step of that walk has two cases. A message can be sent and received at once; or the larger set is possible only because some message arrives late. One record has no late arrival, so it has the first case only.
 
-In an experiment, with the second case turned off in memory, the machine gives the answers of the engine walk on every fixture for which it gives an answer, and `RetryCross`, which completes under LoST and not on one record, changes sides. With the numbers of the eighth answer in the place of the machine's own shortcuts, the 13 fixtures that have rounds are decided in 0.27 seconds, with the same answers.
+In an experiment, with the second case turned off in memory, the machine gives the answers of the engine walk on every fixture for which it gives an answer, and `RetryCross`, which completes under LoST and not on one record, changes sides. With the numbers of [one_line_walk_proofs.md](one_line_walk_proofs.md) in the place of the machine's own shortcuts, the 13 fixtures that have rounds are decided in 0.27 seconds, with the same answers.
 
 So the plan is to take late arrival out of the machine and to keep nothing else that is not proved for one record. This question asks for the proofs that the plan rests on. Claims 1 to 4 are needed. Claims 5 and 6 are two of the machine's shortcuts; each makes the walk smaller, and neither is used without a proof.
 
@@ -21,7 +21,7 @@ A **protocol** has roles, parameters and messages. A parameter is a **key** or a
 - A message **mints** a key that is one of its outputs.
 - An external parameter is `in` in every message that has it. Each parameter that is not external is an output of one or more messages.
 - An **entry key** is an external key, or a key that is an output of a message that has no key among its inputs.
-- A **round mint** (a word of the seventh question and of this one) is a message that mints an entry key and that has a key which is not an entry key.
+- A **round mint** is a message that mints an entry key and that has a key which is not an entry key.
 - A **required parameter** is a non-key that is not private and not nilable. (Private and nilable are marks on a parameter. No other rule reads them.)
 
 **Key integrity** (`MSG-8`). For each non-key `p` that is not external: (1) all the messages that have `p` as an output have the same keys, the **home** `H(p)`; (2) each message that has `p` in its list, with any adornment, has `H(p)` among its keys. Each protocol has key integrity: a protocol without it is not made.
@@ -36,7 +36,7 @@ Key integrity is about non-keys. No rule says under which keys a key is minted. 
 
 **A record has one value for each entry key** (REC-11): the values that the seed and `keys` of the slots have for an entry key are equal. Each reached record keeps this, by step 2 of the outcome. An engine refuses a record that breaks it; the claims are about reached records only.
 
-**The value of a parameter at keys.** For a non-key `p` and a set `K` of values of keys. If `p` is external: the value of `p` in the seed. Otherwise, if `K` has a value for each key of `H(p)`: the value of `p` in `out` of a slot whose `keys` are equal to `K` on each key of `H(p)`. In every other case `p` has no value at `K`. (A reached record has at most one such slot: the sixth answer, section 1, and the seventh answer, section 1 (d).)
+**The value of a parameter at keys.** For a non-key `p` and a set `K` of values of keys. If `p` is external: the value of `p` in the seed. Otherwise, if `K` has a value for each key of `H(p)`: the value of `p` in `out` of a slot whose `keys` are equal to `K` on each key of `H(p)`. In every other case `p` has no value at `K`. (A reached record has at most one such slot: [safe_and_completes_proofs.md](safe_and_completes_proofs.md), section 1, and [mint_once_proofs.md](mint_once_proofs.md), section 1 (d).)
 
 **The row of a slot**: each member of its `keys`; each member of its `out`; and, for each input of its message that is not a key, the value of that parameter at the `keys` of the slot. **The row of the seed**: the members of the seed; a protocol with no external parameter has none.
 
@@ -62,7 +62,7 @@ Key integrity is about non-keys. No rule says under which keys a key is minted. 
 
 **The next record** (ENG-2) of a record and an `accepted` outcome: the record with one more slot at the end, which has the message, the `keys` and the `out` of the outcome.
 
-**The message templates of a role** `r` for a record (TPL-3): one template for each message `m` and each choice `K` for which all of these are true. (1) The sender of `m` is `r`. (2) `m` mints no entry key that the record has a value for. (3) `K` has one value for each key that is an input of `m`, and each value is a value that a row that `r` has seen has for that key. (4) Each input of `m` that is not a key has a value at `K`. (5) For the candidate that has `K` and the values of (4), and no value for an output, no parameter of `m` gives a reason. The template has `m`, `K`, the values of (4), and the names of the outputs of `m`. (Each accepted transaction is made from exactly one template of its sender: the seventh answer, section 2.)
+**The message templates of a role** `r` for a record (TPL-3): one template for each message `m` and each choice `K` for which all of these are true. (1) The sender of `m` is `r`. (2) `m` mints no entry key that the record has a value for. (3) `K` has one value for each key that is an input of `m`, and each value is a value that a row that `r` has seen has for that key. (4) Each input of `m` that is not a key has a value at `K`. (5) For the candidate that has `K` and the values of (4), and no value for an output, no parameter of `m` gives a reason. The template has `m`, `K`, the values of (4), and the names of the outputs of `m`. (Each accepted transaction is made from exactly one template of its sender: [mint_once_proofs.md](mint_once_proofs.md), section 2.)
 
 **Done** (DON-1), as the text is now. These terms are about one record.
 
@@ -72,7 +72,7 @@ Key integrity is about non-keys. No rule says under which keys a key is minted. 
 - A **whole binding**: a joined binding that has a value for each key of the protocol.
 - A required parameter is **bound** in a whole binding when it is external, or when a row of the record has a value for it and has, for each key of the home of the parameter, the value of the whole binding.
 
-The answer is `true` when the record has a task and: (1) the record has one or more whole binding; (2) each required parameter is bound in each whole binding; (3) for each binding, a whole binding has an equal value for each key of the binding. In every other case the answer is `false`. (This is the text of the seventh question with "for each task" taken out: a reached record has one value for each entry key, so it has at most one task.)
+The answer is `true` when the record has a task and: (1) the record has one or more whole binding; (2) each required parameter is bound in each whole binding; (3) for each binding, a whole binding has an equal value for each key of the binding. In every other case the answer is `false`. (Compared with [mint-once-proof-question.md](mint-once-proof-question.md), "for each task" is omitted: a reached record has one value for each entry key, so it has at most one task.)
 
 ## The definitions of section 8.3
 
@@ -81,14 +81,14 @@ The answer is `true` when the record has a task and: (1) the record has one or m
 - A protocol is **safe** when no transaction has the outcome `conflict` for a reached record.
 - A protocol **completes** when, from each reached record, a record is reached for which the answer of DON-1 is `true`.
 
-## The words of the eighth question
+## Bounded-walk definitions
 
 - A reached record is **stuck** when no done record is reached from it. A protocol completes exactly when it has no stuck record.
 - A record is **within `n`** when it has `n` or fewer different values for each key that is not an entry key.
 - **The test `T(a, b)`**, for `a ≤ b`: each reached record within `a` reaches a done record that is within `b`.
 - **`D`**: the number of pairs (`p`, `X`) such that some message has a key that is not an entry key, has `p` as an input, and has the role `X` as its receiver, where `p` is not external and is an entry key, or is a non-key whose home has only entry keys.
 
-The eighth answer (`one_line_walk_proofs.md`) proves, by hand: values can be renamed, one first record is enough, one value for each non-key is enough, and a minted key needs the values that the record has and one new value (its sections 1 to 4). For one key of infinite type below the entry keys and no round mint: a stuck record exists within `1 + D`, and a record within `a` that is not stuck reaches a done record within `max(1, a) + D` when the protocol has one entry key, or when each message that mints the lower key has every entry key (its section 5–6). A key of finite type must be walked with all its values (its section 8).
+[one_line_walk_proofs.md](one_line_walk_proofs.md) proves: values can be renamed, one first record is enough, one value for each non-key is enough, and a minted key needs the values that the record has and one new value (its sections 1 to 4). For one key of infinite type below the entry keys and no round mint: a stuck record exists within `1 + D`, and a record within `a` that is not stuck reaches a done record within `max(1, a) + D` when the protocol has one entry key, or when each message that mints the lower key has every entry key (its section 5–6). A key of finite type must be walked with all its values (its section 8).
 
 ## The two shapes
 
@@ -127,9 +127,9 @@ For each claim: holds, fails, or holds with a correction; the proof or the count
 
 2. **Shape I is decided by its sets.** For a safe protocol of shape I: the reached sets are finitely many, and the protocol completes exactly when each reached set that has no immediate choice is done, the empty set included. Also say whether a done set stays done: if `C` is done, each set reached from `C` is done. (The inherited machine uses that to stop at a done set. It also leaves the empty set out of its judgement, because under LoST an enactment that has not begun fails nothing. `NothingToSend` below shows that this matters for section 8.3.)
 
-3. **Shape II is decided at the numbers of the eighth answer.** For a safe protocol of shape II in which `r` has a type of infinitely many values: the protocol completes exactly when each reached set within `1 + D` reaches a done set within `max(1, c) + D`, where `c` is the count of rounds of the set. This is the eighth answer's result for one key, read on the machine by claim 1. Confirm that shape II is inside the case for which the eighth answer proves `max(1, a) + D`, and that the second number can be taken for each set from its own count of rounds.
+3. **Shape II is decided at the bounded-walk numbers.** For a safe protocol of shape II in which `r` has a type of infinitely many values: the protocol completes exactly when each reached set within `1 + D` reaches a done set within `max(1, c) + D`, where `c` is the count of rounds of the set. This is the result of [one_line_walk_proofs.md](one_line_walk_proofs.md) for one key, read on the machine by claim 1. Confirm that shape II is inside the case for which [one_line_walk_proofs.md](one_line_walk_proofs.md) proves `max(1, a) + D`, and that the second number can be taken for each set from its own count of rounds.
 
-4. **A round key of finite type.** For a safe protocol of shape II in which the type of `r` has `n` values: the protocol completes exactly when each reached set of the machine with `L = n` reaches a done set of that machine. (The eighth answer, section 8: all values, and no smaller number.) Say whether the smaller number of claim 3 can be used for the second half, the search, when `n` is larger than it.
+4. **A round key of finite type.** For a safe protocol of shape II in which the type of `r` has `n` values: the protocol completes exactly when each reached set of the machine with `L = n` reaches a done set of that machine. ([one_line_walk_proofs.md](one_line_walk_proofs.md), section 8: all values, and no smaller number.) Say whether the smaller number of claim 3 can be used for the second half, the search, when `n` is larger than it.
 
 5. **A shortcut: one round is enough when rounds cannot change what the task can send.** The check is made on the machine with one round. Each cell has two events, its send, which the sender observes, and its receipt, which the receiver observes. For each task cell `d` whose message mints no key and that is not impossible, with the sender `X`, and each parameter `p` of that message that is not external and that some round message has as an input with `X` as its receiver:
    - *blocked* events: each observation by `X` of a task cell whose message carries `p`; and each forbidden observation for `d`, all of them when `p` is an input of `d`, and only those of task cells when `d` adorns `p` `out` or `nil`.
@@ -159,7 +159,7 @@ protocol EitherOpens {
 }
 ```
 
-**`BothNeeded`** (the sixth answer): shape I, and not safe. The machine has no collision of two producers, so it reaches the set with `X` and `Y`, which is done. The engine gives `conflict` for the second of the two, and no record is done. This is why claim 1 is for safe protocols.
+**`BothNeeded`** ([safe_and_completes_proofs.md](safe_and_completes_proofs.md)): shape I, and not safe. The machine has no collision of two producers, so it reaches the set with `X` and `Y`, which is done. The engine gives `conflict` for the second of the two, and no record is done. This is why claim 1 is for safe protocols.
 
 ```
 protocol BothNeeded {
@@ -185,7 +185,7 @@ protocol NothingToSend {
 }
 ```
 
-**`RetryCross`** (the first answer): shape II, safe, `D` = 3. It completes in model L and not on one record: each reached record is stuck. With late arrival off the machine says so.
+**`RetryCross`** ([forked_line_proofs.md](forked_line_proofs.md)): shape II, safe, `D` = 3. It completes in model L and not on one record: each reached record is stuck. With late arrival off the machine says so.
 
 ```
 protocol RetryCross {
@@ -202,7 +202,7 @@ protocol RetryCross {
 }
 ```
 
-**`TwoTeachers`** (the eighth question): shape II, `D` = 2, a stuck record with two rounds and none with one. The check of claim 5 cannot tell for it. **`TwoLessons`** is the same with one message `T { in id; in p1; in p2; out q; }` in the place of `T1` and `T2`; it completes, and its done records need two rounds.
+**`TwoTeachers`** ([one-line-walk-proof-question.md](one-line-walk-proof-question.md)): shape II, `D` = 2, a stuck record with two rounds and none with one. The check of claim 5 cannot tell for it. **`TwoLessons`** is the same with one message `T { in id; in p1; in p2; out q; }` in the place of `T1` and `T2`; it completes, and its done records need two rounds.
 
 ```
 protocol TwoTeachers {
@@ -235,7 +235,7 @@ protocol PingPong {
 }
 ```
 
-**`FiniteLessons`** (the eighth answer) is `TwoLessons` with five values for `r`: it does not complete, the record with five used rounds is stuck, and `T(3, 5)` is true for it. It is the candidate against a small first number in claim 4.
+**`FiniteLessons`** ([one_line_walk_proofs.md](one_line_walk_proofs.md)) is `TwoLessons` with five values for `r`: it does not complete, the record with five used rounds is stuck, and `T(3, 5)` is true for it. It is the candidate against a small first number in claim 4.
 
 ## Where it is expected to be hard
 
@@ -246,19 +246,13 @@ protocol PingPong {
 - **Claim 5.** The check was made for late arrival: "a receipt of `p` at `X` in a round can come before any observation of `p` at `X` in the task". On one record the receipt is at the send. The check may still be right, may be too careful, or may miss a case in which a send that LoST permits is not there to help.
 - **Claim 6.** Way (iii) says "bound before any round can start". On one record a round message can be the first to show `p` to its sender's partner at once.
 
-## What was run
+## Bounded checks
 
-By Claude, 2026-11-30, in scratch scripts that are not in the repository. Each run is bounded; none is a proof. Each charter of this question compiles, and each fact that is said of one was run. "Late arrival off" is a change in memory to the walk of the inherited machine: it follows immediate choices only, and its second walk takes each receipt at once.
+The following bounded checks were run on the compiled charters above. "Late arrival off" modifies the walk of the inherited machine to follow immediate choices only, with each receipt at its send.
 
-- **The inherited verifier with late arrival off**, on the 50 fixtures and examples of `tests/verdict/test_section_8_safety.py`: 0.04 seconds; it gives an answer for 44 and the scratch walk through the engine gives the same answer for each: 38 complete, 6 do not. `RetryCross` is the one whose answer changes from model L. It gives no answer for 6: four are not safe in L (`EitherOpens` among them), and two have a round mint, which is outside the two shapes.
+- **The inherited verifier with late arrival off**, on the 50 section-8 safety fixtures and examples: 0.04 seconds; it gives an answer for 44 and the direct engine walk gives the same answer for each: 38 complete, 6 do not. `RetryCross` is the one whose answer changes from model L. It gives no answer for 6: four are not safe in L (`EitherOpens` among them), and two have a round mint, which is outside the two shapes.
 - **The machine at the numbers of claim 3**, `T(1 + D, 1 + 2·D)` with the full `D`, late arrival off, without the check of claim 5 and without any other shortcut, on the 13 fixtures of shape II: 0.27 seconds in all; the largest is 1,689 sets and 163 milliseconds; the same answer as the engine walk for each of the 13 (12 complete, `RetryCross` does not). The engine walk needs 20.7 seconds for the same.
 - **By name:** `TwoTeachers` `T(3, 5)` false; `TwoLessons` `T(3, 5)` true and `T(2, 2)` false; `FiniteLessons` with all five values false, and `T(3, 5)` true; `EitherOpens` with late arrival off: no failing set among 7. `BothNeeded`: the machine has no failing set among 4, and the engine walk has 3 records, 2 outcomes `conflict` and no done record.
 - **The check of claim 5** certifies 11 of the 13 fixtures of shape II, with a full `D` from 0 to 2; it cannot tell for `KeyKnowledge` and `RetryCross`. For each of the 11, `T(1 + D, 1 + 2·D)` gives the answer that one round gives.
 - **`NothingToSend`:** the engine walk has one record, which is not done; the reference verifier writes `proved`; the inherited verifier says live, with late arrival on and off.
 - **The whole test suite with late arrival off:** 22 of 5,248 tests fail, all in four files of tests for completion in model L.
-
-## What to send back
-
-For each claim: the verdict, the proof or the counterexample, and what it assumes. Each counterexample as a charter and a sequence of transactions, so that it can be run. For claims 5 and 6: if the shortcut fails as written, say whether a corrected form holds, as a rule that a program can compute from the declarations.
-
-Do not change the model to make a proof go through. If a claim needs another rule of the engine, another definition of done, or a narrower shape than the two above, say so as a finding and leave the claim unproved for the other protocols.

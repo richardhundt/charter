@@ -1,6 +1,6 @@
-# A question for the proof reader: an enactment as lines that fork on a new key
+# An enactment as lines that fork on a new key: Problem Statement
 
-This is self-contained. The reader can open the repository and run Python. Paths are relative to the repository root. Nothing here is built, and nothing in the engine is to be changed to make a proof go through: where a claim fails, the counterexample is the answer.
+Problem statement for the forked-line execution model. See [forked_line_proofs.md](forked_line_proofs.md) for the formal proofs and counterexamples, and [forked_line_coverability.md](forked_line_coverability.md) for the decidability proof.
 
 ## What is being considered
 
@@ -12,14 +12,14 @@ Three models are compared. The first is what the code implements. The other two 
 
 ## The definitions the code has (model L)
 
-One pure module: `packages/flint-wire/src/flint/wire/history.py`. Where this text and the code differ, the code is what is asked about; say where they differ.
+One pure module: [src/flint/verifier/history.py](../../src/flint/verifier/history.py). Where this text and the code differ, the code is what is asked about; say where they differ.
 
 - A role's **history** (`History`) is the instances it sent or received, with its initial knowledge counted as one more carried set of values (`_carried`). An **instance** (`Instance`) is a message name and a value for every `in` and `out` parameter the message carries; a `nil` parameter carries none.
 - **Agrees** (`_agrees(protocol, carried, t)`), for a carried set `c` and a candidate `t` of message `m`: for every parameter `p` of `m`, skip `p` when `c` does not carry it or `p` is `nil` in `m`; skip `p` when it is a non-key `out` of `m`; fail when `t` has no value for `p` (a key `t` mints); fail when `c[p] != t[p]`.
 - **Known** (`known_for`): `p` is known for `t` when some carried `c` in the sender's history has a value of `p` and agrees with `t`. It quantifies over the history as a set; the order of instances plays no part.
 - **Enabled** (`blockers`, `is_enabled`): every `in` known, no `out` known, no `nil` known.
 - **Insert** (`insert`, Algorithm 1): a received or sent instance is added unless it is inconsistent with what the history holds.
-- **Key integrity** (`check_key_integrity` in `packages/flint-wire/src/flint/wire/integrity.py`, refused when a protocol is applied): every message that binds a non-key parameter `out` has the same keys, the parameter's **home**; every message that mentions the parameter carries its home among its keys. A message with more keys may mention a parameter whose home is fewer.
+- **Key integrity** (`check_key_integrity` in [src/flint/model/integrity.py](../../src/flint/model/integrity.py), refused when a protocol is applied): every message that binds a non-key parameter `out` has the same keys, the parameter's **home**; every message that mentions the parameter carries its home among its keys. A message with more keys may mention a parameter whose home is fewer.
 - A **run of L** is a history for each role, built by sends that were enabled against the sender's history at that moment and by receipts in any order, each message received only after it was sent.
 
 Write `K(m)` for the key parameters message `m` carries, and `κ(t)` for the values instance `t` has for them: its **key tuple**. Call a message a **mint** when it carries a key `out`.
@@ -70,7 +70,7 @@ In L, `E` and `F` can cross in flight. In S, whichever is sent first is known to
 
 **3. A union never fails.** In every run of F, every `Down` and every `Join` succeeds. The argument to check: by key integrity a message binds only parameters whose home is exactly its own keys, so a step on `L_κ` binds only parameters homed at `κ`'s keys; two lines with different key tuples never bind the same parameter under the same key values; one line is a sequence, so its own steps saw each other.
 
-**4. Every run of F is a run of L.** This is the main question, and I expect it to be false as stated. In L a role knows its own sends at once, whichever key they are under. In F a role acting on `L_κ'` knows only what that line holds. Knowing more never blocks an `in`. It can block a `nil`. Two candidates; both compile and pass key integrity, and the runs below are argued, not run:
+**4. Every run of F is a run of L.** This is the main question, and is expected to be false as stated. In L a role knows its own sends at once, whichever key they are under. In F a role acting on `L_κ'` knows only what that line holds. Knowing more never blocks an `in`. It can block a `nil`. Two candidates; both compile and pass key integrity, and the runs below are argued, not run:
 
 ```
 protocol StopAbove {
@@ -112,11 +112,11 @@ What is asked:
 
 **5. Model F is at least model S.** Every set of instances reachable in S is the result of some run of F: take `Down` and `Join` after every step. If it holds, F completes wherever S does.
 
-**6. The mint on the parent's line.** Rule 3 appends the mint to the parent's line, so two forks of one parent are in sequence and each sees the other. Is that needed for claims 3 and 4, or does it suffice that minted values are never repeated? State what the verifier's own model assumes about two mints of one key under one parent (`packages/flint-wire/src/flint/wire/search.py` and `packages/flint-wire/src/flint/wire/constraints/`).
+**6. The mint on the parent's line.** Rule 3 appends the mint to the parent's line, so two forks of one parent are in sequence and each sees the other. Is that needed for claims 3 and 4, or does it suffice that minted values are never repeated? State what the verifier's own model assumes about two mints of one key under one parent ([src/flint/verifier/search.py](../../src/flint/verifier/search.py) and `src/flint/verifier/constraints/`).
 
-**7. Key shapes.** The claims are meant for every key shape the verifier covers: a chain of keys (`id`, then `r` under it, then `s` under `r`) and sibling keys never carried together (`r` and `s` each under `id`). The proofs for those shapes are in `docs/theory/key_shapes_proofs.md` and `docs/theory/how_many_siblings_are_enough.md`. Say whether any claim holds for one shape and not another. A message that carries a key adorned `nil` is outside what I have thought through; say whether it matters.
+**7. Key shapes.** The claims are meant for every key shape the verifier covers: a chain of keys (`id`, then `r` under it, then `s` under `r`) and sibling keys never carried together (`r` and `s` each under `id`). The proofs for those shapes are in [key_shapes_proofs.md](key_shapes_proofs.md) (and the sibling-bounds analysis). Say whether any claim holds for one shape and not another, and whether a message that carries a key adorned `nil` matters.
 
-## Where I expect it to be hard
+## Anticipated difficulties
 
 - Claim 4, and stating its condition so that a checker can decide it per protocol, or per role of a protocol.
 - A role that plays on several lines and learns a value on one that a `nil` on another depends on, at more than one level of keys.
@@ -125,8 +125,8 @@ What is asked:
 ## What a useful answer looks like
 
 - For each claim: "holds", with the hypotheses and a proof whose steps name the rule or the function used; or "does not hold", with the smallest protocol as charter text, the moves of the run, and what each model answers at the step that differs; or "holds under this condition"; or "open".
-- An experiment is welcome: models S and F as throwaway functions over `History` and `is_enabled`, compared with the module on small protocols. Charter texts at hand: `tests/wire/vectors/history.json` (`SiblingKeys`, `SiblingEnable`, `PingPongRounds`, `NilShared`, `InFlightNil` among them) and `tests/wire/vectors/chains.json`.
-- **Bound every script**: a time limit inside the script and a small cap on states. Do not call `flint.wire.verify.verify` or `report` on anything but a protocol of a few messages. `flint.wire.search` with a small `max_states` is safe.
+- An experiment is welcome: models S and F as throwaway functions over `History` and `is_enabled`, compared with the module on small protocols. Charter texts at hand: [tests/wire/vectors/history.json](../../tests/wire/vectors/history.json) (`SiblingKeys`, `SiblingEnable`, `PingPongRounds`, `NilShared`, `InFlightNil` among them) and [tests/wire/vectors/chains.json](../../tests/wire/vectors/chains.json).
+- **Bound every script**: a time limit inside the script and a small cap on states. `flint.verifier.search` with a small `max_states` is safe.
 - Say what was run and what was only argued.
 
 ## What rests on the answer

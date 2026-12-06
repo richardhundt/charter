@@ -1,12 +1,12 @@
-# A question for the proof reader: a record mints an entry key once
+# Entry Key Single-Minting (OUT-11): Problem Statement
 
-Drafted 2026-11-30 by Claude. Richard sent it to the proof reader that day, and it was answered the same day in `mint_once_proofs.md`: claims 1 to 3 hold, claim 4 shows that completion changes in the two directions, and claim 5 holds for a round key with an infinite domain and fails as written for a finite one. The text below is as it was sent. The answer corrects one thing in it: in the example `ChosenRound`, the record after the five messages has five bindings, not four; the one left out is `{id, r=2}`, of the second `Round`. It is self-contained: every rule asked about is written out below. The rules are the text of `docs/specification.md`, sections 5.5, 8.3, 8.4 and 9.1 to 9.7, as it is in this repository on 2026-11-30. The model is the model of the sixth question (`safe-and-completes-proof-question.md`) with one more step in the outcome, marked **New**. The step is built in the reference engine on top of commit `edcc0f3`. When this was drafted it was in the working tree and not committed; the engine of the sixth answer is the engine at `edcc0f3`.
+This problem statement examines rule OUT-11 (a record mints an entry key once) in [specification.md](../specification.md) (§§5.5, 8.3–8.4, and 9.1–9.7), comparing the engine without OUT-11 (**E**) against the engine with OUT-11 (**E'**). See [mint_once_proofs.md](mint_once_proofs.md) for the formal proofs and counterexamples.
 
 ## What is being considered
 
-The sixth answer (`safe_and_completes_proofs.md`, section 8) showed that the engine accepted a transaction that no message template offers: a message that mints an entry key which the record already has, with the same value. `HeldEntryStamp` is the example.
+[safe_and_completes_proofs.md](safe_and_completes_proofs.md) (section 8) showed that the engine accepted a transaction that no message template offers: a message that mints an entry key which the record already has, with the same value. `HeldEntryStamp` is the example.
 
-Richard decided on 2026-11-30 that the engine refuses that transaction ("Yes, build it"). The rule is OUT-11: a record mints an entry key once. It is the last step before `accepted`, so every other outcome stays as it was. The reason for the choice: the other way to close the gap was a rule of the model that refuses the protocol, and that rule takes away something that a protocol can say only in this way. A message of a round can give the enactment its one value of an entry key, so that one of many rounds is chosen (`ChosenRound` below).
+Rule OUT-11 causes the engine to refuse that transaction: a record mints an entry key once. It is the last step before `accepted`, so every other outcome stays as it was. The alternative of forbidding such protocols in the model would exclude idioms where a message of a round gives the enactment its one value of an entry key, so that one of many rounds is chosen (`ChosenRound` below).
 
 The specification now says three things that rest on arguments and on bounded runs, and it leaves one thing open. The claims below ask for the proofs, against the text of section 9 and nothing else.
 
@@ -19,7 +19,7 @@ A **protocol** has roles, parameters and messages. A parameter is a **key** or a
 - A message **mints** a key that is one of its outputs.
 - An external parameter is `in` in every message that has it. Each parameter that is not external is an output of one or more messages.
 - An **entry key** is an external key, or a key that is an output of a message that has no key among its inputs.
-- A **round mint** (a word of this question only) is a message that mints an entry key and that has a key which is not an entry key.
+- A **round mint** (a term used in this document) is a message that mints an entry key and that has a key which is not an entry key.
 - A **required parameter** is a non-key that is not private and not nilable. (Private and nilable are marks on a parameter. No other rule reads them.)
 
 **Key integrity.** For each non-key `p` that is not external: (1) all the messages that have `p` as an output have the same keys, the **home** `H(p)`; (2) each message that has `p` in its list, with any adornment, has `H(p)` among its keys.
@@ -32,7 +32,7 @@ Each protocol has key integrity. It is a rule of the model (`MSG-8`): a protocol
 
 Values are JSON values of the declared types, each in one normal form. Equality of two values is defined, and it is an equivalence. Nothing below depends on more than that.
 
-**The value of a parameter at keys.** For a non-key `p` and a set `K` of values of keys. If `p` is external: the value of `p` in the seed. Otherwise, if `K` has a value for each key of `H(p)`: the value of `p` in `out` of a slot whose `keys` are equal to `K` on each key of `H(p)`. In every other case `p` has no value at `K`. (The text says "a slot". The sixth answer proves that a reached record has at most one, for the engine without the new step. Claim 1 (d) asks for the same with it.)
+**The value of a parameter at keys.** For a non-key `p` and a set `K` of values of keys. If `p` is external: the value of `p` in the seed. Otherwise, if `K` has a value for each key of `H(p)`: the value of `p` in `out` of a slot whose `keys` are equal to `K` on each key of `H(p)`. In every other case `p` has no value at `K`. (The text says "a slot". [safe_and_completes_proofs.md](safe_and_completes_proofs.md) proves that a reached record has at most one, for the engine without the new step. Claim 1 (d) asks for the same with it.)
 
 **The row of a slot**: each member of its `keys`; each member of its `out`; and, for each input of its message that is not a key, the value of that parameter at the `keys` of the slot. **The row of the seed**: the members of the seed; a protocol with no external parameter has none.
 
@@ -56,7 +56,7 @@ Values are JSON values of the declared types, each in one normal form. Equality 
 6. **New.** `refused`, already minted (OUT-11): `m` mints an entry key, and the record has a value for that key (the seed, or `keys` of a slot, has a member with the name of the key). One reason for each such key.
 7. `accepted`, with `keys` (each key of `m`), `in` (the value of each input that is not a key) and `out` (each output that is not a key).
 
-Call the engine with steps 1 to 5 and 7 **E**. It is the engine of the sixth question and of its answer. Call the engine with all seven steps **E'**. The message templates, the next record and done are the same in E and E'.
+Call the engine with steps 1 to 5 and 7 **E**. It is the engine of [safe-and-completes-proof-question.md](safe-and-completes-proof-question.md) and [safe_and_completes_proofs.md](safe_and_completes_proofs.md). Call the engine with all seven steps **E'**. The message templates, the next record and done are the same in E and E'.
 
 **The next record** (ENG-2) of a record and an `accepted` outcome: the record with one more slot at the end, which has the message, the `keys` and the `out` of the outcome.
 
@@ -83,9 +83,9 @@ The answer is `true` when the record has one or more task and, for each task: (1
 - **Condition V**: for each parameter, key or not, each two messages that have it as an output are mutually visible.
 - "Reached", "safe" and "completes" are said **in E** or **in E'**, for the engine that gives the outcomes.
 
-## Model S, of the earlier answers
+## Model S
 
-As in the second question (`one-line-safety-proof-question.md`), from `src/flint/verifier/history.py` in this repository, which is the borrowed `history.py`.
+As in [one-line-safety-proof-question.md](one-line-safety-proof-question.md), from [history.py](../../src/flint/verifier/history.py).
 
 - An **instance** is a message name and a value for each `in` and `out` parameter of the message.
 - The **line** is a finite sequence of instances. A role's **view** is the instances of the line that it sent or is the receiver of, with its initial knowledge, which is one set of values of external parameters.
@@ -97,19 +97,19 @@ As in the second question (`one-line-safety-proof-question.md`), from `src/flint
 
 One difference is known and intended. S lets a line hold instances with different values of an entry key. The engine does not (step 2 of the outcome). Call a run of S **of one task** when no two of its instances have different values for an entry key.
 
-**Model L**, of the first question (`fork-on-a-new-key-proof-question.md`): each role has its own history, which is the instances that it sent or received, with its initial knowledge. A **run of L** is a history for each role, built by sends that were enabled against the history of the sender at that moment, and by receipts in any order, each message received only after it was sent. "Safe in L" and "live in L" are as in the first answer (`forked_line_proofs.md`). Neither S nor L has the new step.
+**Model L**, of [fork-on-a-new-key-proof-question.md](fork-on-a-new-key-proof-question.md): each role has its own history, which is the instances that it sent or received, with its initial knowledge. A **run of L** is a history for each role, built by sends that were enabled against the history of the sender at that moment, and by receipts in any order, each message received only after it was sent. "Safe in L" and "live in L" are as in [forked_line_proofs.md](forked_line_proofs.md). Neither S nor L has the new step.
 
 ## The claims
 
 For each claim: holds, fails, or holds with a correction; the proof or the counterexample; and what it assumes.
 
-1. **Safety carries over.** (a) Each record that is reached in E' is reached in E. (b) For a record that is reached in E', a transaction has the outcome `conflict` in E' exactly when it has the outcome `conflict` in E. (c) So a protocol that is safe in E is safe in E', and SAF-1 (condition V gives safety) holds in E'. (d) Claims 1, 2 and 3 of the sixth question (a reached record has no second production; a row does not change; a conflict is a second production and nothing else) hold in E'. (e) Say whether a protocol can be safe in E' and not safe in E.
+1. **Safety carries over.** (a) Each record that is reached in E' is reached in E. (b) For a record that is reached in E', a transaction has the outcome `conflict` in E' exactly when it has the outcome `conflict` in E. (c) So a protocol that is safe in E is safe in E', and SAF-1 (condition V gives safety) holds in E'. (d) Claims 1, 2 and 3 of [safe-and-completes-proof-question.md](safe-and-completes-proof-question.md) (a reached record has no second production; a row does not change; a conflict is a second production and nothing else) hold in E'. (e) Say whether a protocol can be safe in E' and not safe in E.
 
-2. **Each accepted transaction has one template.** For a record that is reached in E', a role `r` and a transaction `x` of a message `m` whose sender is `r`: if the outcome in E' is `accepted`, the message templates of `r` have exactly one template with the message `m` and with `keys` equal to the `keys` of `x`, and its `in` is the `in` of the outcome. The argument to check: section 8 of the sixth answer proves, for E, that an accepted transaction has such a template if and only if `m` mints no entry key that the record has a value for; by 1 (a) the record is reached in E; step 6 refuses each transaction that step 7 of E would accept and whose message mints such a key. Say whether the proof of section 8 uses anything about E that is not true of E'.
+2. **Each accepted transaction has one template.** For a record that is reached in E', a role `r` and a transaction `x` of a message `m` whose sender is `r`: if the outcome in E' is `accepted`, the message templates of `r` have exactly one template with the message `m` and with `keys` equal to the `keys` of `x`, and its `in` is the `in` of the outcome. The argument to check: section 8 of [safe_and_completes_proofs.md](safe_and_completes_proofs.md) proves, for E, that an accepted transaction has such a template if and only if `m` mints no entry key that the record has a value for; by 1 (a) the record is reached in E; step 6 refuses each transaction that step 7 of E would accept and whose message mints such a key. Say whether the proof of section 8 uses anything about E that is not true of E'.
 
-3. **Without a round mint nothing changes.** If a protocol has no round mint, step 6 applies to no transaction for a reached record: each transaction that reaches step 6 mints no entry key that the record has a value for. So E and E' give the same outcome for every transaction and every reached record, and every result of the sixth answer holds for E' as it is. (The last paragraph of section 8 of the sixth answer argues this.) Then say exactly when step 6 applies for a reached record of a protocol that has a round mint: the argument to check is that the slot which first has the key differs from the candidate on a key that is not an entry key, and that the sender has seen no row with the key that agrees with the candidate.
+3. **Without a round mint nothing changes.** If a protocol has no round mint, step 6 applies to no transaction for a reached record: each transaction that reaches step 6 mints no entry key that the record has a value for. So E and E' give the same outcome for every transaction and every reached record, and every result of [safe_and_completes_proofs.md](safe_and_completes_proofs.md) holds for E' as it is. (The last paragraph of section 8 of [safe_and_completes_proofs.md](safe_and_completes_proofs.md) argues this.) Then say exactly when step 6 applies for a reached record of a protocol that has a round mint: the argument to check is that the slot which first has the key differs from the candidate on a key that is not an entry key, and that the sender has seen no row with the key that agrees with the candidate.
 
-4. **Completes.** (a) By claim 2, "completes in E'" is the same as "from each record that is reached with transactions made from message templates, a done record is reached with such transactions". (b) For a protocol with no round mint, claim 7 of the sixth answer holds for E' as it is (by claim 3). (c) For a protocol with a round mint: the first answer (section 2) proves completion on one line under each of three conditions, for a protocol that is safe and live in L. The conditions: the protocol has no key below its entry keys; no role receives a message that has a parameter which one of its own messages adorns `out` or `nil`; the same for `nil` alone, on a chain of keys or two sibling kinds under one root. A protocol with a round mint has a key below its entry keys, so the first condition is not true of it. Say whether the second or the third gives "completes in E'". `HeldEntryStamp` is the candidate counterexample to the second condition: no role receives a message that has a parameter which one of its own messages adorns `out` or `nil` (`b` sends nothing), and in E' it does not complete. Say whether it is live in L, where a sender can stamp each round with the same value. (d) Give a condition on the declarations of a protocol with a round mint under which it completes in E', if there is a useful one. `ChosenRound` completes on the bounded walk; `HeldEntryStamp` and `LaterMint` do not.
+4. **Completes.** (a) By claim 2, "completes in E'" is the same as "from each record that is reached with transactions made from message templates, a done record is reached with such transactions". (b) For a protocol with no round mint, claim 7 of [safe_and_completes_proofs.md](safe_and_completes_proofs.md) holds for E' as it is (by claim 3). (c) For a protocol with a round mint: [forked_line_proofs.md](forked_line_proofs.md) (section 2) proves completion on one line under each of three conditions, for a protocol that is safe and live in L. The conditions: the protocol has no key below its entry keys; no role receives a message that has a parameter which one of its own messages adorns `out` or `nil`; the same for `nil` alone, on a chain of keys or two sibling kinds under one root. A protocol with a round mint has a key below its entry keys, so the first condition is not true of it. Say whether the second or the third gives "completes in E'". `HeldEntryStamp` is the candidate counterexample to the second condition: no role receives a message that has a parameter which one of its own messages adorns `out` or `nil` (`b` sends nothing), and in E' it does not complete. Say whether it is live in L, where a sender can stamp each round with the same value. (d) Give a condition on the declarations of a protocol with a round mint under which it completes in E', if there is a useful one. `ChosenRound` completes on the bounded walk; `HeldEntryStamp` and `LaterMint` do not.
 
 5. **What step 6 lets a protocol say.** In `ChosenRound`, show that no reached record has two slots of `Pick`, and that `Close` is accepted at most once. Then say whether a protocol with no round mint can say the same thing: a message that reads the values of one round, such that the engine accepts it in at most one round of an enactment. The argument that it cannot: by key integrity, each output of a message that has the key of a round has that key in its home, or is a key; a key that is not an entry key can have a new value in each round; so only an entry key gives one value for the enactment.
 
@@ -117,7 +117,7 @@ For each claim: holds, fails, or holds with a correction; the proof or the count
 
 All roles are `Agent`. Each has key integrity.
 
-**`HeldEntryStamp`** (the sixth answer). Every message is from `a` to `b`. Condition V holds.
+**`HeldEntryStamp`** ([safe_and_completes_proofs.md](safe_and_completes_proofs.md)). Every message is from `a` to `b`. Condition V holds.
 
 ```
 protocol HeldEntryStamp {
@@ -152,7 +152,7 @@ protocol ChosenRound {
 
 `Whole` has no key among its inputs, so `pick` is an entry key. `Pick` is a round mint. Take the record after `Open(I)`, `Round(I,1)`, `Round(I,2)`, `Pick(I,2,P)` and `Close(I,P)`. Its rows give four bindings: `{id}`, `{id, r=1}`, `{id, r=2, pick}` and `{id, pick}`. Round 1 has no `Pick`. The union of `{id, r=1}` and `{id, pick}` is a joined binding, and it is whole. The reference engine answers `true` for DON-1 on this record. Check that against the text: the round that was not chosen does not keep the record from being done, and the required parameter `result` is bound in each whole binding.
 
-**`LaterMint`** (the sixth answer).
+**`LaterMint`** ([safe_and_completes_proofs.md](safe_and_completes_proofs.md)).
 
 ```
 protocol LaterMint {
@@ -167,28 +167,22 @@ protocol LaterMint {
 }
 ```
 
-**`RivalRoot`** (the sixth answer): `a -> b.X { out k; }` and `c -> b.Y { out k; }`, with `k` a key. After `X(K)`, the transaction `Y(K)` has the outcome `conflict` in E and in E': step 5 comes before step 6. This is why step 6 is the last step. If it came before step 5, `Y(K)` would be refused, and the protocol would be safe although two roles can each mint `k`.
+**`RivalRoot`** ([safe_and_completes_proofs.md](safe_and_completes_proofs.md)): `a -> b.X { out k; }` and `c -> b.Y { out k; }`, with `k` a key. After `X(K)`, the transaction `Y(K)` has the outcome `conflict` in E and in E': step 5 comes before step 6. This is why step 6 is the last step. If it came before step 5, `Y(K)` would be refused, and the protocol would be safe although two roles can each mint `k`.
 
 **A round mint that the sender has seen.** In `ChosenRound`, after `Close`, the role `b` has seen a row with `id` and `pick` and without `r`. That row agrees with a candidate of `Pick` in another round, so that `Pick` is refused in step 4 with `already known`, and not in step 6. So in E' a second `Pick` at the same value is refused in step 4 or in step 6, and which one depends on what its sender has seen. Check that on a reached record of `ChosenRound` it is never `accepted` and never `conflict`.
 
 ## Where it is expected to be hard
 
 - Claim 1 (e) and claim 4. Fewer records are reached in E'. A record that is reached only in E can be the one that has the conflict, or the one from which a done record is reached. Monotonicity gives 1 (a) to (c) and gives nothing for "completes".
-- Claim 3, the exact condition. The value of an entry key can be in a slot that did not mint it (the slot of a message that reads it). The sixth answer traces a held value back to its mint; check that the trace still works when the mint is a round mint.
-- Claim 4 (c). L has no step 6. Whether a protocol with a round mint is live in L depends on what L does with a second mint of an entry key at the same value; the first answer does not consider it.
+- Claim 3, the exact condition. The value of an entry key can be in a slot that did not mint it (the slot of a message that reads it). [safe_and_completes_proofs.md](safe_and_completes_proofs.md) traces a held value back to its mint; check that the trace still works when the mint is a round mint.
+- Claim 4 (c). L has no step 6. Whether a protocol with a round mint is live in L depends on what L does with a second mint of an entry key at the same value; [forked_line_proofs.md](forked_line_proofs.md) does not consider it.
 - Claim 5, the converse. It is a statement about every protocol without a round mint, so it needs the exact meaning of "the engine accepts it in at most one round".
 
 ## What was run
 
-By Claude, 2026-11-30, with the reference engine; bounded, so no proof.
+Bounded checks with the reference engine:
 
 - Before the rule was built, E' was a variant of the engine in a script. On 281 protocols (the 276 of the repository and five examples) and 222,102 transactions of bounded walks: 16 outcomes differ between E and E', each from `accepted` to `refused`, in three examples that have a round mint (`HeldEntryStamp`, `LaterMint`, and `ChosenRound` with other names); none in a protocol of the repository. The number of `conflict` outcomes is 1,705 in both. In E, 16 accepted transactions have no template; in E', none.
 - `tests/verdict/test_section_8_safety.py`: for `ChosenRound`, `HeldEntryStamp` and `LaterMint` the walk is closed, no outcome is `conflict`, the walk meets `already minted`, and each accepted transaction has one template. `ChosenRound` reaches a done record from each walked record, and no walked record has two slots of `Pick`. `HeldEntryStamp` has a walked record from which no done record is reached.
 - `tests/engine/test_section_9_reading.py`: the text of OUT-11, written out literally, gives what the engine gives on the rows of the table in the note of OUT-11.
 - The reference verifier writes `not established` for `completes` for each of five protocols that have a round mint.
-
-## What to send back
-
-For each claim: the verdict, the proof or the counterexample, and what it assumes. Each counterexample as a charter and a sequence of transactions, so that it can be run.
-
-Do not change the model to make a proof go through. If a claim needs another rule, another order of the steps, or another definition of an entry key, say so as a finding and leave the claim unproved.

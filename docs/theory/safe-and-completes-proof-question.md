@@ -1,17 +1,17 @@
-# A question for the proof reader: are "safe" and "completes" of the specification what the proofs are about?
+# Engine Safety and Completion: Problem Statement
 
-Drafted 2026-11-29 by Claude, sent to the proof reader that day as it was at commit `9fc5280`, and answered the same day in `safe_and_completes_proofs.md`: claims 1 to 4 hold, claims 5 to 7 hold with conditions, and claim 8 fails. The text below is as it was sent. Later the same day key integrity became a rule of the model (`MSG-8`): every protocol has it, the definition of "safe" no longer names it, and the engine no longer refuses a protocol. No claim changes: each claim assumes key integrity. This is self-contained: every rule asked about is written out below. The rules are the text of `docs/specification.md`, sections 5.5, 8.3, 8.4 and 9.1 to 9.7, as it is in this repository on 2026-11-29. The text is what is asked about. The reference engine is `src/flint/engine/`; where the code differs from the text below, or the text below differs from the specification, name the place. Nothing here is to be built by the reader, and nothing in the rules or in the model is to be changed to make a proof go through: where a claim fails, say so and give the counterexample.
+This problem statement asks whether the engine definitions of "safe" and "completes" in [specification.md](../specification.md) (§§5.5, 8.3–8.4, and 9.1–9.7) correspond to the synchronized-history model S and earlier safety and completion results. See [safe_and_completes_proofs.md](safe_and_completes_proofs.md) for the formal proofs and counterexamples.
 
 ## What is being considered
 
-The first four answers are about model S: one sequence of message instances, where each sender decides with the instances that it sent or received. They were written against the Python rules of `history.py` at commits of the platform, before this repository had an engine.
+Earlier analyses ([forked_line_proofs.md](forked_line_proofs.md), [one_line_safety_proofs.md](one_line_safety_proofs.md), [one_line_bindings_proofs.md](one_line_bindings_proofs.md), and [slot_rebuild_proofs.md](slot_rebuild_proofs.md)) study model S: one sequence of message instances, where each sender decides with the instances that it sent or received.
 
-The specification now defines two words with the functions of its own engine (section 8.3):
+The specification defines two words with the functions of its own engine (section 8.3):
 
 - a protocol is **safe** when the engine returns the outcome `conflict` for no record that it reaches;
 - a protocol **completes** when, from each record that the engine reaches, it can reach a record that is done.
 
-It states one property, SAF-1: key integrity and mutual visibility give safety. The basis that it gives is "proved" for model S (the second answer, section 1) and "run" for the engine. That the two are the same thing rests on an argument and on bounded runs. The claims below ask for the proof, against the text of section 9 and nothing else.
+It states one property, SAF-1: key integrity and mutual visibility give safety. The basis that it gives is "proved" for model S ([one_line_safety_proofs.md](one_line_safety_proofs.md), section 1) and "run" for the engine. That the two are the same thing rests on an argument and on bounded runs. The claims below ask for the proof, against the text of section 9 and nothing else.
 
 ## The model: the protocol
 
@@ -81,9 +81,9 @@ The answer is `true` when the record has one or more task and, for each task: (1
 - Two messages are **mutually visible** when they have the same sender, or the sender of each is the receiver of the other.
 - **Condition V**: for each parameter, key or not, each two messages that have it as an output are mutually visible.
 
-## Model S, of the earlier answers
+## Model S
 
-As in the second question (`one-line-safety-proof-question.md`), from `src/flint/verifier/history.py` in this repository, which is the borrowed `history.py`.
+As in [one-line-safety-proof-question.md](one-line-safety-proof-question.md), from [history.py](../../src/flint/verifier/history.py).
 
 - An **instance** is a message name and a value for each `in` and `out` parameter of the message.
 - The **line** is a finite sequence of instances. A role's **view** is the instances of the line that it sent or is the receiver of, with its initial knowledge, which is one set of values of external parameters.
@@ -109,13 +109,13 @@ For each claim: holds, fails, or holds with a correction; the proof or the count
 
 5. **The engine and S have the same runs of one task.** (a) For a reached record, the rows of its slots, in order, are a run of S of one task under C1, C2 and C3, with the seed as the initial knowledge of every role. (b) Each run of S of one task under C1, C2 and C3 is the rows of the slots of a reached record: each of its steps is an `accepted` outcome of the transaction that has the keys and the outputs of the instance. In particular the values of the inputs that S lets the sender supply are the values that the engine reads from the record. (c) Say whether a run of S of one task can be enabled only because an instance of another task is on the line; that is, whether leaving out the other tasks of a run of S gives a run of S.
 
-6. **Safety carries over.** With claims 3 and 5: a protocol with key integrity that has no second production on any run of S is safe in the sense of section 8.3. So each of these gives it: the protocol is safe in L (the first answer, section 1); no exposed pair has a first conflict in L (the second answer, section 2). Say whether the converse holds: whether a protocol that is safe in the sense of section 8.3 can have a second production on a run of S that holds two tasks.
+6. **Safety carries over.** With claims 3 and 5: a protocol with key integrity that has no second production on any run of S is safe in the sense of section 8.3. So each of these gives it: the protocol is safe in L ([forked_line_proofs.md](forked_line_proofs.md), section 1); no exposed pair has a first conflict in L ([one_line_safety_proofs.md](one_line_safety_proofs.md), section 2). Say whether the converse holds: whether a protocol that is safe in the sense of section 8.3 can have a second production on a run of S that holds two tasks.
 
-7. **Done and completes.** (a) For a reached record, the answer of DON-1 is `true` exactly when `is_done` is true for the views of the line of its rows. (b) With claims 5 and 7 (a), "completes" of section 8.3 is: every run of S of one task extends, by steps of the same task, to a line that is done. (c) The first answer (section 2) proves completion on one line under each of three conditions, for a protocol that is safe and live in L: the protocol has no key below its entry keys; no role receives a message that has a parameter which one of its own messages adorns `out` or `nil`; the same for `nil` alone, on a chain of keys or two sibling kinds under one root. Say whether each of the three gives "completes" in the sense of section 8.3, and whether the restriction to one task changes any of them.
+7. **Done and completes.** (a) For a reached record, the answer of DON-1 is `true` exactly when `is_done` is true for the views of the line of its rows. (b) With claims 5 and 7 (a), "completes" of section 8.3 is: every run of S of one task extends, by steps of the same task, to a line that is done. (c) [forked_line_proofs.md](forked_line_proofs.md) (section 2) proves completion on one line under each of three conditions, for a protocol that is safe and live in L: the protocol has no key below its entry keys; no role receives a message that has a parameter which one of its own messages adorns `out` or `nil`; the same for `nil` alone, on a chain of keys or two sibling kinds under one root. Say whether each of the three gives "completes" in the sense of section 8.3, and whether the restriction to one task changes any of them.
 
 8. **The templates are enough.** For a reached record `R`, a role `r` and a transaction `x` of a message `m` whose sender is `r`: if the outcome is `accepted` or `conflict`, then the message templates of `r` for `R` have exactly one template with the message `m` and with `keys` equal to the `keys` of `x`, and its `in` is the `in` of the accepted outcome. So an agent that sends only transactions made from its templates can make every accepted step, and "completes" is not weaker for such agents. The argument to check: the candidate of a template has no value for an output, so a row that has a key which `m` mints never agrees with it; but a row that has such a key and agrees with the candidate of `x` makes that key known, and `x` is refused in step 4; so each row that agrees with the candidate of `x` has no key that `m` mints, and agrees with the candidate of the template as well. Then say exactly when a template has no transaction with the outcome `accepted`.
 
-9. **What each claim needs.** For each of claims 1 to 8: whether it needs key integrity, and whether it needs the record to be reached. A record that is written by hand can have two slots that are a second production.
+9. **What each claim needs.** For each of claims 1 to 8: whether it needs key integrity, and whether it needs the record to be reached. An arbitrary record can have two slots that are a second production.
 
 ## Candidate counterexamples
 
@@ -157,7 +157,7 @@ Each is a place where a claim might fail. Run it or rule it out. The first five 
   ```
 
 - **A value learned by relay.** `a -> b.M { out id; out x; }`, `b -> c.N { in id; in x; out y; }`, `c -> b.O { in id; in x; out z; }`. The slot that holds `x` is `M`'s, which `c` never saw; the row of `N` gives it to `c`. Claims 2 and 5 (b).
-- **A message in a round that reads a value of the task** (`StopAbove` of the fourth question). Its row in another round has the same value at the same home. Claim 2.
+- **A message in a round that reads a value of the task** (`StopAbove` of [slots-rebuild-proof-question.md](slots-rebuild-proof-question.md)). Its row in another round has the same value at the same home. Claim 2.
 - **A key minted under two parents.** `Start` mints `r` under `t`. The same value of `r` is minted in two records of different `t`: these are two records. In one record, a message that mints `r` and another key `k` (`{ in t; out r; out k; }`) twice with the same `r` and different `k`. Claims 1 (c) and 3: both slots have `r`, `k` and `t`, and are not equal on `k`.
 - **A row that has a key which the candidate mints, and whose message does not mint it.** `Start { in t; out r; }`, `Use { in t; in r; out v; }`, and a second `Start` with the value of `r` that `Use` carries. Claim 4's last sentence and claim 8.
 - **A protocol with no external parameter.** A first record has no row of the seed and no task. DON-1 is `false` for it. Claim 7 (a).
@@ -168,14 +168,14 @@ Each is a place where a claim might fail. Run it or rule it out. The first five 
 ## Where it is expected to be hard
 
 - Claim 2. A row is not kept; it is worked out again from the record at each call. The argument rests on claim 1 (b), and on the fact that a slot is accepted only when each of its inputs has a value.
-- Claim 5 (b). S takes the values of the inputs from the sender; the engine reads them. The fourth answer has "a transaction without its inputs completes in one way"; this claim needs it for the text of section 9.
-- Claim 5 (c) and the converse in claim 6. Whether tasks on one line of S are independent for every key shape, or only for the shapes of the second answer, section 2.
+- Claim 5 (b). S takes the values of the inputs from the sender; the engine reads them. [slot_rebuild_proofs.md](slot_rebuild_proofs.md) has "a transaction without its inputs completes in one way"; this claim needs it for the text of section 9.
+- Claim 5 (c) and the converse in claim 6. Whether tasks on one line of S are independent for every key shape, or only for the shapes of [one_line_safety_proofs.md](one_line_safety_proofs.md), section 2.
 - Claim 7 (a). DON-1 is worded with joined bindings; `is_done` with enactments and begun bindings. Whether the two are the same set for every key shape.
 - Claim 8. The candidate of a template is not the candidate of any transaction.
 
 ## What was run
 
-`tests/verdict/test_section_8_safety.py` (Claude's, 2026-11-29). 54 protocols: the 49 charter fixtures and five examples. Four have no key integrity, and the reference engine is not made for them. For each of the other 50, the walk starts at one first record and tries, for each record, each message template filled in and each message at each choice of the key values that the record has, with two values for each key and one value for each other parameter, to at most 400 records. Every walk is closed: it tried every record that it met. In all: 1,129 records and 9,058 transactions (2,160 accepted, 4,337 duplicate, 2,539 refused, 22 conflict).
+`tests/verdict/test_section_8_safety.py`: 54 protocols (the 49 charter fixtures and five examples). Four have no key integrity, and the reference engine is not made for them. For each of the other 50, the walk starts at one first record and tries, for each record, each message template filled in and each message at each choice of the key values that the record has, with two values for each key and one value for each other parameter, to at most 400 records. Every walk is closed: it tried every record that it met. In all: 1,129 records and 9,058 transactions (2,160 accepted, 4,337 duplicate, 2,539 refused, 22 conflict).
 
 - SAF-1: 41 protocols have the condition; 948 records; no conflict.
 - Every protocol that the reference verifier shows safe (47): no conflict. The three that it does not show safe and that have key integrity (`KeyKnowledge`, `ThirdProducer`, `ThirdMinter`): a conflict in each.
@@ -186,7 +186,3 @@ Each is a place where a claim might fail. Run it or rule it out. The first five 
 `tests/engine/test_engine.py` holds the reference engine to the rules of `history.py`: the outcome, the templates and `done`, at each line of a walk by those rules. It walks every charter fixture with one value of each entry key, one and then two values of every other key, and one value of each non-key; and four protocols that the proofs turn on with two values of each non-key also. Each walk has a cap on its lines.
 
 Not run: claims 5 (c), 6 and 7 (c) beyond the above; anything with more than one first record for a protocol, or more than two values of a key.
-
-## What to send back
-
-For each claim: holds, fails, or holds with a correction, with the proof or the counterexample, and what it assumes. For each counterexample: a charter and the run, in a bounded script that uses the engine of this repository. Say what was run and what was only argued.

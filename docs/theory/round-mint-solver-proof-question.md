@@ -1,14 +1,14 @@
-# A question for the proof reader: the solver's machine when a round mints an entry key
+# Round-Mint Solver Machine: Problem Statement
 
-Drafted 2026-11-30 by Claude, on Richard's word ("Yes, write it"). Richard sent it to the proof reader that day, and it was answered the same day in `round_mint_solver_proofs.md`: claims 1 to 3 hold, claim 4 holds with smaller numbers than were asked for, and for claim 5 the inherited check is wrong on this class in the two directions and three other checks are given. The text below is as it was sent. The answer adds one condition to claim 1: the value of an external entry key in a cell is the value of the seed (`RoundOnly` with another value for `id` is refused by OUT-7). And it notes that the `ChosenRound` example cannot show statement 4 of "done" by itself, because the required `result` is missing there too; `GuardedBridge` shows it. It is self-contained: every rule asked about is written out below. The engine is the engine of the eighth and the ninth question, from `docs/specification.md` at commit `7a09aee`; its text is repeated here word for word. The machine is the machine of the ninth question, repeated with two sentences changed as the ninth answer says, and with two additions that are marked **New**.
+Problem statement for extending the immediate-receipt constraint machine to protocols with one non-entry key where a round message may mint an entry key or messages may carry only some entry keys. See [round_mint_solver_proofs.md](round_mint_solver_proofs.md) for the formal proofs and counterexamples.
 
 ## What is being considered
 
-Since 2026-11-30 the reference verifier decides "completes" on one record (`src/flint/verifier/completion.py`, commit `7a09aee`). It walks sets of cells of the solver's machine with immediate steps, as the ninth answer proves it, for two shapes: one level of keys, and a task with its rounds in which each message has each entry key and no message of a round mints an entry key.
+The completion solver decides "completes" on one record by walking sets of cells of the constraint machine with immediate steps, as proved in [one_record_solver_proofs.md](one_record_solver_proofs.md), for two shapes: one level of keys, and a task with its rounds in which each message has each entry key and no message of a round mints an entry key.
 
-A protocol in which a message of a round mints an entry key has neither shape, and gets `not established`. That is the shape that lets a protocol say "one of many rounds is chosen" (`ChosenRound`, `Quotes`), and Richard kept it for that (the seventh question). The eighth answer proves the numbers of rounds for it, against the engine: a stuck record exists within `1 + S`, and a record within `a` that is not stuck reaches a done record within `a + S`, for one key of infinite type below the entry keys, round mints permitted.
+A protocol in which a message of a round mints an entry key has neither shape, and gets `not established`. That shape lets a protocol express "one of many rounds is chosen" (`ChosenRound`, `Quotes`). [one_line_walk_proofs.md](one_line_walk_proofs.md) proves the numbers of rounds for it against the engine: a stuck record exists within `1 + S`, and a record within `a` that is not stuck reaches a done record within `a + S`, for one key of infinite type below the entry keys, round mints permitted.
 
-What is not proved is the machine for it. The ninth answer's proof that a step of the machine is a transaction that the engine accepts uses that each message has each entry key and that no message of a round mints an entry key. This question asks for the same result on the wider class, with one more mask, and for "done" as a test on a set. In a trial with those two additions, the machine agrees with the engine at each set of eleven protocols of the class that have a name here, and of the 13 charter fixtures of the class.
+What is not proved is the machine for it. The proof in [one_record_solver_proofs.md](one_record_solver_proofs.md) that a step of the machine is a transaction that the engine accepts uses that each message has each entry key and that no message of a round mints an entry key. This problem statement asks for the same result on the wider class, with one more mask, and for "done" as a test on a set. In a trial with those two additions, the machine agrees with the engine at each set of eleven protocols of the class that have a name here, and of the 13 charter fixtures of the class.
 
 ## The model: the protocol
 
@@ -19,7 +19,7 @@ A **protocol** has roles, parameters and messages. A parameter is a **key** or a
 - A message **mints** a key that is one of its outputs.
 - An external parameter is `in` in every message that has it. Each parameter that is not external is an output of one or more messages.
 - An **entry key** is an external key, or a key that is an output of a message that has no key among its inputs.
-- A **round mint** (a word of the seventh question and of this one) is a message that mints an entry key and that has a key which is not an entry key.
+- A **round mint** is a message that mints an entry key and that has a key which is not an entry key.
 - A **required parameter** is a non-key that is not private and not nilable. (Private and nilable are marks on a parameter. No other rule reads them.)
 
 **Key integrity** (`MSG-8`). For each non-key `p` that is not external: (1) all the messages that have `p` as an output have the same keys, the **home** `H(p)`; (2) each message that has `p` in its list, with any adornment, has `H(p)` among its keys. Each protocol has key integrity: a protocol without it is not made.
@@ -34,7 +34,7 @@ Key integrity is about non-keys. No rule says under which keys a key is minted. 
 
 **A record has one value for each entry key** (REC-11): the values that the seed and `keys` of the slots have for an entry key are equal. Each reached record keeps this, by step 2 of the outcome. An engine refuses a record that breaks it; the claims are about reached records only.
 
-**The value of a parameter at keys.** For a non-key `p` and a set `K` of values of keys. If `p` is external: the value of `p` in the seed. Otherwise, if `K` has a value for each key of `H(p)`: the value of `p` in `out` of a slot whose `keys` are equal to `K` on each key of `H(p)`. In every other case `p` has no value at `K`. (A reached record has at most one such slot: the sixth answer, section 1, and the seventh answer, section 1 (d).)
+**The value of a parameter at keys.** For a non-key `p` and a set `K` of values of keys. If `p` is external: the value of `p` in the seed. Otherwise, if `K` has a value for each key of `H(p)`: the value of `p` in `out` of a slot whose `keys` are equal to `K` on each key of `H(p)`. In every other case `p` has no value at `K`. (A reached record has at most one such slot: [safe_and_completes_proofs.md](safe_and_completes_proofs.md), section 1, and [mint_once_proofs.md](mint_once_proofs.md), section 1 (d).)
 
 **The row of a slot**: each member of its `keys`; each member of its `out`; and, for each input of its message that is not a key, the value of that parameter at the `keys` of the slot. **The row of the seed**: the members of the seed; a protocol with no external parameter has none.
 
@@ -60,7 +60,7 @@ Key integrity is about non-keys. No rule says under which keys a key is minted. 
 
 **The next record** (ENG-2) of a record and an `accepted` outcome: the record with one more slot at the end, which has the message, the `keys` and the `out` of the outcome.
 
-**The message templates of a role** `r` for a record (TPL-3): one template for each message `m` and each choice `K` for which all of these are true. (1) The sender of `m` is `r`. (2) `m` mints no entry key that the record has a value for. (3) `K` has one value for each key that is an input of `m`, and each value is a value that a row that `r` has seen has for that key. (4) Each input of `m` that is not a key has a value at `K`. (5) For the candidate that has `K` and the values of (4), and no value for an output, no parameter of `m` gives a reason. The template has `m`, `K`, the values of (4), and the names of the outputs of `m`. (Each accepted transaction is made from exactly one template of its sender: the seventh answer, section 2.)
+**The message templates of a role** `r` for a record (TPL-3): one template for each message `m` and each choice `K` for which all of these are true. (1) The sender of `m` is `r`. (2) `m` mints no entry key that the record has a value for. (3) `K` has one value for each key that is an input of `m`, and each value is a value that a row that `r` has seen has for that key. (4) Each input of `m` that is not a key has a value at `K`. (5) For the candidate that has `K` and the values of (4), and no value for an output, no parameter of `m` gives a reason. The template has `m`, `K`, the values of (4), and the names of the outputs of `m`. (Each accepted transaction is made from exactly one template of its sender: [mint_once_proofs.md](mint_once_proofs.md), section 2.)
 
 **Done** (DON-1), as the text is now. These terms are about one record.
 
@@ -70,7 +70,7 @@ Key integrity is about non-keys. No rule says under which keys a key is minted. 
 - A **whole binding**: a joined binding that has a value for each key of the protocol.
 - A required parameter is **bound** in a whole binding when it is external, or when a row of the record has a value for it and has, for each key of the home of the parameter, the value of the whole binding.
 
-The answer is `true` when the record has a task and: (1) the record has one or more whole binding; (2) each required parameter is bound in each whole binding; (3) for each binding, a whole binding has an equal value for each key of the binding. In every other case the answer is `false`. (This is the text of the seventh question with "for each task" taken out: a reached record has one value for each entry key, so it has at most one task.)
+The answer is `true` when the record has a task and: (1) the record has one or more whole binding; (2) each required parameter is bound in each whole binding; (3) for each binding, a whole binding has an equal value for each key of the binding. In every other case the answer is `false`. (Compared with [mint-once-proof-question.md](mint-once-proof-question.md), "for each task" is omitted: a reached record has one value for each entry key, so it has at most one task.)
 
 ## The definitions of section 8.3
 
@@ -79,7 +79,7 @@ The answer is `true` when the record has a task and: (1) the record has one or m
 - A protocol is **safe** when no transaction has the outcome `conflict` for a reached record.
 - A protocol **completes** when, from each reached record, a record is reached for which the answer of DON-1 is `true`.
 
-## The words of the eighth question
+## Bounded-walk definitions
 
 - A reached record is **stuck** when no done record is reached from it. A protocol completes exactly when it has no stuck record.
 - **`S`**: the number of messages that have the key `r` of the class below.
@@ -88,7 +88,7 @@ The answer is `true` when the record has a task and: (1) the record has one or m
 
 A protocol is **of the class** when exactly one of its keys is not an entry key. Call that key `r`. Each other key is an entry key.
 
-Nothing else is asked of it. A message can have some of the entry keys and not the others. A message that has `r` can mint an entry key (a round mint). A message can have `r` and no entry key. The two shapes of the ninth question with rounds are in the class.
+Nothing else is asked of it. A message can have some of the entry keys and not the others. A message that has `r` can mint an entry key (a round mint). A message can have `r` and no entry key. The shapes of [one-record-solver-proof-question.md](one-record-solver-proof-question.md) with rounds are in the class.
 
 A **task message** is a message without `r`, and a **round message** is a message with `r`.
 
@@ -114,7 +114,7 @@ Fix a protocol of the class, one first record, and one value for each entry key 
 
 **New: two more tests of a step.** A step from `C` adds an immediate choice `d` only when these are also true.
 
-- **Rival producers** (the ninth answer, section 1): no cell of `C` at the place of `d` has a message that produces a non-key which the message of `d` produces.
+- **Rival producers** ([one_record_solver_proofs.md](one_record_solver_proofs.md), section 1): no cell of `C` at the place of `d` has a message that produces a non-key which the message of `d` produces.
 - **An entry key is minted once**: no cell of `C`, at any place, has a message that mints an entry key which the message of `d` mints. (The machine's own exclusion is for cells at the same place. A second `Pick` in another round is at another place.)
 
 **New: done as a test on a set.** Write `E` for the entry keys. A cell **carries** the keys that its message has as an input or as an output. `C` is done when all of these are true.
@@ -129,21 +129,21 @@ Fix a protocol of the class, one first record, and one value for each entry key 
 
 For each claim: holds, fails, or holds with a correction; the proof or the counterexample; and what it assumes. No claim assumes that the protocol is safe; say if one needs it.
 
-1. **A step is a transaction that the engine accepts.** For a protocol of the class and each count of rounds: a set is reached by steps (immediate choices that pass the two new tests) exactly when some order of its cells is a sequence of transactions that the engine accepts, one after the other, from the first record; and for a reached set `C`, a cell `d` gives a step exactly when the engine accepts the transaction of `d` for the record of `C`. The cases to check, beyond those of the ninth answer: a message that has some entry keys and not all; an entry key that a round message mints, proposed again in another round, at the same round, and by a task message; an entry key that the record has, proposed by an opening message; a round message that has `r` and no entry key; a task message that has an entry key as an input and mints another. Say whether the machine's rule "an observation that carries a key which the cell mints counts for nothing" is still right when the key is an entry key that a round mints.
+1. **A step is a transaction that the engine accepts.** For a protocol of the class and each count of rounds: a set is reached by steps (immediate choices that pass the two new tests) exactly when some order of its cells is a sequence of transactions that the engine accepts, one after the other, from the first record; and for a reached set `C`, a cell `d` gives a step exactly when the engine accepts the transaction of `d` for the record of `C`. The cases to check, beyond those of [one_record_solver_proofs.md](one_record_solver_proofs.md): a message that has some entry keys and not all; an entry key that a round message mints, proposed again in another round, at the same round, and by a task message; an entry key that the record has, proposed by an opening message; a round message that has `r` and no entry key; a task message that has an entry key as an input and mints another. Say whether the machine's rule "an observation that carries a key which the cell mints counts for nothing" is still right when the key is an entry key that a round mints.
 
-2. **Done.** For a reached set `C` of a protocol of the class, the five statements above are true exactly when DON-1 is `true` for the record of `C`. The eighth answer (its section on one key) gives DON-1 as: one row has each entry key; one round or more is occupied; and for each occupied round, the rows of the task and of that round that have an entry key cover each key together, with each required value bound there. Check that the five statements say that, in particular statement 4 for a round that did not mint the entry key (`ChosenRound` below), and a round whose cells carry no entry key.
+2. **Done.** For a reached set `C` of a protocol of the class, the five statements above are true exactly when DON-1 is `true` for the record of `C`. [one_line_walk_proofs.md](one_line_walk_proofs.md) (its section on one key) gives DON-1 as: one row has each entry key; one round or more is occupied; and for each occupied round, the rows of the task and of that round that have an entry key cover each key together, with each required value bound there. Check that the five statements say that, in particular statement 4 for a round that did not mint the entry key (`ChosenRound` below), and a round whose cells carry no entry key.
 
-3. **The decision.** For a protocol of the class in which `r` has a type of infinitely many values: the protocol completes exactly when each reached set with `c` rounds, for `c` up to `1 + S`, leads by steps to a done set that has `c + S` rounds or fewer. For a type of `n` values: exactly when each reached set of the machine with `n` rounds leads to a done set. (The eighth answer, sections 5–6 and 8, read on the machine by claims 1 and 2.) Say whether a walk needs anything more than the ninth answer names: a step tested before its target is recorded, the empty set judged, and a run in an order of steps.
+3. **The decision.** For a protocol of the class in which `r` has a type of infinitely many values: the protocol completes exactly when each reached set with `c` rounds, for `c` up to `1 + S`, leads by steps to a done set that has `c + S` rounds or fewer. For a type of `n` values: exactly when each reached set of the machine with `n` rounds leads to a done set. ([one_line_walk_proofs.md](one_line_walk_proofs.md), sections 5–6 and 8, read on the machine by claims 1 and 2.) Say whether a walk needs anything more than [one_record_solver_proofs.md](one_record_solver_proofs.md) names: a step tested before its target is recorded, the empty set judged, and a run in an order of steps.
 
-4. **Smaller numbers where they are proved.** The eighth answer proves `1 + D` and `c + D + 1` for a protocol of the class with no round mint, and `max(1, c) + D` when each message that mints `r` has each entry key. Say whether a verifier may use, for each protocol, the smallest pair that is proved for it; and whether a number smaller than `1 + S` and `c + S` holds for a protocol with a round mint (`ThreePicks` has `S` = 7 and a stuck record with three rounds).
+4. **Smaller numbers where they are proved.** [one_line_walk_proofs.md](one_line_walk_proofs.md) proves `1 + D` and `c + D + 1` for a protocol of the class with no round mint, and `max(1, c) + D` when each message that mints `r` has each entry key. Say whether a verifier may use, for each protocol, the smallest pair that is proved for it; and whether a number smaller than `1 + S` and `c + S` holds for a protocol with a round mint (`ThreePicks` has `S` = 7 and a stuck record with three rounds).
 
-5. **One round.** The ninth answer proves that the solver's check certifies "one round decides" for a task with its rounds in which no round message mints an entry key. Say whether the check, or a corrected one, certifies it for a protocol of the class: with messages that have some of the entry keys, and with a round mint. (A round that mints an entry key changes what the task can send, so the check has to find it.)
+5. **One round.** [one_record_solver_proofs.md](one_record_solver_proofs.md) proves that the solver's check certifies "one round decides" for a task with its rounds in which no round message mints an entry key. Say whether the check, or a corrected one, certifies it for a protocol of the class: with messages that have some of the entry keys, and with a round mint. (A round that mints an entry key changes what the task can send, so the check has to find it.)
 
 ## Candidate counterexamples
 
 All roles are `Agent`. Each protocol has key integrity and is of the class.
 
-**`ChosenRound`** (the seventh question): `Pick` is a round mint of the entry key `pick`.
+**`ChosenRound`** ([mint-once-proof-question.md](mint-once-proof-question.md)): `Pick` is a round mint of the entry key `pick`.
 
 ```
 protocol ChosenRound {
@@ -182,7 +182,7 @@ protocol Quotes {
 
 `QuotesItemAtOpening` is the same with `Ask { out rfq; out item; }` and without `Describe`.
 
-**`GuardedBridge`** (the eighth answer): a stuck record with two rounds, after `Start(0)`, `Stamp(0,K)`, `Start(1)`.
+**`GuardedBridge`** ([one_line_walk_proofs.md](one_line_walk_proofs.md)): a stuck record with two rounds, after `Start(0)`, `Stamp(0,K)`, `Start(1)`.
 
 ```
 protocol GuardedBridge {
@@ -197,7 +197,7 @@ protocol GuardedBridge {
 }
 ```
 
-**`SealTask`** (the eighth answer): no round mint; `Open` has the entry key `u` and not `t`. It completes, and its repair needs four rounds from a record with two.
+**`SealTask`** ([one_line_walk_proofs.md](one_line_walk_proofs.md)): no round mint; `Open` has the entry key `u` and not `t`. It completes, and its repair needs four rounds from a record with two.
 
 ```
 protocol SealTask {
@@ -229,19 +229,19 @@ protocol RoundOnly {
 }
 ```
 
-The charters of `HeldEntryStamp` and `LaterMint` are in the seventh question, and the charter of `ThreePicks` is in the eighth.
+The charters of `HeldEntryStamp` and `LaterMint` are in [mint-once-proof-question.md](mint-once-proof-question.md), and the charter of `ThreePicks` is in [one-line-walk-proof-question.md](one-line-walk-proof-question.md).
 
 ## Where it is expected to be hard
 
-- **Claim 1, the rule about a minted key.** The ninth answer's proof handles a held key by an exclusion at the same place. A round mint is at a round, the opening message that mints the same key is at the task, and a second round is a third place. The new test is for all places; check that it is exact and not too strong: for example a message that mints two entry keys of which the record has one.
-- **Claim 1, some of the entry keys.** The ninth answer uses that each message has each entry key, so that two cells are comparable exactly by their places. Here a row can lack an entry key that a candidate has. Agreement is on the keys that both have, and the record has one value for each entry key, so the place may still be the whole test; check it.
+- **Claim 1, the rule about a minted key.** The proof in [one_record_solver_proofs.md](one_record_solver_proofs.md) handles a held key by an exclusion at the same place. A round mint is at a round, the opening message that mints the same key is at the task, and a second round is a third place. The new test is for all places; check that it is exact and not too strong: for example a message that mints two entry keys of which the record has one.
+- **Claim 1, some of the entry keys.** [one_record_solver_proofs.md](one_record_solver_proofs.md) uses that each message has each entry key, so that two cells are comparable exactly by their places. Here a row can lack an entry key that a candidate has. Agreement is on the keys that both have, and the record has one value for each entry key, so the place may still be the whole test; check it.
 - **Claim 2.** Statement 4 uses a union of rows. DON-1 takes the smallest set that is closed under unions of two members that are equal on the keys that both have. The rows of two rounds differ on `r`, and each other pair is equal on what it shares; check that the union over the task and one round is in that set.
-- **Claim 3.** The projection of the eighth answer keeps the round in which each message first appears. With a round mint, the round that minted the entry key is one of them.
+- **Claim 3.** The projection of [one_line_walk_proofs.md](one_line_walk_proofs.md) keeps the round in which each message first appears. With a round mint, the round that minted the entry key is one of them.
 - **Claim 5.** The check was made for LoST and proved for one record without a round mint.
 
-## What was run
+## Bounded checks
 
-By Claude, 2026-11-30, in scratch scripts that are not in the repository; bounded, so no proof. The trial cells are the cells of `src/flint/verifier/completion.py` with the two new tests of a step and the new test of done.
+The following bounded checks extend the cell machine with the two new step tests and the five-statement done test.
 
 - **Against the engine, at each set that the engine reaches with two rounds:** the steps of the trial cells are the transactions that the engine accepts, and no other, and the two agree on done, for `ChosenRound` (21 sets), `Quotes` (33), `QuotesItemAtOpening` (20), `HeldEntryStamp` (13), `GuardedBridge` (16), `LaterMint` (12), `SealTask` (52), `ThreePicks` (297), `RoundOnly` (16), `TwoTeachers` (114), `MoreWork` (18), and for each of the 13 charter fixtures that have one key below the entry keys.
 - **The decision of claim 3 with the trial cells:**
@@ -258,10 +258,4 @@ By Claude, 2026-11-30, in scratch scripts that are not in the repository; bounde
 | `ThreePicks` | 7 | does not complete | 1,353 |
 | `RoundOnly` | 3 | completes | 120 |
 
-  The largest took 113 milliseconds. Each result is what the eighth answer and the bounded walks through the engine say of the protocol.
-
-## What to send back
-
-For each claim: the verdict, the proof or the counterexample, and what it assumes. Each counterexample as a charter and a sequence of transactions, so that it can be run. For claims 4 and 5: a rule that a program can compute from the declarations, with the protocols for which it is proved.
-
-Do not change the model to make a proof go through. If a claim needs another rule of the engine, another definition of done, or a narrower class, say so as a finding and leave the claim unproved for the other protocols.
+  The largest took 113 milliseconds. Each result agrees with [one_line_walk_proofs.md](one_line_walk_proofs.md) and the bounded walks through the engine.
