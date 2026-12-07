@@ -11,8 +11,8 @@
     "precision": 12,
     "scale": 2
   },
-  "protocol_hash": "sha256:44f4793eff273545899269e2fa0070f8e815fa9a0af4e0ba74430818f1b863eb",
-  "plain_hash": "sha256:0f5e0a2bed645845c743e617cd4a99277e7123953b647fdd6d6fb0d7ec1db2da",
+  "protocol_hash": "sha256:4f165221a8255e03acfefd5872aea7f9ad017e1d1dad31280f30af1ab3920706",
+  "plain_hash": "sha256:2229f02b795d4939a3a71d821cfd39d760e5dba56c2a8411bfc92326eefe4ccb",
   "schema": {
     "type": "string",
     "pattern": "^-?[0-9]{1,10}(\\.[0-9]{1,2})?$",
