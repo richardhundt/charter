@@ -1,11 +1,19 @@
 # Agent Interaction Language
 
+[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-d97706?logo=materialformkdocs&logoColor=white)](https://richardhundt.github.io/charter/)
+[![Paper](https://img.shields.io/badge/paper-PDF-2563eb?logo=adobeacrobatreader&logoColor=white)](https://richardhundt.github.io/charter/paper/)
+[![PyPI](https://img.shields.io/pypi/v/charter-protocol?logo=pypi&logoColor=white)](https://pypi.org/project/charter-protocol/)
+[![Tests](https://github.com/richardhundt/charter/actions/workflows/tests.yml/badge.svg)](https://github.com/richardhundt/charter/actions/workflows/tests.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-16a34a)](LICENSE)
+
 This repository contains the specification, compiler, static verifier, and pure Python engine (`charter`) for **Agent Interaction Language (AIL)**—a protocol language for decentralized multi-agent workflows. People, programs, language models, and services coordinate by exchanging typed messages using only their own local record, with no central coordinator, shared database, or global message ordering.
 
 - **Charter DSL → JSON protocol document** — Author readable AIL charters and compile them into self-contained, content-hashed JSON protocol documents.
 - **Static safety & completion verifier** — Prove before execution that no enactment can bind two conflicting values to a parameter under the same keys, and determine whether enactments can reach completion.
 - **Pure, store-free peer-model engine** — Zero-dependency Python engine (`charter`) that performs no I/O, reads no clock, and retains no state between calls; each agent evaluates valid moves from its own record.
 - **Portable specification & language-agnostic test vectors** — A complete specification paired with JSON test vectors (`tests/*/vectors/`) so implementations in other languages can validate exact conformance.
+
+**[Read the paper (PDF)](paper/charter.pdf)** · [Docs page](https://richardhundt.github.io/charter/paper/) · [LaTeX source](paper/charter.tex)
 
 ## Quick start
 
@@ -87,7 +95,7 @@ engine.done(theirs)                           # True when this record satisfies 
 
 ## Artifacts & specification status
 
-Version `0.1.1` provides an end-to-end draft of the specification alongside a portable Python reference implementation. Architectural decisions and peer-model design rationale are recorded in [docs/founding.md](docs/founding.md).
+Version `0.2.0` provides an end-to-end draft of the specification alongside a portable Python reference implementation. Architectural decisions and peer-model design rationale are recorded in [docs/founding.md](docs/founding.md).
 
 | Artifact | Location | Status |
 |---|---|---|
