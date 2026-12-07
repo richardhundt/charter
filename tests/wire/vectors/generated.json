@@ -1,5 +1,5 @@
 {
- "spec": "Covered protocols drawn by tests/wire/generated.py, one per seed, and the verdicts charter.verifier.search.verdicts gives each at the budget (record 0021, issue 109 step 5). Written by `python tests/wire/generated.py`, never by hand. The seeds are the smallest of 1 to 3,000 whose protocol compiles, is covered, and stays within the budget, that give every way and outcome at least four times where the generator gives that many.",
+ "spec": "Covered protocols drawn by tests/wire/generated.py, one per seed, and the verdicts charter.verifier.search.verdicts gives each at the budget. Written by `python tests/wire/generated.py`, never by hand. The seeds are the smallest of 1 to 3,000 whose protocol compiles, is covered, and stays within the budget, that give every way and outcome at least four times where the generator gives that many.",
  "budget": 20000,
  "cases": [
   {

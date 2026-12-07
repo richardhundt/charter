@@ -1,11 +1,9 @@
-"""The values of the string scalars (record 0029), on the shared vector.
+"""String-scalar validation and normalization over ``vectors/scalars.json``.
 
 ``vectors/scalars.json`` holds, for ``Date``, ``DateTime``, ``Duration``,
-``URI``, ``UUID`` and ``Bytes``, the schema a type lowers to, values it
-accepts with the normalised form each is bound in, and values it refuses.
-Every value a pattern accepts has a normalised form the pattern accepts too
-(record 0031).  The pattern is the whole of
-a type's validity: these tests ask the compliant validator, never a parser.
+``URI``, ``UUID``, and ``Bytes``, the schema each type lowers to, accepted
+values with their normalized forms, and rejected values.  Every accepted value
+normalizes to a form that the pattern also accepts.
 """
 
 from __future__ import annotations
@@ -61,9 +59,7 @@ def test_refused_values_are_refused(name: str) -> None:
 
 @pytest.mark.parametrize("name", NAMES)
 def test_a_key_scope_is_matched_normalised(name: str) -> None:
-    """A key bound from each accepted value is reached by a key scope that
-    spells it as the vector does, not only as it is bound: a key scope is
-    normalised as the values are (spec 6.8; issue 134)."""
+    """Key scopes normalize values identically to message bindings (section 6.5)."""
     protocol = Charters().compile(f"""
 roleType User
 protocol Keyed {{

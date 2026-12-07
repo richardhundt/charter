@@ -1,9 +1,7 @@
 """Type domain cardinality and enumeration (Specification section 6.3).
 
-Infinite types always admit fresh values, whereas finite types can be exhausted
-(``docs/theory/one_line_walk_proofs.md``, section 8). Originally written for the
-single-record completion decision removed on 2026-12-01, this module is not used
-by :mod:`charter.verifier.verdict` (the search uses
+Infinite types always admit fresh values, whereas finite types can be exhausted.
+Not currently called by :mod:`charter.verifier.verdict` (the search uses
 :func:`charter.verifier.synthetic.domain_size`); ``tests/verdict/test_peer_verdict.py``
 uses it to detect whether a walk can exhaust a key's domain.
 

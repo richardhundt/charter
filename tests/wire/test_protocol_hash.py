@@ -1,10 +1,8 @@
-"""Every protocol has its hash from the moment it is built.
+"""Every protocol computes its content hash eagerly when built.
 
-Decided on 2026-11-28 (Richard: "Yes, at build").  The content hash is a
-plain member of a protocol.  The one step that builds a protocol works it
-out, after it has put the lists in order and checked the rules
-(:mod:`charter.model.protocol`).  Nothing works it out later and nothing
-hands one in, so a protocol with a hash that is not its own cannot be
+The content hash is a plain attribute computed once after ordering collections
+and checking model rules (:mod:`charter.model.protocol`).  Nothing computes it
+lazily or accepts a caller-supplied hash, so a protocol cannot carry a mismatched
 written.
 
 Before this, a protocol worked its hash out the first time it was asked,

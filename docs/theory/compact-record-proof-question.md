@@ -1,6 +1,6 @@
 # The Record as Cells: Problem Statement
 
-Formal problem statement for the cell-based record representation specified in [record-as-cells.md](../record-as-cells.md). See [compact_record_proofs.md](compact_record_proofs.md) for the formal proofs, counterexamples, and rule independence witnesses.
+Formal problem statement for the cell-based record representation specified in [specification.md](../specification.md). See [compact_record_proofs.md](compact_record_proofs.md) for the formal proofs, counterexamples, and rule independence witnesses.
 
 ## What is being considered
 
@@ -159,4 +159,4 @@ Each candidate below identifies a shape where a failure could appear if one exis
 
 ## What was run
 
-[draft_checks.py](../../experiments/compact_record/draft_checks.py), with a reading of the rules C-15 to C-22 that is written from the draft. On 2,779 valid records of form S that the reference engine made (19 of the engine's vectors, 3 recorded runs of an example, 3 of a negotiation with up to 100 rounds, and 2,754 records of single agents from walks of 57 protocols, of which six have keys that are not a tree: the shapes of `Siblings` and `TwoParents` are among them): claim 2 (a) holds for each; the engine gives the same answer to done and the same set of message templates for `R` and for the rows that are read from `cells(R)`; and the accepted messages in three orders give equal records of form C. Not run: claim 2 (b), for a record of form C that no engine made; claim 5 for a transaction or a received message; a record of several agents, but for the 19 of the vectors.
+`draft_checks.py`, with a reading of the rules C-15 to C-22 that is written from the draft. On 2,779 valid records of form S that the reference engine made (19 of the engine's vectors, 3 recorded runs of an example, 3 of a negotiation with up to 100 rounds, and 2,754 records of single agents from walks of 57 protocols, of which six have keys that are not a tree: the shapes of `Siblings` and `TwoParents` are among them): claim 2 (a) holds for each; the engine gives the same answer to done and the same set of message templates for `R` and for the rows that are read from `cells(R)`; and the accepted messages in three orders give equal records of form C. Not run: claim 2 (b), for a record of form C that no engine made; claim 5 for a transaction or a received message; a record of several agents, but for the 19 of the vectors.

@@ -1,7 +1,6 @@
 roleType User
-/// A case opened under two keys at once, a region and a case number: the
-/// protocol's entry keys are both, so its enactment id names both, and a
-/// frame lacking either is refused (issue 52).
+/// A case opened under two entry keys at once, a region and a case number:
+/// both keys identify the enactment, and any message lacking either is refused.
 protocol Pair {
   roles {
     client: User;

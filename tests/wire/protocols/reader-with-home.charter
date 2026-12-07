@@ -1,6 +1,5 @@
-/// The permissive reading (record 0013): `Decide`, keyed by a round, reads
-/// `brief`, whose home is the task.  It carries the task's key, so the rule
-/// admits it: a round's message is given its task's context.
+/// Key integrity allows a round-keyed message (`Decide`) to read a task-homed
+/// parameter (`brief`) because it carries the task's key alongside the round key.
 protocol ReaderWithHome {
   roles {
     lead: Agent;

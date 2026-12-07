@@ -780,8 +780,7 @@ def test_the_text_gives_what_the_engine_gives_for_a_record_written_by_hand() -> 
                     if given != reading.received(record, sent):
                         different.append(["received", where, sent, record])
     assert different == [], different[:3]
-    # Something of each kind was compared, and records of the two kinds were met.  Fewer records are met than before
-    # 2026-12-01: two lists of the same messages in two orders are one record in cells.
+    # Two lists of the same messages in different orders canonicalize to the same cell record.
     assert seen["records"] >= 5500 and seen["records refused"] >= 1500 and seen["role views"] >= 8000
     assert seen["done"] >= 1000 and seen["not done"] >= 1500
     for rule in ("REC-15", "REC-17", "REC-18", "REC-19", "REC-20", "REC-21", "REC-22"):

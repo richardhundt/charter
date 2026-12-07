@@ -83,7 +83,7 @@ class TestMessageSchema:
         schema = message_schema(msg, proto)
         assert schema["type"] == "object"
         assert "ID" in schema["properties"]
-        # The pattern is the validity (record 0029); x-type annotates, and no format (record 0034).
+        # The pattern enforces validity; x-type annotates, and format is omitted.
         assert schema["properties"]["ID"] == {"type": "string", "pattern": UUID_PATTERN, "x-type": "UUID"}
         assert "item" in schema["properties"]
         assert schema["properties"]["item"]["type"] == "string"

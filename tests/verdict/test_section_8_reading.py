@@ -216,8 +216,8 @@ def test_the_four_rows_of_the_table_of_the_loader() -> None:
 
 
 def test_a_budget_less_than_zero_is_refused_and_a_budget_of_zero_is_accepted() -> None:
-    """Richard, 2026-11-29, of a negative budget: "That should be refused,
-    it makes no sense."  Zero is for a verifier that makes no search."""
+    """Negative budgets are refused (``VER-3``); zero is accepted for verifiers
+    that perform no state-space search."""
     for budget, rules in ((-5, {"VER-3"}), (-1, {"VER-3"}), (-0.5, {"VER-3"}), (0, set()), (0.0, set()), (1, set())):
         changed = {**copy.deepcopy(VERDICT), "budget": budget}
         assert READING.verdict_rules(changed) == rules, budget
@@ -228,8 +228,7 @@ def test_a_budget_less_than_zero_is_refused_and_a_budget_of_zero_is_accepted() -
 def test_a_loader_does_not_read_what_the_verifier_adds_or_the_completion() -> None:
     """A loader accepts the document whatever ``completes`` says.  It reads
     ``completes`` for its form only: ``proved`` names its checks in ``by``
-    (VER-5; Richard, 2026-11-30: "Yes, require it"), and the other two words
-    need no ``by``."""
+    (VER-5), and the other two words need no ``by``."""
     for word in ("proved", "refuted", "not established"):
         completes = {"verdict": word, "more": [1, {"x": None}]}
         if word == "proved":
@@ -277,8 +276,7 @@ def test_each_rule_of_section_8_1_has_one_check_named_by_its_identifier() -> Non
     """``VER-3`` is checked by ``_check_ver_3`` and by no other function,
     as for the rules of sections 5 and 6.  ``VER-6`` says that a loader
     refuses what breaks one of the others, and has no check of its own.
-    Section 8.4 had the property ``SAF-1`` until 2026-12-01; the property of
-    safe protocols is now ``UNI-2`` of section 9."""
+    The property of safe protocols is ``UNI-2`` of section 9."""
     text = SPECIFICATION.read_text(encoding="utf-8")
     section = text[text.index("## 8. "):text.index("## 9. ")]
     written = set(re.findall(r"^\*\*([A-Z]+-[0-9]+)\.\*\*", section, flags=re.MULTILINE))

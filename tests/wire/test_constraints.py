@@ -1,7 +1,6 @@
-"""The constraints of record 0021, steps 1 to 3: which protocols they cover,
-the filter by possible predecessors, the replay of a run, whether a round can
-change what the task may send, what a round can still teach the task, and
-which receipts the walk over histories takes at once.
+"""Constraint verifier internals: coverage, possible-predecessor pruning,
+run replay, autonomy certification, round-to-task export analysis, and
+history-cut receipt scheduling.
 
 The verdicts themselves are pinned in ``vectors/safety.json`` and
 ``vectors/liveness.json`` and compared with the search in ``test_safety.py``
@@ -73,7 +72,7 @@ def test_not_covered(vector: str, name: str, why: Uncovered) -> None:
 def test_covered(vector: str, name: str, round_keys: tuple[str, ...]) -> None:
     """Covered, with its round keys in the chain's order (in ``OutOfOrder``
     and ``ThreeLevels`` the chain is ``r`` then ``q``, against the order of
-    names); two kinds of round (record 0025), with the two in the protocol's
+    names); two kinds of round, with the two in the protocol's
     order of keys, which is the order of names."""
     assert coverage(_protocol(vector, name)) == Covered(round_keys)
 
@@ -120,7 +119,7 @@ def test_the_limit_is_within_the_key_values() -> None:
 
 def test_a_liveness_run_that_does_not_replay_raises() -> None:
     """A run to a state that fails liveness must replay, meet no conflict and
-    leave nothing in flight (record 0021, step 2)."""
+    leave nothing in flight."""
     machine = Machine(_protocol("safety.json", "KeptInFlight"), None, 1)
     with pytest.raises(ReplayError, match="'KeptInFlight' does not replay: at step 1, a message is still in flight"):
         machine.run([0])
@@ -175,7 +174,7 @@ def test_whether_a_round_can_change_what_the_task_may_send(charter: str, found: 
 def test_a_round_can_change_what_the_task_may_send_through_its_close() -> None:
     """``Development``'s task has the entry and ``Close``; the Reviewer sends
     ``Close`` and learns ``taskId`` only through a round, so a round can
-    change what the task may send (records 0014 and 0016)."""
+    change what the task may send."""
     p = _protocol("rounds.json", "Development")
     assert [m.name for m in p.messages if all(mp.name != "round" for mp in m.parameters)] == ["Close", "DescribeNeed"]
     assert disturbance(p, "round") == Disturbance("Close", "taskId")

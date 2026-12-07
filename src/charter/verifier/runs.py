@@ -41,16 +41,16 @@ class Step:
 class Conflict:
     """Safety violation witness: duplicate parameter production or concurrent key minting.
 
-    For a duplicate non-key production (R-17A-1), ``second`` binds ``parameter``
+    For a duplicate non-key production, ``second`` binds ``parameter``
     under the ``home`` key binding already carried by ``first`` (named
     :data:`~charter.verifier.history.INITIAL` if from initial knowledge), and
     ``run`` terminates with the send of ``second``.
 
-    For two roles minting the same key (R-17A-8, record 0018), ``parameter`` is
-    the contested key, ``home`` is the parent key binding taken by ``second``,
-    ``first`` is the other role's minting instance, and ``second`` is the
-    coinciding candidate of ``sender`` carrying ``first``'s minted key values
-    (see :mod:`charter.verifier.search`).
+    For two roles minting the same key, ``parameter`` is the contested key,
+    ``home`` is the parent key binding taken by ``second``, ``first`` is the
+    other role's minting instance, and ``second`` is the coinciding candidate
+    of ``sender`` carrying ``first``'s minted key values (see
+    :mod:`charter.verifier.search`).
 
     Attributes:
         parameter: Conflicting non-key parameter or contested minted key.
@@ -73,10 +73,10 @@ class Conflict:
 
 @dataclass(frozen=True)
 class Unbound:
-    """Incomplete enactment in a liveness witness (R-9.10-1).
+    """Incomplete enactment in a liveness witness.
 
-    For a protocol in which no task can ever exist (record 0022), ``enactment``
-    is empty and ``parameters`` lists the entry keys.
+    For a protocol in which no task can ever exist, ``enactment`` is empty and
+    ``parameters`` lists the entry keys.
 
     Attributes:
         enactment: Key binding of the incomplete enactment.
@@ -93,8 +93,8 @@ class Witness:
 
     Attributes:
         run: Replayable execution trace reaching the failing state, with
-            consistent round names; empty only if no task can exist (record 0022).
-        stuck: Whether the target state is stuck (R-9.10-3).
+            consistent round names; empty only if no task can exist.
+        stuck: Whether the target state is stuck.
         rounds: Maximum children per parent for each round key in protocol key
             order, present for a proved basis or single-round-key constraint
             verdict; otherwise ``None``.
@@ -103,9 +103,9 @@ class Witness:
     """
 
     run: tuple[Step, ...]
-    """Replayable trace to the failing state; empty only if no task can exist (record 0022)."""
+    """Replayable trace to the failing state; empty only if no task can exist."""
     stuck: bool
-    """Whether the failing state is stuck (R-9.10-3)."""
+    """Whether the failing state is stuck."""
     rounds: tuple[int, ...] | None
     """Per-round-key maximum children under any parent in the failing state, or ``None``."""
     unbound: tuple[Unbound, ...]

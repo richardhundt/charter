@@ -1,11 +1,5 @@
-"""How many values a type has (:mod:`charter.verifier.domain`; the
-specification's section 6.3).
-
-The decision of completion walks every value of a round key of finite type,
-so the count has to be right.  Until 2026-11-30 the only helper was the one
-of the searches under LoST, which answers "no limit" for a ``Decimal`` with
-digits; the proof reader's ninth answer shows a wrong ``proved`` from that
-(``DecimalLessons``).
+"""Type domain cardinality and enumeration (:mod:`charter.verifier.domain`;
+specification section 6.3).
 """
 
 from __future__ import annotations

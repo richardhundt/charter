@@ -1,21 +1,12 @@
-"""The words of a safety verdict under LoST
-(:mod:`charter.verifier.safety_text`), over a vector.
+"""Safety verdict diagnostics under LoST (:mod:`charter.verifier.safety_text`).
 
 ``vectors/safety_text.json`` holds one case per protocol and budget: the
-safety verdict as [verdict, reason] and its text, none for *safe*.
-Regenerate after a deliberate change::
+safety verdict as ``[verdict, reason]`` and its diagnostic text (``None`` for
+*safe*).  Regenerate after a deliberate change::
 
     python tests/wire/test_safety_text.py --write
 
-Until 2026-11-30 this was the test of the report borrowed from the platform
-(``test_report.py``, ``vectors/report.json``): 48 cases, most of them written
-for a liveness text or a structural finding.  The report went.  A case stays
-when its verdict has a text (13), or when ``vectors/safety.json`` has no case
-of its protocol (6).  The 29 others said "safe" of a protocol whose whole
-safety verdict ``safety.json`` holds.
-
-:data:`PROTOCOLS` is as it was, also where no case here names a protocol:
-``test_search.py`` and ``test_safety.py`` read the protocols of this vector.
+:data:`PROTOCOLS` is also shared with ``test_search.py`` and ``test_safety.py``.
 """
 
 from __future__ import annotations
@@ -132,7 +123,7 @@ WORDS: list[dict[str, Any]] = [
     {"counts": [2, 3], "keys": ["r", "q"], "text": "2 of r and 3 of q under each parent"},
     {"counts": [1, 2, 3], "keys": ["a", "b", "c"], "text": "1 of a, 2 of b and 3 of c under each parent"},
 ]
-"""A count for each round key in words (issue 114, step 5): none, one, more."""
+"""Human-readable round-key counts: none, one, or multiple."""
 
 
 def _protocol(name: str) -> Protocol:
@@ -198,8 +189,8 @@ def test_the_words_name_every_count() -> None:
 
 
 def test_the_budget_of_a_deployment() -> None:
-    """Every caller in a deployment passes it; record 0017 sets it from step
-    4's measurement of ``Development`` (35,962 states at four rounds)."""
+    """Default deployment budget, calibrated above ``Development``'s 35,962
+    states at four rounds."""
     assert MAX_STATES == 50_000
 
 

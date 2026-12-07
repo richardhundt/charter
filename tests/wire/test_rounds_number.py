@@ -1,5 +1,4 @@
-"""The number of rounds under LoST, from the protocol's text (issue 103, step
-3), over the shared vectors.
+"""Static round bounds under LoST from protocol syntax (``vectors/rounds.json``).
 
 ``vectors/rounds.json`` holds one case per protocol with the whole result:
 the key tree, every breach, each candidate pair kept or left out with its
@@ -90,9 +89,9 @@ def test_not_needed_only_when_every_message_carries_every_key(name: str) -> None
 
 @pytest.mark.parametrize("name", ["Outside", "OutsideGate", "OutsideSplitFinite"])
 def test_an_outside_key_with_one_key_under_it_is_proved_with_a_count_of_zero(name: str) -> None:
-    """Record 0023: every message carries both keys, the first ``@external``
-    and the second minted under it: proved, the minted key counted, D = 0,
-    for an unlimited and a single-valued type alike."""
+    """Every message carries both keys, the first ``@external`` and the second
+    minted under it: proved, the minted key counted, D = 0, for both unlimited
+    and single-valued types."""
     r = rounds(_protocol(name))
     assert r.basis is Basis.PROVED and r.breaches == ()
     [c] = r.keys

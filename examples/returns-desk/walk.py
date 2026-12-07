@@ -3,7 +3,7 @@
 Reads the protocol document through the loader (which refuses a document with
 no verdict showing it safe) and then, for every step of a run: asks the engine
 what the acting role is offered, decides the transaction, applies the outcome
-and asks whether the line is done.  It uses the loader and the engine, and
+and asks whether the enactment is done.  It uses the loader and the engine, and
 one adapter that writes a problem of a malformed outcome as a sentence.
 
     python examples/returns-desk/walk.py             # replay every run in runs/

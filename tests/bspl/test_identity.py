@@ -1,4 +1,4 @@
-"""Content identity of protocols (spec v0.3 appendix C).
+"""Content identity of protocols (canonical form and SHA-256 hash).
 
 The vectors in ``vectors/content_hash.json`` are the conformance target for
 every other implementation of the canonical form.
@@ -347,7 +347,7 @@ def test_private_false_is_left_out_of_a_body_and_never_written():
 
 
 def test_enumeration_order_is_part_of_the_identity():
-    """Spec 6.9: the value list is declared meaning, so reordering it is a different protocol."""
+    """Enumeration order is part of protocol identity, so reordering changes the hash."""
     reordered = TRIAGE.replace('"low" | "normal" | "high"', '"high" | "normal" | "low"')
     assert Charters().compile(reordered)["Triage"].content_hash != Charters().compile(TRIAGE)["Triage"].content_hash
     form = Charters().compile(TRIAGE)["Triage"].to_body()

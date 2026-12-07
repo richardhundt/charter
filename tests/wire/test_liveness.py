@@ -1,5 +1,4 @@
-"""The liveness verdict under LoST (issue 103, step 5), over the shared
-vectors.
+"""LoST liveness verdicts over ``vectors/liveness.json``.
 
 ``vectors/liveness.json`` holds one case per protocol: the state limit and the
 whole verdict, with the states of each search and the witness.  Beside the
@@ -92,8 +91,7 @@ def test_the_witness_replays(case: dict[str, Any]) -> None:
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
 def test_a_count_for_each_round_key(case: dict[str, Any]) -> None:
-    """Every number of rounds of the verdict is a count for each round key,
-    in the protocol's order of keys (issue 114, step 5)."""
+    """Every round count in the verdict matches protocol key order."""
     protocol = _protocol(case["protocol"])
     keys = round_keys(protocol)
     v = _liveness(case["name"])
@@ -114,12 +112,8 @@ def test_a_count_for_each_round_key(case: dict[str, Any]) -> None:
     ids=lambda c: c["name"],
 )
 def test_a_chain_not_live_by_the_series_searched_its_deciding_capacities(case: dict[str, Any]) -> None:
-    """A chain not live by the bound, decided by the series (record 0024): the
-    counts searched to the end are the capacities that decided, as
-    :func:`~charter.verifier.constraints.sets.one_child` gives them in the chain's
-    order, each in the protocol's order of keys (issue 114, step 5); two
-    kinds of round, by :func:`~charter.verifier.constraints.sets.chain_liveness`
-    alone (record 0025)."""
+    """A chain or two-kind protocol refuted by the series searched its deciding
+    capacities, mapped back to protocol key order."""
     protocol = _protocol(case["protocol"])
     if rounds(protocol).kinds:
         found = chain_liveness(protocol, max_states=case["max_states"])
@@ -196,8 +190,7 @@ def _covered(*, sets: bool) -> list[tuple[str, Protocol]]:
 
 
 SLOW_WALK = SLOW_ORACLE | {"liveness.json:Seed50"}
-"""The protocols whose walk against the search takes over ten seconds:
-Seed50's does, its comparison of safety does not (measured for issue 118)."""
+"""Protocols whose liveness comparison against oracle search exceeds ten seconds."""
 DECIDED = _covered(sets=True)
 WALKED = _covered(sets=False)
 

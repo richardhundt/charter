@@ -1,8 +1,0 @@
-protocol JointStart {
-  roles { a: Agent; b: Agent; }
-  bindings { t: String @external @key; k: String @key; r: String @key; }
-  messages {
-    a -> b.H   { out k; }
-    a -> b.Run { in t; out r; out k; }
-  }
-}

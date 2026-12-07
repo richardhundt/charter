@@ -1,35 +1,29 @@
 """Pure functional LoST history semantics: agreement, knowledge, enabling, insertion, completion, and done.
 
-Implements the per-role message-history rules from records 0014, 0015, and 0016
-(LoST III-E, Algorithms 1 and 3) using the rule numbering of the 0.4 draft
-(``docs/agent-protocol-language-spec-v0.4-draft.md``). This module is strictly
-pure and holds no storage, transport, signing, or clock state (record 0010).
-Conformance vectors live in ``tests/wire/vectors/history.json``.
+Implements per-role message-history rules (LoST III-E, Algorithms 1 and 3).
+This module is strictly pure and holds no storage, transport, signing, or clock
+state. Conformance vectors live in ``tests/wire/vectors/history.json``.
 
-Summary of symbols and specification rules:
+Summary of symbols:
     * :class:`Instance`: message with bindings for all ``in`` and ``out``
-      parameters and none for ``nil`` parameters (R-4.4-2, R-10.4-1).
+      parameters and none for ``nil`` parameters.
     * :class:`History`: one role's sent/received instances plus its initial
-      knowledge (R-4.8-1, R-13.2-1), treated as a single virtual instance whose
-      supply is the caller's responsibility.
-    * :func:`agrees`: R-11.2-1, R-11.2-2.
-    * :func:`known_for`: R-11.3-1.
-    * :func:`blockers`, :func:`is_enabled`: R-14.3-1.
-    * :func:`enabled_candidates`: R-14.3-1, R-14.4-1.
-    * :func:`insert`: R-13.4-2 (items 1, 2, 5), R-13.4-3.
-    * :func:`give`: initial-knowledge insertion under Algorithm 1 (record 0041).
-    * :func:`unbound_parameters`, :func:`is_complete`: R-9.10-1, R-9.10-2,
-      and ``@nilable`` (R-9.11-1).
-    * :func:`tasks`: R-4.7-3 over ``Protocol.entry_keys``.
-    * :func:`enactments`: R-4.7-1 as interpreted in record 0022.
-    * :func:`is_done`, :func:`unextended`: R-9.10-4.
-    * :func:`never_together`: detects protocols where no task can exist (record 0022).
+      knowledge, treated as a single virtual instance whose supply is the
+      caller's responsibility.
+    * :func:`agrees`: pairwise parameter agreement on shared keys.
+    * :func:`known_for`: values known to a role for a candidate's keys.
+    * :func:`blockers`, :func:`is_enabled`, :func:`enabled_candidates`:
+      send enablement under LoST Algorithm 3.
+    * :func:`insert`, :func:`give`: message and initial-knowledge insertion
+      under LoST Algorithm 1.
+    * :func:`unbound_parameters`, :func:`is_complete`, :func:`tasks`,
+      :func:`enactments`, :func:`is_done`, :func:`unextended`,
+      :func:`never_together`: enactment and completion predicates.
 
-A candidate (R-4.8-4) is an :class:`Instance` that may omit non-key ``out``
-parameters as well as any key it mints; an omitted minted key denotes a fresh
-value absent from the sender's history (paragraph after R-11.2-2). Type/schema
-validation, version pinning, and sender signatures are checked elsewhere
-(R-13.4-2 items 1, 3, 4); authorization is deployment-defined (R-14.3-2).
+A candidate is an :class:`Instance` that may omit non-key ``out`` parameters as
+well as any key it mints; an omitted minted key denotes a fresh value absent in
+the sender's history. Type/schema validation, version pinning, and sender
+signatures are checked elsewhere; authorization is deployment-defined.
 """
 
 from __future__ import annotations
@@ -384,7 +378,7 @@ def insert(protocol: Protocol, history: History, instance: Instance) -> History:
 
 
 def give(protocol: Protocol, history: History, initial: Mapping[str, Any]) -> History:
-    """Attach initial knowledge ``initial`` to ``history`` via Algorithm 1 (record 0041, R-13.2-1).
+    """Attach initial knowledge ``initial`` to ``history`` via LoST Algorithm 1.
 
     Checks ``initial`` against every existing relation in ``history`` (including
     any prior initial-knowledge row). Supplying an identical row is a no-op and
@@ -475,15 +469,15 @@ def unbound_parameters(
 
 
 def is_complete(protocol: Protocol, histories: Mapping[str, History], enactment: Mapping[str, Any]) -> bool:
-    """Return whether ``enactment`` is complete in ``histories`` (R-9.10-1)."""
+    """Return whether ``enactment`` is complete in ``histories``."""
     return not unbound_parameters(protocol, histories, enactment)
 
 
 def tasks(protocol: Protocol, histories: Mapping[str, History]) -> list[dict[str, Any]]:
-    """Return entry-key bindings for all tasks present in ``histories`` (R-4.7-3, record 0022).
+    """Return entry-key bindings for all tasks present in ``histories``.
 
     A task exists for an entry-key binding iff at least one instance (including
-    initial knowledge, R-13.2-1) carries all entry keys with those values.
+    initial knowledge) carries all entry keys with those values.
     Returned in first-appearance order across roles sorted by name.
 
     Args:
@@ -499,13 +493,13 @@ def tasks(protocol: Protocol, histories: Mapping[str, History]) -> list[dict[str
 def is_done(
     protocol: Protocol, histories: Mapping[str, History], task: Mapping[str, Any] | None = None
 ) -> bool:
-    """Return whether ``task`` (or the whole history vector) is done (R-9.10-4, record 0022).
+    """Return whether ``task`` (or the whole history vector) is done.
 
     A task is done iff it has at least one enactment (:func:`enactments`),
-    every enactment is complete (R-9.10-1), and every key binding begun in the
-    task is extended by at least one enactment (:func:`unextended`). If
-    ``task`` is ``None``, returns ``True`` iff at least one task exists and
-    every task is done.
+    every enactment is complete, and every key binding begun in the task is
+    extended by at least one enactment (:func:`unextended`). If ``task`` is
+    ``None``, returns ``True`` iff at least one task exists and every task is
+    done.
 
     Args:
         protocol: Governing protocol definition.
@@ -531,7 +525,7 @@ def is_done(
 def enactments(
     protocol: Protocol, histories: Mapping[str, History], task: Mapping[str, Any] | None = None
 ) -> list[dict[str, Any]]:
-    """Return all total key bindings (enactments) of ``task`` in ``histories`` (R-4.7-1, record 0022).
+    """Return all total key bindings (enactments) of ``task`` in ``histories``.
 
     An enactment is formed by joining pairwise-agreeing key bindings of
     instances belonging to ``task`` (instances carrying at least one entry key
@@ -559,7 +553,7 @@ def enactments(
 def unextended(
     protocol: Protocol, histories: Mapping[str, History], task: Mapping[str, Any] | None = None
 ) -> list[dict[str, Any]]:
-    """Return begun key bindings in ``task`` not extended by any enactment (R-11.4, R-9.10-4, record 0022).
+    """Return begun key bindings in ``task`` not extended by any enactment.
 
     Args:
         protocol: Governing protocol definition.
@@ -584,7 +578,7 @@ def unextended(
 
 
 def never_together(protocol: Protocol) -> tuple[str, ...]:
-    """Return the entry keys if no task can ever exist in ``protocol``, else ``()`` (record 0022).
+    """Return the entry keys if no task can ever exist in ``protocol``, else ``()``.
 
     A task is impossible iff the entry keys are not all ``@external`` and no
     message carries all of them together.
@@ -607,7 +601,7 @@ class _Task:
 
 
 def _tasks(protocol: Protocol, histories: Mapping[str, History]) -> list[_Task]:
-    """Extract all tasks, their begun key bindings, and their enactments (record 0022).
+    """Extract all tasks, their begun key bindings, and their enactments.
 
     Roles are scanned in sorted name order.
     """

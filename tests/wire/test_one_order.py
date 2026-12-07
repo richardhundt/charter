@@ -1,9 +1,7 @@
-"""One protocol is held in one way.
+"""Canonical internal ordering for protocol models.
 
-Decided on 2026-11-27 (Richard: "I want a single order, but it doesn't need
-to be in source order").  A protocol is a set of roles, parameters and
-messages, so the order in which an author writes them says nothing.  The
-model puts each list in the order of names when a protocol is built
+A protocol is a set of roles, parameters, and messages, independent of source
+order.  The model sorts every collection canonically by name when built
 (:mod:`charter.model.models`, :mod:`charter.model.names`):
 
 * the roles, parameters, messages, role types and kinds of a protocol;

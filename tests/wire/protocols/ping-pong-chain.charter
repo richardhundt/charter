@@ -1,10 +1,7 @@
-/// 0.3's PingPong: each Ping is caused by the last Pong.  Under LoST it stops
-/// after one Pong: `Ping` mints a new `pingId` while reading `pongId`, which
-/// its sender knows only through a `Pong` carrying another `pingId`, so `Ping`
-/// is never enabled (record 0014; draft 0.4 section 30.1, R-11.2-2).  Kept as
-/// the example of keys minted under each other, which has no number of rounds
-/// and gets a bounded verdict; the repository's PingPong is rounds
-/// (`tests/bspl/protocols/canonical.charter`).
+/// Chained PingPong where each Ping references the prior Pong. Under LoST
+/// it stops after one Pong because `Ping` mints a new `pingId` while reading
+/// `pongId`, which its sender knows only under a different `pingId`. Kept as
+/// an example of mutually cyclic key minting with no finite round bound.
 
 type PingId = UUID;
 type PongId = UUID;

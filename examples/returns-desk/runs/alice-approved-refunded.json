@@ -1,5 +1,5 @@
 {
-  "about": "Alice's shoes: approved, shipped, received, refunded by support. The values are those of the platform example's scripted run.",
+  "about": "Alice's shoes: approved, shipped, received, and refunded by support.",
   "seed": {},
   "steps": [
     {
@@ -235,7 +235,7 @@
           "reason": "Second thoughts"
         }
       },
-      "note": "Another return is another line: one line holds one return.",
+      "note": "Another return requires a separate record: one record holds one enactment.",
       "offered": false,
       "outcome": {
         "outcome": "refused",

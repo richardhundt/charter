@@ -1,13 +1,8 @@
 """Sent-set liveness verification for single-level, one-round, chain, and two-kind protocols.
 
 Implements sent-set liveness exploration, anchored completion queries, capacity
-series, and certificate-guided chain verification (records 0021, 0024, and
-0025). Proofs reside in ``docs/theory/verifying_by_constraints_proofs.md``
-(A5–A8, "Persistent completion and the liveness searches", "When universal
-liveness reduces to one round", "Implemented autonomy certificate and one-round
-verdict grounds", "Preserving the original grounds on a negative answer",
-"Symmetries and feasible continuations", "Sharing an anchored answer") and
-``docs/theory/key_shapes_proofs.md`` (part 2: A1, A2 step 5, A8, A9, sections
+series, and certificate-guided chain verification
+(``docs/theory/key_shapes_proofs.md``, part 2: A1, A2 step 5, A8, A9, sections
 2.3, 2.4, 2.5, and 4.1). Conformance vectors live in
 ``tests/wire/vectors/liveness.json``. Assumes the protocol has already been
 proved safe.
@@ -15,10 +10,10 @@ proved safe.
 Sent sets and transitions:
     A *set* is a bitmask of :class:`~.machine.Machine` slots where every sent
     message has also been received (idle state, nothing in flight). Because any
-    failing state can be drained to an idle failing state (A5), sets suffice.
-    Done status is evaluated via :func:`~charter.verifier.history.is_done`
-    (R-9.10-4) using replay values (copy ``c`` receiving the ``c``-th synthetic
-    value of its key).
+    failing state can be drained to an idle failing state, sets suffice. Done
+    status is evaluated via :func:`~charter.verifier.history.is_done` using
+    replay values (copy ``c`` receiving the ``c``-th synthetic value of its
+    key).
 
     From a set ``S``, an unsent, non-impossible slot ``i`` is a *choice* iff it
     violates no M4 key exclusivity and every input has a teacher in ``S`` (M2).
@@ -66,7 +61,7 @@ Chains and two kinds of round (records 0024, 0025; part 2):
       only within ``min(t, R)`` and bound failures first (sufficient for *live*
       by section 2.3 A); upon any failure, walks full-capacity points up to
       ``t`` that exceed ``R`` to preserve exact-failure priority.
-    * *Certificate-first chain liveness* (:func:`one_child`; issue 114, steps 4–5;
+    * *Certificate-first chain liveness* (:func:`one_child`;
       section 2.5, "Autonomy and one child at every level", "A certificate at
       the task alone", "The series' ground and deciding point from one-path
       states", "One-child theorem", "Which witness is displayed"):

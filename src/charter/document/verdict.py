@@ -5,8 +5,8 @@ A verdict records a verifier's findings for a single protocol as a JSON object::
     { "protocol": "sha256:...",
       "verifier": "charter-reference/0.1",
       "budget": 50000,
-      "safe": { "shown": true, "by": ["transfer", "mutual visibility", "exposed pairs"] },
-      "completes": { "verdict": "proved", "by": ["transfer"] } }
+      "safe": { "shown": true, "by": ["transfer"] },
+      "completes": { "verdict": "proved", "by": ["one enactment"] } }
 
 :func:`check_verdict` enforces the five loader-visible rules (``VER-1`` to
 ``VER-5``): required top-level keys, field types, completion verdict literals,

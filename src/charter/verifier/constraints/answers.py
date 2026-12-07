@@ -1,11 +1,8 @@
 """Round-to-task export analysis, round retirement, and shared completion-query caching.
 
-Implements the reductions proved in ``docs/theory/verifying_by_constraints_proofs.md``
-(record 0021): "The interface between a round and the rest of the task",
-"Retiring a round at a reachable cut", "Incomplete rounds and one common
-continuation", "The retirement test and the outer equivalence", and "Sharing
-an anchored answer". Used by :mod:`.histories` on a safe, covered single-round-key
-protocol machine.
+Implements round-to-task interface analysis, round retirement at reachable cuts,
+common continuations for incomplete rounds, and shared anchored-answer caching.
+Used by :mod:`.histories` on a safe, covered single-round-key protocol machine.
 
 Guard facts:
     For every non-impossible, non-minting task message, each parameter it

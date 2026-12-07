@@ -112,7 +112,7 @@ CASES: list[tuple[Any, ...]] = [
     # -- section 14.1: the declarations of a charter --
     ("a bracket in place of a brace", "protocol Review {", "protocol Review [", ["CHA-1"]),
     ("a name that begins with a digit", "author: Human;", "9author: Human;", ["CHA-1"]),
-    # Neither is part of the language (Richard, 2026-11-27): both were accepted and meant nothing.
+    # Neither keys blocks nor @fresh are part of the language.
     ("a keys block", "  messages {", "  keys { Turn(id); }\n\n  messages {", ["CHA-1"]),
     ("the mark @fresh", "id: String @key;", "id: String @key @fresh;", ["CHA-10"]),
     ("a type declared twice", "kind Draft;\n", "kind Draft;\ntype T = String;\ntype T = String;\n", ["CHA-2"]),

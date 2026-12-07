@@ -1,10 +1,8 @@
-"""One place checks the rules of a protocol: the model.
+"""Protocol rules (specification section 5) are checked once, in the model.
 
-The compiler does not check a rule of the specification's section 5 a second
-time (Richard, 2026-11-28).  The model refuses, and its refusal says which
-role, role type, parameter or message it is about (``RuleBroken.subject``).
-The compiler finds the line of that declaration in the charter, so an author
-still gets the line of the fault.
+The compiler delegates section 5 validation to the model, whose refusal
+identifies the offending declaration via ``RuleBroken.subject`` so the
+compiler can map the error back to its charter source line.
 
 The compiler names a rule of section 5 itself only where it must, to read
 the charter at all: a role, a binding or a role type declared twice (its

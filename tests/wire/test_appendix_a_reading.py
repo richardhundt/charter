@@ -4,8 +4,8 @@ Section 1.4 says two things that a program can hold.  Each rule ends with
 its source in brackets, and the source is one of five marks.  Each rule
 with the mark ``[departs: …]`` is listed in Appendix A.
 
-This file does not check a mark against a paper.  Claude read the text of
-the two papers for each row of the appendix (2026-11-30); nobody else has.
+This file checks structural conformance of the source marks against section
+1.4; verifying each citation against the cited paper is a manual review step.
 """
 
 from __future__ import annotations
@@ -23,8 +23,8 @@ PAPERS = ("BSPL ", "LoST ", "RFC ")
 
 def _marks() -> dict[str, str]:
     """The mark of each rule: the text in the last brackets of its
-    paragraph.  ``SAF-1``, ``UNI-1`` and ``UNI-2`` are properties (section
-    1.5); each has a basis and no mark, and they are not here."""
+    paragraph.  ``UNI-1`` and ``UNI-2`` are properties (section 1.5); each has
+    a basis and no mark, and they are excluded here."""
     found: dict[str, str] = {}
     for name, body in re.findall(r"^\*\*([A-Z]+-[0-9]+)\.\*\* (.*)$", SPECIFICATION, flags=re.MULTILINE):
         if name.startswith(("SAF-", "UNI-")):

@@ -1,21 +1,9 @@
-"""Key integrity is a rule of the model: ``MSG-8`` (the specification's section 5.5; LoST III-C).
+"""Key integrity is a model rule: ``MSG-8`` (specification section 5.5; LoST III-C).
 
-Messages that share a non-key parameter share its key: each non-key has one
-home, and each message that mentions it has the home among its keys.  The
-model refuses a protocol that breaks this.  So the compiler refuses the
-charter and the loader refuses the document (Richard, 2026-11-29: "Yes,
-build it").
-
-Before that day the rule had no check in the model.  The reference verifier
-listed the violations in its report and gave no safe verdict, and the engine
-refused to be made for such a protocol.  A loader accepted the document when
-its verdict said "safe".  Now there is one check, in one place, and nothing
-checks key integrity a second time: the last test of this file holds that.
-
-The charters that break the rule were fixture files until that day
-(``two-producers``, ``reader-without-home``, ``nil-without-home`` and
-``peekb``).  They are here as texts, because a fixture file is a charter
-that compiles.
+Messages sharing a non-key parameter must share its home keys: each non-key
+has a single home key set, and every message mentioning it carries those keys.
+The model rejects violations, so both the compiler and loader refuse them, and
+no downstream component re-checks key integrity.
 """
 
 from __future__ import annotations
@@ -95,10 +83,8 @@ protocol LostHome {
   }
 }
 """
-"""The proof reader's example (``docs/theory/one_line_safety_proofs.md``,
-section 1): no two messages produce the same parameter, and without key
-integrity one sequence of messages still holds a second production of
-``p``."""
+"""``LostHome``: ``Use`` reads ``q`` without the round key ``r`` under which
+``Mint`` produced it, breaking key integrity."""
 
 # Each case: the charter, the sentence of the refusal, and the line of the
 # charter that the refusal points at (the declaration of the message, or of
@@ -197,10 +183,9 @@ def test_the_engine_reads_the_home_from_the_model_and_has_no_place() -> None:
 
 
 def test_key_integrity_is_worked_out_and_checked_in_one_place() -> None:
-    """One check of the rule, in the model.  No other module of the source
-    makes a ``KeyIntegrity``, and none reads its violations: the engine asks
-    the protocol for the home, and the verifier for the home and the place.  Two places
-    that check one rule can come to differ (Richard, 2026-11-29)."""
+    """Key integrity is checked in a single place—the model.  No other source
+    module constructs ``KeyIntegrity`` or reads its violations: the engine asks
+    the protocol for homes, and the verifier reads homes and places."""
     made: list[str] = []
     read: list[str] = []
     for path in sorted((ROOT / "src" / "charter").rglob("*.py")):

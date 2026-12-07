@@ -247,7 +247,7 @@ class TestErrors:
         assert _error(MINIMAL.format(bindings="x: String;", messages="a -> b.M { out x; }")).rules == ["PAR-1"]
 
     def test_a_message_without_a_key(self):
-        """Every message carries a key (R-11.1-2, record 0020); the error names the message."""
+        """Every message carries a key (``MSG-4``); the error names the message."""
         err = _error(NO_KEY)
         assert err.rules == ["MSG-4"] and err.message == "Message 'Loose' carries no key parameter"
         assert err.span is not None
@@ -264,7 +264,7 @@ class TestErrors:
         assert _error(MINIMAL.format(bindings="id: UUID @key @primary;", messages="a -> b.M { out id; }")).rules == ["CHA-10"]
 
     def test_ui_is_no_annotation(self):
-        # Presentation is outside the language (spec 6.7): the grammar parses
+        # Presentation is outside the language: the grammar parses
         # the annotation and its arguments, the compiler refuses it.
         error = _error(MINIMAL.format(
             bindings='id: UUID @key; when: Date @ui({ label: "Date (local)", control: "date" });',
@@ -297,9 +297,8 @@ class TestErrors:
         "project for b into Knowledge { ok: Fact(id) require; }",
     ])
     def test_a_constraints_or_project_block_is_not_in_the_language(self, block):
-        """The platform's two extensions are left out (Richard, 2026-11-26): there
-        is no block for them and no flag that lets one through, so a charter
-        that has one does not parse, and the error is at the block."""
+        """Extension blocks (``constraints``, ``project``) are not part of the
+        language: a charter containing one fails to parse at the block."""
         source = f"""
             roleType User
             protocol P {{

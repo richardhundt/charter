@@ -1,5 +1,4 @@
-"""Generated covered protocols, and the writer of ``vectors/generated.json``
-(record 0021, issue 109 step 5).
+"""Generated covered protocols and vector writer for ``vectors/generated.json``.
 
 :func:`charter` draws one protocol from an integer seed, with
 ``random.Random(seed)`` and nothing else, as charter source text.  The shapes
@@ -16,23 +15,21 @@ protocol draws:
   or three values;
 * up to three task-level parameters ``o`` and up to two round-level ones
   ``i``, each ``@private`` or ``@nilable`` at times; up to two ``@external``
-  parameters ``e``, kept only with an ``@external`` entry key (record 0042,
-  :func:`without`); at times a parameter ``k0`` bound by a message ``K``
-  that carries no key;
+  parameters ``e``, kept only with an ``@external`` entry key (:func:`without`);
+  at times a parameter ``k0`` bound by a message ``K`` that carries no key;
 * three to eight messages in all, task-level ``T`` and round-level ``R``,
   each parameter ``in``, ``out`` or ``nil`` at random, and with three roles or
   more at times two rival producers ``X`` of the first task-level parameter.
 
-Record 0013 holds by construction: a task-level parameter is bound only by
-messages of the task level, a round-level one only by messages that carry
-the round key.  Not every draw compiles or is covered; the vector holds only
-seeds whose protocol does.  An ``@external`` parameter is only ever ``in``
-(record 0026): where the draw gives ``nil`` for one it gives ``in``, from the
-same random numbers.
+Key integrity (``MSG-8``) holds by construction: a task-level parameter is
+bound only by task-level messages, and a round-level one only by messages
+carrying the round key.  Not every draw compiles or is covered; the vector
+holds only seeds whose protocol does.  An ``@external`` parameter is always
+``in``: where the draw picks ``nil`` it emits ``in``, consuming the same
+random numbers.
 
-:func:`outside` draws the family of record 0023's shape, from its own seeds:
-an ``@external`` key ``t`` and a key ``r`` minted under it, every message
-carrying both.
+:func:`outside` draws protocols with an ``@external`` key ``t`` and a key
+``r`` minted under it, every message carrying both.
 
 What a seed draws must not change: every check made with a seed rests on it.
 
@@ -72,17 +69,15 @@ OUTSIDE_SEEDS: tuple[int, ...] = (
     1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 42, 47,
     55, 58, 75, 91, 97, 102, 110, 112, 130, 136, 173, 177, 191, 193,
 )
-"""The seeds of record 0023's family (chosen as ``vectors/generated_outside.json``'s
-spec says)."""
+"""The seeds of the external-entry-plus-child family (see
+``vectors/generated_outside.json``)."""
 
 
 def without(messages: list[tuple[str, str, str, list[str]]], dropped: set[str]) -> list[tuple[str, str, str, list[str]]]:
     """*messages* without the ``in`` of the parameters *dropped*.  A protocol
-    with an ``@external`` parameter has an ``@external`` key (record 0042), so
-    a draw whose entry key is minted drops the ``@external`` parameters it
-    drew, after drawing, from the same random numbers.  The verifier gave
-    every role every external value from the start, so their ``in`` never
-    disabled a message: the protocol enables what it enabled before."""
+    with an ``@external`` parameter must have an ``@external`` key (``PAR-5``),
+    so a draw whose entry key is minted drops the ``@external`` parameters it
+    drew, consuming the same random numbers."""
     return [(m, s, r, [x for x in body if x.split()[1].rstrip(";") not in dropped]) for m, s, r, body in messages]
 
 
@@ -113,8 +108,7 @@ def charter(seed: int) -> str:
 
     def drawn(names: list[str], cut_in: float, cut_nil: float, external: bool) -> list[str]:
         """``in`` or ``nil`` for some of *names*, as the outside parameters
-        and ``k0`` are drawn; an *external* one is ``in`` where the draw gives
-        ``nil`` (record 0026)."""
+        and ``k0`` are drawn; an *external* parameter always receives ``in``."""
         out: list[str] = []
         for x in names:
             u = rng.random()
@@ -198,17 +192,16 @@ def charter(seed: int) -> str:
 
 
 def outside(seed: int) -> str:
-    """The charter source of the protocol of record 0023's shape *seed* draws,
-    named ``G``: two to four roles; an ``@external`` key ``t`` and a key ``r``
-    minted under it, of type ``String`` or of an enumeration of one to three
-    values; one message ``Start`` that takes ``t`` and mints ``r`` (two, one
-    time in three); one to three parameters ``i``, each ``@private`` or
-    ``@nilable`` at times; up to two ``@external`` parameters ``e``; two to
+    """The charter source for an external-entry-plus-child protocol drawn from
+    *seed*, named ``G``: two to four roles; an ``@external`` key ``t`` and a
+    key ``r`` minted under it, of type ``String`` or of an enumeration of one
+    to three values; one message ``Start`` that takes ``t`` and mints ``r``
+    (two, one time in three); one to three parameters ``i``, each ``@private``
+    or ``@nilable`` at times; up to two ``@external`` parameters ``e``; two to
     six messages in all, each carrying both keys, each parameter ``in``,
-    ``out`` or ``nil`` at random (an ``@external`` one ``in``), and with three roles or more at times two
-    rival producers ``X`` of ``i0``.  Every parameter's home is both keys, so
-    record 0013 holds by construction.  Drawn from its own seeds, apart from
-    :func:`charter`'s."""
+    ``out`` or ``nil`` at random (an ``@external`` one ``in``), and with three
+    roles or more at times two rival producers ``X`` of ``i0``.  Key integrity
+    holds by construction."""
     rng = random.Random(seed)
     roles = ROLES[: rng.choice([2, 2, 3, 3, 4])]
     finite = rng.choice([0, 0, 0, 1, 2, 3])
@@ -282,23 +275,19 @@ CHAIN_LEVELS = ("id", "r", "q", "u")
 
 
 def chained(seed: int) -> str:
-    """The charter source of the chain *seed* draws, named ``G`` (record 0024,
-    issue 114 step 1): three or four roles; three keys ``id``, ``r``, ``q``
-    (four, with ``u``, one time in three), ``id`` minted by an entry message
-    ``Open`` or ``@external`` (three times in ten), each key below it of type
-    ``String`` or, one time in three, of an enumeration of two or three
-    values; at each depth ``d`` below the task one message ``M`` that takes
-    the keys above and mints the key of ``d`` (two, at times, from different
-    senders), and up to two parameters of each depth, ``@private`` or
-    ``@nilable`` at times; up to one ``@external`` parameter ``e``, kept only
-    with ``id`` ``@external`` (record 0042, :func:`without`); three to
-    six further messages, each at a depth drawn, taking every key to it, with
-    the parameters of its depth ``in``, ``out`` or ``nil`` and those above
-    ``in`` or ``nil``; with three roles or more at times two rival producers
-    ``X`` of a parameter.  A parameter is bound only at its own depth and
-    read only at its depth or below, so record 0013 holds by construction.
-    Drawn from its own seeds, apart from :func:`charter`'s and
-    :func:`outside`'s."""
+    """The charter source of the chain *seed* draws, named ``G``: three or four
+    roles; three keys ``id``, ``r``, ``q`` (four, with ``u``, one time in
+    three), ``id`` minted by an entry message ``Open`` or ``@external`` (three
+    times in ten), each key below it of type ``String`` or, one time in three,
+    of an enumeration of two or three values; at each depth ``d`` below the
+    task one message ``M`` that takes the keys above and mints the key of ``d``
+    (two, at times, from different senders), and up to two parameters of each
+    depth, ``@private`` or ``@nilable`` at times; up to one ``@external``
+    parameter ``e``, kept only with ``id`` ``@external`` (:func:`without`);
+    three to six further messages, each at a depth drawn, taking every key to
+    it, with the parameters of its depth ``in``, ``out`` or ``nil`` and those
+    above ``in`` or ``nil``; with three roles or more at times two rival
+    producers ``X`` of a parameter.  Key integrity holds by construction."""
     rng = random.Random(seed)
     roles = ROLES[: rng.choice([3, 3, 4])]
     depth = 3 if rng.random() < 1 / 3 else 2
@@ -401,22 +390,19 @@ or ``String``."""
 
 
 def siblings(seed: int) -> str:
-    """The charter source of two kinds of round under one task that *seed*
-    draws, named ``G`` (record 0025, issue 135 step 1), drawn as
-    ``experiments/key_shapes/wide_corpus.py``'s ``siblings`` draws: three or
-    four roles; a task key ``t``, minted by an entry message ``Open`` or
-    ``@external`` (one time in two); two keys ``r`` and ``s``, each of a type
-    of :data:`SIBLING_TYPES`; at times (one in three) a task-level
-    ``request``, produced by ``Open`` or, with ``t`` external, by
-    ``Supply``; ``Row`` takes ``t`` and the request and mints ``r``,
-    ``Column`` takes ``t`` (and the request, one time in two) and mints
+    """The charter source of a two-sibling-round-kind protocol drawn from
+    *seed*, named ``G``: three or four roles; a task key ``t``, minted by an
+    entry message ``Open`` or ``@external`` (one time in two); two keys ``r``
+    and ``s``, each of a type in :data:`SIBLING_TYPES`; at times (one in
+    three) a task-level ``request``, produced by ``Open`` or, with ``t``
+    external, by ``Supply``; ``Row`` takes ``t`` and the request and mints
+    ``r``, ``Column`` takes ``t`` (and the request, one time in two) and mints
     ``s``; then for one kind, drawn, one of: a second minter of its key from
     another role, two rival producers of a fact of its rounds, a ``Close``
     whose fact an ``Answer`` must not know, an ``Answer``, a ``Forward`` of
     the request to another role, or nothing; every role no message names is
-    sent a ``Notify`` of ``t`` and ``r``.  Record 0013 holds by
-    construction.  Drawn from its own seeds, apart from the other
-    families'."""
+    sent a ``Notify`` of ``t`` and ``r``.  Key integrity holds by
+    construction."""
     rng = random.Random(seed)
     roles = ROLES[: rng.choice([3, 4])]
     a, b, c, *rest = rng.sample(roles, len(roles))
@@ -497,7 +483,7 @@ def expect(seed: int, draw: Callable[[int], str] = charter) -> dict[str, Any]:
 
 SPEC = (
     "Covered protocols drawn by tests/wire/generated.py, one per seed, and the verdicts "
-    "charter.verifier.search.verdicts gives each at the budget (record 0021, issue 109 step 5). "
+    "charter.verifier.search.verdicts gives each at the budget. "
     "Written by `python tests/wire/generated.py`, never by hand. The seeds are the smallest of 1 to "
     "3,000 whose protocol compiles, is covered, and stays within the budget, that give every way "
     "and outcome at least four times where the generator gives that many."
@@ -505,11 +491,12 @@ SPEC = (
 
 
 OUTSIDE_SPEC = (
-    "Protocols of record 0023's shape drawn by tests/wire/generated.py's outside, one per seed, and the "
-    "verdicts charter.verifier.search.verdicts gives each at the budget. Written by `python tests/wire/generated.py`, "
-    "never by hand. The seeds are the smallest of 1 to 1,000 that give each outcome (safe and live, safe and not "
-    "live by the bound, safe and not live exact, unsafe), with an unlimited and with a finite round key, six times "
-    "where the generator gives that many; not live exact comes only with a finite key."
+    "Protocols with an @external entry key and one minted child drawn by tests/wire/generated.py's outside, "
+    "one per seed, and the verdicts charter.verifier.search.verdicts gives each at the budget. Written by "
+    "`python tests/wire/generated.py`, never by hand. The seeds are the smallest of 1 to 1,000 that give each "
+    "outcome (safe and live, safe and not live by the bound, safe and not live exact, unsafe), with an "
+    "unlimited and with a finite round key, six times where the generator gives that many; not live exact "
+    "comes only with a finite key."
 )
 
 
@@ -651,12 +638,10 @@ NAMED_CHAINS: dict[str, tuple[dict[str, Any], tuple[tuple[int, ...], ...]]] = {
         ((1, 1),),
     ),
 }
-"""The named chains of ``vectors/chains.json``, and the protocols of two kinds
-of round under one task (record 0025: ``SiblingKeys``, BSPL's Listing 14 with
-its ``id`` supplied, ``SiblingGate``, ``TwoKinds`` and ``RelayRows``, the
-texts of ``experiments/key_shapes/fixed_corpus.py`` and ``check_shapes.py``),
-each with its protocol (or the vector that holds it) and the capacities it is
-held to: each round key's, in :func:`tests.wire.checks.chain`'s order."""
+"""The named chains and two-sibling-round-kind protocols of ``vectors/chains.json``
+(``SiblingKeys``, BSPL's Listing 14 with its ``id`` supplied, ``SiblingGate``,
+``TwoKinds``, and ``RelayRows``), each with its protocol (or vector source)
+and the capacities it is held to in :func:`tests.wire.checks.chain` order."""
 
 SIBLING_CAPACITIES: tuple[tuple[int, int], ...] = ((1, 1), (2, 1), (1, 2), (2, 2))
 """The capacities of a drawn protocol of two kinds, ``r``'s and ``s``'s, each
@@ -669,7 +654,7 @@ SIBLING_SEEDS: tuple[int, ...] = (
 spec says)."""
 
 CHAIN_SPEC = (
-    "The machine with nested rounds of record 0024 (issue 114 step 1) at fixed capacities, read by "
+    "Event-constraint machine with nested rounds at fixed capacities, read by "
     "tests/wire/test_chains.py. Each case names a chain of keys and its "
     "levels: each round key, the first under the task, with how many children every parent has of it. 'expect' "
     "gives the numbers of the graph of the machine at those capacities, as tests/wire/checks.py's machine_graph "
@@ -678,10 +663,10 @@ CHAIN_SPEC = (
     "same sets of states. 'cases' are named chains: ThreeLevels, DoneStuck, the proofs' NewPrefix and HiddenBad, "
     "FiniteUnderTwo (a finite key under two parents), and three tasks with rounds, a chain of depth one. 'generated' "
     "are chains drawn by tests/wire/generated.py's chained from its own seeds: the smallest of 1 to 700 whose "
-    "protocol compiles, passes record 0013, is a chain the rounds module reads without a breach, whose deepest level "
+    "protocol compiles, satisfies key integrity, is a chain the rounds module reads without a breach, whose deepest level "
     "a run reaches with one child at every level, and of whose capacities in CHAIN_CAPACITIES at least two stay "
     "within 2,500 states; the first 28 of three keys and the first 12 of four, each at the first three such "
-    "capacities. Cases of two kinds of round under one task (record 0025, issue 135 step 1) name 'kinds' in place "
+    "capacities. Cases of two kinds of round under one task name 'kinds' in place "
     "of 'levels': the two round keys in the protocol's order of keys, each with how many children the task has of "
     "it. The named ones are SiblingKeys, Listing14 (BSPL's Listing 14 with its id supplied), SiblingGate, TwoKinds "
     "and RelayRows. 'siblings' are protocols of two kinds drawn by tests/wire/generated.py's siblings from its own "
@@ -889,23 +874,11 @@ CHAIN_SAFETY_PROTOCOLS: dict[str, dict[str, Any]] = {
     },
 }
 """The protocols of ``vectors/chain_safety.json``: every protocol of
-``vectors/rounds.json``, the named chains, and four of record 0024's tests of
-the shape: keys bound in another order than the chain's (``OutOfOrder``, and
-``GivenDeepValue``, the same with its task key ``@external`` and an
-``@external`` value read at its deepest level, record 0042), two
-kinds of round under one task (``TwoKinds``, not a chain) and three kinds
-under one task (``ThreeKinds``, neither a chain nor two kinds; until
-2026-11-26 this place was ``NeverMinted``, a first key neither minted nor
-``@external``, which the model now refuses); and
-``NullRelay``, a null input value relayed to a conflict (issue 114).  Then
-the protocols of two kinds of round under one task of record 0025 (issue 135
-step 2): ``SiblingKeys``, BSPL's Listing 14 with its ``id`` supplied,
-``SiblingGate``, ``RelayRows`` and ``RelayStop`` of section 4.1 of
-``docs/theory/key_shapes_proofs.md``, and a column receipt that is the rival
-row minter's only teacher of the task key (``AliasTeacher``), which a ``nil``
-on a parameter it carries makes the rival unable to send (``AliasBlocker``);
-section 2.4's control, as ``experiments/key_shapes/sibling_support_check.py``
-writes it."""
+``vectors/rounds.json``, the named chains, shape tests (``OutOfOrder``,
+``GivenDeepValue``, ``TwoKinds``, ``ThreeKinds``, ``NullRelay``), and the
+two-sibling-round-kind fixtures (``SiblingKeys``, ``Listing14``,
+``SiblingGate``, ``RelayRows``, ``RelayStop``, ``AliasTeacher``,
+``AliasBlocker`` from ``docs/theory/key_shapes_proofs.md``)."""
 
 CHAIN_SAFETY_CASES: tuple[tuple[str, str, int, str], ...] = (
     ("ThreeLevels", "ThreeLevels", CHAIN_SAFETY_BUDGET,
@@ -1000,18 +973,11 @@ CHAIN_LIVENESS_PROTOCOLS: dict[str, dict[str, Any]] = {
         ]
     },
 }
-"""The protocols of ``vectors/chain_liveness.json``: the named chains of
-issue 114 step 3, ``KillDeep`` (the second reader's chain whose failing state
-needs two steps under one round: one to teach ``c`` the round, one that
-``Kill`` then blocks), and two tasks with rounds, a chain of depth one.  Then
-the protocols of two kinds of round under one task of record 0025 (issue 135
-step 3): ``SiblingKeys``, BSPL's Listing 14 with its ``id`` supplied,
-``SiblingGate`` (a task-level ``Close`` blocks every column), ``RelayStop`` of
-section 4.1 of ``docs/theory/key_shapes_proofs.md``, and ``RowBlocks``, in
-which one kind of round blocks the other for good, the record's confirmation:
-the row's mint ``Quote`` relays the task-level ``lock`` to ``b``, whose column
-mint ``Accept`` has ``nil lock``, so once a row reaches ``b`` no column can
-begin, and the task, which needs one of each (record 0022), never completes."""
+"""The protocols of ``vectors/chain_liveness.json``: the named chains
+(including ``KillDeep``), two depth-one task+round protocols, and the
+two-sibling-round-kind fixtures (``SiblingKeys``, ``Listing14``,
+``SiblingGate``, ``RelayStop``, and ``RowBlocks`` from section 4.1 of
+``docs/theory/key_shapes_proofs.md``)."""
 
 CHAIN_LIVENESS_CASES: tuple[tuple[str, str, int, str], ...] = (
     ("DoneStuck", "DoneStuck", CHAIN_LIVENESS_BUDGET, "not live, exact"),
@@ -1052,19 +1018,17 @@ state with one row, at (1, 2), and one with two rows, at (2, 2) (section 4.1).""
 
 CHAIN_LIVENESS_DRAWN_BUDGET = 5_000
 """The sets each point may examine for a drawn chain of
-``vectors/chain_liveness.json``, so that the Python plane computes them all
-within its time; the measurements at a deployment's budget are made apart."""
+``vectors/chain_liveness.json``."""
 
 CHAIN_LIVENESS_SPEC = (
-    "The liveness of a chain of keys by the sets (record 0024, issue 114 step 3), read by "
+    "Sent-set liveness for key chains and two sibling round kinds, read by "
     "tests/wire/test_chain_liveness.py. Each case, and each safe "
     "chain drawn from the seeds of chains.json ('generated', at 'generated_budget' sets a point), gives the whole "
     "result of charter.verifier.constraints.sets.chain_liveness: the chain, the count D of each level, the report and the "
     "search degrees, every point as [report, search, sets examined, finished], the witness with its replayed run, "
     "whether the failure is exact, and the capacities its run is named in. 'judgements' give "
-    "charter.verifier.constraints.sets.chain_judgement at explicit report and search capacities. The results were "
-    "computed by the Python plane and must come out the same on both. Cases of two kinds of round under one task "
-    "(record 0025, issue 135 step 3) name 'kinds' in place of 'chain', with the count d_j of each kind of section 4.1 "
+    "charter.verifier.constraints.sets.chain_judgement at explicit report and search capacities. Cases of two kinds "
+    "of round under one task name 'kinds' in place of 'chain', with the count d_j of each kind of section 4.1 "
     "of docs/theory/key_shapes_proofs.md, senders included, and the degrees of each kind: SiblingKeys, Listing14 "
     "(BSPL's Listing 14 with its id supplied), SiblingGate, and RowBlocks, in which one kind of round blocks the "
     "other for good; RelayStop is judged at explicit capacities. 'siblings' are the protocols of two kinds drawn "
@@ -1084,8 +1048,7 @@ so that the series is compared at the same budget."""
 
 
 def _grounds(name: str, leaf_guard: str, step_type: str = "String") -> dict[str, list[str]]:
-    """The author's pair of chains for the ground of a failure (issue 114
-    step 4): copied as text from her controls."""
+    """Pair of chains exercising exact vs. by-bound failure grounds."""
     return {
         "charter": [
             f"protocol {name} {{",
@@ -1164,12 +1127,9 @@ ONE_CHILD_PROTOCOLS: dict[str, dict[str, Any]] = {
     "Development": {"vector": "rounds.json"},
     "StopOther": {"vector": "rounds.json"},
 }
-"""The protocols of ``vectors/one_child.json``: the named chains of issue 114
-step 3; the proofs' author's controls for step 4, copied from her
-``experiments/key_shapes/chain_one_child.py`` as text (``DeepStop``,
-``Mixed``, and her pair ``Exact`` and ``ByBound`` with ``BothFinite``);
-``FirstOnly``, a chain certified at its first level only that one child of
-the task decides; and two tasks with rounds, a chain of depth one."""
+"""The protocols of ``vectors/one_child.json``: named chains, certificate
+controls (``DeepStop``, ``Mixed``, ``Exact``, ``ByBound``, ``BothFinite``,
+``FirstOnly``), and two depth-one task+round protocols."""
 
 ONE_CHILD_CASES: tuple[tuple[str, str, int, str], ...] = (
     ("DoneStuck", "DoneStuck", ONE_CHILD_BUDGET, "every level certified; not live, exact, one child of each parent"),
@@ -1196,7 +1156,7 @@ ONE_CHILD_CASES: tuple[tuple[str, str, int, str], ...] = (
 """The named cases of ``vectors/one_child.json``: name, protocol, budget, why."""
 
 ONE_CHILD_SPEC = (
-    "The liveness of a chain of keys, the certificate first (record 0024, issue 114 step 4; part 2, section 2.5 of "
+    "Certificate-first liveness for key chains (part 2, section 2.5 of "
     "docs/theory/key_shapes_proofs.md, 'Autonomy and one child'), read by tests/wire/test_one_child.py. "
     "Each case, each safe chain drawn from the seeds of chains.json "
     "('generated', at 'generated_budget' sets), and each covered protocol with a round key of liveness.json, "
@@ -1206,14 +1166,13 @@ ONE_CHILD_SPEC = (
     "'series'), and what it found in the form of chain_liveness.json: the chain, the count D of each level, the "
     "report and search degrees, every walk as [capacities, within, sets examined, finished], the witness with its "
     "replayed run, whether the failure is exact, and the deciding capacities. A protocol with a round key gives its "
-    "certificate, and the whole result where it certifies and is safe, otherwise null. The results were computed "
-    "by the Python plane and must come out the same on both. Written by `python -m tests.wire.checks one-child`, "
-    "never by hand."
+    "certificate, and the whole result where it certifies and is safe, otherwise null. Written by "
+    "`python -m tests.wire.checks one-child`, never by hand."
 )
 
 
 CHAIN_SAFETY_SPEC = (
-    "The safety of a chain of keys by constraints (record 0024, issue 114 step 2), read by "
+    "Constraint-based safety for key chains and two sibling round kinds, read by "
     "tests/wire/test_chain_safety.py. 'chains' gives, for every "
     "protocol of 'protocols', the keys below the first that charter.verifier.rounds.rounds names as a chain, in their "
     "order, empty when the keys do not form one. Each case, and each chain drawn from the seeds of chains.json "
@@ -1221,13 +1180,13 @@ CHAIN_SAFETY_SPEC = (
     "supports a point: the chain, the count D of each level, the bound min(n, 1 + D) of each, every point of the "
     "series as [capacities, candidate supports tried, finished], and the conflict with its replayed and reduced run, "
     "each child named in the order the run first sends at its parent. The counts and the runs were computed by "
-    "the reference verifier. For two kinds of round under one task (record 0025, issue "
-    "135 step 2), 'kinds' gives, for every protocol, the two keys charter.verifier.rounds.rounds names as kinds, empty "
-    "when there are none, and 'kind_counts' the count d of each, the count rounds gives its key; a case of two kinds "
-    "names 'kinds' in place of 'chain', and its bounds are min(n, 1 + d), both kinds raised together. 'fixed' gives "
-    "charter.verifier.constraints.safety.safety at fixed capacities of two kinds: the candidate supports tried, whether it "
-    "finished, and the conflict. 'siblings' gives the series of each protocol of two kinds drawn from the seeds of "
-    "chains.json's 'siblings'. Written by `python -m tests.wire.checks safety`, never by hand."
+    "the reference verifier. For two kinds of round under one task, 'kinds' gives, for every protocol, the two keys "
+    "charter.verifier.rounds.rounds names as kinds, empty when there are none, and 'kind_counts' the count d of each, "
+    "the count rounds gives its key; a case of two kinds names 'kinds' in place of 'chain', and its bounds are "
+    "min(n, 1 + d), both kinds raised together. 'fixed' gives charter.verifier.constraints.safety.safety at fixed "
+    "capacities of two kinds: the candidate supports tried, whether it finished, and the conflict. 'siblings' gives "
+    "the series of each protocol of two kinds drawn from the seeds of chains.json's 'siblings'. Written by "
+    "`python -m tests.wire.checks safety`, never by hand."
 )
 
 

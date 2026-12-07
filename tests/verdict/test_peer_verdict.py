@@ -1,9 +1,9 @@
-"""The verdict, held to the engine, for agents that each keep a record.
+"""The verdict, held to the engine, for peer agents that each keep a record.
 
-The draft of sections 8.3 and 8.4 for peers (``docs/section-8-for-peers.md``)
-says what a verdict states: "safe" is "no second production is reached", and
-a safe protocol "completes" when, from each state that the agents reach, a
-state is reached in which the sent messages make a done record.
+Sections 8.3 and 8.4 of ``docs/specification.md`` define what a verdict states:
+"safe" means no second production is reached, and a safe protocol "completes"
+when every reached peer state can still reach a state whose sent messages form
+a done record.
 
 ``PeerWalk`` follows those definitions with the functions of the reference
 engine and nothing of the verifier: each agent has its own record, sends
@@ -19,9 +19,9 @@ of a round can give out, and then a state is stuck only because the walk
 has no third value: such a protocol is compared for "safe" and for the run
 of a ``refuted``, and not for "each state reaches a done state".
 
-It is no proof.  The proofs are the proof reader's, by hand
-(``docs/theory/peer_records_proofs.md``, ``enactment_key_proofs.md`` and
-``peer_completion_proofs.md``).
+Empirical cross-check only; formal manual proofs live in
+``docs/theory/peer_records_proofs.md``, ``enactment_key_proofs.md``, and
+``peer_completion_proofs.md``.
 """
 
 from __future__ import annotations
@@ -434,8 +434,8 @@ def test_the_run_of_a_refuted_is_a_run_of_agents_with_a_record_each(where: str, 
 
 
 def test_two_messages_that_cross_make_order_not_safe() -> None:
-    """Section 8.4 of the draft: mutual visibility does not show safety when
-    a message can arrive late.  The walk reaches a second production, and a
+    """Section 8.4: competing outputs from distinct roles race under
+    asynchronous peer delivery.  The walk reaches a second production, and a
     delivery has the outcome ``conflict``."""
     assert VERDICTS["Order"]["safe"]["shown"] is False
     assert VERDICTS["Order"]["completes"]["verdict"] == "not established"
@@ -444,10 +444,9 @@ def test_two_messages_that_cross_make_order_not_safe() -> None:
 
 
 def test_no_agent_sees_every_second_production() -> None:
-    """Section 8.3 of the draft: "safe" is more than "no outcome is
-    conflict".  In ``SplitReceivers`` two roles produce one parameter for
-    two receivers; the walk has one value for it, and no delivery is
-    refused."""
+    """Section 8.3: "safe" is stronger than "no outcome is conflict".
+    In ``SplitReceivers`` two roles produce one parameter for two receivers;
+    the walk has one value for it, and no delivery is refused."""
     assert VERDICTS["SplitReceivers"]["safe"]["shown"] is False
     walk = _walk_of("SplitReceivers", _one(EXAMPLES["SplitReceivers"]))
     assert walk.closed and walk.has_a_second_production() and walk.refused_deliveries == []

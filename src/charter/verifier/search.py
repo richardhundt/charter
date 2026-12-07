@@ -1,75 +1,66 @@
 """Explicit-state LoST model checker and top-level safety/liveness verdict dispatcher.
 
 Explores asynchronous protocol executions (with messages in flight) strictly
-according to the per-role history rules in :mod:`charter.verifier.history`
-(records 0014–0016), using :func:`~charter.verifier.history.enabled_candidates`
-and :func:`~charter.verifier.history.insert` directly. :func:`verdicts` decides
+according to the per-role history rules in :mod:`charter.verifier.history`,
+using :func:`~charter.verifier.history.enabled_candidates` and
+:func:`~charter.verifier.history.insert` directly. :func:`verdicts` decides
 both safety and liveness using bounds from :func:`charter.verifier.rounds.rounds`,
-dispatching covered protocols to :mod:`charter.verifier.constraints` (record
-0021) and falling back to :func:`search` otherwise. Conformance vectors live in
+dispatching covered protocols to :mod:`charter.verifier.constraints` and
+falling back to :func:`search` otherwise. Conformance vectors live in
 ``tests/wire/vectors/search.json``, ``tests/wire/vectors/safety.json``, and
-``tests/wire/vectors/liveness.json``. Rule numbers refer to the 0.4 draft
-(``docs/agent-protocol-language-spec-v0.4-draft.md``); "the study" refers to
-``docs/theory/how_many_siblings_are_enough.md``.
+``tests/wire/vectors/liveness.json``.
 
 State representation:
     A state pairs each role's history (set of message instances) with the set
     of in-flight instances (each implicitly addressed to its message's
     receiver). States with identical sets are merged regardless of path. All
     roles share immutable initial knowledge containing every ``@external``
-    parameter bound to ``synthetic_value(type, name, 0)`` (R-13.2-1, R-13.2-2),
-    with nothing initially in flight.
+    parameter bound to ``synthetic_value(type, name, 0)``, with nothing
+    initially in flight.
 
 Transitions (evaluated per state in order):
     * *Send*: for each role in protocol order and each candidate from
       ``enabled_candidates``, supplies synthetic ``out`` values, inserts into
-      the sender's history, and places the instance in flight (R-13.3-1).
-      Duplicate sends already in the sender's history are skipped (LoST
-      Algorithm 3 lines 17–20, Algorithm 1 line 5; R-10.7-2, R-11.7-1).
-      Refused insertions emit nothing (R-13.3-1).
+      the sender's history, and places the instance in flight. Duplicate sends
+      already in the sender's history are skipped (LoST Algorithm 3 lines
+      17–20, Algorithm 1 line 5). Refused insertions emit nothing.
     * *Receive*: delivers each in-flight instance (in first-interned order) to
-      its receiver's history and removes it from flight (R-13.4-1, R-13.4-2,
-      R-13.7-1). Refused receipts are dropped without modifying the receiver's
-      history (R-13.4-4).
+      its receiver's history and removes it from flight. Refused receipts are
+      dropped without modifying the receiver's history.
 
 Deterministic synthetic values:
     * Non-key ``out`` parameter: ``synthetic_value(type, p, i)`` where ``i`` is
       the message's ordinal index among producers of ``p``.
     * Minted key: ``synthetic_value(type, k, n)`` using the smallest ``n``
-      unused by any state instance agreeing on the message's parent keys
-      (R-11.2-1, R-14.3-1). Finite keys with no remaining values under their
-      parent cannot be minted.
-    * Single enactment: entry keys (minted without input keys, section 11.6)
-      take at most one value; nested keys take at most ``rounds`` values per
-      parent binding (messages throttled by ``rounds`` are recorded in
+      unused by any state instance agreeing on the message's parent keys.
+      Finite keys with no remaining values under their parent cannot be minted.
+    * Single enactment: entry keys (minted without input keys) take at most one
+      value; nested keys take at most ``rounds`` values per parent binding
+      (messages throttled by ``rounds`` are recorded in
       :attr:`Outcome.held_back`).
 
 Symmetry reduction (``reduced=True``):
     For ``Basis.PROVED`` protocols with a single nested (*inner*) key (multi-key
-    chains use constraints, record 0024), states differing only by a permutation
-    of round key values are equivalent (the study, "Are rounds
-    interchangeable?"). Each round is summarized by its per-role and in-flight
-    sorted instance codes (message index + synthetic-value ordinals for
-    non-inner parameters); rounds are relabeled by ascending shape into a
+    chains use constraints), states differing only by a permutation of round
+    key values are equivalent. Each round is summarized by its per-role and
+    in-flight sorted instance codes (message index + synthetic-value ordinals
+    for non-inner parameters); rounds are relabeled by ascending shape into a
     canonical state, and per-step renamings are recorded so witness traces
     reconstruct consistent chronological round names.
 
 Safety checks:
-    * Duplicate non-key production (R-17A-1; the study, "Words used"): a send
-      binding non-key ``p`` ``out`` conflicts if any stored instance (including
-      initial knowledge) already carries ``p`` under the same home keys
-      (R-11.5-1, R-11.5-2), regardless of value equality.
-    * Dual-role key minting (R-17A-8, record 0018): before assigning fresh key
-      values (including for throttled or exhausted sends), checks every
-      enabled minting candidate against instances of other roles minting the
-      same key ``k``; if substituting the other instance's minted key values
-      yields an enabled coincidence candidate for the sender, reports a minting
-      conflict.
+    * Duplicate non-key production: a send binding non-key ``p`` ``out``
+      conflicts if any stored instance (including initial knowledge) already
+      carries ``p`` under the same home keys, regardless of value equality.
+    * Dual-role key minting: before assigning fresh key values (including for
+      throttled or exhausted sends), checks every enabled minting candidate
+      against instances of other roles minting the same key ``k``; if
+      substituting the other instance's minted key values yields an enabled
+      coincidence candidate for the sender, reports a minting conflict.
 
     Paths do not expand past a conflict; the first conflict breadth-first is
     reported while all conflict-free paths are explored exhaustively up to
-    ``max_states``. Any refusal prior to a conflict contradicts draft safety
-    assumptions (paragraphs after R-13.3-1 and R-13.4-5) and is recorded in
+    ``max_states``. Any refusal prior to a conflict is recorded in
     :attr:`Outcome.refusals`.
 
 Liveness graph (``graph=True``):
@@ -805,11 +796,11 @@ class SafetyBy(StrEnum):
     SEARCH = "search"
     """Explicit-state BFS (:attr:`Searched.states` counts stored states)."""
     CONSTRAINTS = "constraints"
-    """Constraint solver (record 0021; :attr:`Searched.states` counts candidate supports tried)."""
+    """Constraint solver (:attr:`Searched.states` counts candidate supports tried)."""
 
 
 class LivenessBy(StrEnum):
-    """Verification backend that decided a liveness verdict (record 0021; defines :attr:`Searched.states`)."""
+    """Verification backend that decided a liveness verdict (defines :attr:`Searched.states`)."""
 
     SEARCH = "search"
     """Explicit-state BFS (:attr:`Searched.states` counts stored states)."""
@@ -820,11 +811,11 @@ class LivenessBy(StrEnum):
     HISTORIES = "histories"
     """History-cut walk for uncertified single-round-key protocols (:mod:`charter.verifier.constraints.histories`; counts cuts + sets)."""
     ONE_PATH = "one path"
-    """Fully certified chain on one child per parent (record 0024, :class:`~charter.verifier.constraints.sets.ChainBy`; counts examined sets)."""
+    """Fully certified chain on one child per parent (:class:`~charter.verifier.constraints.sets.ChainBy`; counts examined sets)."""
     ONE_CHILD_OF_THE_TASK = "one child of the task"
     """Task-certified chain with one task child and full lower degrees (counts examined sets)."""
     SERIES = "series"
-    """Lazy capacity series for chains or two sibling kinds (record 0025, :func:`~charter.verifier.constraints.sets.chain_liveness`; counts examined sets)."""
+    """Lazy capacity series for chains or two sibling kinds (:func:`~charter.verifier.constraints.sets.chain_liveness`; counts examined sets)."""
 
 
 @dataclass(frozen=True)
@@ -978,19 +969,18 @@ class Liveness:
 
 
 MAX_STATES = 50_000
-"""Default deployment verification budget (states for BFS; candidate supports/sets for constraints, record 0021).
+"""Default deployment verification budget (states for BFS; candidate supports/sets for constraints).
 
-Calibrated above the 35,962 states measured for ``Development`` at 4 rounds
-(issue 103, step 4), the largest proved protocol in the repository.
+Calibrated above the 35,962 states measured for ``Development`` at 4 rounds, the
+largest proved protocol in the repository.
 """
 
 
 class NoVerdict(ValueError):
     """Raised when explicit-state search encounters a store refusal prior to any conflict.
 
-    Such refusals contradict the draft's invariant for safe protocols
-    (paragraphs after R-13.3-1 and R-13.4-5). Subclasses ``ValueError`` so
-    protocol application rejects the protocol with this diagnostic.
+    Subclasses ``ValueError`` so protocol application rejects the protocol with
+    this diagnostic.
 
     Attributes:
         protocol: Name of the protocol being verified.
@@ -1014,44 +1004,42 @@ def verdicts(protocol: Protocol, *, max_states: int) -> tuple[Safety, Liveness]:
     """Compute LoST safety and liveness verdicts for ``protocol`` within ``max_states``.
 
     Dispatches covered protocols (:func:`~charter.verifier.constraints.machine.coverage`)
-    to the constraint verifier (record 0021) and falls back to explicit-state
-    BFS (:func:`search`) for uncovered protocols.
+    to the constraint verifier and falls back to explicit-state BFS (:func:`search`)
+    for uncovered protocols.
 
     Explicit-state fallback rules:
-        * *Safety* (R-17A-1): any conflict yields ``UNSAFE``. ``NOT_NEEDED``
-          searches 1 enactment; ``PROVED`` searches rounds ``1 .. safety_top``
-          with symmetry reduction (the study, "Enabling by absence") and yields
-          ``SAFE`` on completion; ``ARGUED`` yields ``BOUNDED``
-          (``ARGUED_NUMBER``); ``NONE`` searches 1–2 rounds and yields
-          ``BOUNDED`` (``NO_NUMBER``). Finite key bounds clamp to domain size.
-        * *Liveness* (R-17A-3; proved in "Liveness: the bound, proved" and
-          "The lemma, the renaming and the values, proved", record 0019):
+        * *Safety*: any conflict yields ``UNSAFE``. ``NOT_NEEDED`` searches 1
+          enactment; ``PROVED`` searches rounds ``1 .. safety_top`` with
+          symmetry reduction and yields ``SAFE`` on completion; ``ARGUED``
+          yields ``BOUNDED`` (``ARGUED_NUMBER``); ``NONE`` searches 1–2 rounds
+          and yields ``BOUNDED`` (``NO_NUMBER``). Finite key bounds clamp to
+          domain size.
+        * *Liveness*:
             1. ``Basis.NONE``: ``NOT_LIVE`` (exact, empty run) if
-               :func:`~charter.verifier.history.never_together` holds (record
-               0022), else ``BOUNDED`` (``NO_NUMBER``).
+               :func:`~charter.verifier.history.never_together` holds, else
+               ``BOUNDED`` (``NO_NUMBER``).
             2. Any safety conflict: ``BOUNDED`` (``NOT_SAFE``).
             3. Any exact failure in a finished pass: ``NOT_LIVE`` (``EXACT``).
             4. ``Basis.NOT_NEEDED``: ``LIVE`` if no limited state, else
                ``BOUNDED`` (``NO_NUMBER``).
             5. ``Basis.PROVED``: rounds ``1 .. min(|k|, 1 + 2*D)``; exact
-               failure, then bound failure (Claim B), else ``LIVE`` at the
-               final limit (Claim A).
+               failure, then bound failure, else ``LIVE`` at the final limit.
             6. ``Basis.ARGUED``: exact failures only, else ``BOUNDED``
                (``ARGUED_NUMBER``).
             7. Budget exhaustion: ``BOUNDED`` (``BUDGET``).
 
-    Constraint-verifier dispatch (record 0021):
+    Constraint-verifier dispatch:
         * Single level / single round key: safety via
           :func:`~charter.verifier.constraints.safety.safety` for ``1 .. safety_top``;
           once ``SAFE``, liveness via :func:`~charter.verifier.constraints.sets.one_enactment`
           (no round key), :func:`~charter.verifier.constraints.sets.one_round` (if
           :func:`~charter.verifier.constraints.autonomy.disturbance` returns ``None``),
           or :func:`~charter.verifier.constraints.histories.liveness`.
-        * Multi-key chain (record 0024): safety via
+        * Multi-key chain: safety via
           :func:`~charter.verifier.constraints.safety.series`; once ``SAFE``,
           liveness via :func:`~charter.verifier.constraints.sets.one_child`
           (``ONE_PATH``, ``ONE_CHILD_OF_THE_TASK``, or ``SERIES``).
-        * Two sibling kinds (record 0025): safety via
+        * Two sibling kinds: safety via
           :func:`~charter.verifier.constraints.safety.series` (both kinds raised
           together); once ``SAFE``, liveness via
           :func:`~charter.verifier.constraints.sets.chain_liveness` (``SERIES``).

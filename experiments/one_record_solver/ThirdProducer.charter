@@ -1,5 +1,0 @@
-protocol ThirdProducer {
-      roles { a: Agent; b: Agent; c: Agent; }
-      bindings { id: String @key @external; p: String; }
-      messages { a -> b.X { in id; out p; } c -> b.Y { in id; out p; } }
-    }

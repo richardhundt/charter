@@ -116,10 +116,8 @@ def test_limits_must_be_given(rounds: int, max_states: int) -> None:
 
 
 def test_the_search_reads_the_rules_from_history() -> None:
-    """No engine, tuple space or verifier: the rules are ``history``'s, the
-    number ``rounds``'s; key integrity is the model's rule; ``identity`` writes
-    a value in the texts of a run, whose words are ``runs``'s; for a covered
-    protocol both verdicts are the ``constraints``' (record 0021)."""
+    """Search imports only the model and verifier modules: ``history``,
+    ``rounds``, ``runs``, ``synthetic``, and ``constraints``."""
     source = (ROOT / "src/charter/verifier/search.py").read_text()
     imports = [line.split()[1] for line in source.splitlines() if line.startswith(("from charter", "import charter", "from ."))]
     assert imports == [

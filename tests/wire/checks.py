@@ -1,37 +1,15 @@
-"""What the verdict tests share: the replay of a run with
-:mod:`charter.verifier.history` alone, and the verdicts the search, the oracle,
-gives (record 0021).  Read by ``test_safety.py``, ``test_liveness.py`` and
-``test_generated.py``; a module with no tests of its own.
+"""Shared verdict-test helpers: run replay with :mod:`charter.verifier.history`
+alone, oracle search comparisons, and vector generators for chains and two
+sibling round kinds.  Read by ``test_safety.py``, ``test_liveness.py``,
+``test_generated.py``, ``test_chains.py``, ``test_chain_safety.py``,
+``test_chain_liveness.py``, and ``test_one_child.py``.
 
-For a chain of keys (record 0024, issue 114 step 1), the graph of the
-machine with nested rounds at fixed capacities (:func:`machine_graph`), and
-the same graph by the rules as code (:func:`rules_graph`), read by
-``test_chains.py``.  ``python -m tests.wire.checks``
-writes ``vectors/chains.json`` (:func:`write_chains`).
+CLI vector writers:
 
-For the safety of a chain (issue 114 step 2), the whole result of
-:func:`charter.verifier.constraints.safety.series` as ``vectors/chain_safety.json``
-holds it (:func:`series_result`), read by ``test_chain_safety.py``;
-``python -m tests.wire.checks safety`` writes the file (:func:`write_chain_safety`).  The same for two
-kinds of round under one task (record 0025, issue 135 step 2), and the
-result of :func:`charter.verifier.constraints.safety.safety` at fixed capacities of
-two kinds (:func:`safety_result`).
-
-For the liveness of a chain (issue 114 step 3), the whole result of
-:func:`charter.verifier.constraints.sets.chain_liveness` and of
-:func:`~charter.verifier.constraints.sets.chain_judgement` as
-``vectors/chain_liveness.json`` holds them, read by
-``test_chain_liveness.py``;
-``python -m tests.wire.checks liveness`` writes the file
-(:func:`write_chain_liveness`).  The same for two kinds of round under one
-task (record 0025, issue 135 step 3).
-
-For the liveness of a chain, the certificate first (issue 114 step 4), the
-whole result of :func:`charter.verifier.constraints.sets.one_child` as
-``vectors/one_child.json`` holds it (:func:`one_child_result`), read by
-``test_one_child.py``;
-``python -m tests.wire.checks one-child`` writes the file
-(:func:`write_one_child`).
+* ``python -m tests.wire.checks`` writes ``vectors/chains.json``
+* ``python -m tests.wire.checks safety`` writes ``vectors/chain_safety.json``
+* ``python -m tests.wire.checks liveness`` writes ``vectors/chain_liveness.json``
+* ``python -m tests.wire.checks one-child`` writes ``vectors/one_child.json``
 """
 
 from __future__ import annotations
@@ -117,9 +95,8 @@ def limits(searches: tuple[Searched, ...]) -> list[int]:
 
 def points(protocol: Protocol) -> bool:
     """Whether the searches of *protocol*'s verdicts are the points of a
-    chain's series (record 0024), each its capacities, a count for each round
-    key: a covered protocol with more than one round key.  Otherwise each is
-    a round limit (:func:`limits`)."""
+    capacity series (one count per round key): a covered protocol with more
+    than one round key.  Otherwise each is a round limit (:func:`limits`)."""
     covered = coverage(protocol)
     return isinstance(covered, Covered) and len(covered.round_keys) > 1
 
@@ -293,9 +270,8 @@ def safety_top(protocol: Protocol) -> int:
 
 
 SLOW_ORACLE = frozenset({"rounds.json:Development", "safety.json:SlowA"})
-"""The protocols of the vectors whose comparison against the search takes
-over ten seconds, in ``test_safety.py`` and in ``test_liveness.py`` alike
-(measured for issue 118)."""
+"""Vector protocols whose oracle-search comparison takes over ten seconds in
+``test_safety.py`` and ``test_liveness.py``."""
 
 
 def marked(values: Sequence[Any], ids: Sequence[str], slow: Collection[str]) -> list[Any]:
@@ -316,12 +292,9 @@ ORACLE_LAST: dict[str, int] = {
     "safety.json:SlowA": 6,
     "safety.json:SlowB": 2,
 }
-"""For each protocol of the vectors on which the search, the oracle, does not
-finish within 50,000 states at every round limit a comparison asks of it,
-the last round limit at which it does (measured for issue 118).  The
-comparisons against the search run through this limit and no further: the
-search at the next one runs into its limit, and nothing is compared with a
-search that does not finish.  Within it the search must finish."""
+"""For each protocol on which the oracle search does not finish within 50,000
+states at every round limit, the last round limit at which it does.
+Comparisons run through this limit and no further."""
 
 
 def liveness_by_search(
@@ -417,8 +390,8 @@ def two_kinds(protocol: Protocol) -> bool:
 
 def kind_counts(protocol: Protocol) -> tuple[int, ...]:
     """The count ``d_j`` of each of the two kinds of round of *protocol*, as
-    :func:`~charter.verifier.rounds.rounds` gives it in ``keys``; empty when it has
-    none (record 0025)."""
+    :func:`~charter.verifier.rounds.rounds` gives it in ``keys``; empty when
+    it has none."""
     number = rounds(protocol)
     return tuple(c.count for c in number.keys) if number.kinds else ()
 
@@ -890,7 +863,7 @@ def in_order(protocol: Protocol, values: Mapping[str, Any]) -> dict[str, Any]:
     """*values* with its keys in the order in which *protocol* holds its
     parameters, the order of names. A mapping the verifier builds may follow a set's iteration,
     which varies between runs; a vector written from it is in this fixed
-    order, so a vector made anew is byte-identical (issue 117)."""
+    order, so regenerated vectors are byte-identical."""
     order = [p.name for p in protocol.parameters]
     assert set(values) <= set(order), f"{sorted(set(values) - set(order))} are not parameters of {protocol.name}"
     return {k: values[k] for k in order if k in values}

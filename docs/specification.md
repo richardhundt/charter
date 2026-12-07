@@ -313,15 +313,15 @@ Note: Any non-empty record fixes a single value for each entry key, either in `s
 
 Note: Relation to BSPL. BSPL requires only that each message include at least one protocol key (BSPL L₃), and LoST defines a message's key as the subset of protocol keys it carries (LoST III-C). MSG-9 is stricter, rejecting protocols that BSPL permits while preserving the exact semantics of every accepted protocol. In BSPL, an enactment is a binding of all protocol keys (BSPL §2, "Uniqueness"); here, an enactment is identified by a binding of all entry keys, while non-entry keys distinguish rounds or sub-scopes within that enactment (REC-15). The listings in BSPL §3.4.4, BSPL §3.6.2, and LoST Listing 1 satisfy MSG-9; other listings in BSPL have not been checked against this rule.
 
-Note: Expressiveness trade-off. MSG-9 disallows two protocol shapes: (1) a message carrying only a sub-scope key without the entry key (as in `Note` above), which is trivially resolved by adding the entry key as `in`; and (2) independently initiated branches that later join (e.g., `OpenX` minting `x`, `OpenY` minting `y`, and `Cell` taking both as `in`, as in `ForkEntry`), where decentralized per-agent records provide no mechanism to force agents to agree on the pair of entry keys; the author instead mints both entry keys in a single initiating message. In a historical test corpus of 356 protocols evaluated before MSG-9 was enforced, only four violated it (`MissingAbove`, `PairPartial`, `TwoEntries`, `EntryGrid`), all of which were safe only under a single shared record. Of the 20 peer-records analysis protocols, four violate it (`ForkEntry`, `PartialPick`, `HeldEntryStamp`, `Again`).
+Note: Expressiveness trade-off. MSG-9 disallows two protocol shapes: (1) a message carrying only a sub-scope key without the entry key (as in `Note` above), which is trivially resolved by adding the entry key as `in`; and (2) independently initiated branches that later join (e.g., `OpenX` minting `x`, `OpenY` minting `y`, and `Cell` taking both as `in`, as in `ForkEntry`), where decentralized per-agent records provide no mechanism to force agents to agree on the pair of entry keys; the author instead mints both entry keys in a single initiating message.
 
-Basis of the two notes on enactments: proved in `docs/theory/enactment_key_proofs.md`, sections 1 and 4; verified empirically by `experiments/peer_records/way1_checks.py` across bounded walks with per-agent per-enactment records (`way1_checks.txt`) and `experiments/enactment_key/check.py`.
+Basis of the two notes on enactments: proved in `docs/theory/enactment_key_proofs.md`, sections 1 and 4.
 
-Note: Initiating messages (`docs/theory/enactment_key_proofs.md`, section 2). In a protocol with external keys, the entry keys are precisely the external keys, every message takes each external key as `in`, and `seed` supplies their values. In a protocol without external keys, every accepted message either takes every entry key as `in`, or has no input key and mints every entry key; the first message sent in an enactment is always of the latter kind. A message that takes a key as `in` while minting an entry key can never be accepted. Basis: formal proof; verified empirically in `way1_checks.py` (`Ping` of `PingPongChain`, `Half` of `TwoEntryKeys`).
+Note: Initiating messages (`docs/theory/enactment_key_proofs.md`, section 2). In a protocol with external keys, the entry keys are precisely the external keys, every message takes each external key as `in`, and `seed` supplies their values. In a protocol without external keys, every accepted message either takes every entry key as `in`, or has no input key and mints every entry key; the first message sent in an enactment is always of the latter kind. A message that takes a key as `in` while minting an entry key can never be accepted.
 
 Note: First receipt order. A receiver's record may begin with a message other than the initiating message. For example, if `Open` mints `id` and `Use` takes `id` as `in`, and `Use` arrives before `Open`, the receiver's record begins with `Use` (`FirstReceipt`). Because every message carries all entry keys, the receiver's record fixes the enactment identity on its very first slot, regardless of which message arrives first. Thus the first message *sent* in an enactment fixes its entry keys, whereas the first slot inserted into a receiver's record may be any message of that enactment.
 
-Note: Isolation between enactments (`docs/theory/enactment_key_proofs.md`, section 3). For any message whose external keys match the seed, evaluating it against its enactment's record yields the exact same outcome (status word, reasons, collisions, and resolved `in` values) as evaluating it against a combined multi-enactment history with `OUT-7` removed. Thus MSG-9 with per-enactment records neither admits nor excludes any valid execution. Basis: formal proof; verified empirically by `way1_checks.py` and `menus_corpus.py` (33 protocols, 12,845 transactions, and 3,892 received messages compared with zero discrepancies).
+Note: Isolation between enactments (`docs/theory/enactment_key_proofs.md`, section 3). For any message whose external keys match the seed, evaluating it against its enactment's record yields the exact same outcome (status word, reasons, collisions, and resolved `in` values) as evaluating it against a combined multi-enactment history with `OUT-7` removed. Thus MSG-9 with per-enactment records neither admits nor excludes any valid execution.
 
 Note: Routing errors on empty records. An empty record for a protocol without external keys fixes no entry key values and will therefore accept the first message of any enactment (`docs/theory/enactment_key_proofs.md`, section 1(c)). The engine cannot detect if a caller mistakenly passes an empty record for an already active enactment.
 
@@ -760,7 +760,7 @@ Note: These claims belong solely to the verifier identified in `verifier`; this 
 
 Note: Safety and completion quantify universally over all valid seeds, enactment values, and typed transactions. Because parameter domains may be infinite, verifiers rely on symbolic or abstraction techniques rather than exhaustive value enumeration.
 
-Note: Constraining the peer state's enactment value to agree with `seed` on external keys is essential. Any message whose external key mismatches `seed` is refused (OUT-7), so an inconsistent enactment value would block every send and vacuously test whether the first record is done. For example, given external key `t`, required parameter `g`, and message `a -> b.Finish { in t; out g; }`, `seed = {"t": "T"}` completes under enactment value `T` but stalls under `J`. Basis: proved in `docs/theory/peer_completion_proofs.md`, section 2 (`SeedMismatch`); verified empirically by `experiments/peer_completion/check.py`.
+Note: Constraining the peer state's enactment value to agree with `seed` on external keys is essential. Any message whose external key mismatches `seed` is refused (OUT-7), so an inconsistent enactment value would block every send and vacuously test whether the first record is done. For example, given external key `t`, required parameter `g`, and message `a -> b.Finish { in t; out g; }`, `seed = {"t": "T"}` completes under enactment value `T` but stalls under `J`. Basis: proved in `docs/theory/peer_completion_proofs.md`, section 2 (`SeedMismatch`).
 
 Note: Although these definitions analyze a single enactment, enactments are completely isolated: each agent maintains a separate record per enactment, messages of one enactment cannot alter outcomes of another, and messages of distinct enactments never form a second production. Thus single-enactment safety and completion lift directly to multi-enactment runs. Basis: proved in `docs/theory/enactment_key_proofs.md`, sections 3 and 4.
 
@@ -770,7 +770,7 @@ Note: Safety is a structural property of sent messages, independent of the value
 
 Note: Safety guarantees property `UNI-2` (section 9.10): in any safe protocol, no delivery produces `conflict`, and the union of all agents' records forms a valid record of the enactment satisfying section 9.1, ensuring DON-1 is well-defined on it. Basis: proved in `docs/theory/peer_records_proofs.md`, sections 5(a) and 6, and `docs/theory/enactment_key_proofs.md`, section 4.
 
-Note: Safety is strictly stronger than the absence of `conflict` outcomes at runtime. A protocol can produce a second production without any agent observing `conflict`—for example, if two senders transmit conflicting bindings of `p` to different receivers, or transmit equal values. Consequently, runtime engine checks cannot replace static verification (`SplitReceivers`, `docs/theory/peer_records_proofs.md`, section 5(b); verified empirically by `experiments/peer_records/draft_checks.py`).
+Note: Safety is strictly stronger than the absence of `conflict` outcomes at runtime. A protocol can produce a second production without any agent observing `conflict`—for example, if two senders transmit conflicting bindings of `p` to different receivers, or transmit equal values. Consequently, runtime engine checks cannot replace static verification (`SplitReceivers`, `docs/theory/peer_records_proofs.md`, section 5(b)).
 
 Note: Engines do not inspect verdicts; OUT-10 and RCV-5 enforce value-conflict detection on every protocol unconditionally.
 
@@ -778,7 +778,7 @@ Note: Completion is defined only for safe protocols. In an unsafe protocol, sent
 
 Note: Enactment completion depends solely on the set of sent messages, not on which messages have been delivered, since every sent message resides in its sender's record. Basis: proved in `docs/theory/peer_records_proofs.md`, section 6(c), and `docs/theory/peer_completion_proofs.md`, section 1.
 
-Note: Completion status is non-monotonic: sending a message that finishes a round can turn DON-1 from `false` to `true`, while initiating a new round can turn it back from `true` to `false` until that round's required parameters are bound (`UnseenRound`, `docs/theory/peer_records_proofs.md`, section 1(d); verified empirically in `experiments/peer_completion/check.py` with 32 transitions from done to not-done).
+Note: Completion status is non-monotonic: sending a message that finishes a round can turn DON-1 from `false` to `true`, while initiating a new round can turn it back from `true` to `false` until that round's required parameters are bound (`UnseenRound`, `docs/theory/peer_completion_proofs.md`, section 1(d)).
 
 Note: No individual agent is required to know when an enactment is complete (LoST III-G). DON-1 evaluates only the record supplied to it; an agent's local record may report `false` when the enactment is complete, or `true` when another agent has started an unseen round (`Purchase`, `UnseenRound`, `docs/theory/peer_records_proofs.md`, section 6(d)). Determining global completion requires uniting the sent messages of all participating agents (`UNI-2`).
 
@@ -788,20 +788,9 @@ Note: Completion guarantees only that a done state *remains reachable*, not that
 
 Note: Every transaction accepted by an engine corresponds to exactly one message template of its sender (section 9.6). Therefore, in a completing protocol, a done state is always reachable using only template-derived transactions. Basis: proved in `docs/theory/peer_records_proofs.md`, section 8, and `docs/theory/enactment_key_proofs.md`, section 6(a).
 
-Note: Equivalence to LoST liveness. Completion corresponds to BSPL/LoST liveness (Singh 2012, Definition 15) restricted to a single enactment: every reachable state can be extended by further sends and receptions to a complete state. A safe protocol completes if and only if it is live under LoST histories—state-changing transitions and completion coincide one-for-one. This equivalence requires only safety (not the stronger `transfer` check) and applies to full unbounded LoST executions rather than bounded, synchronous, or conflict-halting searches. Basis: proved in `docs/theory/peer_completion_proofs.md`, sections 1 and 2; verified empirically in `experiments/peer_completion/check.py` across 11 protocols and 1,133 states, matching `history.py` on every send, delivery, and `is_done` query.
+Note: Equivalence to LoST liveness. Completion corresponds to BSPL/LoST liveness (Singh 2012, Definition 15) restricted to a single enactment: every reachable state can be extended by further sends and receptions to a complete state. A safe protocol completes if and only if it is live under LoST histories—state-changing transitions and completion coincide one-for-one. This equivalence requires only safety (not the stronger `transfer` check) and applies to full unbounded LoST executions rather than bounded, synchronous, or conflict-halting searches. Basis: proved in `docs/theory/peer_completion_proofs.md`, sections 1 and 2.
 
-Note: Comparison with synchronous single-record execution. Earlier revisions evaluated safety and completion under a single shared record (equivalent to immediate synchronous delivery upon every send). The relationship between asynchronous per-agent peer records (this specification) and synchronous single-record execution is summarized below:
-
-| Relationship | Result | Basis |
-|---|---|---|
-| Safe here ⇒ safe on one record | Every protocol passing `transfer` is safe under a single record. | proved: `docs/theory/safe_and_completes_proofs.md`, sections 5 and 6. |
-| Safe on one record ⇏ safe here | Protocols such as `Order` and `EitherOpens` are safe on a single record yet allow concurrent races across peer records (e.g., buyer cancels while seller ships). | run: `experiments/peer_completion/walk.py` (2 of 62 walked protocols). |
-| Completes here ⇏ completes on one record | `RetryCross` completes under asynchronous peer records (its final message requires two crossing messages) but cannot complete synchronously. | proved: `docs/theory/peer_completion_proofs.md`, section 3(c); `docs/theory/forked_line_proofs.md`, section 2. |
-| Completes on one record ⇏ completes here | `CrossStuck` (below) and its finite-domain variant `CrossStuckFinite` complete synchronously yet deadlock asynchronously. | proved: `docs/theory/peer_completion_proofs.md`, section 4(b); verified empirically in `walk.py` (all 31 peer states), `check.py`, and the reference verifier (`refuted`). |
-| Sufficient condition for agreement | For a safe protocol, asynchronous and synchronous completion coincide if for every message *m* and every message *n* received by *m*'s sender, *n* contains no parameter adorned `out` or `nil` by *m*. (Sufficient, not necessary.) | proved: `docs/theory/peer_completion_proofs.md`, section 4; verified empirically across all 18 matching safe closed walks in `walk.py`. |
-| Finite-enactment protocols | If a protocol admits only finitely many messages per enactment and completes asynchronously, it also completes synchronously; the converse fails (`CrossStuckFinite`). | proved: `docs/theory/peer_completion_proofs.md`, section 4(c). |
-
-Example (`CrossStuck`): Roles `a` and `b` can both act concurrently, with each message forbidding the other; `x` and `y` are nilable and `g` is required.
+Example (`CrossStuck`): A safe protocol can still fail to complete under asynchronous delivery when two mutually guarded messages cross in flight (`x` and `y` are nilable, `g` is required):
 
 ```text
 a -> b.Open { out id; }
@@ -811,15 +800,15 @@ a -> b.G    { in id; in x; nil y; out g; }
 a -> b.G2   { in id; in y; nil x; out g; }
 ```
 
-Under synchronous single-record execution, whichever of `A` or `B` fires first is immediately visible to the other role, allowing `a` to send `G` or `G2` and finish. Under asynchronous peer records, `a` can send `A` and `b` can send `B` concurrently before receiving each other's message; once `B` arrives at `a`, `a` knows both `x` and `y` and can send neither `G` nor `G2`, stranding the enactment. The protocol is safe but does not complete. Adding a reconciliation message `G3` taking both `x` and `y` as `in` restores completion (`CrossMended`).
+Here `a` can send `A` and `b` can send `B` concurrently before receiving each other's message; once `B` arrives at `a`, `a` knows both `x` and `y` and can send neither `G` nor `G2`, stranding the enactment (`docs/theory/peer_completion_proofs.md`, section 4(b)). Adding a reconciliation message `G3` taking both `x` and `y` as `in` restores completion.
 
 ### 8.4 Safety properties and the reference verifier
 
 The fundamental property guaranteed by safe protocols is `UNI-2` (section 9.10), which is a descriptive property (section 1.5) rather than a normative rule.
 
-Note: An earlier property `SAF-1` asserted that mutual visibility of competing output messages (same sender, or each sender is the other's receiver) suffices for safety. That property holds only under synchronous single-record execution and fails under asynchronous peer records; `SAF-1` has been retired and its identifier will not be reused.
+Note: Under asynchronous peer delivery, competing output messages sent by distinct roles can race even when each sender is the other's receiver.
 
-Example (`Order`): `Cancel` and `Ship` both output `outcome` and are mutually visible, yet buyer and seller can send them concurrently before receiving the other's message, producing a second production:
+Example (`Order`): `Cancel` and `Ship` both output `outcome`, so buyer and seller can send them concurrently before receiving each other's message, producing a second production:
 
 ```text
 buyer -> seller.Place  { out id; out item; }
@@ -827,9 +816,9 @@ buyer -> seller.Cancel { in id; in item; out outcome; }
 seller -> buyer.Ship   { in id; in item; out outcome; }
 ```
 
-Basis: verified empirically by `experiments/peer_completion/walk.py` (4 of 13 single-value peer states contain a second production); the reference verifier reports unsafe under LoST histories.
+The reference verifier reports this protocol unsafe under LoST histories.
 
-Note: Sharing the exact same sender remains sufficient to prevent a race between two competing output messages (because an agent always observes its own sends), though no separate named property is defined for this subcase.
+Note: Sharing the exact same sender prevents a race between two competing output messages (because an agent always observes its own sends).
 
 Note: The reference verifier identifies itself as `charter-reference/0.1`. For safety, it records the check name `transfer` in `safe.by`:
 
@@ -858,7 +847,7 @@ Note: The search evaluates all states in which at least one message has been sen
 
 Note: The reference verifier emits `completes.verdict: "not established"` with a diagnostic `why` string in three cases: safety was not established, search exhausted `budget`, or the protocol's key shape has no proved finite round bound.
 
-Basis of reference verifier completion verdicts: (1) Soundness and completeness of each strategy for LoST history liveness are proved in external design notes (`docs/theory/verifying_by_constraints_proofs.md`, `docs/theory/liveness_and_search_proofs.md`, and `docs/theory/how_many_siblings_are_enough.md`, not included in this repository) and in `docs/theory/key_shapes_proofs.md`. (2) Equivalence between LoST history liveness and section 8.3 completion for safe protocols (with enactment values matching `seed` on external keys) is proved in `docs/theory/peer_completion_proofs.md`, section 2. (3) Empirically validated in `tests/verdict/test_peer_verdict.py` across 51 protocols (exhaustive per-enactment peer walks with two values per non-entry key, totaling 5,247 states across closed walks): no protocol marked safe reached a second production; across all 34 protocols with definitive completion verdicts and non-exhausting keys, `proved` and `refuted` matched ground-truth reachability exactly; and every `refuted` witness trace replayed cleanly through the engine. Additional regression coverage is in `tests/wire/test_liveness.py`, `test_chain_liveness.py`, and `test_one_child.py`.
+Basis of reference verifier completion verdicts: (1) Key-shape cutoffs for chains and unbridged siblings are proved in `docs/theory/key_shapes_proofs.md`; the constraint-based LoST liveness reductions are argued and validated empirically against exhaustive walks. (2) Equivalence between LoST history liveness and section 8.3 completion for safe protocols (with enactment values matching `seed` on external keys) is proved in `docs/theory/peer_completion_proofs.md`, section 2. (3) Empirically validated in `tests/verdict/test_peer_verdict.py` across 51 protocols (exhaustive per-enactment peer walks with two values per non-entry key, totaling 5,247 states across closed walks): no protocol marked safe reached a second production; across all 34 protocols with definitive completion verdicts and non-exhausting keys, `proved` and `refuted` matched ground-truth reachability exactly; and every `refuted` witness trace replayed cleanly through the engine. Additional regression coverage is in `tests/wire/test_liveness.py`, `test_chain_liveness.py`, and `test_one_child.py`.
 
 ## 9. The engine
 
@@ -974,7 +963,7 @@ Example (violating REC-20): `Left` is recorded without its output parameter `p`:
  "cells": [{"keys": {}, "values": {}, "messages": ["Left"]}]}
 ```
 
-Note: Rules REC-15 through REC-22 are mutually independent. Basis: proved in `docs/theory/compact_record_proofs.md`, "Independence" (exhibiting a witness record violating each rule alone); verified empirically by `experiments/compact_record/proof_reader/rule_witnesses.py`.
+Note: Rules REC-15 through REC-22 are mutually independent. Basis: proved in `docs/theory/compact_record_proofs.md`, "Independence" (exhibiting a witness record violating each rule alone).
 
 Note: Structural record validation does not provide tamper detection; a forged record can satisfy every rule. Callers requiring integrity protection should sign records or maintain hash chains outside the engine.
 
@@ -1033,7 +1022,7 @@ Note: A slot's row binds every parameter of its message except those adorned `ni
 
 Note: In LoST, each agent maintains a local history of messages it has sent or received (LoST III-A); a single-agent record corresponds directly to that history.
 
-Note: When a single record combines messages from multiple collocated agents, a role immediately sees every message addressed to it as soon as that message enters the record—equivalent to immediate synchronous delivery among collocated roles. This differs from independent per-agent records: a role may become enabled earlier, and a transaction may be refused due to an entry key mismatch from another role's unseen message (`EarlyKnowledge`, `OnlyOpen`, and `ForkEntry` in `docs/theory/peer_records_proofs.md`, section 7; verified empirically by `experiments/peer_records/draft_checks.py`).
+Note: When a single record combines messages from multiple collocated agents, a role immediately sees every message addressed to it as soon as that message enters the record—equivalent to immediate synchronous delivery among collocated roles. This differs from independent per-agent records: a role may become enabled earlier, and a transaction may be refused due to an entry key mismatch from another role's unseen message (`EarlyKnowledge`, `OnlyOpen`, and `ForkEntry` in `docs/theory/peer_records_proofs.md`, section 7).
 
 Note: LoST compares a candidate against stored messages on every shared parameter (Algorithm 3, line 5), deferring conflicting non-key outputs to insertion time (Algorithm 1, lines 8–13). By excluding non-key outputs from `agrees`, a role that has already seen any value for an output immediately knows that output regardless of the candidate's proposed value, causing OUT-8 to return `refused` (`already known`) rather than reaching conflict detection.
 
@@ -1144,7 +1133,7 @@ Note: LoST performs conflict detection during message insertion for both sends a
 
 Note: Conflict detection checks value inequality rather than duplicate production: two distinct messages producing equal values for the same parameter do not trigger `conflict`. Static safety verification (section 8.3) prohibits second productions even when values coincide.
 
-Note: On a single-agent record containing only messages sent or received by the sender, no transaction can ever yield `conflict`: any stored binding for an output parameter makes that parameter known to the sender, so OUT-8 refuses the transaction (`already known`) before OUT-10 is reached. Basis: proved in `docs/theory/peer_records_proofs.md`, section 2; verified empirically by `experiments/peer_records/draft_checks.py` across 20 protocols. This property does not hold for multi-agent shared records (`ThirdProducer` with two producers sharing one record).
+Note: On a single-agent record containing only messages sent or received by the sender, no transaction can ever yield `conflict`: any stored binding for an output parameter makes that parameter known to the sender, so OUT-8 refuses the transaction (`already known`) before OUT-10 is reached. Basis: proved in `docs/theory/peer_records_proofs.md`, section 2. This property does not hold for multi-agent shared records (`ThirdProducer` with two producers sharing one record).
 
 Note: Collision objects intentionally omit the two conflicting values.
 
@@ -1170,7 +1159,7 @@ Note: ENG-2 consults the protocol definition only for entry keys and parameter h
 
 Note: Behavior is defined only for an outcome produced by the first or fifth engine function for the same input record; behavior for arbitrary synthetic outcomes is undefined.
 
-Basis of the uniqueness and placement note: proved in `docs/theory/compact_record_proofs.md`, section 4; verified empirically by `experiments/compact_record/draft_checks.py` and `tests/engine/test_section_9_reading.py`.
+Basis of the uniqueness and placement note: proved in `docs/theory/compact_record_proofs.md`, section 4; verified empirically by `tests/engine/test_section_9_reading.py`.
 
 ### 9.6 Message templates for a role
 
@@ -1191,7 +1180,7 @@ When refusing an unknown role name, the engine returns `{"role": "refused", "rul
 
 Note: Because a record binds each entry key to a single value (section 9.1), any transaction supplying a different value for an already-bound minted entry key would be refused under OUT-7; condition 4 therefore tests the sole value the engine could accept. The template itself omits minted keys from `keys`, leaving the sender to supply them via `supply`.
 
-Note: On a single-agent record, every accepted transaction corresponds to exactly one message template whose `message` and `keys` match the transaction and whose `in` matches the accepted outcome's `in`. Basis: proved in `docs/theory/peer_records_proofs.md`, section 8; verified empirically by `experiments/peer_records/draft_checks.py`.
+Note: On a single-agent record, every accepted transaction corresponds to exactly one message template whose `message` and `keys` match the transaction and whose `in` matches the accepted outcome's `in`. Basis: proved in `docs/theory/peer_records_proofs.md`, section 8.
 
 Note: Conversely, a returned message template does not guarantee that an accepted transaction exists (for example, in `PartialPick`, a message mints two keys where the first key's type has only a single value already sent by that role; see `docs/theory/peer_records_proofs.md`, section 8).
 
@@ -1299,13 +1288,13 @@ Note: By UNI-1, an agent's record—and therefore every engine function result, 
 
 Note: Including the message name in UNI-1 is essential because distinct messages may share identical rows (for example, two messages `A` and `B` both carrying only key `t` yield distinct records: `A` is `duplicate` on the first and `accepted` on the second).
 
-Basis of `UNI-1`: proved in `docs/theory/compact_record_proofs.md`, sections 2 and 3 (also refuting a message-name-free formulation via `NameOnly`); verified empirically by `experiments/compact_record/draft_checks.py` across 2,779 records under three message orderings. Order independence of engine acceptance/refusal decisions was also proved for slot-list records in `docs/theory/peer_records_proofs.md`, section 3.
+Basis of `UNI-1`: proved in `docs/theory/compact_record_proofs.md`, sections 2 and 3 (also refuting a message-name-free formulation via `NameOnly`). Order independence of engine acceptance/refusal decisions was also proved for slot-list records in `docs/theory/peer_records_proofs.md`, section 3.
 
-Basis of `UNI-2`: proved in `docs/theory/peer_records_proofs.md`, sections 5(a) and 6. The bolded condition on equal entry keys is both necessary and sufficient. Verified empirically by `experiments/peer_records/draft_checks.py` across walks of 20 protocols with two values per parameter.
+Basis of `UNI-2`: proved in `docs/theory/peer_records_proofs.md`, sections 5(a) and 6. The bolded condition on equal entry keys is both necessary and sufficient.
 
 Note: Without the equal-entry-keys hypothesis, `UNI-2` fails: in `ForkEntry` (`docs/theory/peer_records_proofs.md`, section 6), no second production occurs across 313 states, yet 40 states yield two distinct entry key bindings across agents.
 
-Note: The condition "no second production is reached" defines safety in section 8.3. The reference verifier's `transfer` check is sound for safety across any number of enactments (thanks to MSG-9 ensuring messages of distinct enactments never share all home or message keys), though not complete: `PartialPick` and `PartialPickW` (`docs/theory/enactment_key_proofs.md`, sections 4(c), 5(a)–(b)) reach no second production across 9 states yet are conservatively rejected by `transfer`. Basis: formal proof; verified empirically by `experiments/enactment_key/check.py`.
+Note: The condition "no second production is reached" defines safety in section 8.3. The reference verifier's `transfer` check is sound for safety across any number of enactments (thanks to MSG-9 ensuring messages of distinct enactments never share all home or message keys), though not complete: `PartialPick` and `PartialPickW` (`docs/theory/enactment_key_proofs.md`, sections 4(c), 5(a)–(b)) reach no second production across 9 states yet are conservatively rejected by `transfer`. Basis: formal proof.
 
 ## 10. Conformance vector format
 

@@ -1,18 +1,18 @@
-"""The constraints against the search on generated covered protocols (record
-0021, issue 109 step 5), over ``vectors/generated.json``.
+"""Constraint verifier compared against oracle search on generated covered
+protocols, over ``vectors/generated.json``.
 
 The vector holds, for each seed of a fixed list, the protocol
 :func:`tests.wire.generated.charter` draws and the verdicts
 :func:`~charter.verifier.search.verdicts` gives it.  For each
 seed: the generator still draws the file's protocol; the verdicts are the
 pinned ones, and every run they report replays with :mod:`charter.verifier.history`
-alone; and the search, the oracle, gives the same verdicts, through the last
+alone; and the oracle search gives the same verdicts through the last
 round limit at which it finishes within :data:`ORACLE_LIMIT` states
 (:data:`ORACLE_LAST` pins it where that is short of the series).
 
-``vectors/generated_outside.json`` holds the family of record 0023's shape
-(:func:`tests.wire.generated.outside`), read alike by both planes; there the
-constraints and the search are compared at one round and at two.
+``vectors/generated_outside.json`` holds the family of protocols with a single
+``@external`` entry key and one minted child (:func:`tests.wire.generated.outside`);
+there the constraints and the search are compared at one round and at two.
 """
 
 from __future__ import annotations
@@ -42,8 +42,8 @@ ORACLE_LIMIT = 20_000
 ORACLE_LAST: dict[int, int] = {2: 2, 7: 2, 37: 1, 68: 2, 100: 4, 830: 1}
 """For each seed on which the search does not finish within
 :data:`ORACLE_LIMIT` at every round limit a comparison asks of it, the last
-round limit at which it does (measured for issue 118).  The comparisons run
-through it and no further; within it the search must finish."""
+round limit at which it does.  The comparisons run through it and no further;
+within it the search must finish."""
 
 
 @cache
@@ -151,16 +151,15 @@ def _outside_verdicts(seed: int) -> tuple[Safety, Liveness]:
 
 
 def test_the_outside_seeds() -> None:
-    """The file of record 0023's family holds its seeds, at the budget."""
+    """The external-entry-plus-child family vector holds its seeds at the budget."""
     assert [c["seed"] for c in OUTSIDE] == list(OUTSIDE_SEEDS)
     assert OUTSIDE_VECTORS["budget"] == BUDGET
 
 
 @pytest.mark.parametrize("case", OUTSIDE, ids=[str(c["seed"]) for c in OUTSIDE])
 def test_the_outside_family(case: dict[str, Any]) -> None:
-    """The generator gives the file's text, of record 0023's shape: proved,
-    the count zero, covered with ``r`` as the round key; the pinned verdicts,
-    and every run reported replays."""
+    """The generator draws the file's text (proved, count zero, covered with
+    ``r`` as the round key); verdicts match the pinned ones and runs replay."""
     seed = case["seed"]
     text = outside(seed)
     assert text.splitlines() == case["protocol"]["charter"]
@@ -224,8 +223,8 @@ def _outside_against_the_search(seed: int) -> tuple[int, ...]:
 
 @pytest.mark.parametrize("case", OUTSIDE, ids=[str(c["seed"]) for c in OUTSIDE])
 def test_the_outside_family_against_the_search(case: dict[str, Any]) -> None:
-    """Record 0023: one round decides; the constraints and the search agree
-    at one round and at two, wherever the search finishes."""
+    """One round decides the external-entry-plus-child shape; constraints and
+    search agree at one round and at two wherever the search finishes."""
     _outside_against_the_search(case["seed"])
 
 

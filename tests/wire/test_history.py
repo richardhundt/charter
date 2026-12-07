@@ -1,6 +1,4 @@
-"""LoST's rules over each role's history (records 0014 to 0016; issue 103,
-step 1), and tasks with their joined enactments (record 0022), over the
-shared vectors.
+"""LoST per-role history rules and joined enactments over ``vectors/history.json``.
 
 ``vectors/history.json`` holds one case per question: a protocol (charter
 text, or a fixture), the instances in each role's history with its initial
@@ -130,7 +128,7 @@ def test_case(case: dict[str, Any]) -> None:
 
 
 def test_every_named_example_is_covered() -> None:
-    """The examples the brief and record 0014's confirmation name."""
+    """Every named protocol example and history query is covered."""
     named = {c["protocol"] for c in VECTORS["cases"]}
     assert {
         "NilShared", "SiblingEnable", "NilMinter", "KnowledgeSpans", "SenderInsert", "ChainedRace", "Race",
@@ -146,8 +144,7 @@ def test_every_named_example_is_covered() -> None:
 
 
 def test_a_task_not_in_the_vector_fails_loud() -> None:
-    """Asking for a binding of the entry keys that is no task of the vector
-    is a defect of the caller (record 0022)."""
+    """Querying an entry-key binding absent from the histories raises ``ValueError``."""
     case = next(c for c in VECTORS["cases"] if c["id"] == "siblingkeys-tasks")
     protocol = _protocol("SiblingKeys")
     no_task = {key: "a value that no message has" for key in protocol.entry_keys()}
@@ -178,9 +175,9 @@ def test_a_candidate_is_an_instance_of_its_message() -> None:
 
 
 def test_the_core_reads_the_protocol_model_and_nothing_else() -> None:
-    """No engine, tuple space or verifier; no store, transport, signing or
-    clock (record 0010).  Beside the model it reads the one equality of values (``charter.model.values``), which itself imports
-    nothing of the package."""
+    """No engine, store, transport, signing, or clock dependencies.  Beside the
+    model it reads only value equality (``charter.model.values``), which itself
+    imports nothing else in the package."""
     source = (ROOT / "src/charter/verifier/history.py").read_text()
     imports = [line for line in source.splitlines() if line.startswith(("import ", "from "))]
     assert [line for line in imports if line.startswith(("from charter", "import charter", "from ."))] == [

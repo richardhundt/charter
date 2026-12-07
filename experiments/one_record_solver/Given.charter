@@ -1,5 +1,0 @@
-protocol Given {
- roles { a: Agent; b: Agent; }
- bindings { t: String @key @external; p: String? @external; q: String; }
- messages { a -> b.Use { in t; in p; out q; } }
-}

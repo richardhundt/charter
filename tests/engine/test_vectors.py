@@ -1,26 +1,19 @@
-"""Vectors for an engine: one function call each, with all its inputs and the
-answer (the specification's section 10; Richard, 2026-11-28: "Yes, one call").
+"""Conformance vectors for an engine: one function call each, with all its
+inputs and expected answer (specification section 10).
 
-``vectors/engine.json`` holds them for an implementation in another language.
-Write it with ``python tests/engine/test_vectors.py --write``.
+``vectors/engine.json`` holds them for implementations in other languages.
+Regenerate with ``python tests/engine/test_vectors.py --write``.
 
-A vector names the protocol, one of the five functions of an engine, the
-inputs of that function, the answer, and the rules of section 9 that it
-tests.  The answer is what the reference engine gives; the file holds it, so
-a change of the engine that changes an answer fails here until the file is
-written again on purpose.  Every rule of section 9 has one or more vectors.
+Each vector names the protocol, one of the five engine functions, its inputs,
+the expected answer, and the section 9 rules it exercises.  Every rule in
+section 9 has one or more vectors.
 
-The three protocols are made for the vectors.  ``Race`` has no safe verdict:
-two roles can each produce the same value, which is what a ``conflict`` needs.
-An engine reads a protocol and asks for no verdict; a loader does that.
-A record has cells since 2026-12-01 (Richard: "Yes, build it"; the
-specification's section 9.1).
-Until 2026-12-01 a fourth, ``TwoOpenings``, had two entry keys that two
-opening messages minted; each message has each entry key now (``MSG-9``), and
-a loader refuses it.  ``Desk`` is for
-agents that each keep a record (Richard, 2026-12-01: "Yes, build it"): it
-has an external parameter that is not a key, two roles that can each produce
-the price, and a message that passes on a value that its sender only read.
+The three protocols are designed for the vectors.  ``Race`` has no safe
+verdict: two roles can each produce the same parameter, exercising
+``conflict``.  An engine reads a protocol without checking verdicts (loaders
+enforce verdicts).  ``Desk`` exercises peer-record receipt semantics: an
+external non-key parameter, two roles that can each produce the price, and a
+message relaying a value its sender only read.
 """
 
 from __future__ import annotations

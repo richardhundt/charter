@@ -1,21 +1,11 @@
 """References: ``Ref<K>`` is a URI with a declared kind.
 
-Decided on 2026-11-24 (``docs/founding.md``, "The language"):
-
-* A reference is a pointer to something that is not carried inline.  Its
-  value is a URI, a string, of any scheme.  The engine checks that it is a
-  URI and compares it by equality; it never looks at the scheme or the path
-  and never follows it.  A caller that wants to pin what is addressed can
-  put a hash in the URI.
-* ``K`` says what is addressed.  It is a kind the charter declares with
-  ``kind K;``, so a mistyped kind is noticed.  No kind is built in, and
-  nothing checks a value against ``K``.
-* A pointer about which nothing is said is the scalar ``URI``.  There is no
-  bare ``Ref``.
-
-On the platform a reference was an object ``{uri, hash?}``, five kinds were built
-in, a ``tag:`` URI had to begin with its kind's path segment, and only
-``tag:``, ``http:`` and ``https:`` were accepted.  None of that is here.
+* A reference is a pointer to something not carried inline.  Its value is a
+  URI string of any scheme.  The engine checks URI syntax and compares by
+  equality without inspecting the scheme or path.
+* ``K`` must be declared with ``kind K;``; no kinds are built in and values
+  are not checked against ``K``.
+* An untyped pointer uses the scalar ``URI``; there is no bare ``Ref``.
 """
 
 from pathlib import Path
@@ -233,7 +223,7 @@ class TestValues:
         "https://example.org/papers/7\n",
         7,
         None,
-    ], ids=["the platform's object form", "the object form with a hash", "no scheme", "empty", "a path alone",
+    ], ids=["object form", "object form with a hash", "no scheme", "empty", "a path alone",
             "a space", "a trailing newline", "a number", "null"])
     def test_what_is_not_a_uri_is_refused(self, value: Any):
         assert not accepts(value, DOCUMENT)

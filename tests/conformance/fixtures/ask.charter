@@ -1,6 +1,6 @@
 roleType User
 /// A question a clerk answers: Ask opens the enactment and only Answer
-/// completes it, so a pipeline step that asks waits on a person (issue 86).
+/// completes it, so a workflow step that asks waits on a person.
 protocol Ask {
   roles {
     client: User;

@@ -21,8 +21,7 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
   "Typing :: Typed",
 ]
-# The package needs nothing but the standard library: the four dependencies
-# that the borrowed code came with are gone.
+# The runtime package uses only the Python standard library.
 dependencies = []
 
 [project.optional-dependencies]

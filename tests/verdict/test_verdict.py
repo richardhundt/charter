@@ -104,10 +104,8 @@ def test_a_verdict_names_its_protocol_its_verifier_and_what_it_found() -> None:
 
 
 def test_two_roles_that_can_each_open_are_not_shown_safe_and_completion_is_not_decided() -> None:
-    """``EitherOpens``: the buyer and the seller can each mint ``id`` before
-    either has the other's message.  Until 2026-12-01 mutual visibility
-    showed it safe on one record.  With a record for each agent it is not
-    safe, and completion is decided for a protocol that is shown safe."""
+    """``EitherOpens``: buyer and seller can each mint ``id`` concurrently.
+    Under peer records it is unsafe, so completion is not established."""
     record = verdict(EITHER_OPENS, max_states=BUDGET)
     assert sorted(record["safe"]) == ["shown", "under_lost"] and record["safe"]["shown"] is False
     assert record["safe"]["under_lost"].startswith("Safety: unsafe: Bid mints 'id'")
@@ -135,10 +133,9 @@ def test_a_protocol_with_one_level_of_keys_is_decided_by_its_sets_of_messages() 
 
 
 def test_a_protocol_that_needs_two_messages_that_cross_is_proved() -> None:
-    """``RetryCross``: ``E`` and ``F`` of one round can cross, and ``Win``
-    needs the two.  Until 2026-12-01 the verdict was for one record, where
-    whichever is sent first blocks the other: ``refuted``.  With a record for
-    each agent the protocol completes."""
+    """``RetryCross``: ``E`` and ``F`` of one round can cross in flight, and
+    ``Win`` requires both.  Under asynchronous peer records the protocol
+    completes (even though a single shared record blocks ``F`` after ``E``)."""
     found = verdict(RETRY_CROSS, max_states=BUDGET)
     assert found["safe"] == {"shown": True, "by": ["transfer"]}
     assert found["completes"] == {"verdict": "proved", "by": ["histories"]}
@@ -305,15 +302,8 @@ def test_a_fixture_loads_exactly_when_its_verdict_shows_it_safe(where: str, prot
 
 
 def test_what_the_fixtures_come_to() -> None:
-    """The count behind the note in ``docs/founding.md``: how many fixtures
-    are shown safe, and what the verdict on completion is for those.  There
-    were 49 fixtures until 2026-11-29; the four that broke key integrity are
-    refused charters since (``MSG-8``), and none of them was shown safe.
-    Until 2026-11-30 completion was proved for 36 of the 44 and refuted for
-    none.  Until 2026-12-01 the verdict was for one record: 44 shown safe.
-    With a record for each agent, 42 are: the two protocols of
-    ``ping-pong-chain.charter`` were shown safe by mutual visibility, and the
-    search with the histories of LoST does not finish for them."""
+    """Fixture corpus verdict counts: 42 of 45 fixtures verify safe (37 proved
+    completing, 5 refuted); the remaining 3 do not verify safe under budget."""
     records = [verdict(protocol, max_states=BUDGET) for _, protocol in CORPUS]
     shown = [r for r in records if r["safe"]["shown"]]
     words = [r["completes"]["verdict"] for r in shown]

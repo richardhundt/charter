@@ -1,16 +1,9 @@
-"""A parameter must be produced, a private one included (the platform's issue 51).
+"""Every non-external parameter must be bound ``out`` by at least one message
+(``MSG-7``, BSPL section 3.3), including ``@private`` parameters.
 
-BSPL, section 3.3: "a parameter that is adorned out in the declaration must
-be out in at least one reference".  The platform held this for a private parameter
-only, the compiler refusing it and the verifier reporting it for a protocol
-document.  Since 2026-11-26 it holds here for every parameter that is not
-``@external`` (``MSG-7`` of the specification): the charter compiler refuses
-the binding at its declaration, and the model
-refuses a protocol document that declares one, so nothing is left for a
-verifier to report.
-
-``vectors/private_production.json`` holds the cases, which keep their
-private note.  Regenerate with::
+Both the charter compiler and the protocol model enforce ``MSG-7``.
+``vectors/private_production.json`` holds the conformance cases. Regenerate
+with::
 
     python tests/wire/test_private_production.py --write
 """

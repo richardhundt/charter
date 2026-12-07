@@ -1,23 +1,17 @@
-"""The engine (``charter.engine``): ``decide``, ``receive``, ``apply`` and ``step``.
+"""The peer-model engine (``charter.engine``): ``decide``, ``receive``, ``apply``, and ``step``.
 
-Decided on 2026-11-25 (``docs/founding.md``, "Direction"): the record is a
-seed and slots; ``decide`` gives one of five outcomes; ``apply`` appends
-the slot of an accepted message; ``step`` is ``apply`` after ``decide``.
-Decided on 2026-12-01 ("The peer model"): each agent keeps its own record; a
-slot is a message with each of its values (its keys, what it read and what
-it produced); an agent receives a message with ``receive``.
+Each agent keeps its own compact cell record; ``decide`` and ``receive`` return
+one of five outcomes; ``apply`` produces the next canonical record; ``step``
+composes ``decide`` and ``apply``.
 
-Three kinds of test:
+Four kinds of test:
 
-* the worked example, each outcome exactly as the specification will show it;
-* the engine held to the reference rules (``charter.verifier.history``, LoST's rules on
-  role histories): on every one-line run of every charter fixture, at a small
-  palette, each transaction gets the outcome the reference rules give, and
-  the engine's record has one slot for each message of the run.  A line is
-  one record for every role, with each message received when it is sent;
-* each rule of the engine that the reference rules do not have: one
-  enactment in a record, the form of a transaction, the form of a record;
-* two agents with a record each: what one sends, the other receives.
+* the worked example, verifying each outcome against the specification;
+* the engine held to LoST history rules (``charter.verifier.history``): on
+  collocated shared-record runs of every charter fixture at a small palette,
+  each transaction matches the reference rules;
+* engine-specific rules: enactment isolation, transaction form, and record form;
+* independent per-agent peer records: what one agent sends, another receives.
 """
 
 from __future__ import annotations
@@ -552,13 +546,9 @@ def test_a_seed_is_a_value_of_its_type_for_each_external_parameter() -> None:
 
 
 def test_a_protocol_with_a_value_no_message_produces_never_reaches_the_engine() -> None:
-    """Found by the proof reader (2026-11-25, ``docs/theory/sealed_values_proofs.md``).
-    In ``Never``, ``p`` is public, not external, and no message produces it,
-    so ``Use``, which reads it, can never be sent.  The engine used to raise
-    ``KeyError`` on it.  Since 2026-11-26 such a protocol is not a protocol
-    (``MSG-7`` of the specification, from BSPL section 3.3): the compiler
-    refuses the charter and the model refuses the protocol in any other
-    form, so the engine is never handed one."""
+    """In ``Never``, ``p`` is non-external and no message produces it (``MSG-7``,
+    BSPL section 3.3), so both compiler and model reject the protocol before
+    the engine ever sees it."""
     with pytest.raises(CharterError, match="Parameter 'p' is not external and no message adorns it out"):
         _one("""protocol Never {
           roles { a: Agent; b: Agent; }
@@ -600,13 +590,12 @@ CORPUS = _corpus()
 
 
 def _walk(protocol: Protocol, wide: int, values: int = 1) -> tuple[int, dict[str, int]]:
-    """Every one-line run of *protocol* by the reference rules, with one
-    value of each entry key, *wide* values of every other key and *values*
-    of each non-key, up to ``CAP`` lines.  At each line, and for each
-    transaction over the palette, the engine's outcome is compared with what
-    the reference rules say of the transaction's completions: the rows that
-    have its message, keys and produced values, with any values for what it
-    reads.  Returns the lines walked and how often each outcome was met."""
+    """Every shared-record (immediate-delivery) run of *protocol* by the
+    reference rules, with one value of each entry key, *wide* values of every
+    other key and *values* of each non-key, up to ``CAP`` runs.  At each
+    record, and for each transaction over the palette, the engine's outcome is
+    compared with what the reference rules say of the transaction's
+    completions.  Returns the runs walked and how often each outcome was met."""
     engine = Engine(protocol)      # made once: it holds the rules of the protocol
     rules = engine.rules
     keys = rules.keys
@@ -782,9 +771,9 @@ EXAMPLES = {
 
 @pytest.mark.parametrize("name", sorted(EXAMPLES))
 def test_the_engine_gives_what_the_reference_rules_give_on_the_proof_examples(name: str) -> None:
-    """The protocols the proofs turn on: a race settled by mutual visibility,
-    a round that reads and tests a task-level value, an unsafe protocol where
-    a conflict is met, and the one that needs the message name in a slot."""
+    """Representative protocols: a round that reads and tests a task-level
+    value, an unsafe protocol where a conflict is reached, and one that
+    requires the message name in a slot."""
     lines, met = _walk(_one(EXAMPLES[name]), 2, values=2)
     assert lines >= 3 and met["accepted"] and met["refused"] and met["duplicate"]
     assert bool(met["conflict"]) is (name == "ThirdProducer")
@@ -945,10 +934,9 @@ def test_a_sent_message_of_the_wrong_form_is_malformed_with_every_problem() -> N
 
 
 def test_a_message_without_an_entry_key_is_no_protocol() -> None:
-    """``MSG-9`` (Richard, 2026-12-01: "So yes, way 1 is the only choice"):
-    each message has each entry key, so that the keys of a message say which
-    enactment the message is of.  A charter with a message that names a round
-    and not the enactment is refused, and no engine is made for it."""
+    """``MSG-9``: each message carries every entry key of the protocol so its
+    keys identify the enactment.  A message naming a round key without the
+    entry key is rejected."""
     with pytest.raises(CharterError, match="MSG-9 at line 7, column 5: Message 'Note' does not have the entry key 'id'"):
         _one("""protocol MissingAbove {
   roles { a: Agent; b: Agent; }

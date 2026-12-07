@@ -1,5 +1,4 @@
-"""The liveness of a chain of keys by the sets (record 0024, issue 114 step 3),
-and of two kinds of round under one task (record 0025, issue 135 step 3), over
+"""Sent-set liveness for key chains and two sibling round kinds, over
 ``vectors/chain_liveness.json``.
 
 The file gives, for the named chains and protocols of two kinds and the safe
@@ -208,7 +207,7 @@ def _messages_of(e: dict[str, Any]) -> list[str]:
 def test_sibling_keys_and_listing14_are_live() -> None:
     """``SiblingKeys`` (counts 2 and 2) is live through its search degrees
     (5, 5), every point finished; Listing 14 with its ``id`` supplied (counts
-    of zero) at its one point (1, 1) (record 0025's confirmation)."""
+    of zero) at its one point (1, 1)."""
     keys = _expect("SiblingKeys")
     assert (keys["kinds"], keys["counts"], keys["report"], keys["search"]) == (["aID", "qID"], [2, 2], [3, 3], [5, 5])
     assert keys["witness"] is None and [p[0] for p in keys["points"]] == [[t, t] for t in range(1, 6)]

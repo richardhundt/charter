@@ -556,17 +556,7 @@ The production verifier and decision records were outside the edit scope. In par
 
 ### Original executable checks
 
-The original checks, fixed-count comparisons and wide cutoff runs below use the pre-0022 revision `cf81099d0582546d32dc761cac34cb3b90b64e65` of `charter.wire`. The independent 0022 pass and the current-library compatibility checks are identified separately below.
-
-From the repository root run the following with the repository interpreter. `check_shapes.py --list` lists the individual cases. The commands use one process at a time.
-
-```sh
-_venv/bin/python -B experiments/key_shapes/check_shapes.py ThreeLevels
-_venv/bin/python -B experiments/key_shapes/palette.py
-_venv/bin/python -B experiments/key_shapes/grid_controls.py
-_venv/bin/python -B experiments/key_shapes/forest_checks.py
-_venv/bin/python -B experiments/key_shapes/ordered_grid.py --check
-```
+The original empirical checks, fixed-count comparisons, and wide cutoff runs summarized below were run offline prior to archiving the experiment harness:
 
 - **Chain, external and sibling cutoffs.** For sibling runs completion came from the experiment's 0022 computation. Ran all 34 individual cases, including six generated plain/gated chains, native finite types and replay of returned reference witnesses. The independent slot walk tried 21 uniform and eight asymmetric palettes. Fourteen uniform runs had a reference graph to compare. All fourteen agreed on presence of a conflict and on whether every qualifying base could complete inside the tested palette. At one name, state, done and good counts agreed too. The other seven reference graph requests refused a joined state. At two names a labeled slot walk can count more states than the reference allocator, which assigns fresh names in first-use order. The `good` counts in cut conflict graphs are finite-graph observations, not a liveness verdict for an unsafe protocol. case runner · slot machine
 - **Examples that distinguish the bounds.** For `ThreeLevels`, two rounds with one leaf each gave 1,059 reachable slot states and no conflict. One round with two leaves gave 407 states and a conflict. The reference returned a replayable conflict even though its larger search hit its state budget. At one name per level, `DoneStuck` had 23 good states out of 31 and a replayable exact failure. In `NestedFinite`, using both Boolean leaves on failing branches prevented a required result in that round. Another parent could still mint the value `false`. Its budget-limited reference verdict remains *bounded*. These checks exercise parent-specific capacity and the distinction between exact, bounded, and by-bound grounds.

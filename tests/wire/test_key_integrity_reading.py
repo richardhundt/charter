@@ -1,15 +1,9 @@
 """Key integrity as section 5.5 of the specification reads, on each fixture.
 
-Each protocol has key integrity, which is the rule ``MSG-8`` of section 5.5.
-``Reading55`` is the two conditions written out as the text reads, from the
-body of a protocol document, with nothing of the model's own check.  It is
-held to the model on each charter fixture, and to the loader's vectors.
-
-These two tests were in ``tests/verdict/test_section_8_safety.py`` until
-2026-12-01, beside tests of sections 8.3 and 8.4 as they were for one record
-of a whole enactment.  That file went with the one-record checks of the
-verifier; ``tests/verdict/test_peer_verdict.py`` holds what a verdict says
-now.
+Each protocol must satisfy key integrity (``MSG-8``, section 5.5).
+``Reading55`` implements the two conditions literally from the protocol
+document body, independent of the model's check, and compares against the
+model on every charter fixture and loader vector.
 """
 
 from __future__ import annotations

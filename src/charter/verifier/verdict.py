@@ -14,8 +14,8 @@ this module builds verdict payloads conforming to that schema:
       "completes": { "verdict": "proved", "by": ["one enactment"] } }
 
 Verdicts assume peer agents that each maintain an independent local record
-(Specification section 9; ``docs/section-8-for-peers.md``): each role acts on
-messages it has sent or received, and messages may arrive arbitrarily late.
+(Specification sections 8.3 and 9): each role acts on messages it has sent or
+received, and messages may arrive arbitrarily late.
 This corresponds to LoST semantics, so both ``safe`` and ``completes`` derive
 from a single call to :func:`charter.verifier.search.verdicts`.
 

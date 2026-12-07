@@ -1,10 +1,9 @@
-"""The mailroom, ported from a fixture of the platform: a role filled by a rule, as a pure function.
+"""The mailroom example: a role filled by a deterministic rule as a pure function.
 
-``examples/mailroom`` holds the charter, the protocol document built from it
-with its verdict, and a mapper for each of the three roles.  The policy role,
-a rule set on the platform, is a pure function of the message templates it is
-shown.  These tests hold the folder to the tools and run both mails through
-the driver.
+``examples/mailroom`` holds the charter, the compiled protocol document with
+its verdict, and a mapper for each of the three roles.  The policy role is a
+pure function of the message templates it is offered.  These tests verify the
+example artifacts and run both mails through the driver.
 """
 
 from __future__ import annotations
@@ -112,9 +111,9 @@ def test_the_policy_is_shown_the_folder_and_the_subject_and_never_the_sender(pro
 
 
 def test_with_charters_fixture_as_it_is_the_policy_is_shown_only_the_folder():
-    """The platform's fixture, where the policy role is told the mail's id and its
-    folder and nothing else: the template has no subject, so the rule cannot
-    be a function of it."""
+    """With the minimal ``mail.charter`` fixture, ``policy`` receives only
+    ``mailId`` and ``folder``: the template omits ``subject``, so a pure
+    mapper cannot compare them."""
     fixture = charter.ail.Charters().compile(FIXTURE.read_text())["Mail"]
     record = charter.engine.Engine(fixture).initial_record({})
     [arrive] = charter.engine.Engine(fixture).enabled(record, "mailer")

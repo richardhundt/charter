@@ -1,6 +1,5 @@
-"""The safety of a chain of keys by constraints (record 0024, issue 114 step
-2), and of two kinds of round under one task (record 0025, issue 135 step
-2), over ``vectors/chain_safety.json``.
+"""Constraint-based safety for key chains and two sibling round kinds, over
+``vectors/chain_safety.json``.
 
 The file gives, for every protocol of ``vectors/rounds.json``, the named
 chains and the named protocols of two kinds, the chain and the kinds
@@ -104,11 +103,10 @@ def test_the_chain_rounds_names(name: str) -> None:
 
 
 def test_what_the_chains_are() -> None:
-    """Every task with rounds of ``rounds.json`` is a chain of depth one, the
-    chains of three keys are the named ones, every chain is proved (record
-    0024) and so are two kinds of round (record 0025), ``OutOfOrder``'s chain
-    is not its order of keys, and two kinds of round or a first key never
-    bound make no chain; the second stays argued."""
+    """Every task with rounds in ``rounds.json`` is a chain of depth one, the
+    chains of three keys are the named ones, every chain and two-kind protocol
+    is proved, ``OutOfOrder``'s chain differs from its protocol key order, and
+    two kinds of round or an unbound entry key make no chain."""
     chains = VECTORS["chains"]
     proved = [n for n in chains if rounds(_protocol(n)).basis is Basis.PROVED]
     chained = [n for n, keys in chains.items() if keys]
@@ -131,8 +129,7 @@ def test_the_kinds_rounds_names(name: str) -> None:
     reads from the messages (:func:`tests.wire.checks.two_kinds`, which does
     not look at the breaches, so ``Sib`` passes it and has no kinds), make no
     chain, and have the basis *proved*, with section 4.1's count of each kind
-    as the count of its key and every pair kept (record 0025, issue 135 step
-    4)."""
+    as the count of its key and every pair kept."""
     protocol = _protocol(name)
     number = rounds(protocol)
     assert list(number.kinds) == VECTORS["kinds"][name]
@@ -145,9 +142,9 @@ def test_the_kinds_rounds_names(name: str) -> None:
 
 
 def test_what_the_kinds_are() -> None:
-    """The protocols of two kinds are ``TwoKinds`` and those named for
-    record 0025; ``ThreeKinds``, with three kinds under one task, is not one,
-    nor any protocol of ``rounds.json``."""
+    """The two-kind protocols are ``TwoKinds`` and the named sibling fixtures;
+    ``ThreeKinds`` (three kinds under one task) and ``rounds.json`` protocols
+    are not."""
     assert [n for n, keys in VECTORS["kinds"].items() if keys] == [
         "TwoKinds", "SiblingKeys", "Listing14", "SiblingGate", "RelayRows", "RelayStop", "AliasTeacher", "AliasBlocker",
     ]
@@ -334,9 +331,8 @@ def _children(run: tuple[Step, ...], key: str) -> set[Any]:
 
 
 def test_three_levels() -> None:
-    """Record 0024's confirmation: a conflict on ``g`` from one round with two
-    steps, found at those capacities; none from two rounds with one step
-    each."""
+    """``ThreeLevels``: a conflict on ``g`` from one round with two steps,
+    found at those capacities; none from two rounds with one step each."""
     found = _series("ThreeLevels")
     assert [x.capacities for x in found.limits] == [(1, 1), (1, 2)]
     assert found.conflict is not None and found.conflict.parameter == "g"
@@ -531,8 +527,8 @@ def test_how_far_the_rules_reach() -> None:
     finishes at the bounds on 10 and at one more child of each parent too on
     4, two of them with a count of 2 or more on some level; on the one of
     those that is safe, no conflict at the bound and none at one more.  Where
-    two levels both count 2 or more none fits (record 0024): there the bound
-    rests on the proof."""
+    two levels both count 2 or more none fits: there the bound rests on the
+    proof."""
     compared = [_compared(n, p) for n, p in _deep()]
     both = [c for c in compared if c.more is not None]
     assert (len(compared), sum(c.bound is not None for c in compared), len(both)) == (51, 11, 4)

@@ -1,33 +1,29 @@
 """Static round-bound analysis for safety and liveness under LoST.
 
 Computes per-key child bounds directly from protocol syntax without state-space
-search, following ``docs/theory/how_many_siblings_are_enough.md`` ("the study",
-specifically its reference function ``structure``). Section and rule numbers
-refer to the 0.4 draft (``docs/agent-protocol-language-spec-v0.4-draft.md``).
-Conformance vectors live in ``tests/wire/vectors/rounds.json``.
+search (see ``docs/theory/key_shapes_proofs.md`` for chain and sibling cutoff
+proofs). Conformance vectors live in ``tests/wire/vectors/rounds.json``.
 
 Key tree:
-    A message's key set comprises all keys it carries regardless of adornment
-    (R-11.1-1). A key's parent is the set of keys taken ``in`` by messages that
-    mint it (``out``). An *entry key* is either ``@external`` or minted by a
-    message taking no keys (R-4.7-3) and has no ancestor. A key minted under an
-    ``@external`` key sits below it (R-4.7-3, e.g., Planning's ``round``).
+    A message's key set comprises all keys it carries regardless of adornment.
+    A key's parent is the set of keys taken ``in`` by messages that mint it
+    (``out``). An *entry key* is either ``@external`` or minted by a message
+    taking no keys and has no ancestor. A key minted under an ``@external`` key
+    sits below it.
 
-Structural conditions (the study, "Are rounds interchangeable?"):
+Structural conditions:
     * *Keys form a tree*: each key is minted under a single parent set; no key
       is an ancestor of itself; every message carrying a key carries all of its
       ancestors. If any key has multiple parent sets or a cycle, further tree
       checks stop because ancestry is ill-defined.
     * *No sibling keys together*: no message carries two keys where neither is
       an ancestor of the other.
-    * *Single home* (record 0013; R-11.5-1, R-11.5-2): enforced earlier by model
-      rule ``MSG-8`` (:class:`~charter.model.integrity.KeyIntegrity`) and assumed
-      here. Each parameter's home (or place per R-11.5-3 if never bound ``out``)
-      is read from the model.
-    * *Minted keys are compared* (R-11.2-2): a semantic invariant assumed by the
-      bounds.
+    * *Single home*: enforced earlier by model rule ``MSG-8``
+      (:class:`~charter.model.integrity.KeyIntegrity`) and assumed here. Each
+      parameter's home is read from the model.
+    * *Minted keys are compared*: a semantic invariant assumed by the bounds.
 
-Per-key count ``D`` for a nested key ``k`` (the study, "The number"):
+Per-key count ``D`` for a nested key ``k``:
     * Candidate pairs ``(p, X)``: some message carrying ``k`` takes ``p`` as
       ``in``, ``p`` is an ancestor key of ``k`` or has its home among ``k``'s
       ancestors, and ``X`` is that message's receiver.
@@ -38,25 +34,23 @@ Per-key count ``D`` for a nested key ``k`` (the study, "The number"):
     * ``D`` is the number of non-excluded candidate pairs.
 
 Bounds for ``k`` (children per **single** parent binding, never a level-wide
-total; record 0024):
-    * Safety: ``1 + D`` (the study, "The number").
+total):
+    * Safety: ``1 + D``.
     * Liveness search: ``max(1 + 2*D, |k|)`` if ``k`` has finite domain size
-      ``|k|``, else ``1 + 2*D`` (the study, "The number", on ``Finite``).
+      ``|k|``, else ``1 + 2*D``.
     * Liveness report: ``max(1 + D, |k|)`` if finite, else ``1 + D``.
-    * The study's unproved formula for the legacy engine is omitted.
 
-Chains (record 0024; ``docs/theory/key_shapes_proofs.md``, section 2.1):
+Chains (``docs/theory/key_shapes_proofs.md``, section 2.1):
     Keys form a chain ``k0, k1, ..., km`` (``m >= 1``) iff no condition is
     breached, ``k0`` is the sole entry key (either ``@external`` or minted by a
     message), and each ``ki`` has ancestors ``{k0, ..., k(i-1)}``. Every message
     then carries a chain prefix, either reading it whole or minting ``ki`` under
     ``k0..k(i-1)``. :attr:`Rounds.chain` lists ``k1..km`` in depth order (which
-    may differ from protocol key order); a single task+round protocol (including
-    record 0023) is a chain of depth 1. The count above equals section 2.1's
-    ``D_i``. Basis is :attr:`Basis.PROVED` (safety proved in section 2.2;
-    liveness in section 2.3).
+    may differ from protocol key order); a single task+round protocol is a chain
+    of depth 1. The count above equals section 2.1's ``D_i``. Basis is
+    :attr:`Basis.PROVED` (safety proved in section 2.2; liveness in section 2.3).
 
-Two kinds of round (record 0025; ``docs/theory/key_shapes_proofs.md``, section 4.1):
+Two kinds of round (``docs/theory/key_shapes_proofs.md``, section 4.1):
     A single entry key (``@external`` or minted) with exactly two child keys,
     each minted under the entry key alone. :attr:`Rounds.kinds` lists both in
     protocol key order. Each kind uses section 4.1's count ``d_j``: all pairs
@@ -66,17 +60,18 @@ Two kinds of round (record 0025; ``docs/theory/key_shapes_proofs.md``, section 4
     Safety bound is ``1 + d_j``, liveness search ``1 + 2*d_j``, liveness report
     ``1 + d_j`` per task. Basis is :attr:`Basis.PROVED`.
 
-Proof basis (:class:`Basis`; the study, "Key shapes"):
+Proof basis (:class:`Basis`):
     * ``PROVED``: one entry key with one child key, a chain, or two kinds.
     * ``ARGUED``: any other tree under a single entry key.
     * ``NONE``: at least one structural condition is breached.
-    * ``NOT_NEEDED``: every message carries all protocol keys (except the record
-      0023 shape below). Because ``MSG-9`` requires every message to carry all
-      entry keys and ``MSG-7`` requires non-``@external`` keys to be minted,
-      flat protocols are ``NOT_NEEDED`` and multi-entry protocols with nested
-      keys breach ``SIBLINGS``. Shapes rejected by the model are unhandled here.
+    * ``NOT_NEEDED``: every message carries all protocol keys (except the
+      single ``@external`` entry key + minted child shape below). Because
+      ``MSG-9`` requires every message to carry all entry keys and ``MSG-7``
+      requires non-``@external`` keys to be minted, flat protocols are
+      ``NOT_NEEDED`` and multi-entry protocols with nested keys breach
+      ``SIBLINGS``. Shapes rejected by the model are unhandled here.
 
-Record 0023 exception:
+Single ``@external`` entry key with one child:
     Two keys where the sole entry key is ``@external`` and the second is minted
     under it, with every message carrying both: classified ``PROVED`` (count 0;
     ``docs/theory/key_shapes_proofs.md``, part 3) rather than ``NOT_NEEDED``. If
@@ -84,12 +79,10 @@ Record 0023 exception:
     ``NOT_NEEDED``.
 
 Note on ``NOT_NEEDED``:
-    This classification is derived here rather than in the study. If every
-    message carries every key, distinct enactments disagree on a universally
-    carried key, so instances from different enactments never agree or collide
-    under R-11.2-1 and R-13.4-3; a single enactment suffices and tree/sibling
-    checks are skipped. Messages carrying no key are already rejected by the
-    model (R-11.1-2, record 0020).
+    If every message carries every key, distinct enactments disagree on a
+    universally carried key, so instances from different enactments never agree
+    or collide; a single enactment suffices and tree/sibling checks are skipped.
+    Messages carrying no key are already rejected by the model.
 """
 
 from __future__ import annotations
@@ -104,16 +97,16 @@ from charter.verifier.synthetic import domain_size
 
 
 class Basis(StrEnum):
-    """Theoretical justification backing the computed round bounds (the study, "Key shapes")."""
+    """Theoretical justification backing the computed round bounds."""
 
     PROVED = "proved"
-    """Formally proved: one entry key with one child (including record 0023), a chain (record 0024), or two kinds (record 0025)."""
+    """Formally proved: one entry key with one child, a chain, or two sibling kinds."""
     ARGUED = "argued"
     """Supported by informal argument only: any other single-root key tree."""
     NONE = "none"
     """No bound available: at least one structural condition is breached."""
     NOT_NEEDED = "not needed"
-    """Every message carries every key (excluding record 0023); enactments are isolated."""
+    """Every message carries every key (excluding an ``@external`` entry key with one child); enactments are isolated."""
 
 
 class Breach(StrEnum):
@@ -315,7 +308,7 @@ class _KeyTree:
         return self._result(Basis.PROVED if proved else Basis.ARGUED, counts, chain, kinds)
 
     def _round_key_under_an_external_key(self) -> bool:
-        """Return whether the protocol matches the record 0023 shape (one ``@external`` entry key with one child)."""
+        """Return whether the protocol has one ``@external`` entry key with a single minted child."""
         return (
             len(self.keys) == 2 and len(self.entry) == 1 and self.entry[0] in self.external
             and [self.parents[k] for k in self.inner] == [{frozenset(self.entry)}]
@@ -381,7 +374,7 @@ def round_keys(protocol: Protocol) -> tuple[str, ...]:
     """Return the non-entry (round) keys of ``protocol`` in protocol key order.
 
     Returns an empty tuple for single-level protocols. Every per-key round
-    vector attached to a verdict follows this ordering (issue 114, step 5).
+    vector attached to a verdict follows this ordering.
     """
     entry = rounds(protocol).entry
     return tuple(p.name for p in protocol.parameters if p.key and p.name not in entry)

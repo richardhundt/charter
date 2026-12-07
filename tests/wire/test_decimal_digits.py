@@ -1,11 +1,11 @@
-"""A Decimal may declare its digits (record 0030), on the shared vector.
+"""Parameterized ``Decimal(p, s)`` declarations on the conformance vector.
 
 ``vectors/decimal_digits.json`` holds a protocol with ``amount:
 Decimal(12, 2)`` in charter and as a document, its hash beside the same
 protocol with a plain ``Decimal``, the message schema of ``Decimal(12, 2)``,
 values accepted (with the value bound) and refused, the patterns of other
-digits, the declarations at the largest precision (record 0032) with their
-schemas, and declarations refused with their texts.
+digits, the declarations at maximum precision (38) with their schemas, and
+refused declarations.
 """
 
 from __future__ import annotations
@@ -126,7 +126,7 @@ def test_the_engine_keeps_the_places_and_two_spellings_are_one_message() -> None
 
 @pytest.mark.parametrize("case", V["largest"], ids=lambda c: f"Decimal({c['precision']}, {c['scale']})")
 def test_the_largest_precision_compiles_and_loads(case: dict[str, Any]) -> None:
-    """Record 0032: a precision of 38 is a type in charter and in a document."""
+    """A precision of 38 is valid in both charter syntax and protocol documents."""
     digits = {"precision": case["precision"], "scale": case["scale"]}
     from_charter = Charters().compile(_charter(f"Decimal({case['precision']}, {case['scale']})"))["Priced"]
     from_document = Protocol.from_body(_document({"type": "scalar", "name": "Decimal", **digits}))

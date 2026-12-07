@@ -1,14 +1,14 @@
 # Peer Records: Problem Statement
 
-Problem statement for the peer-record engine defined by [section-9-for-peers.md](../section-9-for-peers.md) over sections 5.5 and 9 of [specification.md](../specification.md). See [peer_records_proofs.md](peer_records_proofs.md) for the formal proofs and counterexamples.
+Problem statement for the peer-record engine defined in sections 5.5 and 9 of [specification.md](../specification.md). See [peer_records_proofs.md](peer_records_proofs.md) for the formal proofs and counterexamples.
 
 ## What is being considered
 
-In the single-record model, one record is kept per enactment and its keeper sequences the messages. Without a sequencer, each agent keeps a record of the messages that it sent and the messages that it received, decides what it can send from that record, and receives a message at any later time. That is BSPL under LoST, and it is model L of [forked_line_proofs.md](forked_line_proofs.md).
+Each agent keeps a record of the messages that it sent and the messages that it received, decides what it can send from that record, and receives messages at any later time, in any order, once or more than once (BSPL under LoST, model L).
 
-Earlier proofs address one line (model S) and one record (sections 8.3 and 9 of [specification.md](../specification.md)); [safe_and_completes_proofs.md](safe_and_completes_proofs.md) proves that the engine of section 9 and S have the same runs of one task. This problem statement asks the same for the peer-record rules and L, and asks whether the records of the agents never disagree, so that their union is a record.
+This problem statement asks whether the peer-record engine rules correspond to model L, whether per-agent records never disagree so that their union is a valid record, and how shared multi-role records and templates behave.
 
-"Completes" is not asked here. It has its own question when section 8.3 is written for this model.
+Completion is addressed separately in [peer-completion-proof-question.md](peer-completion-proof-question.md).
 
 ## The model: the protocol
 
@@ -59,8 +59,6 @@ Values are JSON values of the declared types, each in one normal form. Equality 
 4. `refused`, with reasons (`OUT-8`), when one or more parameter of `m` gives a reason. The rows are those that the sender of `m` has seen. An `in` that the sender does not know for the candidate gives `unknown`. An `out` that the sender knows for the candidate gives `already known`. A `nil` that the sender knows for the candidate gives `must be unknown`.
 5. `conflict` (`OUT-10`): one or more slot of the record collides with the candidate.
 6. `accepted`, with `keys` (each key of `m`), `in` (the value of each input that is not a key, as the sender has seen it) and `out` (each output that is not a key).
-
-There is no step for a minted entry key: `OUT-11` of [mint-once-proof-question.md](mint-once-proof-question.md) is omitted.
 
 **A sent message** has the message name, `keys`, `in` and `out` of an `accepted` outcome.
 
@@ -120,7 +118,7 @@ For each claim: holds, fails, or holds with a correction; the proof or the count
 
 7. **One record for several roles.** Let a set `G` of roles share one record: a send by a role of `G` is decided for the shared record, and a sent message whose receiver is in `G` is delivered to it. Let no reached peer state have a second production. Then each transaction of a role of `G` has the same outcome for the shared record as for a record of that role alone, each role of `G` has the same message templates, and the shared record is at each moment the list of claim 6 (a) for `G`. Say where this fails when there is a second production (candidates `ThirdProducer` and `EitherOpens`), and whether `G` being every role gives exactly the runs of S in which a message is delivered when it is sent.
 
-8. **The templates.** For a reached peer state, a role `r` and a transaction `x` of a message `m` whose sender is `r`: if the outcome for the record of `r`'s agent is `accepted`, the message templates of `r` have exactly one template with the message `m` and with `keys` equal to the `keys` of `x`, and its `in` is the `in` of the outcome. [safe_and_completes_proofs.md](safe_and_completes_proofs.md) (section 8) proves this exactly when no minted key of `x` is an entry key that the record has; statement (4) of `TPL-3` is new and is meant to cover that case (candidate `HeldEntryStamp`). Then say exactly when a template has no transaction with the outcome `accepted`.
+8. **The templates.** For a reached peer state, a role `r` and a transaction `x` of a message `m` whose sender is `r`: if the outcome for the record of `r`'s agent is `accepted`, the message templates of `r` have exactly one template with the message `m` and with `keys` equal to the `keys` of `x`, and its `in` is the `in` of the outcome. `safe_and_completes_proofs.md` (section 8) proves this exactly when no minted key of `x` is an entry key that the record has; statement (4) of `TPL-3` is new and is meant to cover that case (candidate `HeldEntryStamp`). Then say exactly when a template has no transaction with the outcome `accepted`.
 
 9. **What each claim needs.** For each of claims 1 to 8: whether it needs key integrity, equal seeds, and the premise of no second production.
 
@@ -162,7 +160,7 @@ Each is a candidate test case where a claim might fail.
   }
   ```
 
-- **`HeldEntryStamp`** ([safe_and_completes_proofs.md](safe_and_completes_proofs.md), section 8). All four messages are from `a` to `b`, and every parameter is a key: `Seed { out t; }`, `Both { out t; out k; }`, `Start { in t; out r; }`, `Stamp { in t; in r; out k; }`. After `Seed(T)`, `Start(T, 0)`, `Start(T, 1)`, `Stamp(T, 0, K)`: `Stamp(T, 1, K)` is accepted, and with `OUT-11` gone nothing refuses it. Does statement (4) of `TPL-3` give it a template, and no template for `Both`? Claim 8.
+- **`HeldEntryStamp`.** All four messages are from `a` to `b`, and every parameter is a key: `Seed { out t; }`, `Both { out t; out k; }`, `Start { in t; out r; }`, `Stamp { in t; in r; out k; }`. After `Seed(T)`, `Start(T, 0)`, `Start(T, 1)`, `Stamp(T, 0, K)`: `Stamp(T, 1, K)` is accepted. Does statement (4) of `TPL-3` give it a template, and no template for `Both`? Claim 8.
 - **`SplitSeed`**: two agents start with two values of an external non-key `x`, and one sends a message that has `x` as an input. The premise of equal seeds is broken; the delivery is `refused` with `another seed`. Claim 9.
 - **`Purchase`** (LoST, Listing 1). When `Shipper` sends `deliver`, the enactment is complete and `S` has no row with `outcome`. Claim 6 (d).
 - **`UnseenRound`**: `a -> b.Open { out t; out g; }`, `a -> b.StartB { in t; out r; }`, `b -> a.EndB { in t; in r; out v; }`, `a -> c.StartC { in t; out r; }`, `c -> a.EndC { in t; in r; out v; }`, with `g` and `v` required. After `Open`, `StartB` and `EndB` of one round, `b`'s record is done. When `a` has also sent `StartC` of a second round, the list of all the agents is not done. Claim 6 (d). (After `Open` alone, `b`'s record is not done: no binding has a value for `r`.)
@@ -171,7 +169,7 @@ Each is a candidate test case where a claim might fail.
 
 ## Where it is expected to be hard
 
-- Claim 4 (b). L takes the value of each input from the sender. The engine reads it from the sender's rows at the home. [safe_and_completes_proofs.md](safe_and_completes_proofs.md) follows an input backwards on one line; here the witness must be in the sender's own record, and it can be a row where the parameter is under `in`.
+- Claim 4 (b). L takes the value of each input from the sender. The engine reads it from the sender's rows at the home, so the witness must be in the sender's own record, and it can be a row where the parameter is under `in`.
 - Claim 4 (c) and claim 5 (c). The search's conflict of the second kind is a statement about what a role could send. A second production is a statement about what was sent. And the search fixes one value for each entry key.
 - Claim 6 (a) for a key: two slots of two agents that mint the same key with the same value, in a protocol where one role mints it in two rounds.
 - Claim 7 for an entry key. A role of `G` that has not seen the value of an entry key which another role of `G` has: step 2 reads the shared record, and what the role has seen does not have the value.

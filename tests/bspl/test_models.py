@@ -167,9 +167,8 @@ class TestAdornment:
 
 
 class TestWellFormedAsBsplSaysIt:
-    """Two requirements of the BSPL paper that the model did not hold until
-    2026-11-26 (Richard: "Yes, refuse both"): ``PRO-2`` and ``MSG-7`` of the
-    specification."""
+    """Well-formedness rules from BSPL enforced by the model: ``PRO-2`` and
+    ``MSG-7`` of the specification."""
 
     KEY = ParameterDefinition(name="id", key=True)
     OPEN = MessageDefinition(name="Open", sender="a", receiver="b", parameters=[MessageParameter(name="id", adornment=Adornment.OUT)])

@@ -1,10 +1,9 @@
-"""The returns desk, ported from the platform's example: the first workflow run end to end.
+"""The returns desk example: an end-to-end five-role workflow.
 
-``examples/returns-desk`` holds the charter, the protocol document built from
-it with its verdict in the head, and three recorded runs.  These tests hold
-the folder to the tools: the document is what the compiler and the verifier
-produce today, the loader accepts it, and every step of every run gets the
-recorded answer from the engine.
+``examples/returns-desk`` holds the charter, the compiled protocol document
+with its verdict, and three recorded runs.  These tests verify that the
+document matches compiler and verifier output, loads cleanly, and replays
+every step of every run through the engine.
 """
 
 from __future__ import annotations
@@ -50,9 +49,8 @@ def _run(path: Path) -> dict:
 
 
 def test_the_charter_is_charters_but_for_what_was_declared_here():
-    # The borrowed fixture is the platform's charter with the role types declared.
-    # The example differs from it in two ways: the amount declares its
-    # places, and Approve and Reject declare what support decides them on.
+    # The example differs from the base refund fixture in two ways: amount
+    # declares its scale, and Approve/Reject declare the inputs support reads.
     import difflib
 
     fixture = FOLDER.parents[1] / "tests" / "bspl" / "protocols" / "refund.charter"

@@ -22,10 +22,9 @@ holds the text as a string, under ``text``.  The two vectors about the depth
 of nesting hold a text too, so that the file of vectors is itself not
 nested deeper than a document may be.
 
-A document with a wrong form breaks a rule of the specification's section 7,
-``DOC-1`` to ``DOC-17``, and a vector lists that rule (Richard, 2026-11-29:
-"Yes, name DOC rules").  No vector lists ``CONF-1``, which asks for the
-form of section 7 as a whole.
+A document with a wrong form breaks a rule of the specification's section 7
+(``DOC-1`` to ``DOC-17``), and each vector lists that rule.  No vector lists
+``CONF-1``, which asks for the form of section 7 as a whole.
 
 ``vectors/refusals.json`` holds the vectors for an implementation in another
 language.  Write it with ``python tests/wire/test_refusals.py --write``.
@@ -522,9 +521,8 @@ def test_each_text_vector_differs_from_the_good_text_and_only_there() -> None:
 
 
 def test_a_document_nested_64_deep_is_accepted_and_one_nested_65_deep_is_refused() -> None:
-    """The depth of nesting of a document is 64 or less (Richard,
-    2026-11-28: "Yes, exactly 64").  The same answer for the text and for
-    the document handed in as data."""
+    """Maximum document nesting depth is 64 (``DOC-5``), enforced identically
+    for JSON text and parsed data."""
     assert MAX_DEPTH == 64
     by_name = {vector["name"]: vector for vector in VECTORS}
     at_the_limit = by_name["a text nested 64 deep"]
@@ -594,9 +592,8 @@ def test_every_rule_in_a_vector_is_a_rule_of_the_specification() -> None:
 
 
 def test_no_check_names_conf_1() -> None:
-    """``CONF-1`` asks for the form of section 7 as a whole.  A refusal
-    names the rule of that section that the document breaks (Richard,
-    2026-11-29: "Yes, name DOC rules")."""
+    """``CONF-1`` requires section 7 conformance as a whole; refusals always
+    name the specific ``DOC-n`` rule violated."""
     for vector in REFUSED + REFUSED_TEXTS:
         assert "CONF-1" not in vector["breaks"]
     for path in sorted((ROOT / "src" / "charter").rglob("*.py")):
@@ -671,13 +668,11 @@ def _rules_raised_by_each_function() -> list[tuple[str, str, str]]:
 
 
 def test_each_rule_of_sections_5_and_6_has_one_check_named_by_its_identifier() -> None:
-    """A rule, its check and its vector are found by one name: ``MSG-5`` is
-    checked by ``_check_msg_5`` and by no other function (Richard,
-    2026-11-28; the review's M22).  PRO-1 says that a loader refuses what
-    breaks a rule of the section, and has no check of its own.  PRO-4, the
-    form of a name, is ``check_name``.  MSG-1 has two halves: one about a
-    message alone, checked when the message is made, and one about the
-    roles of the protocol."""
+    """Each rule, check, and vector maps by rule ID: e.g., ``MSG-5`` is
+    checked solely by ``_check_msg_5``.  ``PRO-1`` requires rejecting any
+    section 5 violation and has no check of its own.  ``PRO-4`` (identifier
+    grammar) is ``check_name``.  ``MSG-1`` has two halves: one checked on the
+    message alone, and one against the protocol's roles."""
     text = SPECIFICATION.read_text(encoding="utf-8")
     sections = text[text.index("## 5. "):text.index("## 7. ")]
     rules = set(re.findall(r"^\*\*([A-Z]+-[0-9]+)\.\*\*", sections, flags=re.MULTILINE))

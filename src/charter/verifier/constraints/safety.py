@@ -2,27 +2,21 @@
 
 Implements single-limit safety queries (:func:`safety`) and multi-level capacity
 series (:func:`series`) for single-level, single-round-key, chain, and two-kind
-protocols (records 0021, 0024, and 0025). Proofs reside in
-``docs/theory/verifying_by_constraints_proofs.md`` (A3, "Safety search design
-and its limits", "Pruning a first-conflict query by its possible predecessors",
-"Solving the first-conflict question", "Copy symmetry and the last safety
-limit") and ``docs/theory/key_shapes_proofs.md`` (part 2, sections 2.2, 2.4,
-and 4.1). Conformance vectors live in ``tests/wire/vectors/safety.json`` and
+protocols (``docs/theory/key_shapes_proofs.md``, part 2, sections 2.2, 2.4, and
+4.1). Conformance vectors live in ``tests/wire/vectors/safety.json`` and
 ``tests/wire/vectors/chain_safety.json``.
 
 Rival pairs:
-    A safety conflict (R-17A-1, R-17A-8) corresponds to an ordered pair of
-    same-position slots with distinct senders that share an ``out`` parameter,
-    where the first is sent earlier and the second is the final send of the
-    run. For a shared minted key, the second takes the first's key value and
-    its sender must not have observed that value. By copy symmetry (A1; part 2,
-    A2 step 5), the first slot is canonicalized to child index 0 at every step
-    of its path. Pairs are evaluated in ``(first, second)`` slot order. If no
-    parameter has multiple senders, there are no pairs and the protocol is
-    immediately safe (A4, independent of key shape).
+    A safety conflict corresponds to an ordered pair of same-position slots with
+    distinct senders that share an ``out`` parameter, where the first is sent
+    earlier and the second is the final send of the run. For a shared minted
+    key, the second takes the first's key value and its sender must not have
+    observed that value. By copy symmetry (part 2, A2 step 5), the first slot is
+    canonicalized to child index 0 at every step of its path. Pairs are
+    evaluated in ``(first, second)`` slot order. If no parameter has multiple
+    senders, there are no pairs and the protocol is immediately safe.
 
-Possible-predecessor pruning ("Pruning a first-conflict query by its possible
-predecessors"):
+Possible-predecessor pruning:
     * Positive closure (:func:`closure`, Lemma 1): least fixed point adding
       every non-impossible slot send whose inputs all have reached teachers
       (plus its receipt if allowed).

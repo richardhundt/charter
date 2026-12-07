@@ -1,5 +1,5 @@
 {
-  "spec": "@nilable (record 0016; spec 0.4 R-9.11-1 to R-9.11-7): refused on a key, a private and an @external parameter, by the compiler and by the model; nilable under composition only when every member is; \"nilable\": true in the canonical form only when set; completion skips it",
+  "spec": "@nilable parameters: refused on key, private, and @external parameters; optional for completion",
   "cases": [
     {
       "id": "refused-on-a-key",

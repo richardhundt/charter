@@ -1,7 +1,5 @@
-"""Declared parameter types: the structured ``datatype`` on a parameter, its
-lowered ``type``/``format`` view, JSON Schema, value checking through a
-compliant validator (spec 6.10, docs/refs.md section 10), and lossless
-charter round trips (spec sections 6 and 9.7)."""
+"""Declared parameter types: structured ``ParamType`` models, JSON Schema
+generation, value validation, and lossless charter round trips."""
 
 from decimal import Decimal as HostDecimal
 from typing import Any
@@ -48,9 +46,8 @@ def accepts(value: Any, t: ParamType) -> bool:
 
 class TestTheModelHasOnlyTheDeclaredType:
     def test_the_older_type_and_format_pair_is_refused(self):
-        """The platform wrote a type as two strings, ``type`` and ``format``,
-        and converted them.  Here ``type`` is the declared type and nothing
-        is converted: a string is refused, and the class has no ``format``."""
+        """``type`` must be a declared ``ParamType`` (not a raw string), and
+        ``ParameterDefinition`` accepts no ``format`` keyword."""
         with pytest.raises(RuleBroken, match="a parameter type is expected, not 'string'"):
             ParameterDefinition(name="when", type="string")  # type: ignore[arg-type]
         with pytest.raises(TypeError, match="unexpected keyword argument 'format'"):
@@ -74,8 +71,8 @@ def test_text_is_not_a_scalar():
 
 class TestJsonSchema:
     def test_scalars(self):
-        # The pattern is the validity (record 0029); ``x-type`` is an
-        # annotation nothing relies on, and there is no ``format`` (record 0034).
+        # The pattern enforces validity; ``x-type`` is an informational
+        # annotation, and JSON Schema ``format`` is omitted.
         assert json_schema(UUID) == UUID_SCHEMA
         assert json_schema(ScalarType(name=Scalar.DECIMAL)) == DECIMAL_SCHEMA
         assert json_schema(ScalarType(name=Scalar.INTEGER)) == INTEGER_SCHEMA
@@ -285,7 +282,7 @@ protocol Typed {
 
 
 class TestNullIsAValue:
-    """Spec 6.3: present-with-null is a bound fact, distinct from absent."""
+    """Present-with-null is a bound value, distinct from an absent binding."""
 
     SOURCE = """
         roleType User
@@ -308,8 +305,8 @@ class TestNullIsAValue:
     OPEN = Instance("Open", {"id": "00000000-0000-0000-0000-0000004e2d31", "note": None})
 
     def test_null_out_is_known_and_carried_as_an_input(self, notes):
-        """b, which received a null note, knows it: Echo takes it ``in``
-        (record 0014, over b's own history)."""
+        """Role ``b``, having received a null ``note``, knows it and carries it
+        as ``in`` on ``Echo``."""
         b = insert(notes, History(), self.OPEN)
         [echo] = [c for c in enabled_candidates(notes, b, "b") if c.message == "Echo"]
         assert echo.inputs == {"id": "00000000-0000-0000-0000-0000004e2d31", "note": None}

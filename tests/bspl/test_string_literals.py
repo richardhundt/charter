@@ -1,14 +1,8 @@
-"""A string literal in a charter is a JSON string.
+"""Charter string literals follow RFC 8259 JSON string syntax.
 
-Fixed on 2026-11-25 (``docs/founding.md``).  The borrowed grammar read a
-string through Python's ``unicode_escape``, which took the UTF-8 bytes of a
-letter outside ASCII for Latin-1: ``"Größe"`` was read as ``GrÃ¶Ã\\x9fe``,
-in an enumeration's values (so in the schema and the hash) and in a role
-type's body.  The platform's specification leaves literal syntax to the
-implementation; a standard cannot, since two compilers must read the same
-value.  Here a string literal is a JSON string (RFC 8259): every character
-as written, JSON's escapes and no other, no line break inside the quotes.
-The printer writes one.
+Non-ASCII UTF-8 characters are preserved verbatim, only JSON escapes are
+recognized, and unescaped line breaks are rejected; the printer emits matching
+RFC 8259 strings.
 """
 
 from __future__ import annotations

@@ -1,11 +1,9 @@
 """History-cut liveness verification for uncertified single-round-key protocols.
 
-Implements the outer history walk and reductions proved in
-``docs/theory/verifying_by_constraints_proofs.md`` (record 0021; A5–A8,
-"Persistent completion and the liveness searches", "Skipping work in completed
-and independent rounds", and "Implemented reduction at physical history cuts").
-Conformance vectors live in ``tests/wire/vectors/liveness.json``. Assumes the
-protocol has already been proved safe.
+Implements the outer history walk and physical-cut reductions (persistent
+completion, skipping completed/independent rounds). Conformance vectors live in
+``tests/wire/vectors/liveness.json``. Assumes the protocol has already been
+proved safe.
 
 Limit series (:func:`liveness`):
     Iterates round limits ``L = 1 .. top`` (bounded by

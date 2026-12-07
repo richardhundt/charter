@@ -1,12 +1,10 @@
 """Static autonomy certification for single-round-key protocols and key chains.
 
-Determines whether nested rounds can alter task-level message enabling (record
-0021; ``docs/theory/verifying_by_constraints_proofs.md``: "When universal
-liveness reduces to one round", "Implemented autonomy certificate and one-round
-verdict grounds", and "What the certificate tests"), and more generally for a
-key chain whether proper descendants of a position can alter enabling at that
-position (record 0024; ``docs/theory/key_shapes_proofs.md``, part 2, section
-2.5, "Autonomy and one child at every level").
+Determines whether nested rounds can alter task-level message enabling (so
+liveness reduces to one round), and more generally for a key chain whether
+proper descendants of a position can alter enabling at that position
+(``docs/theory/key_shapes_proofs.md``, part 2, section 2.5, "Autonomy and one
+child at every level").
 
 Single-round-key check (:func:`disturbance`):
     Run statically on a safe, covered protocol before liveness search. Either
@@ -20,7 +18,7 @@ Single-round-key check (:func:`disturbance`):
     constraints, and single-start exclusivity). For each non-impossible,
     non-minting task message and each non-``@external`` parameter ``p`` it
     carries that its sender ``X`` can receive as an ``in`` parameter in a round
-    message (rounds cannot bind task-level parameters, record 0013), a round
+    message (rounds cannot bind task-level parameters under ``MSG-8``), a round
     can alter the message's guard only if ``X`` can receive ``p`` in a round
     before observing ``p`` at the task level. Removing the message's own send
     and receipt, all task-level observations of ``p`` at ``X``, and the
@@ -32,7 +30,7 @@ Single-round-key check (:func:`disturbance`):
     :class:`Disturbance`. Messages are inspected in protocol order and
     parameters in message order.
 
-Chain check (:func:`certificate`; issue 114, step 4; section 2.5, "The two
+Chain check (:func:`certificate`; ``docs/theory/key_shapes_proofs.md`` section 2.5, "The two
 possible changes", "Top-down test and proof", "Mints and values"):
     Generalizes the test top-down on the single-path machine (one child per
     parent at each level). Each *level* ``d`` has a child level below it (the

@@ -15,9 +15,8 @@ head or body is changed in one way.
 ``Reading7`` also says which rules of section 7 a body breaks
 (``body_rules``, DOC-7 to DOC-11) and which a head breaks (``head_rules``,
 DOC-13 to DOC-17).  The reference names one rule for a document that it
-refuses.  Where that rule is one of section 7, it is a rule that the text,
-read literally, says is broken (CONF-7; Richard, 2026-11-29: "Yes, name DOC
-rules").
+refuses.  Where that rule is one of section 7, it matches a rule that the
+specification text, read literally, says is broken (``CONF-7``).
 """
 
 from __future__ import annotations

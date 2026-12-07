@@ -1,15 +1,11 @@
 """The mailroom run by a driver: a role filled by a rule, as a pure function.
 
-On the platform the policy role is a rule set: "a mail filed under the folder its
-subject names is urgent".  Here it is a mapper: a pure function from the
-message templates the role may fill to a transaction, or to ``None``.  It
-can decide because the charter says ``Flag`` reads the folder and the
-subject, so its template carries both.  Like the rule, it says only when a
-mail is urgent: for any other mail it makes no move, and the line stops
-there, not done.
-
-The mailer and the sorter are people on the platform; here each is a mapper that
-answers from a small table.
+The policy role enforces one rule: "a mail filed under the folder its subject
+names is urgent".  It is implemented as a mapper—a pure function from the
+message templates the role may fill to a transaction, or to ``None``.  Because
+the charter declares that ``Flag`` reads both ``folder`` and ``subject``, its
+template carries both values.  For non-urgent mail the mapper declines to send
+and execution stops with ``done: false``.
 
     python examples/mailroom/mappers.py          # run two mails
 """

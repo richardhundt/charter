@@ -1,7 +1,7 @@
-/// One blocker of each kind for the engine's tests (issue 97). After Start,
-/// c knows no `id`, so Ask is blocked by its `in` key. After Start, Tell and
-/// Note, Ask is blocked by `in x` (c never learns it), Note by `out x`
-/// (bound) and Skip by `nil x` (a knows it).
+/// One blocker of each kind for engine tests. After Start, c knows no `id`,
+/// so Ask is blocked by its `in` key. After Start, Tell and Note, Ask is
+/// blocked by `in x` (c never learns it), Note by `out x` (bound) and Skip
+/// by `nil x` (a knows it).
 protocol Blockers {
   roles {
     a: Agent;

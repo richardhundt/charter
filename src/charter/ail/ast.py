@@ -61,7 +61,7 @@ class StructExpr:
 
 @dataclass(frozen=True)
 class DecimalExpr:
-    """Parameterized decimal type expression (``Decimal(p, s)``, record 0030).
+    """Parameterized decimal type expression (``Decimal(p, s)``).
 
     ``args`` preserves raw argument tokens prior to compilation, which
     validates that exactly two integer precision/scale arguments are supplied.

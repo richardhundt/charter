@@ -1,19 +1,12 @@
-"""What reads a body checks the JSON kind of every member itself.
+"""Document body readers validate the JSON kind of every member before calling
+model constructors.
 
-Part of the decision of 2026-11-28 (Richard: "Yes, constructors"; the
-review's M2).  A body is read by ``Protocol.from_body`` and the
-``from_body`` of each part of a protocol.  Before one of them makes a value
-of the model, it checks that each member is of the JSON kind the form gives
-it: a string, ``true`` or ``false``, a whole number, a list, an object
-(the functions ``read_...`` of :mod:`charter.model.models`).  A member of
-another kind is refused there, in the words of JSON.  No constructor is
-handed one.
-
-The refusal names the rule of the specification's section 7 that gives the
-member its kind (Richard, 2026-11-29: "Yes, name DOC rules"): ``DOC-7`` for
-a member of the body, ``DOC-8`` for a role, a role type, a parameter or a
-message and for a member of one, ``DOC-9`` for a type and for a member of
-one.
+``Protocol.from_body`` and its component ``from_body`` readers check every
+member's JSON kind (string, boolean, whole number, list, object) via the
+``read_...`` helpers in :mod:`charter.model.models`.  Refusals name the
+specification section 7 rule violated: ``DOC-7`` for top-level body members,
+``DOC-8`` for roles, role types, parameters, and messages, and ``DOC-9`` for
+types.
 
 Before this, the reader checked some members and handed the others to the
 model unchecked.  Measured on the protocol below, each of the 145 members of

@@ -1,33 +1,32 @@
 """Constraint-verifier coverage, event-constraint machine compilation, and run replay.
 
-Implements axioms A1 and A2 from ``docs/theory/verifying_by_constraints_proofs.md``
-(record 0021) and their extensions to chains (record 0024;
-``docs/theory/key_shapes_proofs.md``, section 2.4) and two sibling round kinds
-(record 0025; section 2.4 sibling table). Rule numbers refer to the 0.4 draft.
+Implements the event-constraint machine for single-level, single-round-key,
+key-chain (``docs/theory/key_shapes_proofs.md``, section 2.4), and two sibling
+round-kind (section 2.4 sibling table) protocols.
 
 Protocol coverage (:func:`coverage`):
-    All protocols satisfy key integrity (record 0013; model rule ``MSG-8``). A
-    protocol is covered iff either:
+    All protocols satisfy key integrity (model rule ``MSG-8``). A protocol is
+    covered iff either:
 
     * every message carries the full key set and no message both takes and
       mints a key (single key level), or
     * :func:`~charter.verifier.rounds.rounds` returns :attr:`Basis.PROVED`: a
-      task with rounds (including record 0023's ``@external`` entry key with a
-      single minted child where every message carries both, count 0), a chain
-      of keys (:attr:`~charter.verifier.rounds.Rounds.chain`, record 0024), or
-      two kinds of round (:attr:`~charter.verifier.rounds.Rounds.kinds`, record
-      0025). A task+round protocol whose entry key is neither ``@external`` nor
-      minted is not a chain, so its round key is taken from ``number.keys``.
+      task with rounds (including an ``@external`` entry key with a single
+      minted child where every message carries both, count 0), a chain of keys
+      (:attr:`~charter.verifier.rounds.Rounds.chain`), or two kinds of round
+      (:attr:`~charter.verifier.rounds.Rounds.kinds`). A task+round protocol
+      whose entry key is neither ``@external`` nor minted is not a chain, so
+      its round key is taken from ``number.keys``.
 
     The model already rejects keyless messages, ``nil``-adorned keys, and
-    non-``in`` ``@external`` parameters (record 0026). Uncovered protocols fall
-    back to state-space search.
+    non-``in`` ``@external`` parameters. Uncovered protocols fall back to
+    state-space search.
 
-Event-constraint machine (:class:`Machine`; A1, section 2.4):
+Event-constraint machine (:class:`Machine`; section 2.4):
     Instantiates one task with ``L`` children for the first round key plus
     either nested chain levels ``k1 .. km`` (each with per-parent capacity) or
     a second sibling kind under the task (in protocol key order). Kinds with
-    deeper levels raise ``ValueError`` (undecided by record 0025).
+    deeper levels raise ``ValueError`` (unsupported key shape).
 
     A :data:`Position` is the root-to-node path ``((k, c), ...)`` from the task
     ``()``; positions are laid out in pre-order (task, then each child and its
@@ -269,7 +268,7 @@ class Machine:
         if inner is None and (below or beside is not None):
             raise ValueError("levels below the rounds need a round key")
         if below and beside is not None:
-            raise ValueError("two kinds of round with levels below them: record 0025 does not decide that shape")
+            raise ValueError("two kinds of round with levels below them: unsupported key shape")
         self.protocol = protocol
         self.inner = inner
         self.limit = limit

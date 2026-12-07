@@ -1,18 +1,7 @@
-"""A value of the model is made by its constructor, written out as plain
-steps.
+"""Model constructors validate inputs, normalize list order, and set each
+member once; invalid inputs raise before any object is constructed.
 
-Decided on 2026-11-28 (Richard: "Yes, constructors"; the review's M2).  The
-constructor of each class of the model checks what it is handed, puts a list
-in order, and sets each member once.  When a check fails it refuses and no
-value is made.  Nothing changes a member afterwards.
-
-Before this, a value was first made unchecked by a constructor that the host
-generated, and a hook that ran after it checked the value and replaced some
-of its members, although the value was declared fixed.  That mechanism has
-no counterpart in another language.
-
-The second half of the decision is about the document reader:
-``tests/wire/test_reader_kinds.py``.
+See ``tests/wire/test_reader_kinds.py`` for the companion document-reader checks.
 """
 
 from __future__ import annotations

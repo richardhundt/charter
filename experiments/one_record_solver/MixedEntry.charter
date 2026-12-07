@@ -1,9 +1,0 @@
-protocol MixedEntry {
- roles { a: Agent; b: Agent; }
- bindings { i: "I" @key; j: "J" @key; r: "R" @key; }
- messages {
-   a -> b.Open  { out i; out j; }
-   a -> b.Mixed { in i; out j; }
-   a -> b.Start { in i; in j; out r; }
- }
-}

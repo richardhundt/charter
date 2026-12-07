@@ -1,6 +1,6 @@
 # One Enactment, by Its Entry Keys: Problem Statement
 
-Formal problem statement for enactment separation under rule W (`MSG-9`), based on [section-9-for-peers.md](../section-9-for-peers.md) and [specification.md](../specification.md) (sections 5.5 and 9). The model extends [peer-records-proof-question.md](peer-records-proof-question.md) with rule W and one record per enactment. See [enactment_key_proofs.md](enactment_key_proofs.md) for the formal proofs and counterexamples.
+Formal problem statement for enactment separation under rule W (`MSG-9`), based on [specification.md](../specification.md) and [specification.md](../specification.md) (sections 5.5 and 9). The model extends [peer-records-proof-question.md](peer-records-proof-question.md) with rule W and one record per enactment. See [enactment_key_proofs.md](enactment_key_proofs.md) for the formal proofs and counterexamples.
 
 ## What is being considered
 
@@ -66,8 +66,6 @@ Values are JSON values of the declared types, each in one normal form. Equality 
 5. `conflict` (`OUT-10`): one or more slot of the record collides with the candidate.
 6. `accepted`, with `keys` (each key of `m`), `in` (the value of each input that is not a key, as the sender has seen it) and `out` (each output that is not a key).
 
-There is no step for a minted entry key: `OUT-11` is removed.
-
 **A sent message** has the message name, `keys`, `in` and `out` of an `accepted` outcome.
 
 **The outcome of a sent message** `t` of `m` for a record `R` (`RCV-5`) is the first of these that applies. It reads no role.
@@ -132,7 +130,7 @@ For each claim: holds, fails, or holds with a correction; the proof or the count
 
 ## Candidate counterexamples
 
-Each is given as the messages of a protocol. Unless the text says otherwise, each parameter is a string of any value and no parameter is external. Each charter below is in [way1_candidates.charter](../../experiments/peer_records/way1_candidates.charter), under the name given, and compiles.
+Each is given as the messages of a protocol. Unless the text says otherwise, each parameter is a string of any value and no parameter is external. Each charter below is in `way1_candidates.charter`, under the name given, and compiles.
 
 - **A round mints the entry key** (claim 2; `PingPongChain` of the tests, with shorter names). `id` is an entry key by `Start`. `Ping` has a key among its inputs and mints `id`. Each message has `id`. The expectation is that `Ping` is never accepted.
 
@@ -210,9 +208,9 @@ b -> a.Answer { in t; in limit; in p; out q; }
 
 ## What was run
 
-Experimental checks were run with [way1_checks.py](../../experiments/peer_records/way1_checks.py) using [draft_rules.py](../../experiments/peer_records/draft_rules.py), a reading of the draft's rules that checks no form (not the engine). Bounds: 240 seconds, and for each walk 3,000 states and 150,000 transactions tried. Output is in [way1_checks.txt](../../experiments/peer_records/way1_checks.txt).
+Experimental checks were run with `way1_checks.py` using `draft_rules.py`, a reading of the draft's rules that checks no form (not the engine). Bounds: 240 seconds, and for each walk 3,000 states and 150,000 transactions tried. Output is in `way1_checks.txt`.
 
-The protocols: the 20 from [cases.charter](../../experiments/peer_records/cases.charter), the 8 candidates above in [way1_candidates.charter](../../experiments/peer_records/way1_candidates.charter), and the 9 in `tests/wire/protocols/`. 37 in all. Four do not have rule W, all from `cases.charter`: `ForkEntry`, `PartialPick`, `HeldEntryStamp` and `Again`.
+The protocols: the 20 from `cases.charter`, the 8 candidates above in `way1_candidates.charter`, and the 9 in `tests/wire/protocols/`. 37 in all. Four do not have rule W, all from `cases.charter`: `ForkEntry`, `PartialPick`, `HeldEntryStamp` and `Again`.
 
 For each of the other 33: every state of the model above that is reached with two values of each parameter that is not external, and one value of each external parameter, in any order of deliveries. 24 walks closed, and 9 stopped at a bound.
 

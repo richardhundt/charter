@@ -1,4 +1,4 @@
-"""Message schemas across implementations (spec 6.10, docs/refs.md section 10).
+"""Message JSON Schemas across implementations (``vectors/message_schemas.json``).
 
 Validity is the message schema: a payload is accepted when a compliant JSON
 Schema validator accepts it against the schema of its message, and on no
@@ -9,8 +9,7 @@ derives the same document and accepts the same payloads:
 
 - the conformance ``refund.charter`` and ``render.charter``
   (tests/conformance/fixtures);
-- the Submission example of spec 6.10, with ``kind Reviewer;``
-  (``protocols/submission.charter``);
+- ``protocols/submission.charter`` (with ``kind Reviewer;``);
 - ``protocols/types.charter``, which declares every parameter type: each
   scalar, an optional, an enumeration, a struct, lists, ``Decimal`` and
   ``Ref<K>`` for five declared kinds.  The charter has no map type; ``JSON``
@@ -65,14 +64,12 @@ KEYWORDS = frozenset({
     "enum", "const", "anyOf", "pattern", "minimum", "maximum", "minItems", "maxItems",
     "title", "description", "x-ref", "x-type", "x-precision", "x-scale",
 })
-"""The keywords a message schema may use: those a compliant validator
-enforces and a constrained decoder enforces as well (docs/refs.md section
-10), plus annotations, which nothing relies on: ``x-ref``, naming ``K`` on
-every ``Ref<K>``, and ``x-type``,
-naming the charter scalar (``Decimal``, ``Date``, ``UUID``, ...), with
-``x-precision`` and ``x-scale`` on a ``Decimal(p, s)`` (record 0030).  No
-``format`` or ``contentEncoding`` (record 0034), no ``if``/``then``/``else``,
-no ``oneOf``/``allOf``/``not``, no ``$ref``/``$defs``."""
+"""The keywords a message schema may use: those enforced by both a compliant
+validator and a constrained decoder, plus informational annotations: ``x-ref``
+(naming ``K`` on every ``Ref<K>``), ``x-type`` (naming the scalar), and
+``x-precision`` / ``x-scale`` on ``Decimal(p, s)``.  No ``format`` or
+``contentEncoding``, no ``if``/``then``/``else``, no ``oneOf``/``allOf``/``not``,
+no ``$ref``/``$defs``."""
 
 HASH = "sha256:" + "ab" * 32
 MISSING = object()
@@ -341,12 +338,11 @@ def _patterns(schema: dict[str, Any]) -> list[str]:
 
 
 def test_every_schema_keeps_to_the_keyword_subset():
-    """Every message schema of every vector protocol uses only
-    :data:`KEYWORDS`, and its patterns no group construct (``(?``: no
-    lookaround, no inline flags), so a constrained decoder enforces the same
-    document the validator does (docs/refs.md section 10).  The ``x-``
-    keywords are annotations: ``x-type`` sits on every scalar of
-    :data:`~charter.adapters.json_schema.X_TYPE_SCALARS` and nowhere else."""
+    """Every message schema uses only :data:`KEYWORDS` and its patterns use no
+    group constructs (``(?``: no lookaround, no inline flags), so constrained
+    decoders enforce the same document as JSON Schema validators.  ``x-type``
+    appears on every scalar in :data:`~charter.adapters.json_schema.X_TYPE_SCALARS`
+    and nowhere else."""
     vectors = _vectors()
     assert vectors["keywords"] == sorted(KEYWORDS)
     for entry in vectors["protocols"]:
@@ -370,10 +366,8 @@ def _members(value: Any) -> list[str]:
 
 
 def test_no_message_schema_has_a_format():
-    """Record 0034: a decoder reads ``format`` in place of the pattern, or
-    refuses the schema for one it does not know, so no message schema has
-    ``format`` or ``contentEncoding`` anywhere, whatever the keyword list
-    says."""
+    """Message schemas never emit ``format`` or ``contentEncoding`` (some
+    decoders substitute ``format`` for ``pattern`` or reject unknown formats)."""
     for entry in _vectors()["protocols"]:
         for msg in entry["messages"]:
             found = {"format", "contentEncoding"} & set(_members(msg["schema"]))

@@ -1,6 +1,6 @@
-"""The liveness of a chain of keys, the certificate first (record 0024, issue
-114 step 4; part 2, section 2.5 of ``docs/theory/key_shapes_proofs.md``,
-"Autonomy and one child"), over ``vectors/one_child.json``.
+"""Certificate-first liveness for key chains (part 2, section 2.5 of
+``docs/theory/key_shapes_proofs.md``, "Autonomy and one child"), over
+``vectors/one_child.json``.
 
 The file gives the whole result of
 :func:`charter.verifier.constraints.sets.one_child` for the named chains, the safe

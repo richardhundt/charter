@@ -1,10 +1,8 @@
 roleType User
 roleType Logic
-/// The mailroom's mail as the dogfood found it (issue 68): Arrive binds the
-/// sender and the subject between the mailer and the sorter, and the policy
-/// role is told the mail's id and its folder, never its sender or its
-/// subject.  test_rule_knowledge.py gives File `in subject;` for the policy
-/// role that is told it.
+/// Minimal mailroom protocol: Arrive binds sender and subject between mailer
+/// and sorter, while the policy role receives only mailId and folder (never
+/// sender or subject).
 protocol Mail {
   roles {
     mailer: User;

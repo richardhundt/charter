@@ -1,6 +1,5 @@
-"""The machine with nested rounds, and with two kinds of round under one
-task, against the rules as code (record 0024, issue 114 step 1; record 0025,
-issue 135 step 1), over ``vectors/chains.json``.
+"""Event-constraint machine with nested rounds and two sibling round kinds
+compared against the history rules, over ``vectors/chains.json``.
 
 At fixed capacities, a capacity for each round key at every parent, the
 machine's graph (:func:`tests.wire.checks.machine_graph`) and the graph the
@@ -119,8 +118,8 @@ def test_the_proofs_chains_are_the_proofs() -> None:
 
 
 def test_three_levels() -> None:
-    """Record 0024's confirmation: ``ThreeLevels`` has a conflict from one
-    round with two steps, and none from two rounds with one step each."""
+    """``ThreeLevels`` has a conflict from one round with two steps, and none
+    from two rounds with one step each."""
     counts = {tuple(n for _, n in c["levels"]): c["expect"]["conflicts"] for c in CASES if c["protocol"] == "ThreeLevels"}
     assert counts[(1, 2)] > 0
     assert counts[(2, 1)] == 0
@@ -146,9 +145,9 @@ def test_a_chain_of_depth_one_is_the_task_with_rounds() -> None:
 
 @pytest.mark.parametrize("case", GENERATED, ids=[str(c["seed"]) for c in GENERATED])
 def test_a_generated_chain(case: dict[str, Any]) -> None:
-    """The generator draws the file's text: it passes record 0013 and is a
+    """The generator draws the file's text: it satisfies key integrity and is a
     chain; at each of its capacities the machine and the rules give one
-    graph, the file's numbers."""
+    graph, matching the file's numbers."""
     seed = case["seed"]
     text = chained(seed)
     assert text.splitlines() == case["protocol"]["charter"]
@@ -182,10 +181,10 @@ def test_what_the_family_holds() -> None:
 
 @pytest.mark.parametrize("case", SIBLINGS, ids=[str(c["seed"]) for c in SIBLINGS])
 def test_a_drawn_pair_of_kinds(case: dict[str, Any]) -> None:
-    """The generator draws the file's text: it passes record 0013 and has
+    """The generator draws the file's text: it satisfies key integrity and has
     two kinds of round under its task; at each capacity of
     :data:`~tests.wire.generated.SIBLING_CAPACITIES` that fits its keys'
-    types the machine and the rules give one graph, the file's numbers."""
+    types the machine and the rules give one graph, matching the file's numbers."""
     seed = case["seed"]
     text = siblings(seed)
     assert text.splitlines() == case["protocol"]["charter"]
@@ -238,7 +237,7 @@ def test_two_kinds_beside_each_other() -> None:
     ]
     with pytest.raises(ValueError, match="two kinds, not one key's"):
         _ = m.width
-    with pytest.raises(ValueError, match="record 0025 does not decide that shape"):
+    with pytest.raises(ValueError, match="unsupported key shape"):
         Machine(p, "aID", 1, (("qID", 1),), beside=("qID", 1))
     with pytest.raises(ValueError, match="not two kinds in the protocol's order of keys"):
         Machine(p, "qID", 1, beside=("aID", 1))

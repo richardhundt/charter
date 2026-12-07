@@ -1,15 +1,10 @@
-"""Equality of two values (``charter.model.values``), and the rules that use it.
+"""Cross-language JSON value equality (``charter.model.values``) and the rules
+that depend on it.
 
-Decided on 2026-11-25 (``docs/founding.md``): two values are equal when they
-are of the same JSON type and the same value.  The rules as borrowed compared
-with Python's equality, under which ``True == 1``: with a seed ``p = true``
-of type ``JSON`` both ``Read(true)`` and ``Read(1)`` were enabled, and an
-engine in another language would have disagreed
-(``docs/theory/slot_rebuild_proofs.md``, ``JsonRead``).
-
-The first tests are the definition, case by case.  The rest hold each rule
-that compares values to it: agreement and enablement, insertion, a repeat,
-and completion.
+Two values are equal iff they have the same JSON type and equal values
+(``true != 1``, ``1 == 1.0``).  The first tests verify the definition case by
+case; the rest verify agreement, enablement, insertion, duplicates, and
+completion under it.
 """
 
 from __future__ import annotations

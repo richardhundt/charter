@@ -1,6 +1,0 @@
-protocol Mixed {
- roles { a: Agent; b: Agent; }
- bindings { i: String @key; j: String @key; r: String @key; }
- messages { a -> b.Open { out i; out j; } b -> a.MixedEntry { in i; out j; }
-            a -> b.Start { in i; in j; out r; } }
-}

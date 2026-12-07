@@ -1,5 +1,5 @@
-"""What a JSON number is in a value: an IEEE 754 double (Richard,
-2026-11-27; the number model of RFC 8785, sections 3.1 and 3.2.2.3).
+"""JSON numbers in values follow the IEEE 754 double model (RFC 8785,
+sections 3.1 and 3.2.2.3).
 
 The vectors give JSON **texts**, because the rule is about how a text is
 read.

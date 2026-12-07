@@ -1,5 +1,5 @@
 {
-  "about": "The values of the six string scalars (record 0029, amended by records 0031 and 0034): each type's schema, values it accepts with their normalised forms, and values it refuses. Read by tests/wire/test_scalar_values.py.",
+  "about": "String scalar types (Date, DateTime, Duration, URI, UUID, Bytes): JSON Schema patterns, accepted values with canonical normalized forms, and rejected values. Read by tests/wire/test_scalar_values.py.",
   "types": {
     "Date": {
       "schema": {

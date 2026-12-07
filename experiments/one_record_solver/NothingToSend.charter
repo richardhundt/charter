@@ -1,8 +1,0 @@
-protocol NothingToSend {
-  roles { a: Agent; b: Agent; }
-  bindings { id: String @key @external; x: String; y: String; }
-  messages {
-    a -> b.A { in id; in x; out y; }
-    b -> a.B { in id; in y; out x; }
-  }
-}

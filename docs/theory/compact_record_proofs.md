@@ -50,7 +50,7 @@ In particular, discarding S order is the only loss when the name is retained. Th
 
 ## 3. Why bare rows do not determine the record
 
-[NameOnly](../../experiments/compact_record/proof_reader/cases.charter) is the smallest kind of counterexample. There is one external key and these are the two schemas:
+`NameOnly` is the smallest kind of counterexample. There is one external key and these are the two schemas:
 
 ```text
 a -> b.A { in t; }
@@ -61,7 +61,7 @@ With seed `{"t":"T"}`, both records have `entry={}` and one cell with `keys={}`,
 
 Thus a phrase such as “each row once” in claim 2 counts occurrences via their names. The row alone cannot be turned back into a four-member S slot without knowing its schema. In the actual construction each name is present.
 
-For the corrected UNI-1, two records with matching headers and equal named-row sets decode to the same S slots up to order. Claim 2(b) re-encodes each exactly, and 2(a)'s construction is independent of the order of insertion. Hence the C records are equal. The converse follows by decoding equal C records. The sentence in the full draft also quantifies only from one record to the other. Even with names retained, the empty record's slots are contained in the record with just A(T), with matching headers. Containment in one direction does not give equality. [Draft UNI-1](../record-as-cells.md)
+For the corrected UNI-1, two records with matching headers and equal named-row sets decode to the same S slots up to order. Claim 2(b) re-encodes each exactly, and 2(a)'s construction is independent of the order of insertion. Hence the C records are equal. The converse follows by decoding equal C records. The sentence in the full draft also quantifies only from one record to the other. Even with names retained, the empty record's slots are contained in the record with just A(T), with matching headers. Containment in one direction does not give equality. [Draft UNI-1](../specification.md)
 
 ## 4. Existence and uniqueness after acceptance
 
@@ -73,7 +73,7 @@ Fix Q and its **unchanged protocol and seed**, as ENG-2 explicitly requires. Dec
 
 Encode that valid S successor. Its occurrence set is the old **named** occurrences plus (m,ρ), so existence follows. Uniqueness follows from corrected UNI-1 with the headers fixed. A direct argument against a hidden conflicting value is also instructive. If an old value under p occupied the intended address, C-21 produces an actual old slot carrying it. Equal projected coordinates and the common entry recover equal full homes. A different value would have triggered a collision. An equal value may be reused even when it was previously visible only to another role. Similarly, a new slot cannot require inserting the same name twice at one address: the valid S successor would contradict claim 1. “Preserve a slot” means preserve its name, keys and decoded row. Its containing cell may acquire another name or value.
 
-The unchanged-seed sentence matters. In [NextSeed](../../experiments/compact_record/proof_reader/cases.charter), t is an external key, q an external nonkey. A reads just t and Uses reads t and q. Starting with t=T,q=X, accept A(T). If only the named slot set were prescribed, headers t=T,q=X and t=T,q=Y would both support exactly that A(T). Only the former meets ENG-2. [Draft ENG-2](../record-as-cells.md)
+The unchanged-seed sentence matters. In `NextSeed`, t is an external key, q an external nonkey. A reads just t and Uses reads t and q. Starting with t=T,q=X, accept A(T). If only the named slot set were prescribed, headers t=T,q=X and t=T,q=Y would both support exactly that A(T). Only the former meets ENG-2. [Draft ENG-2](../specification.md)
 
 ## 5. Engine decisions and their order
 
@@ -97,13 +97,13 @@ Two order-sensitive observations remain. ORD-3 enumerates collisions by slot, th
 | BeforeTheFirst | With no slots there are no cells and entry is empty, both with a seeded t and with a minted entry. A seeded t remains available in the seed. A first accepted receipt initializes the minted entries exactly as a first send does. |
 | MintedEntryLate | Every schema carries both entries x and y. A first receipt of Later(X,Y) can precede receipt of Open(X,Y); it sets **both** entries immediately. No later slot can supply an entry previously missing from a nonempty valid record. |
 
-The [candidate charters](../../experiments/compact_record/proof_reader/cases.charter) instantiate all nine situations; BeforeTheFirst uses the empty states of KeysOnly and MintedEntryLate. As a control outside reachable histories, NeitherFirst has M requiring x to produce y, and N requiring y to produce x. Its start has no send, yet a caller-written record holding just M with its required values is structurally valid. It round-trips by §2.
+The candidate charters instantiate all nine situations; BeforeTheFirst uses the empty states of KeysOnly and MintedEntryLate. As a control outside reachable histories, NeitherFirst has M requiring x to produce y, and N requiring y to produce x. Its start has no send, yet a caller-written record holding just M with its required values is structurally valid. It round-trips by §2.
 
 ## Independence of C-15 through C-22
 
 As validation rules on JSON, **none of the eight follows from the other seven**. C-16 repeats a standing assumption if the domain of discourse is restricted in advance to cells having exactly the three specified, correctly shaped fields. That is redundancy with the definition of the input domain; the other seven do not exclude an extra object member. Type and normal-form requirements are also standing assumptions (REC-9 in the full draft). The eight clauses alone are not a type checker.
 
-Here are individual countermodels. They all use the same [CellRules charter](../../experiments/compact_record/proof_reader/rule-witness.charter), the proper protocol hash and external seed {t:T}. X and Y carry t only. Root carries t and produces p; Leaf carries t and p and mints r. Thus D(p) is empty. Write a cell as **(keys, values, names)**. Unless specified, entry is {} and the table lists every cell.
+Here are individual countermodels. They all use the same CellRules charter, the proper protocol hash and external seed {t:T}. X and Y carry t only. Root carries t and produces p; Leaf carries t and p and mints r. Thus D(p) is empty. Write a cell as **(keys, values, names)**. Unless specified, entry is {} and the table lists every cell.
 
 | Omitted rule | Record satisfying all seven others | What that rule uniquely excludes |
 |---|---|---|
@@ -116,11 +116,11 @@ Here are individual countermodels. They all use the same [CellRules charter](../
 | C-21 | ({},{p:P},[X]). | The stored value lies at its proper home but has no carrying slot to support it. |
 | C-22 | ({},{},[X,X]). | Two occurrences of the same name at one address. Even with unique names, permuting a list with two different names would lose canonicity. |
 
-These witnesses avoid relying on a checker's choice of which failure to report first. The [eight-predicate check](../../experiments/compact_record/proof_reader/rule_witnesses.py) compiled the charter and evaluated all eight conditions on all eight records; each failed exactly the indicated predicate. [Results](../../experiments/compact_record/proof_reader/rule-results.txt)
+These witnesses avoid relying on a checker's choice of which failure to report first. The eight-predicate check compiled the charter and evaluated all eight conditions on all eight records; each failed exactly the indicated predicate. `Results`
 
 ## A separate failure in the Python experiment
 
-The written cell rules use typed equality and canonical key maps. The supplied experimental `Cells.cell_at` uses Python dictionary equality, and `Cells._has` compares component values with Python `==`. Python equates `True` and `1`. Under the stipulated JSON semantics, `true` and `1` are distinct legal values of the JSON type. This produces failures in **both directions**. [Experimental lookup](../../experiments/compact_record/draft_checks.py) · [Experimental support test](../../experiments/compact_record/draft_checks.py)
+The written cell rules use typed equality and canonical key maps. The supplied experimental `Cells.cell_at` uses Python dictionary equality, and `Cells._has` compares component values with Python `==`. Python equates `True` and `1`. Under the stipulated JSON semantics, `true` and `1` are distinct legal values of the JSON type. This produces failures in **both directions**. Experimental lookup · Experimental support test
 
 1. **A valid S input is encoded incorrectly.** In JsonRound let t=T and r have type JSON. Send Start(T,true) and Start(T,1). The reference S engine accepts both. C-22 requires two addresses, {r:1} followed by {r:true}, with one Start in each. The experimental encoder groups them in one cell with Start twice, and its own validator reports a C-22 failure. JSON Booleans and numbers can also occur nested inside legal JSON keys; address equality must apply throughout the key map.
 2. **An invalid C input is accepted by the experimental validator.** With the same protocol and seed, put only p=P in {r:1}, and only the message name Report in {r:true}. Report carries p at home {t,r}. Its own address has no p (C-20), and no slot supports p at the numeric address (C-21). The experimental validator reports no broken rule and reads P into the Boolean-addressed slot. The two key maps have different canonical texts, so the written decoder cannot do that.
@@ -129,18 +129,11 @@ Both cases were executed. Address equality in construction, lookup and C-21 supp
 
 ## What was run
 
-The original experiment was rerun on its existing fixtures. It reported **2,779 records, 12,711 slots, zero failures** on its three conversion and comparison checks. Its fifteen malformed-record checks also reported their expected rule identifiers. That corpus did not expose JsonRound. [Baseline output](../../experiments/compact_record/proof_reader/baseline-results.txt)
+The original experiment was rerun on its existing fixtures. It reported **2,779 records, 12,711 slots, zero failures** on its three conversion and comparison checks. Its fifteen malformed-record checks also reported their expected rule identifiers. That corpus did not expose JsonRound. Baseline output
 
-The independent check compared the reference S engine against [draft_checks.py](../../experiments/compact_record/proof_reader/draft_checks.py).
+The independent check compared the reference S engine against `draft_checks.py`.
 
-* [check.py](../../experiments/compact_record/proof_reader/check.py) compiled twelve charters. For eleven it directly enumerated **144 candidate C records**, of which 86 were valid, including twelve nonempty, unreachable NeitherFirst records. For each valid record it read the named rows with an independent, canonical-address decoder, compared the supplied decoder, constructed S in reverse order, and tested re-encoding.
+* `check.py` compiled twelve charters. For eleven it directly enumerated **144 candidate C records**, of which 86 were valid, including twelve nonempty, unreachable NeitherFirst records. For each valid record it read the named rows with an independent, canonical-address decoder, compared the supplied decoder, constructed S in reverse order, and tested re-encoding.
 * It compared 642 typed transaction outcomes, 716 typed receipt outcomes, 172 malformed-envelope outcomes, 86 done answers and 236 role-template sets. All content comparisons agreed on these records. Fifty comparisons exhibited a real change in collision order. All 340 accepted successors preserved the header and named slot set and matched the encoding of the S successor. A directed ORD-5 check also exhibited the change in template order.
-* Directed checks covered the nine candidate situations, equal bare rows with different message names, uniqueness after holding the seed fixed, and the two JsonRound failures. The new comparison used a 50-second alarm and a 1,500-candidate-record cap. The eight countermodels ran separately with a ten-second alarm and exactly eight inputs. All runs were serial. [Full directed and enumeration output](../../experiments/compact_record/proof_reader/results.txt)
+* Directed checks covered the nine candidate situations, equal bare rows with different message names, uniqueness after holding the seed fixed, and the two JsonRound failures. The new comparison used a 50-second alarm and a 1,500-candidate-record cap. The eight countermodels ran separately with a ten-second alarm and exactly eight inputs. All runs were serial. Full directed and enumeration output
 * There is no independent production C engine in this comparison. The existing engine was asked the same questions on the original S rows and the rows decoded from C. The proofs above cover arbitrary valid C input, all typed values and every key shape; the programs exercised the specified finite instances.
-
-To repeat the checks from `experiments/compact_record/proof_reader` with `src` on `PYTHONPATH`:
-
-```sh
-PYTHONPATH=../../../src python -B check.py
-PYTHONPATH=../../../src python -B rule_witnesses.py
-```

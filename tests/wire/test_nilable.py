@@ -1,4 +1,4 @@
-"""``@nilable`` (record 0016; spec 0.4 R-9.11-1 to R-9.11-7).
+"""``@nilable`` parameter rules and completion behavior.
 
 A nilable parameter is public, not a key, and a complete enactment may leave
 it unbound.  It changes nothing but completion.  The compiler refuses it on a
@@ -190,9 +190,7 @@ def _observe(case: dict[str, Any]) -> dict[str, Any]:
 
 def build_vectors() -> dict[str, Any]:
     return {
-        "spec": "@nilable (record 0016; spec 0.4 R-9.11-1 to R-9.11-7): refused on a key, a private and an "
-                "@external parameter, by the compiler and by the model; nilable under composition only when every "
-                "member is; \"nilable\": true in the canonical form only when set; completion skips it",
+        "spec": "@nilable parameters: refused on key, private, and @external parameters; optional for completion",
         "cases": [{**case, **_observe(case)} for case in _cases()],
     }
 

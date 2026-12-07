@@ -1,19 +1,14 @@
 """A record of the wrong form is refused, with the rule that it breaks.
 
-The specification's section 9.1: a record has a form (``REC-1`` to ``REC-4``
-and ``REC-15`` to ``REC-22``), and every engine refuses a record that breaks
-one of those rules (``REC-10``), with the answer ``{"record": "refused",
-"rules": [...]}``.  The values inside a record are the caller's to keep
-(``REC-9``): no engine has to check that each is a value of its type, and
-the reference does not (Richard, 2026-11-28: "Yes, form only").
+Specification section 9.1: a record has a canonical cell form (``REC-1`` to
+``REC-4`` and ``REC-15`` to ``REC-22``), and every engine refuses a record that
+breaks one of those rules (``REC-10``), returning ``{"record": "refused",
+"rules": [...]}``.  Value types inside a record are the caller's responsibility
+(``REC-9``): the engine checks structural form only.
 
-Since 2026-12-01 a record has cells (Richard: "Yes, build it").  It has the
-value of each entry key once, and each other value once, in the cell of the
-keys of its home.  So a record cannot have two values for an entry key, or
-two values for a parameter under the keys of its home: the rules for those
-(``REC-11``, ``REC-13``) went.  What a caller can still get wrong is that
-the values and the messages do not fit (``REC-20``, ``REC-21``), and the
-order (``REC-22``).
+Each entry key is stored once under ``entry``, and each other value is stored
+once in the cell for its home keys; rules ``REC-20``, ``REC-21``, and
+``REC-22`` verify value/message consistency and canonical ordering.
 """
 
 from __future__ import annotations
@@ -155,9 +150,8 @@ def test_the_values_inside_a_record_are_not_checked() -> None:
 def test_two_cells_are_two_places_when_the_values_of_their_keys_are_not_equal() -> None:
     """The place of a cell is compared with the equality of the
     specification's section 6, not with the host's: ``true`` and ``1`` are
-    two values of the type ``JSON``, and a round at each is a cell each.
-    The case is the proof reader's (``JsonRound`` of
-    ``docs/theory/compact_record_proofs.md``)."""
+    two values of the type ``JSON``, and a round at each is a cell each
+    (``JsonRound`` of ``docs/theory/compact_record_proofs.md``)."""
     source = """protocol JsonRound {
       roles { a: Agent; b: Agent; }
       bindings { t: String @external @key; r: JSON @key; p: String; }

@@ -1,6 +1,5 @@
-"""The safety verdict under LoST: the search to the number of rounds, rounds
-treated as one state under renaming (issue 103, step 4), over the shared
-vectors.
+"""LoST safety verdicts: symmetry-reduced search and constraint solver compared
+against ``vectors/safety.json``.
 
 ``vectors/safety.json`` holds one case per protocol: the state limit and the
 whole verdict, with the states of each search and the run of a conflict.
@@ -8,11 +7,9 @@ Beside the vector, every reduced search of a protocol with an inner key (the
 only kind on which ``reduced`` changes the search) is checked against the
 plain search through the last round limit at which both finish
 (:data:`PLAIN_LAST`), and every run reported is replayed with
-:mod:`charter.verifier.history` alone.  For a
-protocol the constraints cover (record 0021) the verdict is theirs, and on
-every covered protocol of the vectors they are compared with the search,
-round limit by round limit, through the last at which the search finishes
-(:data:`~tests.wire.checks.ORACLE_LAST`).
+:mod:`charter.verifier.history` alone.  For covered protocols the verdict comes
+from the constraint solver, compared round limit by round limit against the
+oracle search through :data:`~tests.wire.checks.ORACLE_LAST`.
 """
 
 from __future__ import annotations
@@ -41,10 +38,8 @@ CASES = VECTORS["cases"]
 PLAIN_LIMIT = 25_000
 """The plain search is compared where it finishes within this many states."""
 PLAIN_LAST: dict[str, int] = {"Development": 2, "SlowA": 3, "SlowB": 2, "StopOther": 3}
-"""For each case on which the plain search (within :data:`PLAIN_LIMIT`) or
-the reduced one (within the case's limit) does not finish at every round
-limit of the verdict, the last at which both do (measured for issue 118).
-The comparison runs through it and no further; within it both must finish."""
+"""For each case where plain or reduced search hits its state cap before the
+final round limit, the last round limit at which both finish."""
 
 
 @cache
@@ -100,9 +95,8 @@ def test_verdict(case: dict[str, Any]) -> None:
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
 def test_a_count_for_each_round_key(case: dict[str, Any]) -> None:
-    """Every number of rounds of the verdict is a count for each round key:
-    the protocol's keys other than its entry keys, in its order of keys
-    (issue 114, step 5); a search takes one number for every round key."""
+    """Every round count in the verdict matches protocol key order (all non-entry
+    keys); search takes one count per round key."""
     protocol = _protocol(case["protocol"])
     keys = round_keys(protocol)
     entry = rounds(protocol).entry

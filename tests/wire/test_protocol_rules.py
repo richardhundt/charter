@@ -1,14 +1,9 @@
-"""A protocol's rules are the model's, whatever form it was written in
-(record 0026, issue 116).
+"""Protocol structural rules are enforced uniformly by the model regardless of
+input form (direct construction, charter compilation, or JSON document loading).
 
-Each rule of the record is refused by the ``Protocol`` model built
-directly, by the charter compiler and by the reader of a protocol document
-(the canonical form, ``charter.document``), with the message or the parameter
-named, and the nearest well-formed protocol is accepted.
-A protocol with an ``@external`` parameter and no ``@external`` key is
-refused in every form (record 0042).
-Then every refusal of the compiler that is a rule about a protocol, not
-about its text, is refused by the model too.
+A protocol with an ``@external`` parameter and no ``@external`` key is refused
+in every form, and every semantic protocol rule rejected by the compiler is
+equally rejected by the model.
 """
 
 from __future__ import annotations
@@ -31,8 +26,8 @@ GOOD = """protocol P {
   }
 }
 """
-"""The nearest well-formed protocol of every rule: ``e`` is ``@external``
-and taken ``in``, and so is the key ``id`` (record 0042)."""
+"""The nearest well-formed protocol: ``e`` is ``@external`` and taken ``in``,
+and so is the entry key ``id``."""
 
 def _document(**changes: Any) -> dict[str, Any]:
     """``GOOD`` as its canonical document, with *changes* to its members."""
@@ -88,12 +83,11 @@ def test_an_external_parameter_adorned_other_than_in_is_refused(adornment: str) 
     assert "Message 'Open': external parameter 'e' must not be adorned" in str(refused.value)
 
 
-# -- an @external parameter needs an @external key (record 0042; LoST III-C; BSPL 3.3) --
+# -- an @external parameter needs an @external key (PAR-5; LoST III-C; BSPL 3.3) --
 
 MINTED = GOOD.replace("id: String @key @external;", "id: String @key;").replace("in id;", "out id;")
-"""Record 0026's own example, kept as the refused case: ``e`` is
-``@external`` and the key ``id`` is minted by ``Open``, so no creation can
-name the enactment ``e`` is for."""
+"""Refused case: ``e`` is ``@external`` while the key ``id`` is minted by
+``Open``, so no seed can identify the enactment ``e`` belongs to."""
 
 NO_EXTERNAL_KEY = (
     "Parameter 'e' is external and no key is: an external value needs an external key"
@@ -189,7 +183,7 @@ def test_a_key_of_optional_type_is_refused() -> None:
         Charters().compile(GOOD.replace("id: String @key @external;", "id: String? @key @external;"))
 
 
-# -- an enumeration has at least one value (spec 6.9) ---------------------------------------
+# -- an enumeration has at least one value (TYP-4) -------------------------------------------
 
 _EMPTY: dict[str, Any] = {"type": "enum", "values": []}
 

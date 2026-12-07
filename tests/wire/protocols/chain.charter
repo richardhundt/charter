@@ -1,6 +1,6 @@
-/// A deadlock whose cause lies three levels down (issue 97): Finish waits
-/// for `z`, MakeZ for `y`, MakeY for `x`, and MakeX is blocked because its
-/// sender already knows `q`, which it declares `nil`.
+/// A deadlock whose cause lies three levels down: Finish waits for `z`,
+/// MakeZ for `y`, MakeY for `x`, and MakeX is blocked because its sender
+/// already knows `q`, which it declares `nil`.
 protocol Chain {
   roles {
     a: Agent;
