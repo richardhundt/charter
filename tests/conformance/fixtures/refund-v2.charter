@@ -1,7 +1,7 @@
 roleType User
 roleType Logic
 roleType Service
-/// The Refund contract from the Verilon brief: five roles, nine messages,
+/// The Refund contract: five roles, nine messages,
 /// two exclusive choices and a gate on the carrier's confirmation.
 /// Version 2: the customer may withdraw a return before it is decided.
 /// Public: what every enactment ends by binding, `decision` from Approve or

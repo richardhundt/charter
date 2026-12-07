@@ -1,9 +1,8 @@
 """Functional tests for the Refund protocol fixture.
 
-Refund is the worked example used in the Verilon brief, essay and landing
-page: five roles, nine messages, two exclusive choices and a gate (Payments
-cannot be asked to pay before the Carrier has confirmed receipt).  These tests
-pin the behaviour the page shows:
+Refund is the worked returns-desk example: five roles, nine messages, two
+exclusive choices and a gate (Payments cannot be asked to pay before the
+Carrier has confirmed receipt).  These tests pin its behaviour:
 
 * ``refund.charter`` is shown safe and completes.  It is written the BSPL way: the
   public parameters are what every enactment ends by binding (``decision``

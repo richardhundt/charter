@@ -7,10 +7,20 @@ name = "charter"
 version = "0.1.0"
 requires-python = ">=3.13"
 description = "Charter: protocol documents for multi-agent systems, a pure engine that runs them, a reference verifier, and Agent Interaction Language, which compiles to them"
+readme = "README.md"
 # The licence as an SPDX expression, with its file (PEP 639), which
 # setuptools reads from version 77.0.3.
 license = "Apache-2.0"
 license-files = ["LICENSE"]
+keywords = ["protocols", "multi-agent", "bspl", "lost", "verification", "state-machine"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Typing :: Typed",
+]
 # The package needs nothing but the standard library: the four dependencies
 # that the borrowed code came with are gone.
 dependencies = []
@@ -29,9 +39,13 @@ Documentation = "https://richardhundt.github.io/charter/"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+namespaces = true
 
 [tool.setuptools.package-dir]
 "" = "src"
+
+[tool.setuptools.package-data]
+"*" = ["py.typed"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "."]

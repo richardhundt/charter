@@ -38,10 +38,10 @@ See [examples/returns-desk/refund.charter](examples/returns-desk/refund.charter)
 Requires **Python 3.13+**. The `charter` runtime package has zero third-party dependencies.
 
 ```bash
-pip install -e .
+pip install charter
 ```
 
-To install optional test dependencies (`pytest`, `jsonschema`):
+For local development with optional test dependencies (`pytest`, `jsonschema`):
 
 ```bash
 pip install -e ".[test]"

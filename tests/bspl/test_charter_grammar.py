@@ -36,7 +36,7 @@ class TestDeclarations:
         [refund] = parse_charter(source).protocols
         assert refund.messages[0].doc == "Open a return for an item on an order."
         assert refund.messages[1].doc == ""
-        assert refund.doc.startswith("The Refund contract from the Verilon brief")
+        assert refund.doc.startswith("The Refund contract:")
 
     def test_spans_give_line_numbers(self):
         source = (PROTOCOLS_DIR / "refund.charter").read_text()
