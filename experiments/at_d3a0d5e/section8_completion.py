@@ -7,12 +7,12 @@ No repository, runtime, or verdict files are changed.
 import signal
 from itertools import product
 
-from flint.ail import Charters
-from flint.engine import Engine, InvalidRecord
-from flint.verifier.history import History, Instance, insert, is_done, is_enabled
-from flint.verifier.rounds import round_keys
-from flint.verifier.verdict import forbidden_receipts
-from flint.verifier.search import verdicts
+from charter.ail import Charters
+from charter.engine import Engine, InvalidRecord
+from charter.verifier.history import History, Instance, insert, is_done, is_enabled
+from charter.verifier.rounds import round_keys
+from charter.verifier.verdict import forbidden_receipts
+from charter.verifier.search import verdicts
 
 
 RESCUE = """protocol EntryRescue {

@@ -20,10 +20,10 @@ import json
 import sys
 from pathlib import Path
 
-import flint.document
-import flint.model.protocol
-from flint.driver import Driver
-from flint.engine import Engine
+import charter.document
+import charter.model.protocol
+from charter.driver import Driver
+from charter.engine import Engine
 
 HERE = Path(__file__).parent
 DOCUMENT = HERE / "mail.protocol.json"
@@ -57,12 +57,12 @@ def policy(templates: list[dict]) -> dict | None:
     return None
 
 
-def mappers(protocol: flint.model.protocol.Protocol, mail: str) -> list[tuple]:
+def mappers(protocol: charter.model.protocol.Protocol, mail: str) -> list[tuple]:
     return [(protocol, "mailer", mailer(mail)), (protocol, "sorter", sorter), (protocol, "policy", policy)]
 
 
 def main() -> int:
-    protocol = flint.document.load(json.loads(DOCUMENT.read_text(encoding="utf-8")))
+    protocol = charter.document.load(json.loads(DOCUMENT.read_text(encoding="utf-8")))
     engine = Engine(protocol)
     for mail in MAILS:
         driver = Driver(mappers(protocol, mail))

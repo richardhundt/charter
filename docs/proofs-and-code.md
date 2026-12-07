@@ -1,6 +1,6 @@
 # Proofs and Code: Single-Record Archive
 
-**Status:** Historical snapshot (2026-11-30, updated 2026-12-01). When the project adopted the peer model on 2026-12-01, each agent became responsible for its own record rather than sharing a single enactment-wide record. Verification under the peer model is implemented in `src/flint/verifier/verdict.py` and specified in Sections 8.3 and 8.4 of [specification.md](specification.md).
+**Status:** Historical snapshot (2026-11-30, updated 2026-12-01). When the project adopted the peer model on 2026-12-01, each agent became responsible for its own record rather than sharing a single enactment-wide record. Verification under the peer model is implemented in `src/charter/verifier/verdict.py` and specified in Sections 8.3 and 8.4 of [specification.md](specification.md).
 
 The single-record completion and safety checkers listed in the first table (`verifier/completion.py` and `verifier/line_safety.py`, along with their tests) were removed from the active codebase and are archived at commit `70a14b7`. Their proofs remain valid for the single-record model, and all results below are shelved. The LoST liveness verifier that had been removed on 2026-11-30 (archived at `d3a0d5e` and removed in `62e4247`) was subsequently restored to decide peer-model completion.
 
@@ -10,7 +10,7 @@ In the review column, **Verified step-by-step** indicates that the proof was che
 
 ## Implemented for the Single-Record Model (Archived at `70a14b7`)
 
-Single-record completion verification lived in `src/flint/verifier/completion.py`. Each strategy wrote its name to the verdict's `by` list.
+Single-record completion verification lived in `src/charter/verifier/completion.py`. Each strategy wrote its name to the verdict's `by` list.
 
 | Strategy | Protocol Class | Proof Reference | Review Depth | Test Coverage |
 |---|---|---|---|---|
@@ -33,7 +33,7 @@ Single-record safety checks predated this completion work and used three strateg
 | 2 | Simpler one-round certificate behind `one round` with wider coverage | 9th proof review, Section 5 ("A simpler synchronous certificate") | Reviewed | Decides protocols such as `PairedLesson` using one round | ~40 lines replacing or supplementing the inherited check; prototyped in `experiments/one_record_solver/autonomy.py` |
 | 3 | Three ways to exclude pairs from the bound count `D`, the third stronger on a single record | 9th proof review, Section 6 | Reviewed | No new protocols decided; shrinks state-space walks for `rounds` | Small |
 | 4 | Taking the minimum of all applicable proved bounds per protocol, plus a declaration-based bound (`1 + m + d`) for protocols with round mints | 10th proof review, Section 4 | Reviewed | Only affects protocols hitting search budgets; reduces `ThreePicks` from 7 rounds to 5 | Small to medium; more tests than code |
-| 5 | Round bounds for key chains, disjoint sibling keys, and finite keys alongside independent infinite keys | 8th proof review, Sections 5–6 ("Results for a verifier") | Reviewed | Decides nested rounds and multi-kind rounds (otherwise `not established`) | Large. Bounds are proved against the engine, but machine-step correspondence with the engine is proved only for one key below the entry keys, requiring a proof before implementation. The archived nested-round machine is at commit `d3a0d5e` (`src/flint/verifier/constraints/sets.py`) |
+| 5 | Round bounds for key chains, disjoint sibling keys, and finite keys alongside independent infinite keys | 8th proof review, Sections 5–6 ("Results for a verifier") | Reviewed | Decides nested rounds and multi-kind rounds (otherwise `not established`) | Large. Bounds are proved against the engine, but machine-step correspondence with the engine is proved only for one key below the entry keys, requiring a proof before implementation. The archived nested-round machine is at commit `d3a0d5e` (`src/charter/verifier/constraints/sets.py`) |
 | 6 | Non-computability of bounds when one message carries two infinite-domain keys together | 8th proof review, Sections 5–6 ("Why neither A nor B is computable") | Reviewed (cited theorem not independently checked) | None: verdict remains `not established` | None |
 | 7 | Exact support formulation proving `MixedPairs` safe on a single line | 2nd proof review ([theory/one_line_safety_proofs.md](theory/one_line_safety_proofs.md)), Section 3 | Not re-derived | Proves `MixedPairs`-shaped protocols safe (backlog item 1 in [founding.md](founding.md)) | Medium; requires verifying the proof against the solver first |
 

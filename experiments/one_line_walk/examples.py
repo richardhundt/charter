@@ -1,8 +1,8 @@
 """Declaration counts and directed walks, limited to 12 seconds and 25 slots per walk."""
 import signal
 from pathlib import Path
-from flint.ail import Charters
-from flint.engine import Engine
+from charter.ail import Charters
+from charter.engine import Engine
 
 HERE = Path(__file__).parent
 COUNTS = {"TwoTeachers":2, "TwoLessons":2, "HeldEntryStamp":1, "ThreePicks":5,

@@ -8,11 +8,11 @@ from dataclasses import fields, replace
 import signal
 from collections import Counter
 
-from flint.ail import Charters
-from flint.verifier.history import Block, Blocker, History, Instance, enabled_candidates, insert, is_enabled
-from flint.model.models import Adornment
-from flint.model.protocol import Protocol
-from flint.verifier.search import Verdict, verdicts
+from charter.ail import Charters
+from charter.verifier.history import Block, Blocker, History, Instance, enabled_candidates, insert, is_enabled
+from charter.model.models import Adornment
+from charter.model.protocol import Protocol
+from charter.verifier.search import Verdict, verdicts
 from history_lookups import answers, key_first
 
 

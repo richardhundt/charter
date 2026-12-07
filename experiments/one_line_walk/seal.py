@@ -4,8 +4,8 @@ Bound: 15s, at most 2000 continuation slot sets, one seed and one payload.
 import json
 import signal
 from collections import deque
-from flint.ail import Charters
-from flint.engine import Engine
+from charter.ail import Charters
+from charter.engine import Engine
 
 CHARTER = """protocol SealTask {
   roles { a: Agent; b: Agent; c: Agent; x: Agent; }

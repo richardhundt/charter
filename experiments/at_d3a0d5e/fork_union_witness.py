@@ -6,10 +6,10 @@ from collections.abc import Sequence
 if __name__ == "__main__":
     signal.alarm(20)
 
-from flint.ail import Charters
-from flint.verifier.history import Block, Blocker, History, Instance, Refusal, Refused, blockers, insert, is_enabled
-from flint.model.protocol import Protocol
-from flint.verifier.search import verdicts
+from charter.ail import Charters
+from charter.verifier.history import Block, Blocker, History, Instance, Refusal, Refused, blockers, insert, is_enabled
+from charter.model.protocol import Protocol
+from charter.verifier.search import verdicts
 
 
 CONFLICT = """protocol ForkConflict {

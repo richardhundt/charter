@@ -7,9 +7,9 @@ import json
 import signal
 import sys
 
-from flint.engine import Engine
-from flint.engine.engine import _joins
-from flint.engine.reading import Reading
+from charter.engine import Engine
+from charter.engine.engine import _joins
+from charter.engine.reading import Reading
 # Changed by Claude, 2026-11-30: the two scripts beside this one have these names in this folder.
 # The proof reader's lines were "from completion import ..." and "from reverse_completion import ...".
 from mint_once_completion import CHOSEN, STAMP, accept, ask, compile_one, transaction

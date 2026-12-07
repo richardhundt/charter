@@ -45,11 +45,11 @@ from pathlib import Path
 signal.signal(signal.SIGALRM, lambda *_: sys.exit("240-second limit"))
 signal.alarm(240)
 
-from flint.ail import Charters
-from flint.verifier.history import History, Instance, is_done
-from flint.verifier.search import safety_under_lost
-from flint.verifier.synthetic import domain_size, synthetic_value
-from flint.verifier.verdict import verdict
+from charter.ail import Charters
+from charter.verifier.history import History, Instance, is_done
+from charter.verifier.search import safety_under_lost
+from charter.verifier.synthetic import domain_size, synthetic_value
+from charter.verifier.verdict import verdict
 
 from draft_rules import Peer
 
@@ -86,7 +86,7 @@ def no_late_blocker(protocol) -> bool:
     message n that the sender of m receives, n has no parameter (as an input or as an output) that m
     adorns `out` or `nil`.  For a safe protocol it is sufficient for "completes" for peers and
     "completes" with each message delivered at once to agree."""
-    from flint.model.models import Adornment
+    from charter.model.models import Adornment
     for m in protocol.messages:
         forbidden = {c.name for c in m.parameters if c.adornment in (Adornment.OUT, Adornment.NIL)}
         for n in protocol.messages:

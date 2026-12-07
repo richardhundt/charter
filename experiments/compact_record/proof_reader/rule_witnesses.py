@@ -7,10 +7,10 @@ Run with the research checkout's src directory on PYTHONPATH.
 from pathlib import Path
 import signal
 
-from flint.ail import Charters
-from flint.model.identity import canonical_json
-from flint.model.models import Adornment
-from flint.model.names import code_units
+from charter.ail import Charters
+from charter.model.identity import canonical_json
+from charter.model.models import Adornment
+from charter.model.names import code_units
 
 
 def expired(*_):

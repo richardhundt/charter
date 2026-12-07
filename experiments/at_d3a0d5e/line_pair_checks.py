@@ -4,14 +4,14 @@ import signal
 from collections import deque
 from unittest.mock import patch
 
-from flint.ail import Charters
-from flint.verifier.constraints import safety as safety_module
-from flint.verifier.constraints.machine import Machine
-from flint.verifier.history import History, Instance, insert, is_enabled
-from flint.model.models import Adornment
-from flint.model.protocol import Protocol
-from flint.verifier.runs import Move
-from flint.verifier.search import _Search
+from charter.ail import Charters
+from charter.verifier.constraints import safety as safety_module
+from charter.verifier.constraints.machine import Machine
+from charter.verifier.history import History, Instance, insert, is_enabled
+from charter.model.models import Adornment
+from charter.model.protocol import Protocol
+from charter.verifier.runs import Move
+from charter.verifier.search import _Search
 
 CAP = 300
 

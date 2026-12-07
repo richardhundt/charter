@@ -1,10 +1,10 @@
 """Directed checks for §§8–9. Ten-second alarm, at most five slots per history."""
 import signal
 
-from flint.ail import CharterError, Charters
-from flint.engine import Engine
-from flint.engine.reading import Reading
-from flint.verifier.history import History, Instance, is_enabled
+from charter.ail import CharterError, Charters
+from charter.engine import Engine
+from charter.engine.reading import Reading
+from charter.verifier.history import History, Instance, is_enabled
 
 RELAY = """protocol Relay {
   roles { a: Agent; b: Agent; c: Agent; }

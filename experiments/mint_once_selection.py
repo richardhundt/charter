@@ -4,8 +4,8 @@ from itertools import product
 import json
 import signal
 
-from flint.ail import Charters
-from flint.engine import Engine
+from charter.ail import Charters
+from charter.engine import Engine
 
 TWO = """protocol TwoCandidates {
   roles { a: Agent; b: Agent; c: Agent; }

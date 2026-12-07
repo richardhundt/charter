@@ -52,12 +52,12 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
-from flint.ail import Charters
-from flint.engine import Engine
-from flint.model.models import Adornment
-from flint.model.protocol import Protocol
-from flint.model.normal_form import normalize_value
-from flint.verifier.synthetic import synthetic_value
+from charter.ail import Charters
+from charter.engine import Engine
+from charter.model.models import Adornment
+from charter.model.protocol import Protocol
+from charter.model.normal_form import normalize_value
+from charter.verifier.synthetic import synthetic_value
 
 ROOT = Path(__file__).resolve().parents[1]
 LINES = 40

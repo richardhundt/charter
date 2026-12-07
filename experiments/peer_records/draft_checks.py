@@ -18,8 +18,8 @@ from pathlib import Path
 signal.signal(signal.SIGALRM, lambda *_: sys.exit("240-second limit"))
 signal.alarm(240)
 
-from flint.ail import Charters
-from flint.verifier.synthetic import domain_size, synthetic_value
+from charter.ail import Charters
+from charter.verifier.synthetic import domain_size, synthetic_value
 
 from draft_rules import Peer
 

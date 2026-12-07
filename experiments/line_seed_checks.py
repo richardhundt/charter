@@ -10,8 +10,8 @@ import signal
 if __name__ == "__main__":
     signal.alarm(15)
 
-from flint.ail import CharterError, Charters
-from flint.verifier.history import Block, History, Instance, Refused, blockers, insert
+from charter.ail import CharterError, Charters
+from charter.verifier.history import Block, History, Instance, Refused, blockers, insert
 
 
 VECTORS = Path(__file__).resolve().parents[1] / "tests/wire/vectors"

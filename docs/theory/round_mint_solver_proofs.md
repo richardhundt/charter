@@ -161,6 +161,6 @@ To reproduce, run from `experiments/round_mint_solver/` with `src` on `PYTHONPAT
 PYTHONPATH=../../src python -B check.py ../..
 ```
 
-Sources: [specification.md](../specification.md) §§5, 8.3, 9; [one_line_walk_proofs.md](one_line_walk_proofs.md) §§1–6, 8–9; [one_record_solver_proofs.md](one_record_solver_proofs.md) §§1, 3, 5; [engine.py](../../src/flint/engine/engine.py) (decide, agreement, collision, done); [machine.py](../../src/flint/verifier/constraints/machine.py) (slot compilation); and [autonomy.py](../../src/flint/verifier/constraints/autonomy.py) (disturbance).
+Sources: [specification.md](../specification.md) §§5, 8.3, 9; [one_line_walk_proofs.md](one_line_walk_proofs.md) §§1–6, 8–9; [one_record_solver_proofs.md](one_record_solver_proofs.md) §§1, 3, 5; [engine.py](../../src/charter/engine/engine.py) (decide, agreement, collision, done); [machine.py](../../src/charter/verifier/constraints/machine.py) (slot compilation); and [autonomy.py](../../src/charter/verifier/constraints/autonomy.py) (disturbance).
 
 

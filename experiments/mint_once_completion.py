@@ -9,10 +9,10 @@ import signal
 from collections import deque
 from itertools import product
 
-from flint.ail import Charters
-from flint.engine import Engine
-from flint.model.models import Adornment
-from flint.verifier.history import History, Instance, insert, is_done, is_enabled
+from charter.ail import Charters
+from charter.engine import Engine
+from charter.model.models import Adornment
+from charter.verifier.history import History, Instance, insert, is_done, is_enabled
 
 
 STAMP = """protocol HeldEntryStamp {

@@ -10,7 +10,7 @@ The state decided since holds the slots as well. The argument now put forward is
 
 ## The definitions the code has
 
-Reference implementation: [history.py](../../src/flint/verifier/history.py).
+Reference implementation: [history.py](../../src/charter/verifier/history.py).
 
 - An **instance** is a message name and a value for every `in` and `out` parameter the message carries; a `nil` parameter carries none. A role's **history** is the instances it sent or received, with its initial knowledge counted as one more carried set of values.
 - **Agrees** (`_agrees(protocol, carried, t)`), for a carried set `c` and a candidate `t` of message `m`: for every parameter `p` of `m`, skip `p` when `c` does not carry it or `p` is `nil` in `m`; skip `p` when it is a non-key `out` of `m`; fail when `t` has no value for `p`; fail when `c[p] != t[p]`.
@@ -28,7 +28,7 @@ Write `K(m)` for the keys message `m` carries and `κ(t)` for the values instanc
 
 - **C1.** A candidate has a value for every `in` and `out` parameter of its message.
 - **C2.** An instance already on the line is not appended again.
-- **C3.** There is one seed: one binding of the `@external` parameters, held by every role (Flint's record 0041). An `@external` parameter is `in` wherever it occurs.
+- **C3.** There is one seed: one binding of the `@external` parameters, held by every role (Charter's record 0041). An `@external` parameter is `in` wherever it occurs.
 - **C5.** A line holds one binding of the entry keys (one enactment). Say for each claim whether it needs this.
 
 A **second production** is as in [one_line_safety_proofs.md](one_line_safety_proofs.md): two distinct instances that both produce a non-key at the same binding of its home, or that both mint a key and agree on every key both carry. Every claim is about a line reached in S on which no second production has occurred, for a protocol with key integrity.

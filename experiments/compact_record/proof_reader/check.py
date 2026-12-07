@@ -12,12 +12,12 @@ import sys
 
 HERE = Path(__file__).parent
 from draft_checks import Cells
-from flint.ail import Charters
-from flint.engine import Engine
-from flint.model.identity import canonical_json as canon
-from flint.model.models import Adornment
-from flint.model.names import code_units
-from flint.model.values import same_value
+from charter.ail import Charters
+from charter.engine import Engine
+from charter.model.identity import canonical_json as canon
+from charter.model.models import Adornment
+from charter.model.names import code_units
+from charter.model.values import same_value
 
 signal.signal(signal.SIGALRM, lambda *_: sys.exit("50-second time limit"))
 signal.alarm(50)

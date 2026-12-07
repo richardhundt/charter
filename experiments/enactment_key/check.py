@@ -10,9 +10,9 @@ from itertools import permutations
 from pathlib import Path
 
 from draft_rules import Peer
-from flint.ail import Charters
-from flint.verifier.history import History, Instance, enabled_candidates, insert, is_enabled
-from flint.verifier.search import safety_under_lost, search
+from charter.ail import Charters
+from charter.verifier.history import History, Instance, enabled_candidates, insert, is_enabled
+from charter.verifier.search import safety_under_lost, search
 
 signal.signal(signal.SIGALRM, lambda *_: sys.exit("45-second limit"))
 signal.alarm(45)

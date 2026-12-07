@@ -8,10 +8,10 @@ if __name__ == "__main__":
 from collections import deque
 from collections.abc import Iterator
 
-from flint.ail import Charters
-from flint.verifier.history import Block, Blocker, History, Instance, blockers, insert, is_done, is_enabled
-from flint.model.protocol import Protocol
-from flint.verifier.search import verdicts
+from charter.ail import Charters
+from charter.verifier.history import Block, Blocker, History, Instance, blockers, insert, is_done, is_enabled
+from charter.model.protocol import Protocol
+from charter.verifier.search import verdicts
 
 
 CROSSING = """protocol Crossing {

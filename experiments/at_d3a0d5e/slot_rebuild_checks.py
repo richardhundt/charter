@@ -17,10 +17,10 @@ import signal
 from itertools import product
 from pathlib import Path
 
-from flint.ail import Charters
-from flint.verifier.history import History, Instance, is_enabled
-from flint.model.models import Adornment
-from flint.verifier.synthetic import synthetic_value
+from charter.ail import Charters
+from charter.verifier.history import History, Instance, is_enabled
+from charter.model.models import Adornment
+from charter.verifier.synthetic import synthetic_value
 from fork_order_checks import STOP, LEARNED
 
 CAP = 20_000

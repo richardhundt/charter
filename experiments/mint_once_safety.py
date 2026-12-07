@@ -3,7 +3,7 @@
     PYTHONPATH=/path/to/edcc0f3/src python -B safety.py E
     PYTHONPATH=/path/to/working/tree/src python -B safety.py Eprime
 
-Uses Flint's published Engine and Charters APIs. Each run is capped at 160
+Uses Charter's published Engine and Charters APIs. Each run is capped at 160
 ordered records in the graph and an internal ten-second alarm.
 """
 
@@ -13,8 +13,8 @@ import json
 import signal
 import sys
 
-from flint.ail import Charters
-from flint.engine import Engine
+from charter.ail import Charters
+from charter.engine import Engine
 
 
 EXCLUSIVE = """protocol ExclusiveMint {

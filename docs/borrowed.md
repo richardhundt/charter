@@ -1,14 +1,14 @@
 # Upstream Provenance and Change Log
 
-This document records the code originally copied from the upstream Flint platform prototype (commit `0e5660f7`, copied on 2026-11-24 as commit `c286486`), the cuts and modifications applied to it, and the verification counts recorded after each step. Per Principle 10, borrowed code was copied rather than imported and trimmed to what **Agent Interaction Language** and the `flint` engine require.
+This document records the code originally copied from the upstream Charter platform prototype (commit `0e5660f7`, copied on 2026-11-24 as commit `c286486`), the cuts and modifications applied to it, and the verification counts recorded after each step. Per Principle 10, borrowed code was copied rather than imported and trimmed to what **Agent Interaction Language** and the `charter` engine require.
 
-**Historical naming note:** Early rows below occurred before the 2026-11-26 namespace reorganization, when this repository used the temporary package name `spall` (`src/spall/`, `spall.protocol/1`, `spall-reference/0.1`). On 2026-11-26, the codebase moved to the `flint` namespace (`flint.model`, `flint.document`, `flint.engine`, `flint.verifier`, `flint.ail`, `flint.adapters`, `flint.driver`), with protocol form `flint.protocol/1` and verifier name `flint-reference/0.1` (see the naming table in [founding.md](founding.md)).
+**Historical naming note:** Early rows below occurred before the 2026-11-26 namespace reorganization, when this repository used the temporary package name `spall` (`src/spall/`, `spall.protocol/1`, `spall-reference/0.1`). On 2026-11-26, the codebase moved to the `charter` namespace (`charter.model`, `charter.document`, `charter.engine`, `charter.verifier`, `charter.ail`, `charter.adapters`, `charter.driver`), with protocol form `charter.protocol/1` and verifier name `charter-reference/0.1` (see the naming table in [founding.md](founding.md)).
 
 ## Initial Copy (Commit `c286486`, 2026-11-24)
 
 | Local Path (at Copy) | Upstream Path (at `0e5660f7`) | Scope |
 |---|---|---|
-| `src/spall/` | `packages/flint-wire/src/flint/wire/` | Entire package: 29 files, 10,354 lines |
+| `src/spall/` | `packages/charter-wire/src/charter/wire/` | Entire package: 29 files, 10,354 lines |
 | `tests/wire/*.py` | `tests/wire/*.py` | 25 of 27 test files |
 | `tests/wire/vectors/`, `protocols/`, `fixtures/` | Same paths | 21 vector files, 11 protocols, 3 fixtures |
 | `tests/conformance/fixtures/*.charter` | Same path | 12 charter fixtures |
@@ -21,10 +21,10 @@ Omitted: `tests/wire/test_package_wire.py` (upstream packaging test) and `tests/
 
 ### Mechanical Adaptations at Copy Time
 
-- Renamed `flint.wire` references to `spall` in imports, docstring cross-references, and vector description strings (regenerated alongside generators; no vector values changed).
-- Updated test source-path checks from `packages/flint-wire/src/flint/wire/` to `src/spall/`.
+- Renamed `charter.wire` references to `spall` in imports, docstring cross-references, and vector description strings (regenerated alongside generators; no vector values changed).
+- Updated test source-path checks from `packages/charter-wire/src/charter/wire/` to `src/spall/`.
 - Adjusted experiment script imports, repository-root depth (`parents[2]` → `parents[1]`), and `experiments/key_shapes` paths.
-- Residual docstring references to upstream decision records, `R-…` rule numbers, and issues remained for incremental cleanup; references to the upstream Rust twin (`flint_wire::…`) were removed on 2026-11-30.
+- Residual docstring references to upstream decision records, `R-…` rule numbers, and issues remained for incremental cleanup; references to the upstream Rust twin (`charter_wire::…`) were removed on 2026-11-30.
 
 ### Dependencies
 
@@ -37,7 +37,7 @@ The initial copy brought four runtime dependencies (`pydantic`, `parsita` pullin
 | `jsonschema` | `schema.py` | Removed from runtime; direct type checking added (2026-11-25); kept for test validation only |
 | `parsita` | `charter/grammar.py` | Removed; replaced by hand-written Appendix B parser (2026-11-27) |
 
-The `flint` runtime package has zero third-party dependencies.
+The `charter` runtime package has zero third-party dependencies.
 
 ### Baseline Verification (2026-11-24)
 
@@ -67,7 +67,7 @@ _venv/bin/python -B -m pytest tests -q -m "not slow" -p no:cacheprovider
 | Charter extension blocks | `constraints { … }` and `project … { … }` grammar rules, `ExtensionBlock` AST node, `allow_extensions` flag, `UnsupportedExtension` error (~45 lines). | Upstream platform extensions are outside the language; mode flags violate the single-language principle. | None; charters with extension blocks fail to parse. |
 | Three redundant verifier checks | `safety:key_completeness`, `completeness:parameter_coverage`, `completeness:private_production` in `verify.py` (70 lines); engine branch for unproduced values. | Model now enforces ≥2 roles, ≥1 message (BSPL L₁), and that every non-external parameter is produced `out` by some message (BSPL §3.3). | `Protocol._check_rules` and compiler `UnproducedBinding` check. |
 | LoST liveness verifier (temporarily cut 2026-11-30; restored 2026-12-01 for peer model) | `verifier/constraints/sets.py`, `histories.py`, `answers.py`, liveness half of `search.py` and `verify.py`, `forbidden_receipts`, 2 liveness bounds in `rounds.py`, 2 types in `runs.py`, 3 test files, 3 vector case sets (2,423 lines, 952 tests). Last present before cut at `d3a0d5e`; removed in `62e4247`. | Dead code under the single-record completion model; safety under LoST remained byte-identical across 602 protocols. | Temporarily replaced by `verifier/completion.py` (single-record); restored on 2026-12-01 when the project moved to the peer model. |
-| Upstream platform report | `verifier/verify.py` (except safety text), `verifier/analysis.py`, `tests/bspl/test_verify.py`, 29 of 48 report vector cases (622 lines, 44 tests). Last present at `62e4247`. | Unused by `flint` verdicts. Dropped reporting unreachable messages (64 of 356 protocols), which is not a specification rule. | `verifier/safety_text.py` and `safety_text.json` (19 cases). |
+| Upstream platform report | `verifier/verify.py` (except safety text), `verifier/analysis.py`, `tests/bspl/test_verify.py`, 29 of 48 report vector cases (622 lines, 44 tests). Last present at `62e4247`. | Unused by `charter` verdicts. Dropped reporting unreachable messages (64 of 356 protocols), which is not a specification rule. | `verifier/safety_text.py` and `safety_text.json` (19 cases). |
 
 ## Verification Log
 
@@ -104,10 +104,10 @@ _venv/bin/python -B -m pytest tests -q -m "not slow" -p no:cacheprovider
 | Mailroom example; sealed-value experiment | 3,972 passed (+7) | 17 scripts + 6 slow pass | 11,300 |
 | Add 5th proof review scripts; fix unproduced-value lookup | 3,973 passed (+1) | 4 new + sealed scripts pass | 11,302 |
 | Cut extension blocks; enforce BSPL L₁/§3.3 in model; cut 3 verifier checks | 3,976 passed | 25 scripts + 6 slow pass | 11,201 |
-| Namespace reorganization (`spall` → `flint` packages; `flint.protocol/1`; `flint-reference/0.1`; decouple `document` from `ail`) | 3,976 passed (2 import-pin tests updated) | 25 scripts + 6 slow pass | 11,162 |
+| Namespace reorganization (`spall` → `charter` packages; `charter.protocol/1`; `charter-reference/0.1`; decouple `document` from `ail`) | 3,976 passed (2 import-pin tests updated) | 25 scripts + 6 slow pass | 11,162 |
 | Fix 13 portability defects + 2 partial ([portability-review.md](portability-review.md)) | 4,014 passed (+38) | 25 scripts + 6 slow pass | 11,265 |
 | Resolve 30 of 32 core clarity findings; cut unused helpers; `load_protocol_document` → `read_text` | 4,047 passed (+39, −6) | 25 scripts + 6 slow pass | 11,608 |
-| Structured problem data `{"problem", "at"}` (`type_problem`); add `flint.adapters.texts` | 4,095 passed (+48) | 25 scripts + 6 slow pass | 11,787 |
+| Structured problem data `{"problem", "at"}` (`type_problem`); add `charter.adapters.texts` | 4,095 passed (+48) | 25 scripts + 6 slow pass | 11,787 |
 | Deterministic name ordering for engine lists and schema `required` lists | 4,102 passed (+7) | 25 scripts (2 reason lists reordered) + 6 slow pass | 11,826 |
 | RFC 8785 UTF-16 code-unit sorting (`sorted_names`) | 4,106 passed (+4) | 25 scripts + 6 slow pass | 11,844 |
 | Strict canonical body check; reject lone surrogates in canonical writer | 4,115 passed (+9) | 25 scripts + 6 slow pass | 11,892 |
@@ -121,7 +121,7 @@ _venv/bin/python -B -m pytest tests -q -m "not slow" -p no:cacheprovider
 | IEEE 754 double number model (`numbers.json`); remove `CanonicalFloat` | 4,420 passed (+65) | 25 scripts + 6 slow pass | 12,117 |
 | `Decimal` always encoded as JSON string | 4,423 passed (+3) | 25 scripts + 6 slow pass | 12,081 |
 | Remove `keys { }` blocks and built-in `@fresh` | 4,427 passed (+4) | 25 scripts + 6 slow pass | 12,064 |
-| Move verdict schema to `flint.document.verdict` | 4,429 passed (+2) | 25 scripts + 6 slow pass | 12,105 |
+| Move verdict schema to `charter.document.verdict` | 4,429 passed (+2) | 25 scripts + 6 slow pass | 12,105 |
 | Restrict `Protocol` model to hashed body (`compile_documents`) | 4,429 passed | 25 scripts + 6 slow pass | 12,186 |
 | Write Appendix B charter grammar + 47 syntax vectors (`charter_syntax.json`) | 4,479 passed (+50) | Not rerun (no source change) | 12,186 |
 | Hand-written Appendix B parser; remove `parsita` dependency | 4,482 passed (+3) | 25 scripts + 6 slow pass | 12,355 |
@@ -137,9 +137,9 @@ _venv/bin/python -B -m pytest tests -q -m "not slow" -p no:cacheprovider
 | Specification field names in model (M24: `Adornment`, `external`, `adornment`, `type`) | 4,791 passed | 25 scripts + 7 slow pass | 14,524 |
 | Rename AST type nodes to `*Expr` (A10) | 4,791 passed | 25 scripts + 7 slow pass | 14,539 |
 | `Scalar` enum and constructor validation (M8) | 4,791 passed | 25 scripts + 7 slow pass | 14,516 |
-| Single `KeyIntegrity` implementation in `flint.model.integrity` (E6) | 4,800 passed (+9) | 25 scripts + 7 slow pass | 14,521 |
-| Move `synthetic.py`, `Violation`, `Severity` out of `flint.model` (M13) | 4,800 passed | 25 scripts + 7 slow pass | 14,546 |
-| Split `flint.model.schema` into `patterns`, `check`, `normal_form`, `adapters.json_schema` (M9) | 4,800 passed | 25 scripts + 7 slow pass | 14,578 |
+| Single `KeyIntegrity` implementation in `charter.model.integrity` (E6) | 4,800 passed (+9) | 25 scripts + 7 slow pass | 14,521 |
+| Move `synthetic.py`, `Violation`, `Severity` out of `charter.model` (M13) | 4,800 passed | 25 scripts + 7 slow pass | 14,546 |
+| Split `charter.model.schema` into `patterns`, `check`, `normal_form`, `adapters.json_schema` (M9) | 4,800 passed | 25 scripts + 7 slow pass | 14,578 |
 | Remove 15 duplicated Section 5 checks from compiler (`RuleBroken.subject`, A9) | 4,828 passed (+28) | 25 scripts + 7 slow pass | 14,612 |
 | Document text rules: reject duplicate keys, `NaN`/`Infinity`, lone surrogates in head, deep recursion (D3; +7 vectors) | 4,838 passed (+10) | 25 scripts + 7 slow pass | 14,671 |
 | Exact document nesting depth limit of 64 (+2 vectors) | 4,843 passed (+5) | 25 scripts + 7 slow pass | 14,719 |
@@ -190,7 +190,7 @@ _venv/bin/python -B -m pytest tests -q -m "not slow" -p no:cacheprovider
 
 ## Semantic Changes Beyond Cuts
 
-**Open Role Types and Form Name (2026-11-24):** Replaced upstream's four hardcoded dispatch types (`Agent`, `User`, `Logic`, `Service`) with a single built-in top type `Agent`. `roleType Human` implicitly extends `Agent` (body optional). `RoleDefinition.type` preserves the declared name, and `Protocol.role_types` records used subtype declarations in the canonical body (`roleTypes`). Renamed the canonical form to `spall.protocol/1` (later `flint.protocol/1`). Updated 22 charters, 5 test files, and 4 vector files; added `tests/wire/test_role_types.py`.
+**Open Role Types and Form Name (2026-11-24):** Replaced upstream's four hardcoded dispatch types (`Agent`, `User`, `Logic`, `Service`) with a single built-in top type `Agent`. `roleType Human` implicitly extends `Agent` (body optional). `RoleDefinition.type` preserves the declared name, and `Protocol.role_types` records used subtype declarations in the canonical body (`roleTypes`). Renamed the canonical form to `spall.protocol/1` (later `charter.protocol/1`). Updated 22 charters, 5 test files, and 4 vector files; added `tests/wire/test_role_types.py`.
 
 **Flattened URI References (2026-11-24):** Replaced upstream `{uri, hash?}` objects, five built-in kinds (`Document`, `Blob`, `Transaction`, `Protocol`, `Entity`), scheme allowlists (`tag:`, `http:`, `https:`), and path-segment rules (`refs.py`, 145 lines) with plain URI strings of any scheme carrying `x-ref` schema annotations. Kinds in `Ref<K>` must be declared (`kind K;`); bare `Ref` is removed in favor of `URI`. Rewrote `tests/bspl/test_refs.py` (47 tests) and reduced message-schema reference vectors from 50 to 19.
 
@@ -226,4 +226,4 @@ _venv/bin/python -B -m pytest tests -q -m "not slow" -p no:cacheprovider
   - Munindar P. Singh, "Semantics and Verification of Information-Based Protocols," *AAMAS 2012*.
   *(Note: Legacy links to `lost_paper.md` and `bspl.md` inside archived theory answers and borrowed docstrings do not resolve in this repository and should be replaced with paper citations.)*
 - Upstream specification draft (`agent-protocol-language-spec-v0.4-draft.md`).
-- Upstream Rust implementation (`crates/flint-wire/`).
+- Upstream Rust implementation (`crates/charter-wire/`).

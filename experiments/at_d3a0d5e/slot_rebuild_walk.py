@@ -11,8 +11,8 @@ from dataclasses import dataclass
 from itertools import product
 from pathlib import Path
 
-from flint.ail import CharterError, Charters
-from flint.verifier.history import (
+from charter.ail import CharterError, Charters
+from charter.verifier.history import (
     History,
     Instance,
     Refused,
@@ -25,8 +25,8 @@ from flint.verifier.history import (
     tasks,
     unextended,
 )
-from flint.model.models import Adornment as D
-from flint.verifier.synthetic import synthetic_value
+from charter.model.models import Adornment as D
+from charter.verifier.synthetic import synthetic_value
 
 from binding_mint_checks import PROJECT, SAME_BINDINGS
 from fork_order_checks import LEARNED, STOP

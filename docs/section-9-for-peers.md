@@ -13,7 +13,7 @@
 **Primary references consulted:**
 - LoST paper, Sections III-A through III-G (via the upstream platform's notes).
 - BSPL paper, Section 2 ("Uniqueness"), rules L₁ and L₃ (Section 3), and listings in Sections 3.4.4 and 3.6.2 (via the upstream platform's notes).
-- `src/flint/verifier/history.py`, implementing LoST per-role history semantics for the safety search.
+- `src/charter/verifier/history.py`, implementing LoST per-role history semantics for the safety search.
 
 Rules from Section 9 not listed below remain unchanged from [specification.md](specification.md).
 

@@ -1,6 +1,6 @@
 {
   "body": {
-    "form": "flint.protocol/1",
+    "form": "charter.protocol/1",
     "messages": [
       {
         "in": [],
@@ -116,7 +116,7 @@
     ]
   },
   "head": {
-    "hash": "sha256:667c10e4ab504e3b797c194a5d997c32792769c2a3afa6b19e38c679f618acb8",
+    "hash": "sha256:0700e39812ed2d792fa977589ea916bf8d4fa84b08202444283a0f915aa5017c",
     "verdicts": [
       {
         "budget": 3000,
@@ -126,14 +126,14 @@
           ],
           "verdict": "proved"
         },
-        "protocol": "sha256:667c10e4ab504e3b797c194a5d997c32792769c2a3afa6b19e38c679f618acb8",
+        "protocol": "sha256:0700e39812ed2d792fa977589ea916bf8d4fa84b08202444283a0f915aa5017c",
         "safe": {
           "by": [
             "transfer"
           ],
           "shown": true
         },
-        "verifier": "flint-reference/0.1"
+        "verifier": "charter-reference/0.1"
       }
     ]
   }

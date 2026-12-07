@@ -10,8 +10,8 @@ from collections import Counter, deque
 from dataclasses import dataclass, field
 from itertools import product
 
-from flint.ail import Charters
-from flint.verifier.history import (
+from charter.ail import Charters
+from charter.verifier.history import (
     History,
     Instance,
     blockers,
@@ -23,7 +23,7 @@ from flint.verifier.history import (
     tasks,
     unextended,
 )
-from flint.model.models import Adornment
+from charter.model.models import Adornment
 
 from line_copy_checks import EITHER
 from line_seed_checks import CO_OUTPUT, charter

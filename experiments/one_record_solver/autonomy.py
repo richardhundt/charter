@@ -4,10 +4,10 @@ No patched code. Fifteen seconds, 3,000 slot sets per fixed-width walk.
 import signal
 from collections import deque
 
-from flint.ail import Charters
-from flint.engine import Engine
-from flint.verifier.constraints.autonomy import disturbance
-from flint.verifier.constraints.machine import Machine
+from charter.ail import Charters
+from charter.engine import Engine
+from charter.verifier.constraints.autonomy import disturbance
+from charter.verifier.constraints.machine import Machine
 
 CHARTER = """protocol PairedLesson {
  roles { a: Agent; b: Agent; x: Agent; }

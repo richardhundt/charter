@@ -6,8 +6,8 @@ import signal
 from collections import defaultdict, deque
 from itertools import product
 
-from flint.ail import Charters
-from flint.engine import Engine
+from charter.ail import Charters
+from charter.engine import Engine
 
 LESSONS = """protocol FiniteLessons {
  roles { a: Agent; b: Agent; c: Agent; d: Agent; }

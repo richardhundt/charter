@@ -3,10 +3,10 @@ No library patch. Five seconds, at most 32 sets per graph and 32 slots per run.
 """
 import signal
 from collections import deque
-from flint.ail import Charters
-from flint.engine import Engine
-from flint.verifier.constraints.machine import Machine
-from flint.verifier.constraints.sets import Sets, Budget
+from charter.ail import Charters
+from charter.engine import Engine
+from charter.verifier.constraints.machine import Machine
+from charter.verifier.constraints.sets import Sets, Budget
 
 SEEN = """protocol SeenTrap {
  roles { a: Agent; b: Agent; }

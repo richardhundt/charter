@@ -10,9 +10,9 @@ from collections import deque
 from itertools import product
 from pathlib import Path
 from draft_rules import Peer
-from flint.ail import Charters
-from flint.verifier.domain import distinct_values, domain
-from flint.verifier.history import History, Instance, enabled_candidates
+from charter.ail import Charters
+from charter.verifier.domain import distinct_values, domain
+from charter.verifier.history import History, Instance, enabled_candidates
 
 signal.signal(signal.SIGALRM, lambda *_: sys.exit("45-second limit"))
 signal.alarm(45)

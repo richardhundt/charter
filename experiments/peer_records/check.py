@@ -2,11 +2,11 @@
 from pathlib import Path
 import signal
 import sys
-from flint.ail import Charters
-from flint.verifier.history import (
+from charter.ail import Charters
+from charter.verifier.history import (
     History, Instance, Refused, blockers, enabled_candidates, insert, is_done, is_enabled,
 )
-from flint.verifier.search import safety_under_lost, search
+from charter.verifier.search import safety_under_lost, search
 
 signal.signal(signal.SIGALRM, lambda *_: sys.exit("45-second limit"))
 signal.alarm(45)

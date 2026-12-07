@@ -37,13 +37,13 @@ import time
 from pathlib import Path
 from typing import Any
 
-from flint.ail import Charters
-from flint.engine import Engine
-from flint.engine.errors import InvalidRecord
-from flint.model.identity import canonical_json
-from flint.model.models import Adornment
-from flint.model.names import code_units, sorted_names
-from flint.model.protocol import Protocol
+from charter.ail import Charters
+from charter.engine import Engine
+from charter.engine.errors import InvalidRecord
+from charter.model.identity import canonical_json
+from charter.model.models import Adornment
+from charter.model.names import code_units, sorted_names
+from charter.model.protocol import Protocol
 
 ROOT = Path(__file__).parents[2]
 SECONDS = 150.0

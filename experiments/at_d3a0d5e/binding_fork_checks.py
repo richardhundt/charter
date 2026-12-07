@@ -8,11 +8,11 @@ import signal
 if __name__ == "__main__":
     signal.alarm(25)
 
-from flint.ail import Charters
-from flint.verifier.history import Block, Blocker, Instance, blockers, is_enabled
-from flint.model.models import Adornment
-from flint.model.protocol import Protocol
-from flint.verifier.search import verdicts
+from charter.ail import Charters
+from charter.verifier.history import Block, Blocker, Instance, blockers, is_enabled
+from charter.model.models import Adornment
+from charter.model.protocol import Protocol
+from charter.verifier.search import verdicts
 
 from fork_line_certificate import CAP, uncertified, walk
 from fork_order_checks import ACK, CYCLE, LEARNED, SIBLING, STOP, fork_prefix, view

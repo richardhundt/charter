@@ -9,11 +9,11 @@ from collections import deque
 from itertools import combinations, product
 from pathlib import Path
 
-from flint.ail import Charters
-from flint.verifier.history import History, Instance, Refused, insert, is_done, is_enabled
-from flint.model.models import Adornment
-from flint.verifier.search import verdicts
-from flint.verifier.synthetic import synthetic_value
+from charter.ail import Charters
+from charter.verifier.history import History, Instance, Refused, insert, is_done, is_enabled
+from charter.model.models import Adornment
+from charter.verifier.search import verdicts
+from charter.verifier.synthetic import synthetic_value
 
 from line_copy_checks import EITHER
 from line_pair_checks import MIXED

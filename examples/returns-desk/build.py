@@ -14,9 +14,9 @@ import json
 import sys
 from pathlib import Path
 
-import flint.verifier.verdict
-from flint.ail import Charters
-from flint.document import Document, ProtocolDocument
+import charter.verifier.verdict
+from charter.ail import Charters
+from charter.document import Document, ProtocolDocument
 
 HERE = Path(__file__).parent
 CHARTER = HERE / "refund.charter"
@@ -31,7 +31,7 @@ def build() -> Document:
     # and the instructions.  The verifier reads the protocol and gives a
     # verdict, which is added to the document.
     document = ProtocolDocument.from_json(Charters().documents(source)["Refund"])
-    verdict = flint.verifier.verdict.verdict(document.protocol, max_states=BUDGET)
+    verdict = charter.verifier.verdict.verdict(document.protocol, max_states=BUDGET)
     return document.with_verdict(verdict).to_json()
 
 

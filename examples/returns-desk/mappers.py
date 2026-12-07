@@ -4,7 +4,7 @@ A mapper is a pure function from the message templates its role may fill to
 a transaction, or to ``None`` for no move.  It sees only its templates, which
 carry what its role may know, and it writes values and no structure:
 ``fill(template, values)`` makes the transaction.  The driver
-(``flint.driver``) holds the record, asks the engine what each role may
+(``charter.driver``) holds the record, asks the engine what each role may
 send, calls the mappers and passes on each record the engine builds.
 
     python examples/returns-desk/mappers.py          # run one return to its end
@@ -16,10 +16,10 @@ import json
 import sys
 from pathlib import Path
 
-import flint.document
-import flint.model.protocol
-from flint.driver import Driver
-from flint.engine import Engine
+import charter.document
+import charter.model.protocol
+from charter.driver import Driver
+from charter.engine import Engine
 
 HERE = Path(__file__).parent
 DOCUMENT = HERE / "refund.protocol.json"
@@ -71,7 +71,7 @@ def finance(templates: list[dict]) -> dict | None:
     return None
 
 
-def mappers(protocol: flint.model.protocol.Protocol) -> list[tuple]:
+def mappers(protocol: charter.model.protocol.Protocol) -> list[tuple]:
     return [
         (protocol, "customer", customer), (protocol, "support", support), (protocol, "carrier", carrier),
         (protocol, "payments", payments), (protocol, "finance", finance),
@@ -79,7 +79,7 @@ def mappers(protocol: flint.model.protocol.Protocol) -> list[tuple]:
 
 
 def main() -> int:
-    protocol = flint.document.load(json.loads(DOCUMENT.read_text(encoding="utf-8")))
+    protocol = charter.document.load(json.loads(DOCUMENT.read_text(encoding="utf-8")))
     engine = Engine(protocol)
     driver = Driver(mappers(protocol))
     record = engine.initial_record({})

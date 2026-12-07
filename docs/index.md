@@ -1,29 +1,29 @@
 # Agent Interaction Language
 
-**Agent Interaction Language (AIL)** is a protocol language for decentralized multi-agent workflows, paired with **Flint**—a content-hashed protocol document format, a static safety and completion verifier, and a pure, zero-dependency Python engine.
+**Agent Interaction Language (AIL)** is a protocol language for decentralized multi-agent workflows, paired with **Charter**—a content-hashed protocol document format, a static safety and completion verifier, and a pure, zero-dependency Python engine.
 
 People, programs, language models, and services coordinate by exchanging typed messages using only their own local record, with no central coordinator, shared database, or global message ordering.
 
-<div class="flint-grid">
-  <a class="flint-card" href="specification/">
-    <span class="flint-card__label">RFC · Parts I &amp; II</span>
-    <span class="flint-card__title">Formal Specification</span>
-    <span class="flint-card__body">Normative rules for protocol documents, types, verdicts, the peer-model engine, conformance vectors, and the AIL charter grammar.</span>
+<div class="charter-grid">
+  <a class="charter-card" href="specification/">
+    <span class="charter-card__label">RFC · Parts I &amp; II</span>
+    <span class="charter-card__title">Formal Specification</span>
+    <span class="charter-card__body">Normative rules for protocol documents, types, verdicts, the peer-model engine, conformance vectors, and the AIL charter grammar.</span>
   </a>
-  <a class="flint-card" href="theory/">
-    <span class="flint-card__label">30 Proof Documents</span>
-    <span class="flint-card__title">Formal Theory</span>
-    <span class="flint-card__body">Proofs and counterexamples covering safety, completion, enactment isolation, compact cell records, and verifier round bounds.</span>
+  <a class="charter-card" href="theory/">
+    <span class="charter-card__label">30 Proof Documents</span>
+    <span class="charter-card__title">Formal Theory</span>
+    <span class="charter-card__body">Proofs and counterexamples covering safety, completion, enactment isolation, compact cell records, and verifier round bounds.</span>
   </a>
-  <a class="flint-card" href="founding/">
-    <span class="flint-card__label">Architecture</span>
-    <span class="flint-card__title">Design &amp; Rationale</span>
-    <span class="flint-card__body">Peer-model semantics, cell-based records, portability review, and the decision log behind Flint and AIL.</span>
+  <a class="charter-card" href="founding/">
+    <span class="charter-card__label">Architecture</span>
+    <span class="charter-card__title">Design &amp; Rationale</span>
+    <span class="charter-card__body">Peer-model semantics, cell-based records, portability review, and the decision log behind Charter and AIL.</span>
   </a>
-  <a class="flint-card" href="principles/">
-    <span class="flint-card__label">Engineering</span>
-    <span class="flint-card__title">Principles &amp; Tripwires</span>
-    <span class="flint-card__body">Core design constraints governing the specification, pure engine boundary, and verification discipline.</span>
+  <a class="charter-card" href="principles/">
+    <span class="charter-card__label">Engineering</span>
+    <span class="charter-card__title">Principles &amp; Tripwires</span>
+    <span class="charter-card__body">Core design constraints governing the specification, pure engine boundary, and verification discipline.</span>
   </a>
 </div>
 
@@ -53,7 +53,7 @@ See [examples/returns-desk/refund.charter](../examples/returns-desk/refund.chart
 
 ## Install
 
-Requires **Python 3.13+**. The `flint` runtime package has zero third-party dependencies.
+Requires **Python 3.13+**. The `charter` runtime package has zero third-party dependencies.
 
 ```bash
 pip install -e .
@@ -68,10 +68,10 @@ pip install -e ".[test]"
 ## Compile, verify, send, and receive
 
 ```python
-from flint.ail import Charters
-from flint.document import ProtocolDocument, load
-from flint.engine import Engine
-from flint.verifier.verdict import verdict
+from charter.ail import Charters
+from charter.document import ProtocolDocument, load
+from charter.engine import Engine
+from charter.verifier.verdict import verdict
 
 # Author side: compile a charter into a protocol document and attach a verdict.
 document = ProtocolDocument.from_json(Charters().documents(charter_text)["Refund"])
@@ -107,17 +107,17 @@ engine.done(theirs)                           # True when this record satisfies 
 
 | Artifact | Location | Status |
 |---|---|---|
-| Specification | [specification.md](specification.md) | <span class="flint-dot flint-dot--amber"></span>All sections written; several in draft |
-| Model, loader, and engine | [src/flint/model/](../src/flint/model/), [src/flint/document/](../src/flint/document/), [src/flint/engine/](../src/flint/engine/) | <span class="flint-dot"></span>Built |
-| AIL compiler and printer | [src/flint/ail/](../src/flint/ail/) | <span class="flint-dot"></span>Built |
-| Reference verifier | [src/flint/verifier/](../src/flint/verifier/) | <span class="flint-dot"></span>Built |
-| Conformance vectors | [tests/](../tests/) | <span class="flint-dot"></span>Built (language-agnostic JSON vectors) |
-| Formal proofs | [theory/README.md](theory/README.md) | <span class="flint-dot"></span>30 proof &amp; problem-statement documents |
-| Adapters | [src/flint/adapters/](../src/flint/adapters/) | <span class="flint-dot"></span>Built (JSON Schema &amp; diagnostics) |
+| Specification | [specification.md](specification.md) | <span class="charter-dot charter-dot--amber"></span>All sections written; several in draft |
+| Model, loader, and engine | [src/charter/model/](../src/charter/model/), [src/charter/document/](../src/charter/document/), [src/charter/engine/](../src/charter/engine/) | <span class="charter-dot"></span>Built |
+| AIL compiler and printer | [src/charter/ail/](../src/charter/ail/) | <span class="charter-dot"></span>Built |
+| Reference verifier | [src/charter/verifier/](../src/charter/verifier/) | <span class="charter-dot"></span>Built |
+| Conformance vectors | [tests/](../tests/) | <span class="charter-dot"></span>Built (language-agnostic JSON vectors) |
+| Formal proofs | [theory/README.md](theory/README.md) | <span class="charter-dot"></span>30 proof &amp; problem-statement documents |
+| Adapters | [src/charter/adapters/](../src/charter/adapters/) | <span class="charter-dot"></span>Built (JSON Schema &amp; diagnostics) |
 
 ## Non-goals
 
-- **Not BSPL or LoST.** BSPL (Blindingly Simple Protocol Language) and LoST (Local State Transfer) are the work of Munindar Singh. AIL is a restricted subset of BSPL enacted in the LoST architectural style—local agent histories with asynchronous, out-of-order delivery. Flint adds a pure, store-free engine, caller-owned records, loader-enforced safety verdicts, and language-agnostic test vectors. Appendix A of [specification.md](specification.md) documents every departure from the original papers.
+- **Not BSPL or LoST.** BSPL (Blindingly Simple Protocol Language) and LoST (Local State Transfer) are the work of Munindar Singh. AIL is a restricted subset of BSPL enacted in the LoST architectural style—local agent histories with asynchronous, out-of-order delivery. Charter adds a pure, store-free engine, caller-owned records, loader-enforced safety verdicts, and language-agnostic test vectors. Appendix A of [specification.md](specification.md) documents every departure from the original papers.
 - **Not a framework.** There is no hook registry, plugin loader, or managed runtime. Application code calls pure engine functions and handles the returned data.
 - **Not a platform.** There is no multi-tenancy, access control, persistence layer, or network transport. Those remain the caller's responsibility.
 

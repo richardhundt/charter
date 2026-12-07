@@ -4,9 +4,9 @@ import signal
 from collections import deque
 from itertools import product
 
-from flint.ail import Charters
-from flint.verifier.history import History, Instance, insert, is_enabled
-from flint.model.models import Adornment
+from charter.ail import Charters
+from charter.verifier.history import History, Instance, insert, is_enabled
+from charter.model.models import Adornment
 
 from line_seed_checks import charter
 

@@ -18,18 +18,18 @@ import json
 import sys
 from pathlib import Path
 
-import flint.document
-import flint.model.protocol
-from flint.adapters.texts import Diagnostics
-from flint.engine import Engine
+import charter.document
+import charter.model.protocol
+from charter.adapters.texts import Diagnostics
+from charter.engine import Engine
 
 HERE = Path(__file__).parent
 DOCUMENT = HERE / "refund.protocol.json"
 RUNS = HERE / "runs"
 
 
-def load_protocol() -> flint.model.protocol.Protocol:
-    return flint.document.load(json.loads(DOCUMENT.read_text(encoding="utf-8")))
+def load_protocol() -> charter.model.protocol.Protocol:
+    return charter.document.load(json.loads(DOCUMENT.read_text(encoding="utf-8")))
 
 
 def offered(engine: Engine, record: dict, role: str, transaction: dict) -> bool:
@@ -43,7 +43,7 @@ def offered(engine: Engine, record: dict, role: str, transaction: dict) -> bool:
     return False
 
 
-def replay(protocol: flint.model.protocol.Protocol, run: dict) -> tuple[dict, list[dict]]:
+def replay(protocol: charter.model.protocol.Protocol, run: dict) -> tuple[dict, list[dict]]:
     """The record a run ends in, and what the engine answered at each step."""
     engine = Engine(protocol)
     record = engine.initial_record(run["seed"])

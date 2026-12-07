@@ -123,7 +123,7 @@ Although `Cancel` and `Ship` are mutually visible, the buyer can send `Cancel` a
 
 Note: Sharing the same sender remains sufficient for a specific pair of producers (an agent always sees its own sends), but no standalone property is defined for it because the reference verifier does not use it independently.
 
-### Reference Verifier (`flint-reference/0.1`)
+### Reference Verifier (`charter-reference/0.1`)
 
 Under the peer model, the reference verifier records a single check name in `safe.by`:
 

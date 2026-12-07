@@ -9,12 +9,12 @@ from pathlib import Path
 import runpy
 import signal
 
-from flint.ail import Charters
-from flint.engine import Engine
-from flint.verifier.constraints.autonomy import disturbance
-from flint.verifier.constraints.machine import Machine
-from flint.verifier.constraints.sets import Budget, Sets
-from flint.verifier.synthetic import domain_size, synthetic_value
+from charter.ail import Charters
+from charter.engine import Engine
+from charter.verifier.constraints.autonomy import disturbance
+from charter.verifier.constraints.machine import Machine
+from charter.verifier.constraints.sets import Budget, Sets
+from charter.verifier.synthetic import domain_size, synthetic_value
 
 HERE = Path(__file__).resolve().parent
 MIXED = """protocol Mixed {

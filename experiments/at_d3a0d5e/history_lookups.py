@@ -10,7 +10,7 @@ import sys
 if __name__ == "__main__":
     signal.alarm(50)
 
-from flint.verifier.history import (
+from charter.verifier.history import (
     Block,
     Blocker,
     Candidate,
@@ -20,7 +20,7 @@ from flint.verifier.history import (
     blockers,
     enabled_candidates,
 )
-from flint.model.models import Adornment as D
+from charter.model.models import Adornment as D
 
 
 def carried(history):
@@ -86,7 +86,7 @@ def key_first(protocol, history, role):
 
 
 def compare(protocol, role, history, tally):
-    from flint.verifier.synthetic import synthetic_value
+    from charter.verifier.synthetic import synthetic_value
 
     expected = enabled_candidates(protocol, history, role)
     actual = key_first(protocol, history, role)
@@ -125,8 +125,8 @@ def compare(protocol, role, history, tally):
 
 
 def main():
-    from flint.ail import Charters
-    from flint.verifier.search import _Search
+    from charter.ail import Charters
+    from charter.verifier.search import _Search
 
     wire_tests = Path(__file__).resolve().parents[1] / "tests/wire"
     sys.path.insert(0, str(wire_tests.parents[1]))

@@ -1,9 +1,9 @@
 """A safe shape II declaration the pinned LoST shape gate leaves uncovered."""
 import signal
-from flint.ail import Charters
-from flint.engine import Engine
-from flint.verifier.constraints.machine import Machine, coverage, Uncovered
-from flint.verifier.constraints.sets import Sets, Budget
+from charter.ail import Charters
+from charter.engine import Engine
+from charter.verifier.constraints.machine import Machine, coverage, Uncovered
+from charter.verifier.constraints.sets import Sets, Budget
 
 CHARTER = """protocol MixedEntry {
  roles { a: Agent; b: Agent; }

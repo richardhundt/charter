@@ -90,7 +90,7 @@ There is no step for a minted entry key: `OUT-11` of [mint-once-proof-question.m
 
 ## Model L, as the safety search has it
 
-From [history.py](../../src/flint/verifier/history.py) and [search.py](../../src/flint/verifier/search.py).
+From [history.py](../../src/charter/verifier/history.py) and [search.py](../../src/charter/verifier/search.py).
 
 - An **instance** is a message name and a value for each `in` and `out` parameter of the message.
 - Each role has a **history**: the instances that it sent or received, and its initial knowledge, which is one row of values of the external parameters, the same for every role (C3).

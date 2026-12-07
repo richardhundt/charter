@@ -4,9 +4,9 @@ Fifteen seconds, 100 states for the inherited verdict, at most four slots in a t
 from pathlib import Path
 import signal
 
-from flint.ail import Charters
-from flint.engine import Engine
-from flint.verifier.verdict import verdict
+from charter.ail import Charters
+from charter.engine import Engine
+from charter.verifier.verdict import verdict
 
 PERSIST="""protocol MoreWork {
  roles { a: Agent; b: Agent; }

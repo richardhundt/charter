@@ -1,6 +1,6 @@
-# Portability Review of `flint`
+# Portability Review of `charter`
 
-Audit of the `flint` reference implementation at commit `6f98acb` (2026-11-26), covering `flint.engine`, `flint.model`, and `flint.document` line by line; `flint.ail`, `flint.adapters`, and `flint.driver` thoroughly; and `flint.verifier` by sample. Findings are classified as **defect**, **clarity** (behavior is correct, but code or documentation expresses it poorly for porters), or **design choice**.
+Audit of the `charter` reference implementation at commit `6f98acb` (2026-11-26), covering `charter.engine`, `charter.model`, and `charter.document` line by line; `charter.ail`, `charter.adapters`, and `charter.driver` thoroughly; and `charter.verifier` by sample. Findings are classified as **defect**, **clarity** (behavior is correct, but code or documentation expresses it poorly for porters), or **design choice**.
 
 Eight high-impact claims were verified immediately by targeted scripts: E1 (one hash producing two `supply` orderings), E2 (Python `repr` embedded in problem strings), M3 (`inf` accepted as `Float`), M5 (code-point vs. UTF-16 sort divergence), D5 (`null` precision/scale accepted under the same hash), E11 (`apply` raising `KeyError`), and A3 (`keys` blocks compiling and `@key(zzz)` accepted).
 
@@ -30,7 +30,7 @@ Eight high-impact claims were verified immediately by targeted scripts: E1 (one 
 
 ### Clarity Issues in Core Packages (`engine`, `model`, `document`: 31 of 32 Resolved)
 
-All 32 clarity findings in `flint.engine`, `flint.model`, and `flint.document` were addressed except M27 (unifying human-readable refusal phrasing, which became non-normative once refusal data replaced text under E2).
+All 32 clarity findings in `charter.engine`, `charter.model`, and `charter.document` were addressed except M27 (unifying human-readable refusal phrasing, which became non-normative once refusal data replaced text under E2).
 
 | ID | Status | Resolution |
 |---|---|---|
@@ -45,7 +45,7 @@ All 32 clarity findings in `flint.engine`, `flint.model`, and `flint.document` w
 | E16 | Done | Renamed `_names` → `_member_problems`, `_state` → `_seed_and_slots`, and returned a named pair `(found, value)` for lookups. |
 | E19 | Done | Listed constants one per line with closed `OUTCOMES` and `REASONS` tuples (retaining plain strings for JSON serialization; ports can use enums). |
 | E20 | Done | Replaced `set.intersection(*mentions)` with an explicit loop and documented "place" as an internal engine term. |
-| M11, M12 | Done | Removed dead code: `flint.model.errors`, `JsonType`, `role_defs`, `visible_params`, `normalize_values`, `is_normalized_decimal`, `DECIMAL_PATTERN`, `is_content_hash`, `short_hash`, `canonical_timestamp`. Moved test-only `validate_out_values` and `accepts` to `tests/support.py`. |
+| M11, M12 | Done | Removed dead code: `charter.model.errors`, `JsonType`, `role_defs`, `visible_params`, `normalize_values`, `is_normalized_decimal`, `DECIMAL_PATTERN`, `is_content_hash`, `short_hash`, `canonical_timestamp`. Moved test-only `validate_out_values` and `accepts` to `tests/support.py`. |
 | M14 | Done | Removed `@lru_cache`; compiled the eight fixed patterns into named constants and validated `Decimal(p, s)` digits via explicit counting (`has_digits`), cross-checked against the regex in tests. |
 | M16 | Done | Rewrote number, decimal, and datetime canonicalizers as explicit algorithms requiring only shortest round-trip double digits (`shortest_digits`) from the host; verified against prior implementations on 600,000 values before removing legacy code. |
 | M17 | Done | Implemented `string_text` with explicit escape rules verified against RFC 8785 §3.2.2.2. |
@@ -67,7 +67,7 @@ All 32 clarity findings in `flint.engine`, `flint.model`, and `flint.document` w
 
 | ID | Resolution |
 |---|---|
-| E2 | Engine problems are structured data (`{"problem": kind, "at": place}`) with five kinds (`missing`, `not expected`, `wrong type`, `another protocol`, `unknown message`) and a JSON path list. Human-readable sentences moved out of the engine to `flint.adapters.texts`. |
+| E2 | Engine problems are structured data (`{"problem": kind, "at": place}`) with five kinds (`missing`, `not expected`, `wrong type`, `another protocol`, `unknown message`) and a JSON path list. Human-readable sentences moved out of the engine to `charter.adapters.texts`. |
 | E1 | Every list returned by the engine has a deterministic name-based order (verified in `tests/engine/test_order.py`); slots retained acceptance order (later replaced by canonical cell order). Published JSON Schema `required` lists are also sorted by name. |
 | M5 | Canonical name sorting uses UTF-16 code units per RFC 8785 §3.2.3 (`sorted_names`); no existing hashes changed. |
 | *(new)* | One canonical body per protocol: the document reader rejects any body not equal as JSON to its protocol's canonical form, reporting the first difference. |
@@ -81,35 +81,35 @@ All 32 clarity findings in `flint.engine`, `flint.model`, and `flint.document` w
 | M3, M4 | Adopted RFC 8785's IEEE 754 double number model everywhere (`tests/wire/vectors/numbers.json`), eliminating `CanonicalFloat` and arbitrary-precision JSON number differences. |
 | *(new)* | `Decimal` values must always be JSON strings (with or without declared precision/scale); JSON numbers are rejected and published schemas emit string patterns only. |
 | A3 | Removed `keys { }` blocks and built-in `@fresh` from the charter language. |
-| D1, V5 | Moved verdict structure and `shows_safe` to `flint.document.verdict`, severing the document/loader dependency on `flint.verifier`. |
+| D1, V5 | Moved verdict structure and `shows_safe` to `charter.document.verdict`, severing the document/loader dependency on `charter.verifier`. |
 | M23 | Restricted `Protocol` to hashed body content only; instructions, role-type metadata, and pass-through annotations live exclusively in document heads (`compile_documents`). |
-| A1 | Specified the charter grammar in Appendix B of [specification.md](specification.md) and replaced `parsita` with a hand-written recursive-descent parser (49 syntax vectors in `tests/wire/vectors/charter_syntax.json`), verified against 127 texts and 50 compiled documents. `flint` now has zero runtime third-party dependencies. |
+| A1 | Specified the charter grammar in Appendix B of [specification.md](specification.md) and replaced `parsita` with a hand-written recursive-descent parser (49 syntax vectors in `tests/wire/vectors/charter_syntax.json`), verified against 127 texts and 50 compiled documents. `charter` now has zero runtime third-party dependencies. |
 | *(new)* | Standardized internal `Protocol` list storage to canonical name order so protocols with the same hash are always equal values (resolving a hash/verdict mismatch found on `RelayRows`). |
-| M1 | Moved `Protocol` construction and canonical form to `flint.model.protocol`, computing `content_hash` eagerly at build time and eliminating `cached_property` and circular imports. |
+| M1 | Moved `Protocol` construction and canonical form to `charter.model.protocol`, computing `content_hash` eagerly at build time and eliminating `cached_property` and circular imports. |
 | M2 | Replaced `__post_init__` and `object.__setattr__` hooks across all 13 model classes with explicit constructors; document reader now validates every member's JSON type before constructing model objects (and accepts `12.0` as integer `12`). |
 | M24 | Aligned model field names with the specification: unified `Adornment` enum, `external` on protocol parameters, `adornment` on message parameters, and `type` for parameter types. |
 | A10 | Renamed AST type classes to `*Expr` (`NameExpr`, `OptionalExpr`, `ListExpr`, `StructExpr`, `RefExpr`, `EnumExpr`, `DecimalExpr`) and unified list-element naming on `item`. |
-| E6 | Consolidated key-integrity and home-key computation into `KeyIntegrity` in `flint.model.integrity` (cross-checked on 33,763 small protocols). |
-| M13 | Moved `synthetic.py` to `flint.verifier.synthetic` and `Violation`/`Severity` to `flint.verifier.verify`; `KeyIntegrity` returns `KeyIntegrityViolation`. |
-| M9 | Split `flint.model.schema` into `patterns.py`, `check.py`, `normal_form.py`, and `flint.adapters.json_schema`; narrowed `identity.py` to canonical JSON and hashing. |
+| E6 | Consolidated key-integrity and home-key computation into `KeyIntegrity` in `charter.model.integrity` (cross-checked on 33,763 small protocols). |
+| M13 | Moved `synthetic.py` to `charter.verifier.synthetic` and `Violation`/`Severity` to `charter.verifier.verify`; `KeyIntegrity` returns `KeyIntegrityViolation`. |
+| M9 | Split `charter.model.schema` into `patterns.py`, `check.py`, `normal_form.py`, and `charter.adapters.json_schema`; narrowed `identity.py` to canonical JSON and hashing. |
 | A9 | Removed 15 duplicated Section 5 checks from the compiler; model refusals carry `subject` so the compiler still pinpoints exact source lines. |
 | D3 | Specified document-text restrictions (strict JSON, no duplicate keys, no `NaN`/`Infinity`, no lone surrogates in body or head, maximum nesting depth of 64). |
 | E3 | Simplified `conflict` collisions to `{parameter, message, keys}`, removing `SlotReference`. |
 | M8 | Replaced string scalar names with a 12-member `Scalar` enum; `ScalarType` and `EnumType` validate invariants in their constructors. |
-| M10 | Moved charter type formatting (`describe_type`) out of `flint.model` into `flint.ail.printer`, completing Part I / Part II separation. |
+| M10 | Moved charter type formatting (`describe_type`) out of `charter.model` into `charter.ail.printer`, completing Part I / Part II separation. |
 
 ### Status of Remaining Structural Items After the Readability Pass (2026-11-28)
 
 | ID | Still Open? | Notes |
 |---|---|---|
-| E3 | Closed | TypedDicts in `flint.engine.types`; collisions flattened to `{parameter, message, keys}`. |
+| E3 | Closed | TypedDicts in `charter.engine.types`; collisions flattened to `{parameter, message, keys}`. |
 | E5 | Closed | `Engine` computes rules once; per-message `MessageRules` replaces parallel dicts; `MSG-8` (2026-11-29) moved key-integrity refusal into the model. |
-| E6 | Closed | Single `KeyIntegrity` implementation in `flint.model.integrity`. |
+| E6 | Closed | Single `KeyIntegrity` implementation in `charter.model.integrity`. |
 | E21 | Closed | `decide` delegates each stage to a named method. |
 | M7 | Closed | All type dispatches use exhaustive `match`/`case` statements; types serialize themselves. |
 | M8 | Closed | 12-member `Scalar` enum with constructor validation. |
 | M9 | Closed | Split into `patterns`, `check`, `normal_form`, `identity`, and `adapters.json_schema`. |
-| M13 | Closed | Verifier-only modules moved out of `flint.model`. |
+| M13 | Closed | Verifier-only modules moved out of `charter.model`. |
 | M22 | Closed | One check function per Section 5 rule, named by rule ID in specification order. |
 | M24 | Closed | Standardized on `Adornment`, `external`, `adornment`, `type`. |
 | M28 | Closed | Final scalar regex patterns pinned in `tests/wire/vectors/scalars.json`. |
@@ -123,7 +123,7 @@ Additional items discovered during the readability pass:
 - Flattening an included library protocol previously swapped `self.source`, causing misattributed error line numbers (fixed 2026-11-28 by storing source text alongside positions).
 - Verdict budgets written as `3000.0` in in-memory JSON were previously rejected (fixed 2026-11-28).
 - Document heads with `"verdicts": []` are normalized to omit the empty member.
-- Legacy platform references remained in docstrings of `flint.ail` (9 sites) and `flint.verifier` (193 sites).
+- Legacy platform references remained in docstrings of `charter.ail` (9 sites) and `charter.verifier` (193 sites).
 
 ---
 
@@ -131,7 +131,7 @@ Additional items discovered during the readability pass:
 
 1. **Strong architectural baseline:** The engine is ~540 lines of pure functions over JSON-shaped data with no module-level state and clean dependency directions (with one exception). Porting friction is concentrated in expression clarity and a few places where Python semantics leak into observable outputs.
 2. **Python semantics leak into outputs (E1, E2, M3, M5):** Problem strings embed Python `repr` (`True`, `None`, `{'a': 1.0}`) and Python type names; numbers follow Python's arbitrary-precision int/float split (and accept `inf`); list orderings (`supply`, templates) depend on in-memory `Protocol` construction order, yielding different answers for two objects with the same hash; canonical sorting uses code points rather than RFC 8785 UTF-16 code units.
-3. **Loader depends on the full verifier (D1):** `flint.document` imports `flint.verifier.verdict`, pulling in the search engine and constraint solver solely to validate verdict structure.
+3. **Loader depends on the full verifier (D1):** `charter.document` imports `charter.verifier.verdict`, pulling in the search engine and constraint solver solely to validate verdict structure.
 4. **Python-specific model internals (M1, M2, M4):** Validation via `__post_init__` mutating frozen dataclasses with `object.__setattr__`, five `cached_property` attributes with lazy imports to break circularity, and a `float` subclass (`CanonicalFloat`) acting as a canonical-JSON marker have no clean equivalents in statically typed languages.
 5. **Upstream platform archaeology in comments and docstrings:** 103 decision-record references, 125 legacy rule numbers, 51 lines referencing a Rust twin, and obsolete section numbers that collide with [specification.md](specification.md), while zero current specification rule IDs (`PAR-1`, `MSG-5`, …) appear in code.
 6. **Total count:** 91 findings (17 defects, 48 clarity issues, 26 design choices), with 62 located in the three core packages a port must reproduce (`engine`, `model`, `document`).
@@ -142,18 +142,18 @@ Category codes in Section 3: **A** = hard to port mechanically; **B** = unclear 
 
 | Package | A (Hard to Port) | B (Abstraction) | C (Misleading Text) | Total | Defect | Clarity | Design Choice |
 |---|---|---|---|---|---|---|---|
-| `flint.engine` | 8 | 7 | 6 | 21 | 2 | 13 | 6 |
-| `flint.model` | 15 | 9 | 6 | 30 | 5 | 13 | 12 |
-| `flint.document` | 5 | 4 | 2 | 11 | 3 | 6 | 2 |
-| `flint.ail` | 9 | 5 | 4 | 18 | 6 | 9 | 3 |
-| `flint.adapters` | 1 | 1 | 1 | 3 | 0 | 3 | 0 |
-| `flint.driver` | 1 | 1 | 1 | 3 | 1 | 2 | 0 |
-| `flint.verifier` (sampled) | 1 | 3 | 1 | 5 | 0 | 2 | 3 |
+| `charter.engine` | 8 | 7 | 6 | 21 | 2 | 13 | 6 |
+| `charter.model` | 15 | 9 | 6 | 30 | 5 | 13 | 12 |
+| `charter.document` | 5 | 4 | 2 | 11 | 3 | 6 | 2 |
+| `charter.ail` | 9 | 5 | 4 | 18 | 6 | 9 | 3 |
+| `charter.adapters` | 1 | 1 | 1 | 3 | 0 | 3 | 0 |
+| `charter.driver` | 1 | 1 | 1 | 3 | 1 | 2 | 0 |
+| `charter.verifier` (sampled) | 1 | 3 | 1 | 5 | 0 | 2 | 3 |
 | **Total** | **40** | **30** | **21** | **91** | **17** | **48** | **26** |
 
 ## 3. Detailed Findings
 
-### 3.1 `flint.engine` (`src/flint/engine/__init__.py`)
+### 3.1 `charter.engine` (`src/charter/engine/__init__.py`)
 
 **E1 · A · defect · high · lines 139, 320–326, 423, 431–440, 448; `adapters/schemas.py` 65–66**
 `supply`, templates, `reasons`, and key choices inherit the in-memory order of `protocol.messages` and `m.parameters`. That order is not part of protocol identity: the compiler preserves charter order while the document reader groups `in`, `out`, `nil` alphabetically. *(verified)* Compiling a charter and reloading its document produces identical hashes, yet `supply` is `['id','x','w']` versus `['id','w','x']`, causing `supply_schema` to reject the first template against the reloaded protocol. **Fix:** Define a single canonical order derived solely from protocol identity for every list the engine returns.
@@ -220,10 +220,10 @@ The five outcomes and four refusal reasons are loose string constants (five unpa
 
 ---
 
-### 3.2 `flint.model` (`src/flint/model/`)
+### 3.2 `charter.model` (`src/charter/model/`)
 
 **M1 · A · design choice · high · `models.py` 476–485, 628–658**
-Five `cached_property` descriptors mutate frozen dataclasses on first read, and `content_hash` uses an inline import of `flint.model.identity` to break a module cycle. **Options:** Compute hash eagerly in a constructor layer above `models` and `identity`, or pass `(protocol, hash)` explicitly.
+Five `cached_property` descriptors mutate frozen dataclasses on first read, and `content_hash` uses an inline import of `charter.model.identity` to break a module cycle. **Options:** Compute hash eagerly in a constructor layer above `models` and `identity`, or pass `(protocol, hash)` explicitly.
 
 **M2 · A · design choice · high · `models.py` 24–39, 67–496**
 Eleven classes validate inside `__post_init__`; five mutate frozen fields via `object.__setattr__`; `Protocol` iterates over field names with `getattr`; type validation is split inconsistently between `document` and model constructors. **Fix:** Explicit builder/constructor functions and full JSON-kind checking in the document reader.
@@ -247,7 +247,7 @@ Despite claiming all protocol rules live in the model, *(verified)* the model ac
 `ScalarType` discriminates 12 scalars by string literals (~25 call sites), derives the valid set via `typing.get_args`, and carries `precision`/`scale` fields that are invalid for 11 of the 12 scalars. **Fix:** Enumerate scalars explicitly.
 
 **M9 · B · design choice · medium · `schema.py`; `identity.py`**
-`schema.py` mixes five concerns (value checking, normalization, regex patterns, JSON Schema generation, and charter-syntax type printing); `identity.py` mixes protocol canonicalization, general canonical JSON, and decimal/timestamp normalization. **Fix:** Split by responsibility and move JSON Schema generation to `flint.adapters`.
+`schema.py` mixes five concerns (value checking, normalization, regex patterns, JSON Schema generation, and charter-syntax type printing); `identity.py` mixes protocol canonicalization, general canonical JSON, and decimal/timestamp normalization. **Fix:** Split by responsibility and move JSON Schema generation to `charter.adapters`.
 
 **M10 · B · design choice · high · `schema.py` 507–527; `engine/__init__.py` 258; `ail/printer.py` 26**
 `describe_type` formats types in Part II charter syntax (`Decimal(10, 2)`, `T?`, `Ref<K>`), leaking Part II into Part I engine problem texts. Resolved once E2 replaces text with structured problem data.
@@ -259,7 +259,7 @@ Docstrings reference "the wire's refusals", "the team engine", "the HTTP surface
 Dead exports with no callers in `src/`: `validate_out_values`, `normalize_values`, `accepts`, `JsonType`, `role_defs`, `visible_params`, `is_normalized_decimal`, `DECIMAL_PATTERN`, `is_content_hash`, `short_hash`.
 
 **M13 · B · design choice · medium · `integrity.py`, `synthetic.py`**
-Both modules exist solely for verifier clients (`Violation`, `Severity`, `safety:key_integrity`, synthetic value generation) despite sitting in `flint.model`.
+Both modules exist solely for verifier clients (`Violation`, `Severity`, `safety:key_integrity`, synthetic value generation) despite sitting in `charter.model`.
 
 **M14 · A · clarity · medium · `schema.py` 262–274, 298**
 Unbounded module-level `@lru_cache(maxsize=None)` on `_ecma_regex`, while `Decimal(p, s)` compiles a regex on every value check. **Fix:** Precompile fixed scalar regexes as constants and check decimal digit bounds directly.
@@ -283,7 +283,7 @@ Idioms that port poorly: recursive `yield from` (`ref_types`), walrus inside `ne
 `10**precision` (up to precision 38) overflows 64-bit integers; nested format strings (`{...:0{scale}d}`) and `[x] * n` (low priority, verifier-only).
 
 **M21 · C · clarity · medium · all files (see P2)**
-Stale upstream references: `Spec v0.3, appendix C`, `flint.core.identity`, `flint-wire`, `tests/core/test_canonical_json.py`, `spec 0.4 R-9.11`, `record 0026`, Rust plane notes; `_check_rules` (509–626) checks ~20 Section 5 rules without citing any specification rule ID.
+Stale upstream references: `Spec v0.3, appendix C`, `charter.core.identity`, `charter-wire`, `tests/core/test_canonical_json.py`, `spec 0.4 R-9.11`, `record 0026`, Rust plane notes; `_check_rules` (509–626) checks ~20 Section 5 rules without citing any specification rule ID.
 
 **M22 · B · design choice · medium · `models.py` 389–420, 509–626**
 A 115-line `_check_rules` function validates ~20 rules in an undocumented first-failure order. Splitting into one function per rule ID maps specification, code, and test vectors directly.
@@ -314,10 +314,10 @@ Mixed return styles in `type_refusal`, truncated docstring in `normalize_value`,
 
 ---
 
-### 3.3 `flint.document` (`src/flint/document/__init__.py`)
+### 3.3 `charter.document` (`src/charter/document/__init__.py`)
 
 **D1 · B · design choice · high · line 58**
-`from flint.verifier.verdict import shows_safe, verdict_problem` pulls the entire verifier into `flint.document` (and transitively into `flint.ail`) for two tiny functions (5 and 24 lines) plus three verdict strings. **Fix:** Move verdict schema/check functions to `flint.document` or a shared minimal module.
+`from charter.verifier.verdict import shows_safe, verdict_problem` pulls the entire verifier into `charter.document` (and transitively into `charter.ail`) for two tiny functions (5 and 24 lines) plus three verdict strings. **Fix:** Move verdict schema/check functions to `charter.document` or a shared minimal module.
 
 **D2 · B · defect · medium · lines 280–290, 349–352; `ail/__init__.py` 80–87**
 No single function satisfies `CONF-4` end-to-end: `load` checks for a safe verdict on pre-parsed dicts (missing duplicate JSON keys), while `load_protocol_document` parses text and checks duplicate keys without checking verdicts. **Fix:** Reserve `load` for full `CONF-4` loading from text; name non-verdict parsers `read`.
@@ -351,7 +351,7 @@ Unused `Path` import; module docstring opens by describing Part II charter synta
 
 ---
 
-### 3.4 `flint.ail` (`src/flint/ail/`)
+### 3.4 `charter.ail` (`src/charter/ail/`)
 
 **A1 · A · design choice · high · `grammar.py` 20–23, 71–160, 206–306, 312–394, 423–434**
 Parser-combinator implementation (`parsita`) using overloaded operators, metaclass-evaluated class bodies, closures (`_tag`), untyped positional tuple unpacking, library internals, and regex-`repr` scraping in `_describe`, with no written grammar in Appendix B. **Choice:** Publish Appendix B as the normative grammar and/or replace with a portable hand-written recursive-descent parser.
@@ -409,7 +409,7 @@ Uses `repr` for numbers, spreads three generators into a tuple inside a comprehe
 
 ---
 
-### 3.5 `flint.adapters` (`src/flint/adapters/schemas.py`)
+### 3.5 `charter.adapters` (`src/charter/adapters/schemas.py`)
 
 **AD1 · B · clarity · low · lines 49–71**
 Duplicates template member validation from the engine (E10); `_message` conflates validation and lookup.
@@ -422,7 +422,7 @@ Generator-based lookup (`next(...)`) and dict comprehension filtering; template 
 
 ---
 
-### 3.6 `flint.driver` (`src/flint/driver/__init__.py`)
+### 3.6 `charter.driver` (`src/charter/driver/__init__.py`)
 
 **DR1 · A · defect · low · lines 110–136**
 `drive` and `run` are generators, deferring mapper validation until first iteration *(verified)* (`drive("nonsense", [])` returns a generator instead of raising eagerly like `hop`).
@@ -435,10 +435,10 @@ Contains historical attribution notes and uses "transducer", which is not a spec
 
 ---
 
-### 3.7 `flint.verifier` (`src/flint/verifier/`, sampled)
+### 3.7 `charter.verifier` (`src/charter/verifier/`, sampled)
 
 **V1 · B · design choice · high · package boundary**
-`flint.verifier` imports only `flint.model` (`models`, `values`, `identity`, `integrity`, `synthetic`). Only one external line (`document/__init__.py:58`, D1) imports back into the verifier (aside from engine tests comparing against `verifier.history`).
+`charter.verifier` imports only `charter.model` (`models`, `values`, `identity`, `integrity`, `synthetic`). Only one external line (`document/__init__.py:58`, D1) imports back into the verifier (aside from engine tests comparing against `verifier.history`).
 
 **V2 · B · clarity · low · cross-module private imports**
 `line_safety.py` imports `search._rounds_there_are`; tests and scripts reach into `document._type`, `schema._ecma_regex`, `_machine`, `_by_constraints`, `history._home`, `engine._view`, and `engine._Rules`.
@@ -461,7 +461,7 @@ Combines verdict generation (requiring the full verifier) with verdict schema va
 
 **P2. Upstream platform terminology in docstrings and comments.**
 
-| Package | `record 00NN` | `R-n.n-n` | Rust / `flint_wire` / `flint.core` | Old Section Refs | Inline Dates |
+| Package | `record 00NN` | `R-n.n-n` | Rust / `charter_wire` / `charter.core` | Old Section Refs | Inline Dates |
 |---|---|---|---|---|---|
 | `engine` | 1 | 0 | 0 | 0 | 4 |
 | `model` | 23 | 10 | 12 | 25 | 5 |

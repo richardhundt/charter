@@ -1,13 +1,13 @@
 # Architecture and Design Record
 
-This document records the core architecture, engineering decisions, formal verification results, and evolution of **Agent Interaction Language** and the `flint` reference implementation through version 0.1 (2026-12-02).
+This document records the core architecture, engineering decisions, formal verification results, and evolution of **Agent Interaction Language** and the `charter` reference implementation through version 0.1 (2026-12-02).
 
 ## Core Architecture
 
-**Agent Interaction Language** (with `flint` as its protocol document, engine, and verifier layer) implements BSPL under LoST without a database dependency:
+**Agent Interaction Language** (with `charter` as its protocol document, engine, and verifier layer) implements BSPL under LoST without a database dependency:
 
 1. **Decentralized LoST semantics.** Each agent decides what it can send solely from the messages it has sent and received. No central sequencer holds the entire enactment, and no message ordering between agents is assumed.
-2. **Stateless, database-free engine.** Whereas a LoST adapter maintains a local relational store (LoST III-E), here an agent's enactment state is a single JSON record, and the `flint` engine is a pure function over that record. Storage, transport, durability, authentication, and side effects belong to the caller.
+2. **Stateless, database-free engine.** Whereas a LoST adapter maintains a local relational store (LoST III-E), here an agent's enactment state is a single JSON record, and the `charter` engine is a pure function over that record. Storage, transport, durability, authentication, and side effects belong to the caller.
 3. **Monotonic growth and union.** Records only grow as messages are sent or received, and records for the same enactment merge by taking the union of their messages. A static verifier proves before deployment that no protocol run can produce conflicting values for the same parameter, ensuring that peer records admit a valid union (`UNI-2`).
 4. **Semantics first, then compaction.** The record carries everything required by the operational rules and is then compacted into a canonical cell representation ([record-as-cells.md](record-as-cells.md)) where each parameter value is stored once.
 
@@ -15,27 +15,27 @@ This document records the core architecture, engineering decisions, formal verif
 
 ## Naming, Package Layout, and Releases
 
-On 2026-11-26, the project replaced its temporary working name (`spall`) and retired the legacy Flint platform prototype (`flint-platform`), adopting a two-layer naming scheme:
+On 2026-11-26, the project replaced its temporary working name (`spall`) and retired the legacy Flint platform prototype (`flint-platform`); on 2026-12-07, the package and format were renamed from `flint` (`flint-lang`) to `charter`, adopting a two-layer naming scheme:
 
-| Legacy Name (pre-2026-11-26) | Current Name |
+| Legacy Name | Current Name |
 |---|---|
-| `spall` | `flint` (Part I: protocol document, engine, verifier) and **Agent Interaction Language** (Part II: charter syntax) |
+| `spall` (pre-2026-11-26), `flint` / `flint-lang` (pre-2026-12-07) | `charter` (Part I: protocol document, engine, verifier) and **Agent Interaction Language** (Part II: charter syntax) |
 | Flint platform prototype | Retired upstream prototype (`flint-platform`, copied at `0e5660f7`) |
-| `src/spall/…`, `spall.protocol/1`, `spall-reference/0.1` | `src/flint/…`, `flint.protocol/1`, `flint-reference/0.1` (form rename changed all protocol hashes) |
+| `src/flint/…`, `flint.protocol/1`, `flint-reference/0.1` | `src/charter/…`, `charter.protocol/1`, `charter-reference/0.1` (form rename changed all protocol hashes) |
 
 ### Namespace Package Layout
 
-`flint` is a clean namespace package with no top-level module; callers import specific subpackages:
+`charter` is a clean namespace package with no top-level module; callers import specific subpackages:
 
 | Package | Responsibility | Earlier Modules |
 |---|---|---|
-| `flint.model` | Protocol model, value types, normalization, equality, canonical form, SHA-256 hash | `models`, `schema`, `values`, `errors`, `identity`, `synthetic`, `integrity` |
-| `flint.document` | Protocol document (`head` + `body`), verdict schema, loader | `document` |
-| `flint.engine` | Pure enactment engine (`Engine`) | `engine` |
-| `flint.verifier` | Safety and completion verification, constraint solver, search | `verdict`, `line_safety`, `search`, `verify`, `history`, `rounds`, `runs`, `analysis`, `constraints/` |
-| `flint.ail` | Charter parser, compiler, printer (Agent Interaction Language) | `charter/` |
-| `flint.adapters` | Optional adapters (`json_schema`, `schemas`, `texts`) | `adapters/` |
-| `flint.driver` | Optional stateless mapper driver (`Driver`) | `driver` |
+| `charter.model` | Protocol model, value types, normalization, equality, canonical form, SHA-256 hash | `models`, `schema`, `values`, `errors`, `identity`, `synthetic`, `integrity` |
+| `charter.document` | Protocol document (`head` + `body`), verdict schema, loader | `document` |
+| `charter.engine` | Pure enactment engine (`Engine`) | `engine` |
+| `charter.verifier` | Safety and completion verification, constraint solver, search | `verdict`, `line_safety`, `search`, `verify`, `history`, `rounds`, `runs`, `analysis`, `constraints/` |
+| `charter.ail` | Charter parser, compiler, printer (Agent Interaction Language) | `charter/` |
+| `charter.adapters` | Optional adapters (`json_schema`, `schemas`, `texts`) | `adapters/` |
+| `charter.driver` | Optional stateless mapper driver (`Driver`) | `driver` |
 
 *(Four experiment scripts from the 5th proof review retain `spall_…_checks.py` filenames for historical continuity.)*
 
@@ -109,7 +109,7 @@ The 11th proof review revealed that without an entry-key agreement condition, `U
 
 Impact and verification (12th proof review, [theory/enactment_key_proofs.md](theory/enactment_key_proofs.md)):
 - Across 356 test protocols (349 with 1 entry key, 6 with 2, 1 with 0), all 246 protocols safe under `transfer` already satisfy `MSG-9`. Only 4 protocols break it (`MissingAbove`, `PairPartial`, `TwoEntries`, `EntryGrid`), all previously safe only on a single record.
-- Implemented in `Protocol._check_msg_9` (`src/flint/model/protocol.py`), enforced by loader and compiler, documented in Section 5.5 and Appendix A.
+- Implemented in `Protocol._check_msg_9` (`src/charter/model/protocol.py`), enforced by loader and compiler, documented in Section 5.5 and Appendix A.
 - Removed the 4 violating protocols (43 entries) from 4 verifier vector files (`rounds.json`, `history.json`, `chain_safety.json`, `safety_text.json`) and `TwoOpenings` from engine vectors (85 vectors across 3 protocols); 5,238 tests passing.
 - Subsequent verifier cleanup (`ff9db8a`): pruned unreachable `MSG-9`-forbidden key-shape branches ("a shape of keys the study does not list") from `verifier/rounds.py` and `verifier/safety_text.py`, added `MiddleKeyLeftOut` vector for the still-reachable skipped-middle-key condition, and verified identical results across 225 written protocols and 17,501 valid random protocols (out of 120,000 generated); 5,280 tests passing.
 
@@ -130,7 +130,7 @@ Detailed draft and benchmarks: [record-as-cells.md](record-as-cells.md); formal 
 An intermediate ungrouped idea (storing values under parameter+home keys and slots separately as message+keys) measured *larger* than slot lists on short records (106%–125% on returns-desk runs) because keys were repeated on both sides. Grouping values and message names into canonical sorted `cells` keyed by non-entry key bindings solved this:
 
 - **Specification:** Section 9.1 rewritten with `protocol`, `seed`, `entry`, and `cells` (`REC-1`, `REC-4`, `REC-15`–`REC-22`; retiring `REC-5`–`REC-8`, `REC-11`–`REC-14`, `ORD-4`; 49 rules in Section 9, down from 50). `UNI-1` strengthened to exact JSON equality on equal `(message, row)` sets.
-- **Engine (`src/flint/engine/reading.py`, `cells.py`):** Validates cell rules at ingress using RFC 8785 canonical JSON for Section 6 key equality, reconstructs slot views internally so decision logic stays unchanged, and constructs canonical next records via `ENG-2` (now protocol-aware, failing loudly if an accepted outcome conflicts with the record).
+- **Engine (`src/charter/engine/reading.py`, `cells.py`):** Validates cell rules at ingress using RFC 8785 canonical JSON for Section 6 key equality, reconstructs slot views internally so decision logic stays unchanged, and constructs canonical next records via `ENG-2` (now protocol-aware, failing loudly if an accepted outcome conflicts with the record).
 - **Benchmarks and tests:** Returns-desk runs shrunk to 77%, 52%, and 50% of slot-list bytes; 100-round negotiation shrunk to 23% (11,311 vs. 48,484 bytes). A 1,000-round negotiation (2,002 messages into one record) dropped from >100s timeout to 42s (110,149 bytes); 300 rounds took 3.9s (33,275 bytes), remaining quadratic in record length because each pure call re-reads the full record. 96 engine vectors; literal-reading test matched the engine across 6,009 hand-authored records (2,992 invalid); 5,308 tests passing.
 - **Not added:** A sixth engine function to unpack a cell record back into per-message payloads for inspection (remains optional; callers needing full message views use the protocol definition).
 
@@ -138,7 +138,7 @@ An intermediate ungrouped idea (storing values under parameter+home keys and slo
 
 - **Appendix A (`4ba26db`):** Rewritten against LoST III-A–III-G and Algorithms 1–3. Added 6 rows to A.3 (record invariants `REC-10`/`REC-13`/`REC-14`, outcome-returning vs. forwarding adapters, external `seed`/`OUT-12`, engine-supplied input values, non-key outputs excluded from `agrees`, message templates), updated the completion row for LoST III-G, and added a note clarifying three points that match LoST (asynchronous delivery, idempotent duplicates, equal-value second productions).
 - **`PRINCIPLES.md`:** Updated Principles 2, 3, 9, and 11 for the peer model. Principle 3 states the core deployment invariant: an agent must send from a single linear copy of its own record (forking one agent's own record allows two copies to accept conflicting sends).
-- **`README.md`:** Updated examples to show sender and receiver agents with separate records and clarified that enactment semantics are LoST's while `flint` contributes the stateless engine, compact JSON record, verifiable loader contract, and test vectors.
+- **`README.md`:** Updated examples to show sender and receiver agents with separate records and clarified that enactment semantics are LoST's while `charter` contributes the stateless engine, compact JSON record, verifiable loader contract, and test vectors.
 
 ---
 
@@ -147,7 +147,7 @@ An intermediate ungrouped idea (storing values under parameter+home keys and slo
 ### Two-Layer Specification Split (2026-11-26)
 
 [specification.md](specification.md) is divided into two strictly layered parts in one document:
-- **Part I (`flint`, Sections 2–10):** Protocol model, value types, canonical JSON protocol document (`flint.protocol/1`), verdicts, pure engine, and test vectors. Conformance classes: **protocol document**, **loader**, **engine**. Part I never mentions charters or compilers.
+- **Part I (`charter`, Sections 2–10):** Protocol model, value types, canonical JSON protocol document (`charter.protocol/1`), verdicts, pure engine, and test vectors. Conformance classes: **protocol document**, **loader**, **engine**. Part I never mentions charters or compilers.
 - **Part II (Agent Interaction Language, Sections 11–15):** Charter authoring syntax, composition, and lowering rules. Conformance class: **compiler** (`CONF-5`, `CONF-6`, `CONF-8`, `CONF-9`).
 
 This separation allows surface language evolution (including future syntactic sugar) without breaking conforming engines or loaders.
@@ -173,9 +173,9 @@ This separation allows surface language evolution (including future syntactic su
 
 - **Stateless engine with facade class (`Engine`):** Conceptually pure mathematical functions over JSON values (`initial_record`, `decide`, `apply`, `step`, `receive`, `enabled`, `fill`, `done`), packaged as `Engine(protocol)` to cache derived per-protocol `MessageRules` without storing enactment state between calls. `step` composes `decide` and `apply` so callers can fold over message streams or subclass for logging.
 - **Message templates and Option A:** `enabled` returns message templates `{"protocol", "message", "keys", "in", "supply"}` binding only declared `in` parameters. Under Option A, transactions place read keys in `keys` and *all* produced parameters (including minted keys) in `out`, so filling a template yields a valid transaction without consulting the protocol.
-- **Schemas adapter (`flint.adapters.schemas`):** Moved out of the engine (`71af6a2` → `6d2a494`) to keep the core free of JSON Schema generation. Provides `supply_schema` and `transaction_schema` (`anyOf` with `const` discriminators for LLM constrained decoders and UI forms).
+- **Schemas adapter (`charter.adapters.schemas`):** Moved out of the engine (`71af6a2` → `6d2a494`) to keep the core free of JSON Schema generation. Provides `supply_schema` and `transaction_schema` (`anyOf` with `const` discriminators for LLM constrained decoders and UI forms).
 - **`done` as a level trigger:** `done(record)` returns a level predicate that can transition from `true` back to `false` when new rounds open. Edge-trigger notifications belong to caller side channels (matching upstream record 0040), not the core engine.
-- **Driver and mappers (`flint.driver`):** Stateless `Driver` (`hop`, `drive`, `run`) manages role-scoped mappers (`(protocol, role, fn)`). Mappers receive templates rather than raw multi-role records. Because templates carry only declared `in` parameters (and declaring `in` also discloses values to the message receiver), decisions that depend on private role history cannot rely on templates alone.
+- **Driver and mappers (`charter.driver`):** Stateless `Driver` (`hop`, `drive`, `run`) manages role-scoped mappers (`(protocol, role, fn)`). Mappers receive templates rather than raw multi-role records. Because templates carry only declared `in` parameters (and declaring `in` also discloses values to the message receiver), decisions that depend on private role history cannot rely on templates alone.
 - **Trust, disclosure, and erasure (2026-11-25):** The threat model targets permissioned counterparties and GDPR compliance rather than public Byzantine blockchains. Engines run in the clear inside trusted boundaries; keys and protocol structure remain visible (sensitive data must stay in non-key values, enforced via `@personal`). The 5th proof review ([theory/sealed_values_proofs.md](theory/sealed_values_proofs.md)) established that on reached single-line states, sealing all non-keys unseen by a role preserves every engine decision, template, and `done` result, and cryptographic erasure (key shredding) never turns a refusal into an acceptance or permits a second production. A concrete wire representation for sealed capsule tokens remains open (Open Item 3).
 
 ---
@@ -194,15 +194,15 @@ This separation allows surface language evolution (including future syntactic su
 
 The portability audit ([portability-review.md](portability-review.md), commit `6f98acb`) identified 91 findings (17 defects, 48 clarity issues, 26 design choices) and drove a systematic hardening pass:
 
-- **Structured diagnostics (`E2`, `CONF-7`, `CONF-8`, `CONF-9`):** Replaced Python-formatted prose strings with structured data: engine problems as `{"problem": kind, "at": path}` (prose moved to `flint.adapters.texts.Diagnostics`), loader refusals as `{"document": "refused", "rules": [...]}` (36 vectors in `refusals.json`), compiler refusals as `{"charter": "refused", "rules": [...]}` (36 vectors in `charter_refusals.json`), and engine record/role refusals naming `REC-n` / `TPL-1`.
+- **Structured diagnostics (`E2`, `CONF-7`, `CONF-8`, `CONF-9`):** Replaced Python-formatted prose strings with structured data: engine problems as `{"problem": kind, "at": path}` (prose moved to `charter.adapters.texts.Diagnostics`), loader refusals as `{"document": "refused", "rules": [...]}` (36 vectors in `refusals.json`), compiler refusals as `{"charter": "refused", "rules": [...]}` (36 vectors in `charter_refusals.json`), and engine record/role refusals naming `REC-n` / `TPL-1`.
 - **Deterministic canonical ordering (`E1`, `M5`):** Standardized all engine output lists, schema `required` lists, internal `Protocol` lists (`model/names.py`), and canonical JSON object keys on RFC 8785 §3.2.3 UTF-16 code-unit order (`sorted_names`). Document bodies must exactly equal canonical form. Fixing internal protocol order exposed a hash/verdict divergence on `RelayRows` (14 candidate supports in source order vs. 255,213 in name order; test cap raised to 300,000, ~6s).
 - **Terminology cleanup (`E12`, `E17`, `M24`, `A10`, `PRO-4`):** Standardized on `record` (enactment state), `struct` (composite value type), `type` (canonical type discriminator, reserving `kind` for `Ref<K>`), `Adornment`/`external`/`adornment`/`type` on model fields, `*Expr` on AST type nodes, flattened `accepted` outcomes (`{outcome, message, keys, in, out}`), flattened `conflict` collisions (`{parameter, message, keys}`), and dot-separated identifier grammar `PRO-4`.
 - **Zero runtime dependencies (`A1`, `D1`/`V5`, `M1`, `M2`, `M8`, `M9`, `M13`, `A9`):**
   - Specified the charter grammar in Appendix B and replaced `parsita` with a hand-written recursive-descent parser (49 syntax vectors in `charter_syntax.json`; verified identical ASTs and error spans across 127 texts and byte-identical output on 50 documents).
-  - Moved verdict schema validation to `flint.document.verdict` so loaders import 7 modules instead of 24 (zero verifier imports).
-  - Restricted `Protocol` to hashed body content only (`M23`), computed `content_hash` eagerly in `flint.model.protocol` (`M1`; benchmarks on returns desk over 2,000 reps: hash 176 µs, engine call 52 µs, compile 573 µs, document read 484 µs), and replaced `__post_init__`/`object.__setattr__` across all 13 model classes with explicit constructors (`M2`).
-  - Consolidated `KeyIntegrity` in `flint.model.integrity` (`E6`, verified identical across 33,763 accepted protocols out of 4,000,000 generated small protocols; removed duplicate `_homes` in `rounds.py` after checking 276 protocols / 757 non-keys).
-  - Split `schema.py` into `patterns.py`, `check.py`, `normal_form.py`, and `adapters/json_schema.py` (`M9`), moved verifier-only `synthetic.py`/`Violation`/`Severity` out of `flint.model` (`M13`), introduced the 12-member `Scalar` enum (`M8`), and removed 15 duplicated Section 5 checks from the compiler using `RuleBroken.subject` (`A9`).
+  - Moved verdict schema validation to `charter.document.verdict` so loaders import 7 modules instead of 24 (zero verifier imports).
+  - Restricted `Protocol` to hashed body content only (`M23`), computed `content_hash` eagerly in `charter.model.protocol` (`M1`; benchmarks on returns desk over 2,000 reps: hash 176 µs, engine call 52 µs, compile 573 µs, document read 484 µs), and replaced `__post_init__`/`object.__setattr__` across all 13 model classes with explicit constructors (`M2`).
+  - Consolidated `KeyIntegrity` in `charter.model.integrity` (`E6`, verified identical across 33,763 accepted protocols out of 4,000,000 generated small protocols; removed duplicate `_homes` in `rounds.py` after checking 276 protocols / 757 non-keys).
+  - Split `schema.py` into `patterns.py`, `check.py`, `normal_form.py`, and `adapters/json_schema.py` (`M9`), moved verifier-only `synthetic.py`/`Violation`/`Severity` out of `charter.model` (`M13`), introduced the 12-member `Scalar` enum (`M8`), and removed 15 duplicated Section 5 checks from the compiler using `RuleBroken.subject` (`A9`).
 - **Document text and nesting limits (`D3`):** Enforced strict RFC 8259 JSON, no duplicate keys, no `NaN`/`Infinity`, no lone surrogates in body or head, and an exact maximum nesting depth of **64** (matching the lowest mainstream default among `.NET System.Text.Json` 64, Rust `serde_json` 128, Java Jackson 1000, Go `encoding/json` 10000; repository documents nest 5–9 deep, and 64 supports 19 nested structs).
 - **Readability pass (2026-11-28):** Replaced `isinstance` ladders with exhaustive `match`/`case`, eliminated nested closures and lambdas across compiler, model, document, engine, and verifier, introduced `ProtocolDocument`, `Engine`, `Driver`, `Charters`, `Printer`, `MessageRules`, and TypedDict schemas, and cleaned all `__init__.py` files to re-export only. Verified zero behavioral regressions against recorded corpora (729 charter texts, 1,530 document calls, 15,891 engine calls, 4,120 verifier calls; `same_value` `match` overhead measured at 621 ns vs. 559 ns, with heavy verifier tests unchanged at 8.0s vs. 8.1s).
 - **Specification drafting and literal-reading tests (2026-11-28 to 2026-11-30):** Drafted Sections 5 (`PRO-1`–`MSG-8`, one check per rule ID in spec order), 6 (`TYP-1`–`TYP-6`, RFCs 3339/3986/4648/9562; tested on 6,496 type/value pairs, 712 normal forms, 38,809 equality pairs), 7 (`DOC-1`–`DOC-18`, RFC 8785; tested on 2,153 mutated bodies), 8 (`VER-1`–`VER-6`, refusing negative budgets and requiring `by` on `proved`; tested on 501 verdicts / 1,002 documents), 9 (`REC`/`TRN`/`OUT`/`ENG`/`TPL`/`DON`/`ORD`; tested on 52 protocols, 770 records, 11,454 outcomes), 10 (vector formats), 14–15 (`CHA-1`–`CHA-24`, `CMP-1`–`CMP-8`, 84 refusal vectors, 8 document vectors, fixing 6 silent compiler picks), and Appendix A.
@@ -251,8 +251,8 @@ Preserved for historical completeness and theoretical results (e.g., sealed valu
 
 ## Prior Art and Positioning
 
-- **BSPL & LoST** (Singh, AAMAS 2011, pp. 491–498; ICWS 2011, pp. 57–64; AAMAS 2012): Direct theoretical foundation. `flint` adopts BSPL's information-driven bindings (`in`, `out`, `nil`, keys) and LoST's decentralized per-agent enactment semantics, adding a typed value system, canonical hashed protocol documents, database-free cell records, mandatory load-time safety verdicts, and conformance test vectors.
-- **Langshaw (IJCAI 2024, pp. 202–210), Peach (AAMAS 2026), and Strabo (Christie, Chopra, Singh, EMAS@AAMAS 2026, arXiv 2606.05043):** From the BSPL authors. Langshaw models synchronous social-state actions with ranked `sayso` priorities, `nono`/`nogo` exclusions, and BSPL compilation; Peach provides `feasible`/`attempt` adapters (converging independently with `enabled`/`step` from Kiko/Peach); Strabo applies Langshaw+Peach to commerce checkout over HTTP. Unlike Strabo/Peach, `flint` provides typed values, a pure stateless engine with no server requirement, hashed protocol documents with mandatory pre-deployment safety verdicts, explicit message receivers, and a vector-backed cross-language standard.
+- **BSPL & LoST** (Singh, AAMAS 2011, pp. 491–498; ICWS 2011, pp. 57–64; AAMAS 2012): Direct theoretical foundation. `charter` adopts BSPL's information-driven bindings (`in`, `out`, `nil`, keys) and LoST's decentralized per-agent enactment semantics, adding a typed value system, canonical hashed protocol documents, database-free cell records, mandatory load-time safety verdicts, and conformance test vectors.
+- **Langshaw (IJCAI 2024, pp. 202–210), Peach (AAMAS 2026), and Strabo (Christie, Chopra, Singh, EMAS@AAMAS 2026, arXiv 2606.05043):** From the BSPL authors. Langshaw models synchronous social-state actions with ranked `sayso` priorities, `nono`/`nogo` exclusions, and BSPL compilation; Peach provides `feasible`/`attempt` adapters (converging independently with `enabled`/`step` from Kiko/Peach); Strabo applies Langshaw+Peach to commerce checkout over HTTP. Unlike Strabo/Peach, `charter` provides typed values, a pure stateless engine with no server requirement, hashed protocol documents with mandatory pre-deployment safety verdicts, explicit message receivers, and a vector-backed cross-language standard.
 - **Agent interoperability specs:** Agent Spec (`https://standardagentspec.org/`, v0.2.0) standardizes individual agent definitions (prompts, tools, hooks, two-party conversations) without multi-party interaction ordering; A2A and MCP cover transport/tool interfaces. **Agent Interaction Language** fills the multi-party coordination layer with static safety and liveness guarantees.
 - **Additional literature to survey (Open Item 1):** Multiparty session types, synchronous choreographies, synchronizability, arXiv 2604.17612 ("Provable Coordination for LLM Agents via Message Sequence Charts"), arXiv 2606.20615 ("Specifying AI-SDLC Processes: A Protocol Language for Human-Agent Boundaries"), and the W3C `public-agentprotocol` discussions.
 
@@ -265,7 +265,7 @@ Preserved for historical completeness and theoretical results (e.g., sealed valu
 1. Repository, principles, and design record — **Done.**
 2. Import theory proofs and experiment scripts — **Done.**
 3. Settle foundational model questions — **Done** (revised to peer model 2026-12-01).
-4. Copy and trim upstream `flint-wire` (~10,400 Python / ~14,000 Rust lines at `0e5660f7`) — **Done** ([borrowed.md](borrowed.md)).
+4. Copy and trim upstream `charter-wire` (~10,400 Python / ~14,000 Rust lines at `0e5660f7`) — **Done** ([borrowed.md](borrowed.md)).
 5. Draft complete specification and test vectors — **Done for v0.1** ([specification.md](specification.md)).
 6. Port 5–10 real-world workflows as a usefulness test — **In progress:**
    - [examples/returns-desk/README.md](../examples/returns-desk/README.md) (ported 2026-11-25; surfaced `Decimal(p, s)` scale preservation and explicit `in` declarations).
@@ -289,7 +289,7 @@ Preserved for historical completeness and theoretical results (e.g., sealed valu
 | 1 | Verify `MixedPairs` safe on one line (2nd proof review, §3) | Shelved (single-record model superseded; archived in [proofs-and-code.md](proofs-and-code.md)). |
 | 2 | Report all transaction problems and refusal reasons | **Done** (2026-11-25; canonicalized by name 2026-11-26). |
 | 3 | Verdicts in document head | **Done** (2026-11-25). |
-| 4 | Replace upstream report with `flint` verdict | **Done** (2026-11-25; legacy report cut 2026-11-30). |
+| 4 | Replace upstream report with `charter` verdict | **Done** (2026-11-25; legacy report cut 2026-11-30). |
 | 5 | Reference loader requiring safe verdict (`CONF-4`) | **Done** (2026-11-25). |
 | 6 | Single-record completion verification | **Built & archived** (Stages A–C 2026-11-30; replaced by peer-model LoST completion 2026-12-01). |
 | 7 | Per-pair budget sharing in safety search | **Open** (see Open Item 5 above). |

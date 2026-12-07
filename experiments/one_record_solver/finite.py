@@ -1,13 +1,13 @@
-"""Check rule (iii) and a finite Decimal round key on Flint 2d1e85c.
+"""Check rule (iii) and a finite Decimal round key on Charter 2d1e85c.
 
 A directed engine run, bounded to 64 accepted slots and ten seconds.
 """
 import signal
 
-from flint.ail import Charters
-from flint.engine import Engine
-from flint.verifier.rounds import Way, rounds
-from flint.verifier.synthetic import domain_size, synthetic_value
+from charter.ail import Charters
+from charter.engine import Engine
+from charter.verifier.rounds import Way, rounds
+from charter.verifier.synthetic import domain_size, synthetic_value
 
 DECIMAL = """protocol DecimalLessons {
   roles { a: Agent; b: Agent; c: Agent; d: Agent; }

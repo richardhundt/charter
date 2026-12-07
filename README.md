@@ -1,10 +1,10 @@
 # Agent Interaction Language
 
-This repository contains the specification, compiler, static verifier, and pure Python engine (`flint`) for **Agent Interaction Language (AIL)**—a protocol language for decentralized multi-agent workflows. People, programs, language models, and services coordinate by exchanging typed messages using only their own local record, with no central coordinator, shared database, or global message ordering.
+This repository contains the specification, compiler, static verifier, and pure Python engine (`charter`) for **Agent Interaction Language (AIL)**—a protocol language for decentralized multi-agent workflows. People, programs, language models, and services coordinate by exchanging typed messages using only their own local record, with no central coordinator, shared database, or global message ordering.
 
 - **Charter DSL → JSON protocol document** — Author readable AIL charters and compile them into self-contained, content-hashed JSON protocol documents.
 - **Static safety & completion verifier** — Prove before execution that no enactment can bind two conflicting values to a parameter under the same keys, and determine whether enactments can reach completion.
-- **Pure, store-free peer-model engine** — Zero-dependency Python engine (`flint`) that performs no I/O, reads no clock, and retains no state between calls; each agent evaluates valid moves from its own record.
+- **Pure, store-free peer-model engine** — Zero-dependency Python engine (`charter`) that performs no I/O, reads no clock, and retains no state between calls; each agent evaluates valid moves from its own record.
 - **Portable specification & language-agnostic test vectors** — A complete specification paired with JSON test vectors (`tests/*/vectors/`) so implementations in other languages can validate exact conformance.
 
 ## Quick start
@@ -35,7 +35,7 @@ See [examples/returns-desk/refund.charter](examples/returns-desk/refund.charter)
 
 ### Install
 
-Requires **Python 3.13+**. The `flint` runtime package has zero third-party dependencies.
+Requires **Python 3.13+**. The `charter` runtime package has zero third-party dependencies.
 
 ```bash
 pip install -e .
@@ -50,10 +50,10 @@ pip install -e ".[test]"
 ### Compile, verify, send, and receive
 
 ```python
-from flint.ail import Charters
-from flint.document import ProtocolDocument, load
-from flint.engine import Engine
-from flint.verifier.verdict import verdict
+from charter.ail import Charters
+from charter.document import ProtocolDocument, load
+from charter.engine import Engine
+from charter.verifier.verdict import verdict
 
 # Author side: compile a charter into a protocol document and attach a verdict.
 document = ProtocolDocument.from_json(Charters().documents(charter_text)["Refund"])
@@ -92,24 +92,24 @@ Version `0.1.0` provides an end-to-end draft of the specification alongside a po
 | Artifact | Location | Status |
 |---|---|---|
 | Specification | [docs/specification.md](docs/specification.md) | All sections written; several in draft (see below) |
-| Model, loader, and engine | `src/flint/model/`, `src/flint/document/`, `src/flint/engine/` | Built |
-| AIL compiler and printer | `src/flint/ail/` | Built |
-| Reference verifier | `src/flint/verifier/` | Built (single reference implementation; ports do not need to re-implement it) |
+| Model, loader, and engine | `src/charter/model/`, `src/charter/document/`, `src/charter/engine/` | Built |
+| AIL compiler and printer | `src/charter/ail/` | Built |
+| Reference verifier | `src/charter/verifier/` | Built (single reference implementation; ports do not need to re-implement it) |
 | Test vectors | `tests/engine/vectors/`, `tests/wire/vectors/`, `tests/bspl/vectors/` | Built (language-agnostic JSON vectors; each engine vector covers one call) |
 | Formal proofs | [docs/theory/](docs/theory/) | Formal proofs covering safety, completion, enactment isolation, and compact cell records |
-| Adapters | `src/flint/adapters/` | Built: JSON Schema for enabled messages and human-readable malformed-transaction diagnostics. Planned: signing, hash chains, capsules |
+| Adapters | `src/charter/adapters/` | Built: JSON Schema for enabled messages and human-readable malformed-transaction diagnostics. Planned: signing, hash chains, capsules |
 | Paper | — | Not started |
 
 Specification status by section:
 
 | Part | Written | Draft |
 |---|---|---|
-| Part I (Flint) | Sections 1–5 | Sections 6 (types & values), 7 (protocol document), 8 (verdicts, safety & completion), 9 (engine), 10 (vector format), Appendix A (departures from BSPL & LoST) |
+| Part I (Charter) | Sections 1–5 | Sections 6 (types & values), 7 (protocol document), 8 (verdicts, safety & completion), 9 (engine), 10 (vector format), Appendix A (departures from BSPL & LoST) |
 | Part II (Agent Interaction Language) | Sections 11–13, grammar | Sections 14 (charters), 15 (compiler output) |
 
 ## Non-goals
 
-- **Not BSPL or LoST.** BSPL (Blindingly Simple Protocol Language) and LoST (Local State Transfer) are the work of Munindar Singh. AIL is a restricted subset of BSPL enacted in the LoST architectural style—local agent histories with asynchronous, out-of-order delivery. Flint adds a pure, store-free engine, caller-owned records, loader-enforced safety verdicts, and language-agnostic test vectors. Appendix A of [docs/specification.md](docs/specification.md) documents every departure from the original papers.
+- **Not BSPL or LoST.** BSPL (Blindingly Simple Protocol Language) and LoST (Local State Transfer) are the work of Munindar Singh. AIL is a restricted subset of BSPL enacted in the LoST architectural style—local agent histories with asynchronous, out-of-order delivery. Charter adds a pure, store-free engine, caller-owned records, loader-enforced safety verdicts, and language-agnostic test vectors. Appendix A of [docs/specification.md](docs/specification.md) documents every departure from the original papers.
 - **Not a framework.** There is no hook registry, plugin loader, or managed runtime. Application code calls pure engine functions and handles the returned data.
 - **Not a platform.** There is no multi-tenancy, access control, persistence layer, or network transport. Those remain the caller's responsibility.
 
@@ -117,20 +117,20 @@ Specification status by section:
 
 | Path | Description |
 |---|---|
-| `docs/specification.md` | Full Flint and AIL specification |
+| `docs/specification.md` | Full Charter and AIL specification |
 | `docs/founding.md` | Architectural decision log, peer-model rationale, and open questions |
 | `docs/portability-review.md` | Cross-language portability review and resolution notes |
 | `docs/borrowed.md` | Provenance and reduction notes for borrowed early modules |
 | `docs/theory/` | Proof questions and formal proofs |
 | `docs/record-as-cells.md` | Design note on the cell-based record representation |
 | `docs/section-8-for-peers.md`, `docs/section-9-for-peers.md` | Peer-model design notes for verification and engine semantics |
-| `src/flint/model/` | Protocol model: roles, parameters, messages, types, key integrity, canonical form, and hashing |
-| `src/flint/document/` | Protocol document schema and verdict-checking loader |
-| `src/flint/engine/` | Pure peer-model protocol engine |
-| `src/flint/driver/` | Reference multi-role driver backed by a single shared record and caller-supplied role mappers |
-| `src/flint/ail/` | AIL grammar, compiler, and charter printer |
-| `src/flint/verifier/` | Reference safety and completion verifier |
-| `src/flint/adapters/` | Optional helpers layered over the core |
+| `src/charter/model/` | Protocol model: roles, parameters, messages, types, key integrity, canonical form, and hashing |
+| `src/charter/document/` | Protocol document schema and verdict-checking loader |
+| `src/charter/engine/` | Pure peer-model protocol engine |
+| `src/charter/driver/` | Reference multi-role driver backed by a single shared record and caller-supplied role mappers |
+| `src/charter/ail/` | AIL grammar, compiler, and charter printer |
+| `src/charter/verifier/` | Reference safety and completion verifier |
+| `src/charter/adapters/` | Optional helpers layered over the core |
 | `tests/` | Test suite, conformance vectors, and charter fixtures |
 | `specs/` | Additional charter specification consumed by tests |
 | `experiments/` | Scripts for empirically checking proof claims (see `experiments/README.md`) |

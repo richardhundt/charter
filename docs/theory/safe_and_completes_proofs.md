@@ -1,6 +1,6 @@
-# Safety and completion of Flint records
+# Safety and completion of Charter records
 
-Formal proofs and counterexamples for §§5.5, 8.3–8.4, and 9.1–9.7 of [specification.md](../specification.md), answering [safe-and-completes-proof-question.md](safe-and-completes-proof-question.md). The executable checks use `flint.engine` and `flint.verifier.history`.
+Formal proofs and counterexamples for §§5.5, 8.3–8.4, and 9.1–9.7 of [specification.md](../specification.md), answering [safe-and-completes-proof-question.md](safe-and-completes-proof-question.md). The executable checks use `charter.engine` and `charter.verifier.history`.
 
 **SAF-1 holds directly for §9.** The exact correspondence is between accepted records and the **entry-consistent, double-free** runs of S. A first enabled double in that fragment corresponds to an engine conflict. Completion transfers when its continuation stays in that fragment. Restricting sends to the advertised templates can change completion even for a safe protocol with only keys.
 
@@ -152,13 +152,13 @@ Two explicit controls show why form checking cannot replace reachability. In `So
 * For an external required parameter, §9.7 says it is bound. The engine and the borrowed history code instead test seed/carrier agreement on the place keys present in that row. They give the specified Boolean on reached records by 7(a). They can differ from the literal DON-1 on **constructed contradictory entries**. With external `x,y,e`, give the seed `(I,J,E)` and inject `Echo(x=foreign,y=J)`. Both entry tuples are whole, the sole required nonkey is external, and the text’s Boolean is true. Both implementations return false because `e`’s seed row disagrees with the foreign task. OUT-7 refuses that very Echo on the real seed. [Both seeds and the forged record](../../experiments/at_d3a0d5e/section8_completion.py)
 * For a forged ambiguous nonkey source the implementation returns the first in slot order. Claim 1(b) makes §9.3’s wording “a slot” unambiguous on reached records. The earlier platform’s Python equality caveat also does not carry over: S instance equality and agreement use the same §6 value equality as the engine.
 
-[Specification](../specification.md) · [Reference engine](../../src/flint/engine/engine.py) · [Row and lookup code](../../src/flint/engine/reading.py) · [S predicates](../../src/flint/verifier/history.py) · [Earlier safety argument](one_line_safety_proofs.md) · [Earlier L-to-S completion arguments](forked_line_proofs.md)
+[Specification](../specification.md) · [Reference engine](../../src/charter/engine/engine.py) · [Row and lookup code](../../src/charter/engine/reading.py) · [S predicates](../../src/charter/verifier/history.py) · [Earlier safety argument](one_line_safety_proofs.md) · [Earlier L-to-S completion arguments](forked_line_proofs.md)
 
 ## What was executed
 
 The two repository test files for section 8 (`tests/verdict/test_section_8_safety.py`) and the engine ([test_engine.py](../../tests/engine/test_engine.py)) passed (**313 tests**). The corpus count covered 54 protocols, including 4 outside key integrity. All 50 remaining walks closed within their fixed palettes, giving **1,129 records and 9,058 transactions**: 2,160 accepted, 4,337 duplicate, 2,539 refused and 22 conflict. The 41 protocols satisfying SAF-1 gave **948 records and zero conflicts**. These walks use one seed per protocol and a cap of 400 records. Their template comparisons passed on the corpus; the new counterexamples are outside it.
 
-The four accompanying scripts run against `flint.engine` and `flint.verifier.history`. Each has an internal 10–12 second alarm and a bound on its graph or trace. They were run serially. They include the displayed charters and transactions, equal-valued doubles, distinct seeds, cross-task projection, an actual incomplete task repaired using another entry value in L, and malformed *histories* used only to probe the hypotheses. The finite `HeldEntryStamp` graphs exhaust the declared types. The unbounded `SplitOpen`, `EntryRescue`, and `RetryCross` conclusions use the proofs above. The runs establish no general safety or liveness cutoff.
+The four accompanying scripts run against `charter.engine` and `charter.verifier.history`. Each has an internal 10–12 second alarm and a bound on its graph or trace. They were run serially. They include the displayed charters and transactions, equal-valued doubles, distinct seeds, cross-task projection, an actual incomplete task repaired using another entry value in L, and malformed *histories* used only to probe the hypotheses. The finite `HeldEntryStamp` graphs exhaust the declared types. The unbounded `SplitOpen`, `EntryRescue`, and `RetryCross` conclusions use the proofs above. The runs establish no general safety or liveness cutoff.
 
 To repeat the directed checks:
 

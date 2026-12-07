@@ -11,10 +11,10 @@ from __future__ import annotations
 from itertools import product
 from typing import Any
 
-from flint.engine.rules import Rules
-from flint.model.models import Adornment
-from flint.model.protocol import Protocol
-from flint.model.values import same_value
+from charter.engine.rules import Rules
+from charter.model.models import Adornment
+from charter.model.protocol import Protocol
+from charter.model.values import same_value
 
 
 def same_at(a: dict, b: dict, names) -> bool:

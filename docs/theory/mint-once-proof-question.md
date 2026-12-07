@@ -85,7 +85,7 @@ The answer is `true` when the record has one or more task and, for each task: (1
 
 ## Model S
 
-As in [one-line-safety-proof-question.md](one-line-safety-proof-question.md), from [history.py](../../src/flint/verifier/history.py).
+As in [one-line-safety-proof-question.md](one-line-safety-proof-question.md), from [history.py](../../src/charter/verifier/history.py).
 
 - An **instance** is a message name and a value for each `in` and `out` parameter of the message.
 - The **line** is a finite sequence of instances. A role's **view** is the instances of the line that it sent or is the receiver of, with its initial knowledge, which is one set of values of external parameters.

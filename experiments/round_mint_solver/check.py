@@ -3,14 +3,14 @@ import signal
 import sys
 from pathlib import Path
 
-from flint.ail import Charters
-from flint.engine import Engine
-from flint.model.normal_form import normalize_value
-from flint.verifier.completion import Cells, NEVER
-from flint.verifier.constraints.autonomy import disturbance
-from flint.verifier.constraints.machine import indices
-from flint.verifier.domain import distinct_values, domain
-from flint.verifier.synthetic import synthetic_value
+from charter.ail import Charters
+from charter.engine import Engine
+from charter.model.normal_form import normalize_value
+from charter.verifier.completion import Cells, NEVER
+from charter.verifier.constraints.autonomy import disturbance
+from charter.verifier.constraints.machine import indices
+from charter.verifier.domain import distinct_values, domain
+from charter.verifier.synthetic import synthetic_value
 
 ROOT = Path(sys.argv[1])
 HERE = Path(__file__).parent

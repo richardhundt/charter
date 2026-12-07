@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 import signal
 
-from flint.ail import Charters
-from flint.engine import Engine
+from charter.ail import Charters
+from charter.engine import Engine
 from trees import moves
 
 HERE = Path(__file__).parent

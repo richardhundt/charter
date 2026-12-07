@@ -1,6 +1,6 @@
 # Theory
 
-Formal problem statements, proofs, and counterexamples underlying the Flint execution model and verifier.
+Formal problem statements, proofs, and counterexamples underlying the Charter execution model and verifier.
 
 | File | Summary |
 |---|---|

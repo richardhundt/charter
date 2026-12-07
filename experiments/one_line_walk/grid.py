@@ -1,4 +1,4 @@
-"""Directed Flint E′ replays of the ordered rectangle construction, 342d923.
+"""Directed Charter E′ replays of the ordered rectangle construction, 342d923.
 
 PYTHONPATH=/path/to/spall/src /path/to/spall/_venv/bin/python -B grid.py /path/to/platform/experiments/key_shapes
 The generator is ordered_grid.py in that directory, or an adjacent copy. Each
@@ -11,8 +11,8 @@ import sys
 from itertools import product
 from pathlib import Path
 
-from flint.ail import Charters
-from flint.engine import Engine
+from charter.ail import Charters
+from charter.engine import Engine
 
 
 def check(grid, example, size, *, certificate_only=False, missing=False):

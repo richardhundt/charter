@@ -11,13 +11,13 @@ from pathlib import Path
 if __name__ == "__main__":
     signal.alarm(50)
 
-from flint.ail import Charters
-from flint.verifier.history import Block, History, Instance, blockers, insert
-from flint.model.models import Adornment as D, MessageDefinition
-from flint.model.protocol import Protocol
-from flint.verifier.rounds import rounds
-from flint.verifier.search import verdicts
-from flint.verifier.synthetic import domain_size, synthetic_value
+from charter.ail import Charters
+from charter.verifier.history import Block, History, Instance, blockers, insert
+from charter.model.models import Adornment as D, MessageDefinition
+from charter.model.protocol import Protocol
+from charter.verifier.rounds import rounds
+from charter.verifier.search import verdicts
+from charter.verifier.synthetic import domain_size, synthetic_value
 from fork_order_checks import CYCLE, LEARNED, SIBLING, STOP
 
 ROOT = Path(__file__).resolve().parents[1]

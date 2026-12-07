@@ -20,12 +20,12 @@ This specification is divided into two parts.
 
 | Part | Subject | Audience |
 |---|---|---|
-| I | Flint: protocol documents, verdicts, and the pure engine | Implementers of engines, loaders, and verifiers |
+| I | Charter: protocol documents, verdicts, and the pure engine | Implementers of engines, loaders, and verifiers |
 | II | Agent Interaction Language (AIL): charter syntax and compiler | Protocol authors and compiler implementers |
 
-Part I defines **Flint**—the canonical JSON protocol document format, verification verdicts, and pure state-transition engine. Part II defines **Agent Interaction Language (AIL)**—the human-authored charter syntax and its compilation into Flint protocol documents.
+Part I defines **Charter**—the canonical JSON protocol document format, verification verdicts, and pure state-transition engine. Part II defines **Agent Interaction Language (AIL)**—the human-authored charter syntax and its compilation into Charter protocol documents.
 
-Authors write protocols as AIL charters. A compiler transforms a charter into one or more Flint protocol documents. A Flint engine operates solely on protocol documents and never parses AIL charters directly.
+Authors write protocols as AIL charters. A compiler transforms a charter into one or more Charter protocol documents. A Charter engine operates solely on protocol documents and never parses AIL charters directly.
 
 Part I does not depend on Part II and uses none of its terminology. The charter syntax in Part II may evolve independently without altering protocol documents or engines.
 
@@ -71,7 +71,7 @@ All numbered rules, the definitions in sections 4 and 13, and the charter gramma
 
 This document is a normative reference rather than a rationale. Design rationales reside in the project's theory notes and supporting papers, with the exception of Appendix A, which documents the rationale for each departure from BSPL and LoST.
 
-# Part I. Flint: the protocol document and the engine
+# Part I. Charter: the protocol document and the engine
 
 ## 2. Scope
 
@@ -545,7 +545,7 @@ Note: Because valid protocol names contain only ASCII letters, digits, `_`, and 
 
 | Member | Content |
 |---|---|
-| `form` | The literal string `flint.protocol/1`. |
+| `form` | The literal string `charter.protocol/1`. |
 | `name` | The protocol name. |
 | `roles` | An array of role objects. |
 | `parameters` | An array of parameter objects. |
@@ -641,7 +641,7 @@ Example:
 {"hash": "sha256:8ad5482c2e43c0d71c8bccb8a4bd5ffb15829b6f52e4d8baecf2901c2a425e2a",
  "instructions": {"RequestReturn": "Open a return for an item on an order."},
  "verdicts": [{"protocol": "sha256:8ad5482c2e43c0d71c8bccb8a4bd5ffb15829b6f52e4d8baecf2901c2a425e2a",
-               "verifier": "flint-reference/0.1", "budget": 3000,
+               "verifier": "charter-reference/0.1", "budget": 3000,
                "safe": {"shown": true, "by": ["transfer"]},
                "completes": {"verdict": "proved", "by": ["one enactment"]}}]}
 ```
@@ -688,7 +688,7 @@ Example:
 
 ```json
 {"protocol": "sha256:8ad5482c2e43c0d71c8bccb8a4bd5ffb15829b6f52e4d8baecf2901c2a425e2a",
- "verifier": "flint-reference/0.1", "budget": 3000,
+ "verifier": "charter-reference/0.1", "budget": 3000,
  "safe": {"shown": true, "by": ["transfer"]},
  "completes": {"verdict": "proved", "by": ["one enactment"]}}
 ```
@@ -831,7 +831,7 @@ Basis: verified empirically by `experiments/peer_completion/walk.py` (4 of 13 si
 
 Note: Sharing the exact same sender remains sufficient to prevent a race between two competing output messages (because an agent always observes its own sends), though no separate named property is defined for this subcase.
 
-Note: The reference verifier identifies itself as `flint-reference/0.1`. For safety, it records the check name `transfer` in `safe.by`:
+Note: The reference verifier identifies itself as `charter-reference/0.1`. For safety, it records the check name `transfer` in `safe.by`:
 
 | Check name | Method | Basis |
 |---|---|---|
@@ -1412,7 +1412,7 @@ Every rule tagged `[departs: …]` (section 1.4) is listed below:
 
 | Rule | BSPL / LoST | This specification | Rationale |
 |---|---|---|---|
-| MSG-3 | BSPL L₄: parameter adornments are optional; unadorned parameters can act as `in` or `out` depending on context (BSPL §3.5.2). | Every message parameter carries exactly one explicit adornment (`in`, `out`, or `nil`). | In BSPL, enclosing protocol references resolve omitted adornments. A compiled Flint protocol document is standalone and contains no protocol references, leaving nothing to resolve an omitted adornment. |
+| MSG-3 | BSPL L₄: parameter adornments are optional; unadorned parameters can act as `in` or `out` depending on context (BSPL §3.5.2). | Every message parameter carries exactly one explicit adornment (`in`, `out`, or `nil`). | In BSPL, enclosing protocol references resolve omitted adornments. A compiled Charter protocol document is standalone and contains no protocol references, leaving nothing to resolve an omitted adornment. |
 | MSG-9 | BSPL L₃: a message must include at least one protocol key. LoST III-C: a message's key is the subset of protocol keys it carries. | Every message must include every entry key of the protocol. | Entry key values uniquely identify the enactment of every message, allowing each agent to partition state cleanly into isolated per-enactment records. |
 | REC-3 | BSPL §3.3: a protocol declaring an `in` parameter obtains its value from an enclosing protocol; standalone enacted protocols have no public `in` parameters (BSPL §4). | Protocols declaring external (`in`) parameters may be enacted directly, with external values supplied via `seed`. | Allows a protocol to function as a self-contained unit within a larger system without requiring an enclosing wrapper protocol solely to supply external context. |
 | OUT-10 | LoST III-E, Algorithm 1, lines 8–13: insertion rejects a message when the local store already holds a message agreeing on all shared keys with a different value for a shared parameter. | Conflict checks occur at both send and receive, comparing stored values specifically on the parameter's home keys. | Because a parameter holds a single value per binding of its home (section 9.1), comparing on home keys catches conflicting task-level values carried across distinct rounds (`TwoCarriers` in `docs/theory/peer_records_proofs.md`). |
@@ -1432,7 +1432,7 @@ The table below summarizes broader architectural differences spanning multiple `
 | Non-key input values | Senders supply all `in` values; adapters check them against local knowledge (LoST III-E, Algorithm 3). | Transactions supply only input keys and outputs; the engine populates non-key `in` values from what the sender has seen. | TRN-4, TRN-5, OUT-3, OUT-8 | Eliminates spurious input-mismatch errors because a valid record stores at most one value per parameter at its home (section 9.1). |
 | Sender knowledge of outputs | Agreement compares stored messages against the candidate on all shared parameters including outputs (LoST III-E, Algorithm 3, lines 4–5). | `agrees` excludes non-key outputs and `nil` parameters. | section 9.3 ("agrees"), OUT-8 | Any sender that has already observed a value for an output immediately receives `refused` (`already known`) regardless of the value proposed, rather than passing Algorithm 3 and failing on insertion. |
 | Enabled message discovery | Adapters test candidate messages and expose store state to the agent's reasoner; section III defines no template enumeration API (LoST III-B, III-E). | Engines provide `templates` returning every message a role can currently send along with its known keys and inputs. | TPL-1, TPL-2, TPL-3 | Allows agents (especially LLM or tool-driven agents) to discover valid actions directly without trial-and-error probing. |
-| Protocol composition | Protocols may reference sub-protocols recursively; messages are atomic protocols (BSPL L₂, BSPL §3.2). | Compiled Flint protocol documents are flat (messages only). Composition (`include` and `aliases`) lives in AIL charters (Part II) and is flattened at compile time. | PRO-2; Part II, sections 14–15 | Isolates engines and verifiers from charter syntax evolution. |
+| Protocol composition | Protocols may reference sub-protocols recursively; messages are atomic protocols (BSPL L₂, BSPL §3.2). | Compiled Charter protocol documents are flat (messages only). Composition (`include` and `aliases`) lives in AIL charters (Part II) and is flattened at compile time. | PRO-2; Part II, sections 14–15 | Isolates engines and verifiers from charter syntax evolution. |
 | Parameter typing | Protocols place no type constraints on parameter values (BSPL §2, "Separating structure from meaning"). | Every parameter has a declared type; engines validate types, normalize values, and inspect values solely for type membership and equality. | section 6, TRN-6, OUT-4 | Deterministic cross-engine conformance (CONF-2) requires unambiguous value normalization and equality, which depends on types. |
 | Pre-execution verification | Papers recommend static safety analysis ensuring single-role control over competing outputs (BSPL §4; LoST III, III-A). | Loaders refuse protocol documents lacking a safe verdict; engines additionally detect value conflicts (`conflict`) at runtime on every protocol. | CONF-4, OUT-10, section 8.3 | Engines cannot retract accepted messages and no single agent observes every second production; upfront verification prevents races before deployment. |
 | Completion testing | An enactment is complete when every non-nilable parameter is bound (BSPL §2, "Integrity"; LoST III-C); LoST defines no completion API and does not require agents to detect completion (LoST III-G). | Engines expose `done` over any given record (matching LoST semantics on the union of all agents' records per section 9.10) and additionally require every partial key binding to extend to a whole binding. | DON-1, section 9.7, section 9.10 | Gives callers an explicit, deterministic completion predicate, while noting that completion is non-monotonic and may revert to `false` if a new round starts. |
@@ -1445,7 +1445,7 @@ Note: Rules tagged with a paper citation directly implement the cited semantics�
 
 ## 11. Scope
 
-Part II specifies Agent Interaction Language (AIL), the surface syntax in which authors write protocol *charters*, and defines how a compiler translates a charter into Flint protocol documents.
+Part II specifies Agent Interaction Language (AIL), the surface syntax in which authors write protocol *charters*, and defines how a compiler translates a charter into Charter protocol documents.
 
 Part II builds upon the terminology and protocol model of Part I.
 
@@ -1457,7 +1457,7 @@ One class of implementation can conform to Part II:
 
 | Class | Description |
 |---|---|
-| Compiler | An implementation that validates an AIL charter and compiles it into Flint protocol documents. |
+| Compiler | An implementation that validates an AIL charter and compiles it into Charter protocol documents. |
 
 **CONF-5.** For every compiler conformance vector containing a `documents` member, a compiler MUST emit one protocol document for each protocol declared in the charter, each equal (under section 6.7 JSON equality) to the expected document in the vector. [ours]
 
@@ -1487,7 +1487,7 @@ Note: Compiler refusal objects omit prose diagnostics and source coordinates; im
 | annotation | Metadata attached to a binding after its type using `@`, either built-in or user-declared. | 14.3 |
 | binding | A parameter declaration within a protocol's `bindings` block. | 14.3 |
 | charter | An AIL source text declaring types, kinds, annotations, role types, and protocols. | 14 |
-| compiler | Software that validates an AIL charter and produces Flint protocol documents. | 12 |
+| compiler | Software that validates an AIL charter and produces Charter protocol documents. | 12 |
 | composite | A protocol that includes one or more other protocols. | 14.6 |
 | entry | A key–value attribute inside a `roleType` declaration, or an aliasing rule inside an `aliases` block. | 14.4, 14.6 |
 
@@ -1685,7 +1685,7 @@ The resulting composite contains the unified parameter `itemId` and unified role
 
 ## 15. Compiler output
 
-A compiler emits one Flint protocol document (section 7) for each protocol declared in a valid charter. This section defines the exact mapping from charter declarations to protocol documents.
+A compiler emits one Charter protocol document (section 7) for each protocol declared in a valid charter. This section defines the exact mapping from charter declarations to protocol documents.
 
 **CMP-1.** For every protocol declared in a charter, a compiler MUST emit one protocol document containing no `verdicts` member in its `head`. [ours]
 

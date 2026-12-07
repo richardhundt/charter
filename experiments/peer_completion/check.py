@@ -12,10 +12,10 @@ import signal
 import sys
 
 from draft_rules import Peer
-from flint.ail import Charters
-from flint.verifier.history import History, Instance, Refused, insert, is_done, is_enabled
-from flint.verifier.search import safety_under_lost
-from flint.verifier.synthetic import domain_size, synthetic_value
+from charter.ail import Charters
+from charter.verifier.history import History, Instance, Refused, insert, is_done, is_enabled
+from charter.verifier.search import safety_under_lost
+from charter.verifier.synthetic import domain_size, synthetic_value
 
 
 def expired(*_):

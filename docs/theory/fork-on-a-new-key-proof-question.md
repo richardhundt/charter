@@ -12,14 +12,14 @@ Three models are compared. The first is what the code implements. The other two 
 
 ## The definitions the code has (model L)
 
-One pure module: [src/flint/verifier/history.py](../../src/flint/verifier/history.py). Where this text and the code differ, the code is what is asked about; say where they differ.
+One pure module: [src/charter/verifier/history.py](../../src/charter/verifier/history.py). Where this text and the code differ, the code is what is asked about; say where they differ.
 
 - A role's **history** (`History`) is the instances it sent or received, with its initial knowledge counted as one more carried set of values (`_carried`). An **instance** (`Instance`) is a message name and a value for every `in` and `out` parameter the message carries; a `nil` parameter carries none.
 - **Agrees** (`_agrees(protocol, carried, t)`), for a carried set `c` and a candidate `t` of message `m`: for every parameter `p` of `m`, skip `p` when `c` does not carry it or `p` is `nil` in `m`; skip `p` when it is a non-key `out` of `m`; fail when `t` has no value for `p` (a key `t` mints); fail when `c[p] != t[p]`.
 - **Known** (`known_for`): `p` is known for `t` when some carried `c` in the sender's history has a value of `p` and agrees with `t`. It quantifies over the history as a set; the order of instances plays no part.
 - **Enabled** (`blockers`, `is_enabled`): every `in` known, no `out` known, no `nil` known.
 - **Insert** (`insert`, Algorithm 1): a received or sent instance is added unless it is inconsistent with what the history holds.
-- **Key integrity** (`check_key_integrity` in [src/flint/model/integrity.py](../../src/flint/model/integrity.py), refused when a protocol is applied): every message that binds a non-key parameter `out` has the same keys, the parameter's **home**; every message that mentions the parameter carries its home among its keys. A message with more keys may mention a parameter whose home is fewer.
+- **Key integrity** (`check_key_integrity` in [src/charter/model/integrity.py](../../src/charter/model/integrity.py), refused when a protocol is applied): every message that binds a non-key parameter `out` has the same keys, the parameter's **home**; every message that mentions the parameter carries its home among its keys. A message with more keys may mention a parameter whose home is fewer.
 - A **run of L** is a history for each role, built by sends that were enabled against the sender's history at that moment and by receipts in any order, each message received only after it was sent.
 
 Write `K(m)` for the key parameters message `m` carries, and `κ(t)` for the values instance `t` has for them: its **key tuple**. Call a message a **mint** when it carries a key `out`.
@@ -112,7 +112,7 @@ What is asked:
 
 **5. Model F is at least model S.** Every set of instances reachable in S is the result of some run of F: take `Down` and `Join` after every step. If it holds, F completes wherever S does.
 
-**6. The mint on the parent's line.** Rule 3 appends the mint to the parent's line, so two forks of one parent are in sequence and each sees the other. Is that needed for claims 3 and 4, or does it suffice that minted values are never repeated? State what the verifier's own model assumes about two mints of one key under one parent ([src/flint/verifier/search.py](../../src/flint/verifier/search.py) and `src/flint/verifier/constraints/`).
+**6. The mint on the parent's line.** Rule 3 appends the mint to the parent's line, so two forks of one parent are in sequence and each sees the other. Is that needed for claims 3 and 4, or does it suffice that minted values are never repeated? State what the verifier's own model assumes about two mints of one key under one parent ([src/charter/verifier/search.py](../../src/charter/verifier/search.py) and `src/charter/verifier/constraints/`).
 
 **7. Key shapes.** The claims are meant for every key shape the verifier covers: a chain of keys (`id`, then `r` under it, then `s` under `r`) and sibling keys never carried together (`r` and `s` each under `id`). The proofs for those shapes are in [key_shapes_proofs.md](key_shapes_proofs.md) (and the sibling-bounds analysis). Say whether any claim holds for one shape and not another, and whether a message that carries a key adorned `nil` matters.
 
@@ -126,7 +126,7 @@ What is asked:
 
 - For each claim: "holds", with the hypotheses and a proof whose steps name the rule or the function used; or "does not hold", with the smallest protocol as charter text, the moves of the run, and what each model answers at the step that differs; or "holds under this condition"; or "open".
 - An experiment is welcome: models S and F as throwaway functions over `History` and `is_enabled`, compared with the module on small protocols. Charter texts at hand: [tests/wire/vectors/history.json](../../tests/wire/vectors/history.json) (`SiblingKeys`, `SiblingEnable`, `PingPongRounds`, `NilShared`, `InFlightNil` among them) and [tests/wire/vectors/chains.json](../../tests/wire/vectors/chains.json).
-- **Bound every script**: a time limit inside the script and a small cap on states. `flint.verifier.search` with a small `max_states` is safe.
+- **Bound every script**: a time limit inside the script and a small cap on states. `charter.verifier.search` with a small `max_states` is safe.
 - Say what was run and what was only argued.
 
 ## What rests on the answer

@@ -5,8 +5,8 @@ A ten-second alarm; fixed traces of at most nine slots. No model patch.
 import signal
 import sys
 
-from flint.ail import Charters
-from flint.engine import Engine
+from charter.ail import Charters
+from charter.engine import Engine
 
 CHARTER = """protocol SaveOneFinisher {
   roles { a: Agent; b: Agent; c: Agent; d: Agent; }

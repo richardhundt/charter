@@ -17,8 +17,8 @@ from typing import Any
 
 from mkdocs.structure.files import File, Files
 
-REPO_BLOB = "https://github.com/richardhundt/flint-lang/blob/main/"
-REPO_TREE = "https://github.com/richardhundt/flint-lang/tree/main/"
+REPO_BLOB = "https://github.com/richardhundt/charter/blob/main/"
+REPO_TREE = "https://github.com/richardhundt/charter/tree/main/"
 ROOT = Path(__file__).resolve().parent
 DOCS_DIR = ROOT / "docs"
 

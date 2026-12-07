@@ -101,7 +101,7 @@ There is no step for a minted entry key: `OUT-11` is removed.
 
 ## Model L, as the safety search has it
 
-From [history.py](../../src/flint/verifier/history.py) and [search.py](../../src/flint/verifier/search.py).
+From [history.py](../../src/charter/verifier/history.py) and [search.py](../../src/charter/verifier/search.py).
 
 - An **instance** is a message name and a value for each `in` and `out` parameter of the message.
 - Each role has a **history**: the instances that it sent or received, and its initial knowledge, which is one row of values of the external parameters, the same for every role (C3).
@@ -175,7 +175,7 @@ c -> a.Finish { in t; out g; }
 
 ## What was run
 
-Experimental checks were run with [walk.py](../../experiments/peer_completion/walk.py) using [draft_rules.py](../../experiments/peer_records/draft_rules.py), a reading of the draft's rules of section 9 that checks no form (not the engine). "Done" in the walk is `is_done` of [history.py](../../src/flint/verifier/history.py) for the histories of the agents. Bounds: 240 seconds, and 12,000 states for one walk. Output is in [walk.txt](../../experiments/peer_completion/walk.txt).
+Experimental checks were run with [walk.py](../../experiments/peer_completion/walk.py) using [draft_rules.py](../../experiments/peer_records/draft_rules.py), a reading of the draft's rules of section 9 that checks no form (not the engine). "Done" in the walk is `is_done` of [history.py](../../src/charter/verifier/history.py) for the histories of the agents. Bounds: 240 seconds, and 12,000 states for one walk. Output is in [walk.txt](../../experiments/peer_completion/walk.txt).
 
 The protocols: 77 distinct ones from the charters of the experiments and of `tests/wire/protocols/`; 59 have rule W. For each of the 59: every peer state of one enactment, with one value of each entry key and of each non-key, and two values of each other key. 58 walks close, and one stops at the bound. Two values of a key of a round can give out, so a state can be stuck in the walk only because no third value exists; the output says for which protocols that can be so.
 
