@@ -73,12 +73,6 @@ nav:
       - specification.md
   - Architecture:
       - Founding Decisions: founding.md
-      - Record as Cells: record-as-cells.md
-      - Verification for Peers (§8): section-8-for-peers.md
-      - Engine for Peers (§9): section-9-for-peers.md
-      - Proofs and Code: proofs-and-code.md
-      - Portability Review: portability-review.md
-      - Borrowed Modules: borrowed.md
   - Theory:
       - theory/README.md
       - Peer Model & Enactments:
@@ -91,27 +85,7 @@ nav:
       - Compact Cell Records:
           - Record as Cells — Proofs: theory/compact_record_proofs.md
           - Record as Cells — Problem Statement: theory/compact-record-proof-question.md
-      - Safety & Single-Line Foundations:
-          - Forked Line — Proofs: theory/forked_line_proofs.md
-          - Forked Line — Problem Statement: theory/fork-on-a-new-key-proof-question.md
-          - Forked Line Coverability: theory/forked_line_coverability.md
-          - One-Line Safety — Proofs: theory/one_line_safety_proofs.md
-          - One-Line Safety — Problem Statement: theory/one-line-safety-proof-question.md
-          - Bindings as State — Proofs: theory/one_line_bindings_proofs.md
-          - Bindings as State — Problem Statement: theory/bindings-state-proof-question.md
-          - Slot Rebuild — Proofs: theory/slot_rebuild_proofs.md
-          - Slot Rebuild — Problem Statement: theory/slots-rebuild-proof-question.md
-          - Sealed Values — Proofs: theory/sealed_values_proofs.md
-          - Sealed Values — Problem Statement: theory/sealed-values-proof-question.md
-          - Engine Safety & Completion — Proofs: theory/safe_and_completes_proofs.md
-          - Engine Safety & Completion — Problem Statement: theory/safe-and-completes-proof-question.md
-          - Entry Key Single-Minting — Proofs: theory/mint_once_proofs.md
-          - Entry Key Single-Minting — Problem Statement: theory/mint-once-proof-question.md
-      - Completion & Solvers:
-          - Bounded Walk Completion — Proofs: theory/one_line_walk_proofs.md
-          - Bounded Walk Completion — Problem Statement: theory/one-line-walk-proof-question.md
-          - Immediate-Receipt Solver — Proofs: theory/one_record_solver_proofs.md
-          - Immediate-Receipt Solver — Problem Statement: theory/one-record-solver-proof-question.md
-          - Round-Mint Solver — Proofs: theory/round_mint_solver_proofs.md
-          - Round-Mint Solver — Problem Statement: theory/round-mint-solver-proof-question.md
+      - Verifier Cutoffs:
           - Key Shapes & Cutoffs: theory/key_shapes_proofs.md
+  - Paper:
+      - paper.md

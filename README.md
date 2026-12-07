@@ -98,7 +98,7 @@ Version `0.1.0` provides an end-to-end draft of the specification alongside a po
 | Test vectors | `tests/engine/vectors/`, `tests/wire/vectors/`, `tests/bspl/vectors/` | Built (language-agnostic JSON vectors; each engine vector covers one call) |
 | Formal proofs | [docs/theory/](docs/theory/) | Formal proofs covering safety, completion, enactment isolation, and compact cell records |
 | Adapters | `src/charter/adapters/` | Built: JSON Schema for enabled messages and human-readable malformed-transaction diagnostics. Planned: signing, hash chains, capsules |
-| Paper | — | Not started |
+| Paper | [paper/charter.pdf](paper/charter.pdf) ([LaTeX](paper/charter.tex), [docs page](https://richardhundt.github.io/charter/paper/)) | Preprint (22 pages) |
 
 Specification status by section:
 
@@ -118,12 +118,9 @@ Specification status by section:
 | Path | Description |
 |---|---|
 | `docs/specification.md` | Full Charter and AIL specification |
-| `docs/founding.md` | Architectural decision log, peer-model rationale, and open questions |
-| `docs/portability-review.md` | Cross-language portability review and resolution notes |
-| `docs/borrowed.md` | Provenance and reduction notes for borrowed early modules |
-| `docs/theory/` | Proof questions and formal proofs |
-| `docs/record-as-cells.md` | Design note on the cell-based record representation |
-| `docs/section-8-for-peers.md`, `docs/section-9-for-peers.md` | Peer-model design notes for verification and engine semantics |
+| `docs/founding.md` | Architecture, design rationale, prior art, and roadmap |
+| `docs/theory/` | Formal proofs and problem statements for peer records, enactment isolation, completion, compact cells, and verifier cutoffs |
+| `paper/` | Academic paper: LaTeX source (`charter.tex`), bibliography (`references.bib`), and compiled PDF (`charter.pdf`) |
 | `src/charter/model/` | Protocol model: roles, parameters, messages, types, key integrity, canonical form, and hashing |
 | `src/charter/document/` | Protocol document schema and verdict-checking loader |
 | `src/charter/engine/` | Pure peer-model protocol engine |
@@ -133,7 +130,6 @@ Specification status by section:
 | `src/charter/adapters/` | Optional helpers layered over the core |
 | `tests/` | Test suite, conformance vectors, and charter fixtures |
 | `specs/` | Additional charter specification consumed by tests |
-| `experiments/` | Scripts for empirically checking proof claims (see `experiments/README.md`) |
 | `examples/returns-desk/` | End-to-end returns workflow: charter, verified protocol document, and recorded enactments |
 | `examples/mailroom/` | Workflow demonstrating a pure-function rule acting as a role via the driver |
 | `PRINCIPLES.md` | Engineering principles and design tripwires |

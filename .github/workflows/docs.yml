@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "docs/**"
+      - "paper/charter.pdf"
       - "PRINCIPLES.md"
       - "mkdocs.yml"
       - "docs_hooks.py"

@@ -1,8 +1,10 @@
 """MkDocs hooks for Agent Interaction Language documentation.
 
-1. Includes root-level ``PRINCIPLES.md`` as ``principles.md`` without duplicating it.
+1. Includes root-level ``PRINCIPLES.md`` as ``principles.md`` and
+   ``paper/charter.pdf`` as ``paper/charter.pdf`` without duplicating them
+   inside ``docs/``.
 2. Rewrites relative markdown links targeting files outside ``docs/`` (such as
-   ``src/``, ``experiments/``, ``tests/``, ``examples/``, and ``LICENSE``) into
+   ``src/``, ``tests/``, ``examples/``, ``paper/*.tex``, and ``LICENSE``) into
    GitHub blob/tree links so both local repository browsing and published Pages
    resolve every link cleanly.
 """
@@ -28,7 +30,7 @@ _REF_LINK = re.compile(r"^(\[[^\]]+\]:\s*)(\S+)(.*)$", re.MULTILINE)
 
 
 def on_files(files: Files, config: dict[str, Any]) -> Files:
-    """Expose root PRINCIPLES.md as a docs page."""
+    """Expose root PRINCIPLES.md and paper/charter.pdf as docs site assets."""
     principles = ROOT / "PRINCIPLES.md"
     if principles.exists():
         files.append(
@@ -44,6 +46,17 @@ def on_files(files: Files, config: dict[str, Any]) -> Files:
         if f is not None:
             f.abs_src_path = str(principles)
             f.src_uri = "principles.md"
+
+    paper_pdf = ROOT / "paper" / "charter.pdf"
+    if paper_pdf.exists():
+        files.append(
+            File(
+                path="paper/charter.pdf",
+                src_dir=str(ROOT),
+                dest_dir=config["site_dir"],
+                use_directory_urls=config["use_directory_urls"],
+            )
+        )
     return files
 
 
@@ -74,6 +87,12 @@ def _rewrite_target(target: str, page_src_uri: str) -> str:
         rel = posixpath.join(*([".."] * depth), "principles.md") if depth else "principles.md"
         return f"{rel}#{frag}" if frag else rel
 
+    # Link pointing to paper/charter.pdf resolves to the hosted Pages PDF asset
+    if norm == "paper/charter.pdf":
+        depth = 0 if page_src_uri == "principles.md" else len(Path(page_src_uri).parent.parts)
+        rel = posixpath.join(*([".."] * depth), "paper/charter.pdf") if depth else "paper/charter.pdf"
+        return f"{rel}#{frag}" if frag else rel
+
     # Links inside docs/ stay local MkDocs links
     if norm == "docs" or norm.startswith("docs/"):
         if page_src_uri == "principles.md":
@@ -81,7 +100,7 @@ def _rewrite_target(target: str, page_src_uri: str) -> str:
             return f"{rel}#{frag}" if frag else rel
         return target
 
-    # Links outside docs/ (src/, experiments/, tests/, examples/, LICENSE) -> GitHub
+    # Links outside docs/ (src/, tests/, examples/, LICENSE) -> GitHub
     disk_path = ROOT / norm
     if disk_path.exists():
         base = REPO_TREE if disk_path.is_dir() else REPO_BLOB

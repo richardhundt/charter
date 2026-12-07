@@ -11,14 +11,14 @@ People, programs, language models, and services coordinate by exchanging typed m
     <span class="charter-card__body">Normative rules for protocol documents, types, verdicts, the peer-model engine, conformance vectors, and the AIL charter grammar.</span>
   </a>
   <a class="charter-card" href="theory/">
-    <span class="charter-card__label">30 Proof Documents</span>
+    <span class="charter-card__label">Formal Proofs</span>
     <span class="charter-card__title">Formal Theory</span>
-    <span class="charter-card__body">Proofs and counterexamples covering safety, completion, enactment isolation, compact cell records, and verifier round bounds.</span>
+    <span class="charter-card__body">Proofs and counterexamples covering peer records, enactment isolation, completion, compact cell records, and verifier cutoffs.</span>
   </a>
   <a class="charter-card" href="founding/">
     <span class="charter-card__label">Architecture</span>
     <span class="charter-card__title">Design &amp; Rationale</span>
-    <span class="charter-card__body">Peer-model semantics, cell-based records, portability review, and the decision log behind Charter and AIL.</span>
+    <span class="charter-card__body">Peer-model semantics, compact cell records, prior art positioning, and architectural decisions behind Charter and AIL.</span>
   </a>
   <a class="charter-card" href="principles/">
     <span class="charter-card__label">Engineering</span>
@@ -112,8 +112,9 @@ engine.done(theirs)                           # True when this record satisfies 
 | AIL compiler and printer | [src/charter/ail/](../src/charter/ail/) | <span class="charter-dot"></span>Built |
 | Reference verifier | [src/charter/verifier/](../src/charter/verifier/) | <span class="charter-dot"></span>Built |
 | Conformance vectors | [tests/](../tests/) | <span class="charter-dot"></span>Built (language-agnostic JSON vectors) |
-| Formal proofs | [theory/README.md](theory/README.md) | <span class="charter-dot"></span>30 proof &amp; problem-statement documents |
+| Formal proofs | [theory/README.md](theory/README.md) | <span class="charter-dot"></span>Peer model, enactment isolation, compact cells &amp; verifier cutoffs |
 | Adapters | [src/charter/adapters/](../src/charter/adapters/) | <span class="charter-dot"></span>Built (JSON Schema &amp; diagnostics) |
+| Paper | [paper.md](paper.md) · [PDF](../paper/charter.pdf) · [LaTeX](../paper/charter.tex) | <span class="charter-dot"></span>Preprint (22 pages) |
 
 ## Non-goals
 

@@ -1,0 +1,835 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{placeins}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!55!black,urlcolor=blue!55!black]{hyperref}
+\usepackage[capitalize,noabbrev]{cleveref}
+
+% Theorem environments
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\newtheorem{example}[definition]{Example}
+\newtheorem{counterexample}[definition]{Counterexample}
+\theoremstyle{plain}
+\newtheorem{lemma}[definition]{Lemma}
+\newtheorem{proposition}[definition]{Proposition}
+\newtheorem{theorem}[definition]{Theorem}
+\newtheorem{corollary}[definition]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[definition]{Remark}
+
+% Notation macros
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\ruleid}[1]{\textnormal{\textsc{#1}}}
+\emergencystretch=1.5em
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.75}
+\newcommand{\kw}[1]{\textbf{\texttt{#1}}}
+\newcommand{\adorn}[1]{\textsf{#1}}
+\newcommand{\Home}[1]{H(#1)}
+\newcommand{\Keys}[1]{K(#1)}
+\newcommand{\MsgIn}[1]{\mathrm{in}(#1)}
+\newcommand{\MsgOut}[1]{\mathrm{out}(#1)}
+\newcommand{\MsgNil}[1]{\mathrm{nil}(#1)}
+\newcommand{\Dom}[1]{\mathrm{dom}(#1)}
+\newcommand{\Cells}[1]{\mathrm{cells}(#1)}
+\newcommand{\Slots}[1]{\mathrm{slots}(#1)}
+
+% Code listings style
+\definecolor{codebg}{RGB}{248,249,250}
+\definecolor{codeborder}{RGB}{216,222,228}
+\definecolor{kwcolor}{RGB}{15,76,129}
+\definecolor{cmtcolor}{RGB}{100,110,120}
+\definecolor{strcolor}{RGB}{138,54,15}
+
+\lstdefinelanguage{AIL}{
+  morekeywords={protocol,roles,bindings,messages,roleType,extends,kind,type,annotation,include,as,aliases,in,out,nil},
+  sensitive=true,
+  morecomment=[l]{//},
+  morecomment=[l]{///},
+  morestring=[b]"
+}
+
+\lstdefinelanguage{JSON}{
+  morestring=[b]",
+  literate=
+   *{0}{{{\color{kwcolor}0}}}{1}
+    {1}{{{\color{kwcolor}1}}}{1}
+    {2}{{{\color{kwcolor}2}}}{1}
+    {3}{{{\color{kwcolor}3}}}{1}
+    {4}{{{\color{kwcolor}4}}}{1}
+    {5}{{{\color{kwcolor}5}}}{1}
+    {6}{{{\color{kwcolor}6}}}{1}
+    {7}{{{\color{kwcolor}7}}}{1}
+    {8}{{{\color{kwcolor}8}}}{1}
+    {9}{{{\color{kwcolor}9}}}{1}
+    {true}{{{\color{kwcolor}true}}}{4}
+    {false}{{{\color{kwcolor}false}}}{5}
+    {null}{{{\color{kwcolor}null}}}{4}
+}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeborder},
+  framesep=5pt,
+  xleftmargin=6pt,
+  xrightmargin=6pt,
+  keywordstyle=\color{kwcolor}\bfseries,
+  commentstyle=\color{cmtcolor}\itshape,
+  stringstyle=\color{strcolor},
+  showstringspaces=false,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  aboveskip=0.8em,
+  belowskip=0.8em
+}
+
+\title{\textbf{Charter and Agent Interaction Language: Pure, Store-Free Peer Enactment of Information Protocols with Canonical Cell Records and Load-Time Safety Verdicts}}
+
+\author{Richard Hundt\\
+\small\url{https://github.com/richardhundt/charter}}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Information-driven interaction protocols---pioneered by Singh's Blindingly Simple Protocol Language (BSPL) and Local State Transfer (LoST) architectural style and expanded by Chopra, Christie, and Singh across Bungie, Mandrake, Kiko, Langshaw, Peach, and Strabo---enable decentralized multiagent coordination over asynchronous, unordered networks without central orchestrators or consensus. Yet operationalizing these protocols across heterogeneous modern agents (language models, deterministic services, and human interfaces) exposes five recurring engineering and formal gaps: stateful database-backed adapters, unbounded multi-enactment histories, repeated payload serialization, untyped cross-language values, and deployment-time reliance on unverified protocols.
+
+We present \textbf{Charter} and \textbf{Agent Interaction Language (AIL)}, a strictly two-layered protocol standard and zero-dependency reference implementation grounded directly in BSPL and LoST. Part~I (\emph{Charter}) defines a typed, content-hashed JSON protocol document format (\code{charter.\allowbreak protocol/1}), mandatory load-time safety verdicts, a pure store-free peer execution engine over caller-owned enactment records, and language-agnostic conformance test vectors. Part~II (\emph{AIL}) provides a human-authored charter syntax with static composition flattening. Building on key integrity (\ruleid{MSG-8}) and a strengthened enactment-key rule (\ruleid{MSG-9}) requiring every message to carry all entry keys, we formalize per-agent execution semantics and prove six core properties (manually checked, with explicit counterexamples where hypotheses are tight): conflict-free private sends, cross-enactment isolation, order-independent record union (\ruleid{UNI-2}), soundness (and conservative incompleteness) of static safety transfer, equivalence of peer completion to LoST liveness under seed-matched external keys, and a canonical bijection (\ruleid{UNI-1}) between slot-list histories and deduplicated cell records that shrinks multi-round enactments to 23\%--52\% of slot-list size. We report the reference implementation, static verifier, conformance suite, and empirical cross-checks across 51 protocols and 5{,}247 peer states.
+\end{abstract}
+
+
+% =============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Multiagent workflows increasingly mix autonomous language-model agents, deterministic business services, and human decision makers across organizational and process boundaries. Conventional orchestration architectures coordinate such participants either through a central workflow engine that serializes state transitions or through rigid control-flow specifications that assume ordered point-to-point channels. Both approaches couple autonomous peers to shared infrastructure, creating scalability bottlenecks and failing when messages arrive late, out of order, or more than once.
+
+A principled alternative was established by Munindar P.\ Singh's \emph{Blindingly Simple Protocol Language (BSPL)}~\cite{singh2011bspl} and \emph{Local State Transfer (LoST)}~\cite{singh2011lost}, together with their formal safety and liveness semantics~\cite{singh2012semantics}. Rather than prescribing global control flow, BSPL specifies interactions purely through \emph{information causality}: messages bind parameters adorned as \adorn{in}, \adorn{out}, or \adorn{nil}, correlated by declared \emph{keys}. Under LoST, each agent maintains a local history of the messages it has sent and received and decides locally which emissions are enabled, over completely asynchronous, unordered, at-least-once message delivery. Subsequent research by Christie, Chopra, and Singh---including Bungie~\cite{christie2021bungie}, Mandrake~\cite{christie2022mandrake}, Kiko~\cite{christie2023kiko}, Langshaw~\cite{singh2024langshaw}, Peach~\cite{christie2026peach}, and Strabo~\cite{christie2026strabo}---demonstrated that information-driven protocols yield fault-tolerant decentralized applications and clean agent programming abstractions that interoperate with emerging industry agent protocols.
+
+Bringing BSPL and LoST into a portable, cross-language engineering standard for heterogeneous agents exposes five concrete gaps that motivate the design of \textbf{Charter} and \textbf{Agent Interaction Language (AIL)}:
+
+\begin{enumerate}
+  \item \textbf{Stateful adapters vs.\ pure, store-free engines.} LoST specifies a stateful per-agent adapter managing a local relational database and network queues~\cite{singh2011lost}. Modern serverless functions, stateless microservices, browser UIs, and LLM agent loops need an engine that performs no I/O, reads no clock, retains no state between calls, and operates purely on caller-owned JSON values.
+  \item \textbf{Unbounded multi-enactment stores vs.\ isolated per-enactment records.} Passing an agent's entire lifetime history of all enactments into a pure function on every decision is infeasible. Partitioning state cleanly into one bounded record per enactment requires a protocol-level invariant ensuring that every message carries enough key information to identify its enactment unambiguously, and that peer records for the same enactment always admit a valid merge (\ruleid{UNI-2}).
+  \item \textbf{Duplicated message logs vs.\ canonical compact representations.} Representing an enactment record as a list of full message slots duplicates read parameter values on every subsequent message and makes serialized records sensitive to message arrival order. Deduplicating values at their parameter homes while preserving exact operational equivalence and canonical JSON equality (\ruleid{UNI-1}) requires a proved representation bijection.
+  \item \textbf{Untyped payloads vs.\ cross-language value semantics.} BSPL deliberately separates protocol structure from parameter types~\cite{singh2011bspl}. Cross-language conformance---where two engines written in Python, Rust, TypeScript, or Go must return JSON-equal results on identical inputs---requires an explicit type system, deterministic value normalization, RFC~8785 canonical serialization~\cite{rfc8785}, and host-independent JSON equality (avoiding pitfalls such as Python equating \code{True} and \code{1}).
+  \item \textbf{Advisory verification vs.\ load-time safety enforcement.} Because engines cannot retract accepted sends and no single peer necessarily observes every conflicting emission, static safety verification cannot remain an optional lint step. Protocol documents must carry content-hashed bodies and explicit verification verdicts enforced by conforming loaders (\ruleid{CONF-4}).
+\end{enumerate}
+
+\paragraph{Contributions and Epistemic Basis.}
+This paper synthesizes the specification, formal foundations, static verifier, and reference implementation of Charter~0.1 and AIL:
+\begin{itemize}
+  \item \textbf{Two-layer standard (\cref{sec:architecture}):} A strict boundary between Part~I (\emph{Charter}: typed protocol model, content-hashed \code{charter.\allowbreak protocol/1} document format, load-time verdict contract, pure peer engine, and conformance vectors) and Part~II (\emph{AIL}: charter surface syntax and static composition flattening), with every normative departure from BSPL and LoST explicitly cataloged.
+  \item \textbf{Formal peer-model metatheory (\cref{sec:semantics}):} Formal operational semantics for per-agent peer records with enactment-key rule \ruleid{MSG-9}, accompanied by manual proofs and tight counterexamples (\code{ForkEntry}, \code{ThirdProducer}, \code{FirstReceipt}, \code{PartialPickW}, \code{SeedMismatch}, \code{RetryCross}, \code{CrossStuck}) establishing private conflict freedom, cross-enactment isolation, record union (\ruleid{UNI-2}), safety transfer, unique template coverage, and equivalence of peer completion to LoST liveness.
+  \item \textbf{Canonical compact cell records (\cref{sec:cells}):} A deduplicated cell representation (\ruleid{REC-15}--\ruleid{REC-22}) proved bijectively equivalent to slot lists across arbitrary key shapes, proving \ruleid{UNI-1} on \code{(message, row)} pairs (\code{NameOnly}), existence and uniqueness of \ruleid{ENG-2} (\code{NextSeed}), mutual independence of all eight cell rules, and 48\%--77\% byte reductions on multi-message and multi-round enactments.
+  \item \textbf{Static verifier and conformance ecosystem (\cref{sec:verifier,sec:evaluation}):} A reference verifier combining key-shape cutoffs (chains and sibling round kinds), autonomy certification, constraint-based safety/liveness checks, and engine-replayed refutation witnesses, paired with a zero-dependency Python~3.13+ implementation (144 specification rules, 23 language-agnostic JSON vector suites) empirically cross-checked across 51 protocols and 5{,}247 peer states.
+\end{itemize}
+
+Following our evidence discipline, we explicitly declare the epistemic basis of every claim: theorems in \cref{sec:semantics,sec:cells} and the key-shape cutoff bounds in \cref{sec:verifier} rest on \emph{manual formal proofs} (located in \code{docs/theory/} of the repository; not yet mechanically checked in a proof assistant), cross-checked against bounded executable state walks and conformance tests. Constraint-based LoST liveness reductions in the reference verifier are \emph{argued} and empirically validated against exhaustive oracle searches; full mechanization remains open (\cref{sec:conclusion}).
+
+% =============================================================================
+\section{Background: BSPL, LoST, and Interaction Protocols}
+\label{sec:background}
+
+We briefly recall the foundational definitions of Singh~\cite{singh2011bspl,singh2011lost,singh2012semantics} and the subsequent interaction-oriented programming (IOP) systems by Chopra, Christie, and Singh~\cite{christie2021bungie,christie2022mandrake,christie2023kiko,singh2024langshaw,christie2026peach,christie2026strabo}.
+
+\subsection{BSPL and LoST}
+
+In \textbf{BSPL}~\cite{singh2011bspl}, a protocol declares a set of \emph{roles}, a set of \emph{parameters} (a subset of which are designated as \emph{keys}), and a set of \emph{message schemas} (or nested protocol references). Each message schema specifies a sender role, a receiver role, a message name, and a list of parameters annotated with adornments:
+\begin{itemize}
+  \item \adorn{in}: the sender must already know a binding for the parameter; the binding is transmitted to the receiver.
+  \item \adorn{out}: the sender must not yet know a binding for the parameter (at the relevant key tuple) and generates one; the binding is transmitted to the receiver.
+  \item \adorn{nil}: the sender must not know a binding for the parameter and transmits no value; \adorn{nil} guards against concurrent or prior bindings without binding anything itself (BSPL~L$_5$).
+\end{itemize}
+Keys correlate messages into enactments: two message instances carrying equal values on all shared keys belong to the same enactment scope. BSPL requires every message to carry at least one key (L$_3$) and every non-external parameter to be adorned \adorn{out} by at least one message (\S3.3). Mutual exclusion (choice) is expressed declaratively by having competing messages adorn the same parameter \adorn{out} (BSPL Listing~3).
+
+\textbf{LoST}~\cite{singh2011lost} provides the decentralized operational semantics for BSPL. Each participating agent maintains a local \emph{history} (modeled as a set of relations, one per message schema) recording only the messages it has sent or received. Communication is asynchronous, non-FIFO, and unreliable; messages may be arbitrarily delayed, reordered, duplicated, or never delivered (LoST~\S III-B, \S III-D, \S III-F). LoST defines three local adapter algorithms (\S III-E):
+\begin{itemize}
+  \item \emph{Algorithm~1 (Insertion):} Inserts a sent or received message instance into the local store, suppressing exact duplicates (lines~5--6) and rejecting an instance that agrees with a stored instance on all shared keys while differing on any shared parameter (lines~8--13).
+  \item \emph{Algorithm~2 (Reception):} Receives an incoming message from the network and invokes Algorithm~1 without checking receiver-side send guards (an agent may receive a message whose \adorn{in} parameters it has never previously seen).
+  \item \emph{Algorithm~3 (Emission):} Verifies that every \adorn{in} parameter of a candidate emission is known in the sender's local history with an agreeing value, that no \adorn{out} or \adorn{nil} parameter is already known at agreeing keys, and then inserts and forwards the message.
+\end{itemize}
+Singh~\cite{singh2012semantics} formalizes two global correctness criteria over LoST history vectors: \emph{safety} (Definition~14: no reachable state binds two distinct emissions to the same \adorn{out} parameter under identical keys---equivalently, no race on parameter production) and \emph{liveness} (Definition~15: from every reachable history vector, a complete enactment remains reachable in which every non-nilable parameter is bound). Notably, LoST does not require any individual agent to know when an enactment is globally complete (\S III-G).
+
+\subsection{The Singh--Chopra--Christie Systems Lineage}
+
+Over the past decade, Chopra, Christie, and Singh extended BSPL and LoST from protocol specifications into full decentralized programming frameworks:
+\begin{itemize}
+  \item \textbf{Bungie}~\cite{christie2021bungie} and \textbf{Mandrake}~\cite{christie2022mandrake} demonstrated that application-level protocol transformations and declarative fault-tolerance policies allow decentralized agents to operate reliably over unordered, lossy transports without network-level ordering or distributed consensus.
+  \item \textbf{Kiko}~\cite{christie2023kiko} introduced an agent programming model centered on querying enabled decision points from an agent's local protocol state and emitting messages back to the adapter, cleanly decoupling private agent reasoning from protocol compliance.
+  \item \textbf{Langshaw}~\cite{singh2024langshaw} lifted protocol authoring to a higher-level declarative language based on \emph{sayso} (authority) and \emph{conflict}, compiling down to BSPL so authors can express social-state constraints without hand-encoding every \adorn{nil} guard.
+  \item \textbf{Peach}~\cite{christie2026peach} refined the agent-adapter boundary around explicit \code{feasible}/\code{attempt} primitives over arbitrary transports, and \textbf{Strabo}~\cite{christie2026strabo} combined Langshaw and Peach to model and interoperate with Google's Universal Commerce Protocol (UCP) checkout workflows over HTTP.
+\end{itemize}
+Charter and AIL build directly on this intellectual foundation. As detailed in \cref{sec:related}, Charter's \code{enabled}/\code{step} interface converged independently with Kiko and Peach's decision-point programming model, while focusing specifically on a \emph{stateless, store-free engine boundary}, \emph{canonical compact JSON records}, \emph{content-hashed typed protocol documents}, \emph{mandatory load-time safety verdicts}, and \emph{cross-language conformance vectors}.
+
+% =============================================================================
+\section{Two-Layer Architecture and Agent Interaction Language}
+\label{sec:architecture}
+
+Charter separates authoring syntax from execution semantics through a strict two-layer specification (\code{docs/\allowbreak specification.md}):
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=1.0cm and 1.55cm,
+  box/.style={draw=kwcolor!70!black, rounded corners=3pt, fill=codebg, align=center, font=\small, inner sep=6pt, minimum height=1.05cm},
+  art/.style={draw=teal!65!black, rounded corners=2pt, fill=teal!6, align=center, font=\small\ttfamily, inner sep=5pt, minimum height=0.95cm},
+  opt/.style={draw=gray!70, dashed, rounded corners=3pt, fill=gray!5, align=center, font=\footnotesize, inner sep=5pt},
+  arr/.style={-{Stealth[length=6pt]}, thick, draw=black!75},
+  lbl/.style={font=\scriptsize\sffamily, text=black!75}
+]
+  % Part II
+  \node[art] (ail) {.charter\\(AIL source)};
+  \node[box, right=of ail] (comp) {\textbf{AIL Compiler}\\{\scriptsize Parse, flatten \code{include}/\code{aliases}}\\{\scriptsize Check \ruleid{CHA}/\ruleid{PRO}/\ruleid{MSG}}};
+  \node[art, right=of comp] (doc) {charter.protocol/1\\{\scriptsize \code{head} + SHA-256(\code{body})}};
+
+  % Verifier below doc
+  \node[box, below=1.05cm of doc] (ver) {\textbf{Reference Verifier}\\{\scriptsize \code{charter-reference/0.1}}\\{\scriptsize Safety (\code{transfer}) \& Completion}};
+
+  % Part I Consumers
+  \node[box, left=1.65cm of ver] (load) {\textbf{Conforming Loader}\\{\scriptsize Strict RFC 8259 / depth $\le 64$}\\{\scriptsize Enforces \ruleid{CONF-4} (safe verdict)}};
+  \node[box, left=1.55cm of load] (eng) {\textbf{Pure Peer Engine}\\{\scriptsize \code{decide}, \code{receive}, \code{apply},}\\{\scriptsize \code{enabled}, \code{done} (store-free)}};
+
+  % Caller record & adapters
+  \node[art, below=0.95cm of eng] (rec) {Cell Record (JSON)\\{\scriptsize \code{protocol, seed, entry, cells}}};
+  \node[opt, below=0.95cm of load] (adap) {\textbf{Optional Adapters}\\{\scriptsize \code{Schemas} (JSON Schema / LLM)}\\{\scriptsize \code{Diagnostics}, \code{Driver}}};
+
+  % Arrows
+  \draw[arr] (ail) -- (comp);
+  \draw[arr] (comp) -- node[above=2pt,lbl]{\ruleid{CMP-1}} (doc);
+  \draw[arr] (doc) -- node[right=2pt,lbl]{verify offline} (ver);
+  \draw[arr] (ver) -- node[above=2pt,lbl,align=center]{attach\\verdict} (load);
+  \draw[arr] (load) -- node[above=2pt,lbl]{\code{Protocol}} (eng);
+  \draw[arr] (eng) edge[<->] node[right=2pt,lbl]{pure JSON} (rec);
+  \draw[arr, dashed] (eng.south east) -- (adap.north west);
+
+  % Layer boxes
+  \begin{scope}[on background layer]
+    \node[draw=kwcolor!35, fill=kwcolor!4, rounded corners=4pt, inner sep=10pt,
+          fit=(ail)(comp), label={[font=\scriptsize\sffamily\bfseries,text=kwcolor]above:Part II: Agent Interaction Language (Authoring)}] {};
+    \node[draw=teal!40, fill=teal!3, rounded corners=4pt, inner sep=10pt,
+          fit=(doc)(ver)(load)(eng)(rec)(adap), label={[font=\scriptsize\sffamily\bfseries,text=teal!70!black]below:Part I: Charter (Protocol Document, Loader, Verifier, Pure Engine)}] {};
+  \end{scope}
+\end{tikzpicture}%
+}
+\caption{Two-layer architecture of Agent Interaction Language (Part~II) and Charter (Part~I). Composition is flattened before hashing; verifiers run offline and attach unsigned verdicts to document heads; conforming loaders enforce a safe verdict before handing a protocol to the pure, store-free engine.}
+\label{fig:architecture}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Part~I (Charter, Sections~2--10):} Defines the flat protocol model, typed value system, canonical JSON protocol document (\code{charter.\allowbreak protocol/1}), verdict schema and loader contract, pure peer-model engine, and conformance vector format. Conforming classes are \emph{protocol document}, \emph{loader}, and \emph{engine}. Part~I never mentions charters or compilers.
+  \item \textbf{Part~II (Agent Interaction Language, Sections~11--15 \& Appendix~B):} Defines the human-readable \code{.charter} syntax, type aliases, reference kinds, pass-through annotations, and static protocol composition (\code{include} / \code{aliases}), which flattens completely into standalone Part~I documents. The conforming class is \emph{compiler}.
+\end{itemize}
+
+\subsection{Running Example: Returns Desk}
+
+\Cref{lst:refund} shows the five-role \code{Refund} charter from \code{examples/returns-desk/refund.charter}. It illustrates open role types (\code{User} and \code{Service} implicitly extend the sole built-in top type \code{Agent}), typed parameters including fixed-scale \code{Decimal(12, 2)} and \code{DateTime}, private branch parameters (\code{@private}), explicit \adorn{in}/\adorn{out}/\adorn{nil} adornments, and two exclusive choices (\code{Approve} vs.\ \code{Reject} on \code{decision}, and \code{Refund} vs.\ \code{Escalate} on \code{amount}/\code{escalation}).
+
+\begin{lstlisting}[float=htbp,language=AIL,caption={Five-role Returns Desk (\code{Refund}) charter in Agent Interaction Language.},label={lst:refund}]
+roleType User
+roleType Service
+
+protocol Refund {
+  roles { customer: User; support: Agent; carrier: Service; payments: Service; finance: User; }
+  bindings {
+    returnId: String @key;  orderId: String;  item: String;  reason: String;
+    decision: String;       settlement: String;
+    label: String @private;          rejection: String @private;
+    shippedAt: DateTime @private;    receivedAt: DateTime @private;
+    amount: Decimal(12, 2) @private; escalation: String @private;
+    authorization: String @private;  transactionId: String @private;
+  }
+  messages {
+    customer -> support.RequestReturn { out returnId; out orderId; out item; out reason; }
+    support  -> customer.Approve      { in returnId; in item; in reason; out decision; out label; nil rejection; }
+    support  -> customer.Reject       { in returnId; in item; in reason; out decision; out rejection; out settlement; nil label; }
+    customer -> carrier.Ship          { in returnId; in label; out shippedAt; }
+    carrier  -> support.Received      { in returnId; in shippedAt; out receivedAt; }
+    support  -> payments.Refund       { in returnId; in receivedAt; out amount; nil escalation; nil authorization; }
+    support  -> finance.Escalate      { in returnId; in receivedAt; out escalation; out amount; }
+    finance  -> payments.Authorize    { in returnId; in escalation; in amount; out authorization; }
+    payments -> customer.Refunded     { in returnId; in amount; out transactionId; out settlement; }
+  }
+}
+\end{lstlisting}
+
+Observe two subtle information-flow properties directly enforced by AIL and Charter. First, \code{Approve} and \code{Reject} explicitly declare \code{in item; in reason;} so that \code{support}'s message templates expose both values to the deciding agent (e.g., an LLM or human UI); because both messages go back to \code{customer}, who produced \code{item} and \code{reason}, declaring them discloses nothing new. Conversely, \code{Refund} and \code{Escalate} intentionally omit \code{item}, preventing disclosure to \code{payments} and \code{finance}. Second, \code{Refund} and \code{Escalate} share the same sender (\code{support}) and both output \code{amount}; because a single role always observes its own prior sends, the choice is safe under asynchronous peer delivery. Had \code{customer} and \code{support} raced to output \code{decision}, the static verifier would reject the protocol as unsafe.
+
+\subsection{Protocol Documents, Value Semantics, and Departures}
+
+\paragraph{Head-and-Body Content Identity.}
+A compiled protocol document is a JSON object \code{\{"head": \dots, "body": \dots\}}. Only \code{body}---the canonical Part~I protocol definition---is serialized via RFC~8785 JSON Canonicalization Scheme (JCS)~\cite{rfc8785} (UTF-16 code-unit key ordering, minimal escaping, shortest IEEE~754 doubles) and hashed with SHA-256 to form the protocol's content identity (\code{sha256:\dots}). Unhashed operational metadata---the declared \code{hash}, role-type metadata bodies, message \code{instructions} (from \code{///} doc comments), user-declared pass-through \code{annotations}, and static verification \code{verdicts}---lives in \code{head}. Thus verdicts and deployment annotations evolve without altering protocol identity.
+
+\paragraph{Type System, Nullability, and Cross-Language Equality.}
+Part~I provides 12 scalar types (\code{String}, \code{Integer}, \code{Decimal(p, s)}, \code{Float}, \code{Boolean}, \code{UUID}, \code{Date}, \code{DateTime}, \code{Duration}, \code{Bytes}, \code{URI}, \code{JSON}) plus optionals (\code{T?}), lists, structs, closed string enumerations, and URI references (\code{Ref<K>} with charter-declared kinds \code{kind K;}). Four cross-language invariants guarantee JSON-equal behavior across implementations (\ruleid{CONF-2}):
+\begin{enumerate}
+  \item \emph{Numeric model:} Every JSON number is an IEEE~754 binary64 double (RFC~8785~\S3.1); \code{NaN} and $\pm\infty$ are forbidden. \code{Decimal} values are always JSON strings, and \code{Decimal(p, s)} normalizes to exact scale $s$ (\code{"134.5"} $\to$ \code{"134.50"}).
+  \item \emph{Strict JSON and depth bound:} Document parsers enforce strict RFC~8259~\cite{rfc8259}, reject duplicate object keys and lone UTF-16 surrogates, and cap nesting depth at exactly 64 (matching the lowest mainstream default, \code{.NET System.Text.Json}).
+  \item \emph{Host-independent equality:} Two normalized values are equal iff they share the same JSON type and equal normalized value (\code{true} $\neq$ \code{1}, \code{1} $=$ \code{1.0}), avoiding host-language coercions.
+  \item \emph{Nullable \adorn{out} vs.\ BSPL \adorn{nil}:} \adorn{nil} strictly preserves BSPL semantics (sender does not know the parameter and binds nothing). Permanent absence ("tombstones") is modeled by binding a nullable \code{T?} parameter \adorn{out} to JSON \code{null}, which merges, conflicts, and satisfies completion like any ordinary value.
+\end{enumerate}
+In addition, built-in \code{@personal} (hashed in \code{body}) marks personally identifying parameters and forbids them from serving as keys, keeping sensitive payloads out of structural routing keys.
+
+\paragraph{Normative Departures from BSPL and LoST.}
+Every normative rule in the specification carries a source tag (\code{[BSPL \dots]}, \code{[LoST \dots]}, \code{[RFC \dots]}, \code{[ours]}, or \code{[departs: \dots]}). \Cref{tab:departures} summarizes the four explicit normative departures cataloged in Appendix~A.2 of the specification together with key integrity (\ruleid{MSG-8}).
+
+\begin{table}[htbp]
+\centering
+\caption{Normative rules departing from or specializing BSPL~\cite{singh2011bspl} and LoST~\cite{singh2011lost}.}
+\label{tab:departures}
+\small
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}p{3.9cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Rule} & \textbf{BSPL / LoST} & \textbf{Charter Specification} & \textbf{Rationale} \\
+\midrule
+\ruleid{MSG-3} & Parameter adornments optional (BSPL~L$_4$, \S3.5.2). & Every message parameter has one explicit adornment (\adorn{in}, \adorn{out}, \adorn{nil}). & Compiled documents are flat and standalone; no enclosing reference resolves omitted adornments. \\
+\ruleid{MSG-8} & LoST~\S III-C assumes BCNF message schemas (strict determinant). & Single home $\Home{p}$ per non-key; every carrier of $p$ carries $\Home{p}$ (key integrity). & Preserves ``rounds until stopped'' patterns while remaining statically decidable in the model. \\
+\ruleid{MSG-9} & Messages carry $\ge 1$ key (BSPL~L$_3$; LoST~\S III-C). & Every message carries \emph{all} entry keys $A$ of the protocol. & Entry-key tuples identify enactments on every message, enabling isolated records and \ruleid{UNI-2}. \\
+\ruleid{REC-3} & Standalone protocols have no public \adorn{in} parameters (BSPL~\S3.3, \S4). & External (\adorn{in}) parameters are supplied via \code{seed} (requires $\ge 1$ external key, \ruleid{PAR-5}). & Allows standalone enactment of protocols parameterized by external context without wrapper protocols. \\
+\ruleid{OUT-10} & Insertion checks conflicts on all shared keys (LoST Alg.~1, ll.~8--13). & Conflict checks compare stored values specifically on the parameter's home keys $\Home{p}$. & Catches conflicting task-level values carried across distinct rounds (\code{TwoCarriers}). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =============================================================================
+\section{Formal Peer-Model Execution Semantics}
+\label{sec:semantics}
+
+We now formalize the protocol model, the pure peer-model engine, and the operational theorems established in \code{docs/theory/\allowbreak peer\_records\_proofs.md}, \code{enactment\_key\_proofs.md}, and \code{peer\_completion\_proofs.md}.
+
+\subsection{Protocols, Homes, and Entry Keys}
+
+\begin{definition}[Protocol]
+A \emph{protocol} is a tuple $\mathcal{P} = (R, P, K, P_{\mathrm{ext}}, P_{\mathrm{nil}}, M)$ where:
+\begin{itemize}
+  \item $R$ is a finite set of roles with $|R| \ge 2$ (\ruleid{PRO-2});
+  \item $P$ is a finite set of typed parameters, with non-empty key subset $K \subseteq P$ (\ruleid{PAR-1}), external subset $P_{\mathrm{ext}} \subseteq P$, and nilable subset $P_{\mathrm{nil}} \subseteq P \setminus (K \cup P_{\mathrm{ext}})$;
+  \item $M$ is a finite non-empty set of message schemas (\ruleid{PRO-2}), where each $m \in M$ has distinct sender $s(m) \in R$ and receiver $r(m) \in R$ (\ruleid{MSG-1}), and pairwise disjoint parameter subsets $\MsgIn{m}, \MsgOut{m}, \MsgNil{m} \subseteq P$ (\ruleid{MSG-2}, \ruleid{MSG-3}) such that $\Keys{m} \coloneqq (\MsgIn{m} \cup \MsgOut{m}) \cap K \neq \emptyset$ (\ruleid{MSG-4}) and $\MsgNil{m} \cap K = \emptyset$.
+\end{itemize}
+Every $p \in P_{\mathrm{ext}}$ may appear only in $\MsgIn{m}$ (\ruleid{MSG-6}), and if $P_{\mathrm{ext}} \neq \emptyset$ then $P_{\mathrm{ext}} \cap K \neq \emptyset$ (\ruleid{PAR-5}). Every non-external $p \in P \setminus P_{\mathrm{ext}}$ must belong to $\MsgOut{m}$ for at least one $m \in M$ (\ruleid{MSG-7}).
+\end{definition}
+
+\begin{definition}[Parameter Home and Key Integrity (\ruleid{MSG-8})]
+For each non-external non-key $p \in P \setminus (K \cup P_{\mathrm{ext}})$, let $\mathrm{Prod}(p) = \{m \in M \mid p \in \MsgOut{m}\}$. Protocol $\mathcal{P}$ satisfies \emph{key integrity} (\ruleid{MSG-8}) iff:
+\begin{enumerate}
+  \item All producers of $p$ share a single key set: $\Keys{m_1} = \Keys{m_2}$ for all $m_1, m_2 \in \mathrm{Prod}(p)$; this unique set is the \emph{home} $\Home{p}$ of $p$.
+  \item Every message mentioning $p$ in any adornment carries its home: if $p \in \MsgIn{m} \cup \MsgOut{m} \cup \MsgNil{m}$, then $\Home{p} \subseteq \Keys{m}$.
+\end{enumerate}
+\end{definition}
+
+\begin{definition}[Entry Keys and Enactment Rule (\ruleid{MSG-9})]
+A key $k \in K$ is an \emph{entry key} iff either $k \in P_{\mathrm{ext}}$, or there exists $m \in M$ such that $k \in \MsgOut{m}$ and $\MsgIn{m} \cap K = \emptyset$. Let $A \subseteq K$ denote the set of all entry keys of $\mathcal{P}$. Rule \ruleid{MSG-9} requires that every message carry every entry key:
+\[
+  \forall m \in M, \quad A \subseteq \Keys{m}.
+\]
+\end{definition}
+
+Observe that if $P_{\mathrm{ext}} \cap K \neq \emptyset$, then by \ruleid{MSG-6} and \ruleid{MSG-9} every message takes every external key as \adorn{in}, so no message has $\MsgIn{m} \cap K = \emptyset$; hence $A = P_{\mathrm{ext}} \cap K$.
+
+\subsection{Pure Peer-Model Engine Operations}
+
+Let $\mathcal{V}$ be the universe of typed, normalized JSON values with cross-language equality $=$ (Section~6 of the specification). For a protocol $\mathcal{P}$ with content hash $h = \mathrm{hash}(\mathcal{P})$, a \emph{seed} $\sigma$ is a total map assigning a typed normalized value to every $p \in P_{\mathrm{ext}}$. Abstractly (prior to cell compaction in \cref{sec:cells}), an enactment \emph{record} $R = (h, \sigma, S)$ pairs the header $(h, \sigma)$ with a finite set (or duplicate-free sequence) $S$ of \emph{slots} $(m, \rho)$, where $\rho$ is a \emph{row} mapping every carried parameter $p \in \MsgIn{m} \cup \MsgOut{m}$ to a typed normalized value. A record is \emph{valid} iff:
+\begin{itemize}
+  \item (\emph{Entry uniqueness}, \ruleid{REC-11}/\ruleid{REC-15}) All slots in $S$ agree on a single normalized value for every $k \in A$, matching $\sigma(k)$ when $k \in P_{\mathrm{ext}}$;
+  \item (\emph{Home value consistency}, \ruleid{REC-13}/\ruleid{REC-18}) For every non-external non-key $p$, any two slots carrying $p$ that agree on $\Home{p}$ assign equal values to $p$; every external non-key carried in a slot equals $\sigma(p)$;
+  \item (\emph{No duplicate slots}, \ruleid{REC-14}/\ruleid{REC-22}) No two slots have the same $(m, \rho)$.
+\end{itemize}
+
+A role $u \in R$ \emph{sees} the seed $\sigma$ together with every slot $(m, \rho) \in S$ incident to $u$ (i.e., $s(m) = u$ or $r(m) = u$). A candidate partial row $c$ for message $m$ \emph{agrees} with a seen row $\rho$ iff for every parameter $p$ that is either a key of $m$ or a non-key \adorn{in} of $m$, whenever $p \in \Dom{\rho} \cap \Dom{c}$ we have $\rho(p) = c(p)$. Crucially, non-key \adorn{out} and \adorn{nil} parameters of $m$ are \emph{excluded} from agreement (Appendix~A.3). A role $u$ \emph{knows} parameter $p$ for candidate $c$ iff some row seen by $u$ agrees with $c$ and binds $p$.
+
+The engine exposes five pure functions over JSON values (\cref{tab:engine-api}):
+\begin{enumerate}
+  \item \code{decide}$(R, x)$: Given a valid record $R$ and a transaction $x = (h, m, \kappa_{\mathrm{in}}, \omega_{\mathrm{out}})$ where $\kappa_{\mathrm{in}}$ binds $\MsgIn{m} \cap K$ and $\omega_{\mathrm{out}}$ binds $\MsgOut{m}$ (both minted keys and non-key outputs), evaluates in strict priority: (1)~\code{malformed} (\ruleid{OUT-4}, \ruleid{TRN-1}--\ruleid{TRN-6}); (2)~\code{refused} with \code{another enactment} if any $k \in A$ disagrees with $R$'s existing entry value or $\sigma$ (\ruleid{OUT-7}); (3)~\code{duplicate} if $S$ already holds a slot for $m$ matching on $\Keys{m}$ and non-key $\MsgOut{m}$ (\ruleid{OUT-5}); (4)~\code{refused} via sender-local guards (\ruleid{OUT-8}: \code{unknown} for an unknown \adorn{in}, \code{already known} for a known \adorn{out}, \code{must be unknown} for a known \adorn{nil}), grounding non-key \adorn{in} values from $s(m)$'s seen rows (or $\sigma$ for $P_{\mathrm{ext}}$); (5)~\code{conflict} if any slot in $S$ carries a different value for some non-external non-key $p$ at the same $\Home{p}$ (\ruleid{OUT-10}); (6)~\code{accepted} carrying $(m, \kappa, \iota, \omega_{\mathrm{nk}})$.
+  \item \code{receive}$(R, t)$: Evaluates a complete sent message $t = (h, m, \kappa, \iota, \omega_{\mathrm{nk}})$ without inspecting role guards (\ruleid{RCV-1}--\ruleid{RCV-6}): checks form (\code{malformed}), entry mismatch (\ruleid{OUT-7}) and external non-key mismatch against $\sigma$ (\code{another seed}, \ruleid{OUT-12}), exact duplicate (\ruleid{OUT-5}), home-key value conflict (\ruleid{OUT-10}), or \code{accepted}.
+  \item \code{apply}$(R, o)$: Returns $R$ unchanged if $o$ is not \code{accepted} (\ruleid{ENG-1}), else returns the unique valid record containing $S \cup \{(m, \rho)\}$ with unchanged $(h, \sigma)$ (\ruleid{ENG-2}).
+  \item \code{enabled}$(R, u)$: Returns one message template $(h, m, \kappa_{\mathrm{in}}, \iota, \MsgOut{m})$ for every $m$ with $s(m) = u$ and every input-key binding $\kappa_{\mathrm{in}}$ drawn from $u$'s seen rows whose non-key inputs are seen at $\kappa_{\mathrm{in}}$ and whose candidate (substituting $R$'s existing entry-key values for any minted $k \in A$ already bound in $R$) triggers no \ruleid{OUT-8} refusal (\ruleid{TPL-1}--\ruleid{TPL-3}).
+  \item \code{done}$(R)$: Evaluates \ruleid{DON-1}: true iff $R$ has a task (a row carrying $A$), at least one \emph{whole} key binding (maximal compatible join of begun key projections covering all of $K$), every begun key projection extends to some whole binding, and every required (non-nilable) parameter is bound in every whole binding at its home.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{Pure peer-model engine API (Specification Section~9). All functions are deterministic, store-free, and perform no I/O (\ruleid{CONF-3}).}
+\label{tab:engine-api}
+\small
+\begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X l@{}}
+\toprule
+\textbf{Function} & \textbf{Signature} & \textbf{Purpose} & \textbf{Rules} \\
+\midrule
+\code{initial\_record} & $(\sigma) \to R_0$ & Construct empty valid cell record for seed $\sigma$ & \ruleid{REC-1}--\ruleid{REC-4}, \ruleid{REC-15} \\
+\code{decide} & $(R, x) \to o$ & Evaluate sender transaction $x$ against local record $R$ & \ruleid{TRN-1}--\ruleid{TRN-6}, \ruleid{OUT-1}--\ruleid{OUT-10} \\
+\code{receive} & $(R, t) \to o$ & Evaluate received sent message $t$ against local record $R$ & \ruleid{RCV-1}--\ruleid{RCV-6}, \ruleid{OUT-12} \\
+\code{apply} & $(R, o) \to R'$ & Return unchanged $R$ or unique next canonical cell record & \ruleid{ENG-1}, \ruleid{ENG-2} \\
+\code{enabled} & $(R, u) \to [T]$ & Enumerate message templates role $u$ may legally send next & \ruleid{TPL-1}--\ruleid{TPL-3}, \ruleid{ORD-5} \\
+\code{done} & $(R) \to \mathbb{B}$ & Evaluate completion predicate on record $R$ & \ruleid{DON-1} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Peer States, Safety, and Completion}
+
+\begin{definition}[Peer State, Safety, and Completion (Section~8.3)]
+Fix a seed $\sigma$ and a \emph{seed-compatible} enactment value $E$ (assigning a typed normalized value to each $k \in A$, with $E(k) = \sigma(k)$ for $k \in P_{\mathrm{ext}} \cap K$). A \emph{peer state} is a tuple $\Pi = (\sigma, E, \{R_r\}_{r \in R}, U)$ consisting of one record $R_r$ per role and a finite set $U$ of sent messages. In the \emph{start state} $\Pi_0$, every $R_r = \code{initial\_record}(\sigma)$ and $U = \emptyset$. Transitions are:
+\begin{itemize}
+  \item \emph{Send:} Role $r$ submits a transaction $x$ with entry tuple $E$ and $s(m) = r$; if $\code{decide}(R_r, x)$ is \code{accepted} with sent message $t$, then $R_r \mapsto \code{apply}(R_r, o)$ and $U \mapsto U \cup \{t\}$.
+  \item \emph{Deliver:} For any $t \in U$ with $r(m) = r$, if $\code{receive}(R_r, t)$ is \code{accepted}, then $R_r \mapsto \code{apply}(R_r, o)$. Messages may be delivered in any order, multiple times, or never.
+\end{itemize}
+A \emph{second production} in $\Pi$ is a pair of distinct messages $t_1, t_2 \in U$ both binding some parameter $p$ as \adorn{out}: for a non-key $p$, with equal values on $\Home{p}$ (even if their values for $p$ coincide); for a key $k$, with equal values on $k$ and on all keys shared by $t_1$ and $t_2$. Protocol $\mathcal{P}$ is \emph{safe} iff no reachable peer state contains a second production. A safe protocol $\mathcal{P}$ \emph{completes} iff from every reachable peer state $\Pi$, a peer state $\Pi'$ is reachable whose combined enactment record $(\sigma, U')$ satisfies $\code{done}(\sigma, U') = \mathrm{true}$.
+\end{definition}
+
+\subsection{Core Theorems and Counterexamples}
+
+We now state the main operational theorems proved manually in \code{docs/theory/} against the definitions above, highlighting the exact counterexamples that delineate each hypothesis.
+
+\begin{theorem}[Per-Agent Invariants and Conflict-Free Private Sends]
+\label{thm:private-send}
+In any peer execution (even of an unsafe protocol), every per-agent record $R_r$ preserves \ruleid{REC-11}, \ruleid{REC-13}, and \ruleid{REC-14}, contains only slots incident to $r$, and never returns \code{conflict} on \code{decide}$(R_r, x)$.
+\end{theorem}
+\begin{proof}[Proof sketch]
+Record invariants follow by induction over accepted sends and deliveries: \ruleid{OUT-7} preserves entry uniqueness, \ruleid{OUT-10}/\ruleid{OUT-12} preserve home consistency, and \ruleid{OUT-5}/\ruleid{RCV-5} prevent duplicates. Suppose a transaction $x$ for $m$ with $s(m) = r$ passes \ruleid{OUT-7}, \ruleid{OUT-5}, and \ruleid{OUT-8}. Every non-key input is grounded from $R_r$, so \ruleid{REC-13} precludes an input collision. If an older slot $(m', \rho') \in R_r$ collided on a non-key output $p \in \MsgOut{m}$, then $\Keys{m} = \Home{p} \subseteq \Keys{m'}$ by \ruleid{MSG-8}, and $\rho'$ agrees with $x$ on $\Keys{m}$ and on every shared grounded input $q$ (whose home $\Home{q} \subseteq \Keys{m}$ fixes $q$ uniquely by \ruleid{REC-13}). Since non-key outputs and \adorn{nil} fields are excluded from agreement, $\rho'$ agrees with the candidate and carries $p$. Because every slot in $R_r$ is incident to $r$, $r$ sees $\rho'$, forcing \ruleid{OUT-8} to refuse with \code{already known}---a contradiction.
+\end{proof}
+
+\begin{remark}[Tightness: Multi-Role Shared Records]
+Sender visibility of every stored slot is essential. In \code{ThirdProducer} (\code{a -> b.X \{in id; out p;\}}, \code{c -> b.Y \{in id; out p;\}}), placing \code{a} and \code{c} in one shared record allows \code{a} to send \code{X(I, P)} unseen by \code{c}, so \code{c}'s subsequent \code{Y(I, Q)} ($Q \neq P$) passes \ruleid{OUT-8} and triggers \code{conflict} on \code{decide}.
+\end{remark}
+
+\begin{theorem}[Enactment Identification, Opening, and Cross-Enactment Isolation]
+\label{thm:enactment-isolation}
+Under \ruleid{MSG-8} and \ruleid{MSG-9}:
+\begin{enumerate}
+  \item Every non-empty valid record fixes a unique entry tuple $E \in \Dom{A}$; routing each well-formed message to $R_s(E)$ preserves \ruleid{REC-11} unconditionally.
+  \item If $P_{\mathrm{ext}} \cap K = \emptyset$, every accepted message either takes all of $A$ as \adorn{in} or takes no key as \adorn{in} and mints all of $A$ (any schema taking a key \adorn{in} while minting an entry key is permanently unsendable). The first \emph{sent} message in an enactment is always key-input-free, whereas a receiver's first slot may be a later follow-up message (\code{FirstReceipt}: \code{a -> b.Open \{out id;\}}, \code{a -> b.Use \{in id;\}}, when \code{Use} arrives before \code{Open}).
+  \item For any well-formed transaction or genuine sent message with seed-compatible entry tuple $E$, evaluating it against $R_s(E)$ produces the exact same outcome, refusal reasons, reconstructed \adorn{in} values, and collision set as evaluating it against a combined multi-enactment store with \ruleid{OUT-7} removed and \ruleid{OUT-12} retained.
+\end{enumerate}
+\end{theorem}
+\begin{proof}[Proof sketch]
+(1) Immediate from $A \subseteq \Keys{m}$ (\ruleid{MSG-9}) and \ruleid{REC-11}. (2) If $m$ takes a key $j \in \MsgIn{m}$ and mints $e \in A$, any slot teaching $j$ carries $e$ by \ruleid{MSG-9}; agreeing with the candidate on $e$ simultaneously teaches $e$ to the sender, triggering \ruleid{OUT-8} (\code{already known}). (3) Any slot from a foreign enactment $E' \neq E$ differs on some $e \in A \subseteq \Keys{m}$ (and $A \subseteq \Home{p}$ for every produced non-key $p$), so it can neither agree with the candidate, teach an input, block an output/\adorn{nil}, match as a duplicate, nor collide at $\Home{p}$.
+\end{proof}
+
+\begin{theorem}[Record Union \ruleid{UNI-2} and Necessity of \ruleid{MSG-9}]
+\label{thm:uni2}
+Fix a common seed $\sigma$ and an entry tuple $E$. Suppose no second production occurs at $E$. Then:
+\begin{enumerate}
+  \item No genuine delivery at $E$ returns \code{conflict} or \code{another seed}.
+  \item For any subset of roles $G \subseteq R$, there exists a valid record whose slot set is $\bigcup_{r \in G} \Slots{R_r(E)}$, obtainable by replaying the slots of any member into another via \code{receive} in any order, yielding exclusively \code{accepted} or \code{duplicate}.
+  \item Because every message carries $A$ (\ruleid{MSG-9}), no pair of messages with distinct entry tuples $E_1 \neq E_2$ can form a second production (either of a non-key, since $A \subseteq \Home{p}$, or of a key, since $A$ lies in their shared keys).
+\end{enumerate}
+\end{theorem}
+\begin{proof}[Proof sketch]
+Trace any carried non-external non-key value $p$ backwards through agreeing sender observations and deliveries; \ruleid{MSG-8} preserves $\Home{p}$ at every hop, terminating at an originating emission of $p$ at $\Home{p}$. Absence of a second production guarantees that this originating value is unique across all sent messages at $E$. External non-keys match $\sigma$, entry keys all equal $E$, and deduplicating $(m, \rho)$ yields \ruleid{REC-14}. By induction over any replay order, every intermediate record is a subset of this valid union, so \ruleid{RCV-5} returns only \code{accepted} or \code{duplicate}.
+\end{proof}
+
+\begin{counterexample}[Why \ruleid{UNI-2} Fails Without Entry Agreement: \code{ForkEntry}]
+Without \ruleid{MSG-9}, common seeds and universal absence of second productions do \emph{not} imply a valid union. Consider \code{ForkEntry} with external $t$, keys $r, k$, and non-key $h$ homed at $\{k\}$:
+\begin{lstlisting}[language=AIL]
+a -> b.Left    { in t; out r; }      a -> c.Right   { in t; out r; }
+b -> d.Blue    { in r; out k; }      c -> a.Red     { in r; out k; }
+a -> d.Declare { in h; out k; }      d -> a.Note    { in k; out h; }
+\end{lstlisting}
+Here \code{Declare} makes $k$ an entry key (no input key) though it can never send. No second production is reachable in any run (verified across 313 states). Yet sending and delivering \code{Left(T, L)}, \code{Right(T, R)}, \code{Blue(L, I)}, and \code{Red(R, J)} ($L \neq R, I \neq J$) leaves \code{d} holding $k = I$ and \code{c} holding $k = J$; all local records are valid, yet their union violates entry uniqueness (40 of 313 states). Enforcing \ruleid{MSG-9} structurally eliminates \code{ForkEntry} at compile/load time.
+\end{counterexample}
+
+\begin{theorem}[Unique Template Coverage and Collocated Roles]
+\label{thm:templates}
+\leavevmode
+\begin{enumerate}
+  \item On any single-agent record $R_r$, every transaction $x$ accepted by \code{decide}$(R_r, x)$ matches a unique template returned by \code{enabled}$(R_r, r)$ on $(m, \kappa_{\mathrm{in}}, \iota)$. Clause~4 of \ruleid{TPL-3} (substituting held entry values for minted entry keys) eliminates unfillable opening offers on non-empty records, though finite key domains can still produce unfillable templates when no fresh key value remains.
+  \item Storing multiple roles $G \subseteq R$ in a single shared record models \emph{immediate synchronous delivery} among roles in $G$: for a safe protocol, every shared-record run is a valid peer-state run (preserving safety), though enablement differs from asynchronous peers (\code{EarlyKnowledge}, \code{OnlyOpen}).
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Soundness and Conservative Incompleteness of Safety Transfer]
+\label{thm:safety-transfer}
+\leavevmode\nopagebreak
+\begin{enumerate}
+  \item (\emph{Soundness}) If a protocol has no non-key duplicate production and no dual-role key-minting coincidence under single-enactment concrete LoST semantics (\code{transfer}), then it is peer-safe across arbitrarily many concurrent enactments.
+  \item (\emph{Incompleteness of symbolic probe}) The converse fails even under \ruleid{MSG-9} and singleton key domains: \code{PartialPickW} (with schemas \code{b->a.H \{in t; out h;\}}, \code{a->c.G \{in t; in h; out u;\}}, \code{c->a.K \{in t; in u; out k;\}}, and \code{b->c.Both \{in t; out h; out k;\}}) reaches zero second productions across all 9 reachable states, yet symbolic partial-candidate probing flags \code{Both} against \code{K} by omitting $h$.
+  \item (\emph{Insufficiency of runtime conflicts}) Absence of runtime \code{conflict} outcomes does not imply safety: in \code{SplitReceivers} (\code{a->b.X\{in id; out p;\}}, \code{c->d.Y\{in id; out p;\}}), conflicting outputs travel to disjoint receivers and no agent ever observes a collision.
+\end{enumerate}
+\end{theorem}
+\begin{proof}[Proof sketch]
+For (1), suppose a multi-enactment peer execution reaches a first second production. By \cref{thm:uni2}(3), both conflicting emissions share one entry tuple $E$. Projecting the trace to events at $E$ preserves every local read and append by \cref{thm:enactment-isolation}(3). Renaming $E$ and $\sigma$ by a typed bijection onto the single-enactment representative preserves all equality and guard checks, and replaying the prefix up to the first double into LoST histories (using the local insertion lemma: any stored row matching on shared keys matches on all shared non-keys by \ruleid{MSG-8} and \ruleid{REC-13}) witnesses either a non-key duplicate production or a different-sender key coincidence.
+\end{proof}
+
+\begin{theorem}[Peer Completion and Equivalence to LoST Liveness]
+\label{thm:completion}
+Let $\mathcal{P}$ be a peer-safe protocol satisfying \ruleid{MSG-8} and \ruleid{MSG-9}.
+\begin{enumerate}
+  \item (\emph{Sent-set invariance and non-monotonicity}) In any reachable peer state $\Pi = (\sigma, E, \{R_r\}, U)$, the set-union of all agent records equals $U$, $\code{done}(\sigma, U)$ coincides with LoST's \code{is\_done} over the role history vector, pending deliveries preserve \code{done}, and emissions can toggle \code{done} in either direction (\code{UnseenRound}).
+  \item (\emph{Equivalence to LoST liveness}) Quantified over all seeds $\sigma$ and \emph{seed-compatible} entry tuples $E$, $\mathcal{P}$ completes iff $\mathcal{P}$ is live under concrete asynchronous LoST histories~\cite[Def.~15]{singh2012semantics}. Requiring seed-compatibility on external keys is necessary: \code{SeedMismatch} (\code{a->b.Finish\{in t; out g;\}}, $t$ external) completes in LoST but stalls under mismatched $E(t) \neq \sigma(t)$.
+  \item (\emph{Settlement sufficiency}) Every pending delivery in a reachable state of a safe protocol succeeds in any order, yielding unique per-role slot sets; hence $\mathcal{P}$ completes iff every \emph{settled} state (no messages in flight) can reach a done state.
+  \item (\emph{Separation from synchronous execution}) Asynchronous peer completion and synchronous immediate-delivery completion are incomparable: \code{RetryCross} requires two crossing messages (\code{E}, \code{F}) to enable \code{Win} and completes only asynchronously, whereas \code{CrossStuck} (\cref{ex:crossstuck}) completes synchronously yet deadlocks asynchronously. They coincide when no message received by a role $s$ carries a parameter adorned \adorn{out} or \adorn{nil} in any message sent by $s$; for enactments with finitely many possible emissions, peer completion implies synchronous completion (converse fails on \code{CrossStuckFinite}).
+\end{enumerate}
+\end{theorem}
+
+\begin{example}[Asynchronous Deadlock in a Safe Protocol: \code{CrossStuck}]
+\label{ex:crossstuck}
+With entry key \code{id}, nilable \code{x}, \code{y}, and required \code{g}:
+\begin{lstlisting}[language=AIL]
+a -> b.Open { out id; }
+a -> b.A    { in id; nil y; out x; }    b -> a.B  { in id; nil x; out y; }
+a -> b.G    { in id; in x; nil y; out g; }  a -> b.G2 { in id; in y; nil x; out g; }
+\end{lstlisting}
+This protocol is safe (only \code{a} produces \code{g}). Under asynchronous delivery, \code{a} and \code{b} may concurrently emit \code{A} and \code{B}; once \code{B} arrives at \code{a}, \code{a} knows both \code{x} and \code{y} and can emit neither \code{G} nor \code{G2}, stranding the enactment permanently. Adding a reconciliation message \code{a -> b.G3 \{in id; in x; in y; out g;\}} restores completion (\code{CrossMended}).
+\end{example}
+
+% =============================================================================
+\section{Canonical Compact Cell Records}
+\label{sec:cells}
+
+While slot lists provide a natural operational semantics, passing a full slot list into a pure engine on every call has two drawbacks: (i)~values read by many messages are duplicated across every slot, and (ii)~the serialized record depends on message arrival order. An intuitive intermediate alternative---storing parameter values in one list keyed by parameter+home and message occurrences in a separate list keyed by message+keys---actually \emph{inflated} short records to 106\%--125\% of slot-list size on Returns Desk runs because key bindings repeated on both sides.
+
+Charter solves both problems simultaneously by grouping parameter values and message names into canonically sorted \emph{cells} indexed by non-entry key bindings (\ruleid{REC-1}, \ruleid{REC-4}, \ruleid{REC-15}--\ruleid{REC-22}).
+
+\subsection{Cell Structure and Rules}
+
+For any message $m \in M$ and non-external non-key $p \in P \setminus (K \cup P_{\mathrm{ext}})$, define their \emph{cell key sets} relative to the entry keys $A$:
+\[
+  D(m) \coloneqq \Keys{m} \setminus A, \qquad D(p) \coloneqq \Home{p} \setminus A.
+\]
+By \ruleid{MSG-8} and \ruleid{MSG-9}, whenever $m$ carries $p$ we have $D(p) \subseteq D(m)$ purely by set containment on parameter names---requiring \emph{no key-tree structure}.
+
+A cell record is a JSON object \code{\{"protocol": h, "seed": $\sigma$, "entry": $\epsilon$, "cells": $[c_1, \dots, c_n]$\}} satisfying eight structural rules (\ruleid{REC-15}--\ruleid{REC-22}):
+\begin{itemize}
+  \item \ruleid{REC-15}: \code{entry} is empty iff \code{cells} is empty; otherwise \code{entry} binds every non-external key in $A$.
+  \item \ruleid{REC-16}: Each cell $c$ has exactly three members: \code{keys}, \code{values}, and \code{messages}.
+  \item \ruleid{REC-17}: Every message name $m \in c.\code{messages}$ has $D(m) = \Dom{c.\code{keys}}$.
+  \item \ruleid{REC-18}: Every parameter $p \in \Dom{c.\code{values}}$ is a non-external non-key with $D(p) = \Dom{c.\code{keys}}$.
+  \item \ruleid{REC-19}: No cell is empty ($c.\code{values} \neq \{\}$ or $c.\code{messages} \neq []$).
+  \item \ruleid{REC-20} (\emph{Completeness}): For every $m \in c.\code{messages}$ and every carried non-external non-key $p \in \MsgIn{m} \cup \MsgOut{m}$, there exists a cell $c'$ whose \code{keys} equal $c.\code{keys}|_{D(p)}$ and that stores $p$ in $c'.\code{values}$.
+  \item \ruleid{REC-21} (\emph{Support}): For every $p \in \Dom{c.\code{values}}$, there exists a cell $c'$ and $m \in c'.\code{messages}$ carrying $p$ such that $c'.\code{keys}|_{D(p)} = c.\code{keys}$.
+  \item \ruleid{REC-22} (\emph{Canonicity}): Cells have distinct \code{keys} ordered by $(|\Dom{c.\code{keys}}|, \mathrm{JCS}(c.\code{keys}))$, and each $c.\code{messages}$ is strictly sorted in UTF-16 code-unit order.
+\end{itemize}
+
+\paragraph{Worked Example.}
+Consider a negotiation protocol with entry key \code{id}, round key \code{round}, task-homed \code{item}/\code{deal}, and round-homed \code{price}/\code{answer}. After two rounds (\code{Open}, two \code{Offer}/\code{Answer} pairs, and \code{Close}), the slot list repeats \code{"id": "h-17"} six times and \code{"item": "lamp"} six times. The equivalent canonical cell record stores every value exactly once:
+\begin{lstlisting}[language=JSON]
+{"protocol": "sha256:0cf8...", "seed": {}, "entry": {"id": "h-17"},
+ "cells": [
+  {"keys": {},               "values": {"deal": "none", "item": "lamp"},           "messages": ["Close", "Open"]},
+  {"keys": {"round": "r-0"}, "values": {"answer": "too high", "price": "140.00"}, "messages": ["Answer", "Offer"]},
+  {"keys": {"round": "r-1"}, "values": {"answer": "too high", "price": "139.00"}, "messages": ["Answer", "Offer"]}]}
+\end{lstlisting}
+
+\subsection{Representation Bijection, Canonicity, and Rule Independence}
+
+\begin{lemma}[Slot Identification]
+\label{lem:slot-id}
+Within any valid slot-list record $R$, the pair $(m, \kappa)$ (message name and full key binding) uniquely identifies a slot $(m, \rho) \in \Slots{R}$.
+\end{lemma}
+\begin{proof}
+Suppose $(m, \rho_1)$ and $(m, \rho_2)$ agree on $\Keys{m}$. External non-keys match $\sigma$. For every non-external non-key $p \in \MsgIn{m} \cup \MsgOut{m}$, \ruleid{MSG-8} gives $\Home{p} \subseteq \Keys{m}$, so \ruleid{REC-13} forces $\rho_1(p) = \rho_2(p)$. Parameters in $\MsgNil{m}$ are absent in both. Thus $\rho_1 = \rho_2$, and \ruleid{REC-14} forbids duplicate slots.
+\end{proof}
+
+\begin{theorem}[Canonical Representation Bijection (\ruleid{UNI-1}) and Decision Invariance]
+\label{thm:cells}
+For any protocol $\mathcal{P}$ satisfying \ruleid{MSG-7}--\ruleid{MSG-9} (with no tree, safety, or reachability assumption):
+\begin{enumerate}
+  \item Encoding and decoding define a bijection between valid slot-list records (modulo slot permutation) and valid cell records preserving $(h, \sigma)$ and the exact set of named slots $\{(m, \rho)\}$.
+  \item (\ruleid{UNI-1}) Two valid cell records with the same protocol and equal seeds are equal as JSON values \emph{if and only if} they contain the exact same set of $(m, \rho)$ pairs (up to Section~6 value equality).
+  \item (\ruleid{ENG-2}) For any valid cell record $Q$ and any accepted outcome $o$, there exists a unique valid cell record $Q'$ with the same $(h, \sigma)$ whose named slots are $\Slots{Q} \cup \{(m, \rho_o)\}$.
+  \item Every engine decision---\code{decide}, \code{receive}, \code{done}, and the set of templates from \code{enabled}---is invariant between $Q$ and any slot-list decoding of $Q$ (differing at most in collision/template display order, which \ruleid{REC-22} makes deterministic).
+\end{enumerate}
+\end{theorem}
+\begin{proof}[Proof sketch]
+(1) Given valid slot list $R$, place each message name $m$ at cell address $\kappa|_{D(m)}$ and each non-external non-key $p$ at $\kappa|_{D(p)}$; \ruleid{REC-13} ensures consistent writes, \cref{lem:slot-id} ensures unique message names per cell, and \ruleid{REC-22} fixes a unique canonical ordering. Conversely, given any valid cell record $Q$ (even caller-authored and unreachable), \ruleid{REC-19} and \ruleid{REC-21} guarantee that \code{cells} is non-empty iff at least one named slot exists; decoding each $m \in c.\code{messages}$ reconstructs full keys from $\sigma$, \code{entry}, and $c.\code{keys}$ (\ruleid{REC-17}), non-external non-keys uniquely via \ruleid{REC-20}, and external reads from $\sigma$. Re-encoding recovers every original value by \ruleid{REC-21}, every cell by \ruleid{REC-19}, and exact list order by \ruleid{REC-22}. (2) Follows immediately from (1). (3) Decoding $Q$, appending the accepted slot (valid by \ruleid{OUT-5}, \ruleid{OUT-7}, \ruleid{OUT-10}, \ruleid{OUT-12}), and re-encoding establishes existence; \ruleid{UNI-1} with fixed $(h, \sigma)$ gives uniqueness.
+\end{proof}
+
+\begin{remark}[Subtle Failure Modes Caught by Formal Analysis]
+The proof of \cref{thm:cells} uncovered three non-obvious requirements:
+\begin{enumerate}
+  \item \emph{Message names are indispensable (\code{NameOnly}):} In \code{a->b.A\{in t;\}}, \code{b->a.B\{in t;\}}, the bare data row \code{\{"t":"T"\}} is identical for \code{A} and \code{B}, yet \code{A(T)} is a duplicate on the first record and accepted on the second; \ruleid{UNI-1} must quantify over $(m, \rho)$ pairs, not bare rows.
+  \item \emph{Header preservation (\code{NextSeed}):} Fixing only the slot set does not determine \code{ENG-2} when an external non-key is unused by the recorded slots; keeping $\sigma$ fixed is essential.
+  \item \emph{Host-equality bug (\code{JsonRound}):} If an implementation indexes cell addresses using Python dictionary equality (where \code{True == 1}), a \code{JSON}-typed round key with values \code{true} and \code{1} erroneously collapses two distinct cells into one. Using RFC~8785 canonical JSON text for cell-key lookup aligns address equality with \ruleid{REC-22} and Section~6 value equality.
+\end{enumerate}
+\end{remark}
+
+\begin{theorem}[Mutual Independence of \ruleid{REC-15}--\ruleid{REC-22}]
+\label{thm:independence}
+None of the eight cell-record rules \ruleid{REC-15}--\ruleid{REC-22} is implied by the remaining seven.
+\end{theorem}
+\begin{proof}
+Constructed over a four-message protocol \code{CellRules} (external key \code{t}, round key \code{r}, task-homed \code{p}: \code{X}, \code{Y} carrying \code{t}; \code{Root} carrying \code{t} outputting \code{p}; \code{Leaf} carrying \code{t,p} minting \code{r}). \Cref{tab:independence} exhibits eight countermodels, each violating exactly one rule while satisfying the other seven.
+\end{proof}
+
+\begin{table}[htbp]
+\centering
+\caption{Mutual independence witnesses for \ruleid{REC-15}--\ruleid{REC-22} over \code{CellRules} (cells written as $(\code{keys}, \code{values}, \code{messages})$; $\sigma = \{\code{t}:\code{"T"}\}$, \code{entry} $=\{\}$ unless noted).}
+\label{tab:independence}
+\small
+\begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Violated Rule} & \textbf{Witness Record} & \textbf{Defect Uniquely Excluded} \\
+\midrule
+\ruleid{REC-15} & $\code{entry}=\{\code{r}:\code{"R"}\},\; \code{cells}=[]$ & Non-empty \code{entry} on empty record \\
+\ruleid{REC-16} & $[(\{\}, \{\}, [\code{"X"}]) + \{\code{"extra"}:0\}]$ & Unexpected cell object member \\
+\ruleid{REC-17} & $[(\{\code{r}:\code{"R"}\}, \{\}, [\code{"X"}])]$ & Message placed at cell with extraneous key \\
+\ruleid{REC-18} & $[(\{\}, \{\code{p}:\code{"P"}\}, []), (\{\code{r}:\code{"R"}\}, \{\code{p}:\code{"P"}\}, [\code{"Leaf"}])]$ & Value duplicated at non-home key set \\
+\ruleid{REC-19} & $[(\{\}, \{\}, [])]$ & Empty cell (no values and no messages) \\
+\ruleid{REC-20} & $[(\{\}, \{\}, [\code{"Root"}])]$ & Recorded message missing its carried value \code{p} \\
+\ruleid{REC-21} & $[(\{\}, \{\code{p}:\code{"P"}\}, [\code{"X"}])]$ & Orphan stored value unsupported by any carrying message \\
+\ruleid{REC-22} & $[(\{\}, \{\}, [\code{"X"}, \code{"X"}])]$ & Duplicate or unsorted message/cell order \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =============================================================================
+\section{Static Verification Architecture and Key-Shape Cutoffs}
+\label{sec:verifier}
+
+Because peer engines never reject a safe protocol's valid local send and cannot detect races across disjoint receivers (\code{SplitReceivers}), safety must be established statically before execution. Charter decouples verification from execution via a clean boundary: verifiers are \emph{non-normative}, emit structured JSON verdicts attached to a document's \code{head} (\ruleid{VER-1}--\ruleid{VER-5}), and conforming loaders refuse any document lacking a safe verdict bound to its exact \code{body} hash (\ruleid{CONF-4}, \ruleid{VER-6}). Loaders accept safe protocols regardless of their completion verdict (\code{proved}, \code{refuted}, or \code{not established}), allowing callers to decide policy (for instance, accepting open-ended monitoring protocols while rejecting accidental deadlocks).
+
+\subsection{Reference Verifier Strategies}
+
+The reference verifier (\code{charter-reference/0.1}) computes both safety and completion from the asynchronous per-role LoST model (\cref{thm:safety-transfer,thm:completion}):
+
+\begin{itemize}
+  \item \textbf{Safety (\code{transfer}):} First checks syntactic key structure (\code{charter.verifier.rounds}) to determine finite round-key cutoffs per parent binding. Covered key shapes dispatch to an event-constraint solver (\code{charter.\allowbreak verifier.\allowbreak constraints.\allowbreak safety}) that enumerates ordered rival-producer slot pairs, applies copy symmetry to pin the first slot to child index~0 along its path, prunes unreachable events via positive-closure possible-predecessor filtering, and solves first-conflict reachability within the state budget. Uncovered shapes fall back to explicit-state BFS (\code{charter.verifier.search}) with round-permutation symmetry reduction.
+  \item \textbf{Completion:} Evaluated only for protocols proved safe. First checks the empty start state (\code{first record}: if no message is enabled and the start record is not done, immediately returns \code{refuted} with an empty witness run). Otherwise dispatches by key shape and autonomy certification:
+  \begin{enumerate}
+    \item \code{one enactment}: Flat single-level protocols (all messages carry all keys); explores reachable idle sent-sets.
+    \item \code{one round}: Single-round-key protocols passing static \emph{autonomy certification} (\code{disturbance} confirms no round message can alter task-level enablement); decides completion on a single round.
+    \item \code{histories}: Uncertified single-round-key protocols; performs history-cut search with round retirement and shared anchored completion-query caching up to the proved liveness bound.
+    \item \code{one path} / \code{one child of the task} / \code{series}: Multi-level key chains and two sibling round kinds; applies top-down chain autonomy certification (\code{certificate}) before falling back to lazy capacity series.
+    \item \code{search}: Explicit-state fallback outside the constraint fragment.
+  \end{enumerate}
+  \item \textbf{Witness replay:} Whenever the verifier emits \code{completes.verdict: "refuted"}, it constructs a concrete counterexample trace of \code{send} and \code{receive} moves and replays every step through the pure peer \code{Engine} before returning, guaranteeing that the emitted witness is genuinely reachable and non-done.
+\end{itemize}
+
+\subsection{Key-Shape Classification and Cutoff Bounds}
+
+Protocols with nested round keys admit unboundedly many rounds per enactment, so finite-state verification requires sound per-parent capacity cutoffs. For a nested key $k$ whose parent keys form a tree without sibling co-occurrence, let $D(k)$ count the non-excluded \emph{teaching pairs} $(p, X)$ where a message carrying $k$ takes an ancestor-homed parameter $p$ as \adorn{in} and sends it to receiver $X$ (excluding external parameters, pairs where $X$ sends every minter of $k$ carrying $p$, and pairs where $p$ is \adorn{in} on every minter of $k$ and $X$ is $p$'s sole producer). \Cref{tab:cutoffs} summarizes the cutoff classes proved in \code{docs/theory/\allowbreak key\_shapes\_proofs.md}.
+
+\begin{table}[htbp]
+\centering
+\caption{Key-shape classes and per-parent cutoff bounds in \code{charter.verifier.rounds} (manual cutoff proofs in \code{docs/theory/\allowbreak key\_shapes\_proofs.md}; finite key domains clamp bounds via $|k|$).}
+\label{tab:cutoffs}
+\small
+\footnotesize\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{2.7cm} >{\raggedright\arraybackslash}X c c l@{}}
+\toprule
+\textbf{Key Shape} & \textbf{Structural Condition} & \textbf{Safety} & \textbf{Liveness (Report / Search)} & \textbf{Basis} \\
+\midrule
+Flat single-level & Every message carries all keys & $1$ enact. & $1$ enact. & \code{NOT\_NEEDED} \\
+External entry + 1 child & Sole \code{@external} key + 1 minted child, all messages carry both & $1$ & $1 / 1$ ($D=0$) & \code{PROVED} \\
+Key chain $k_0, k_1, \dots, k_m$ & Sole entry $k_0$; each $k_i$ has ancestors $\{k_0, \dots, k_{i-1}\}$ & $1 + D_i$ & $(1 + D_i) / (1 + 2 D_i)$ & \code{PROVED} \\
+Two sibling round kinds & Sole entry $k_0$; two child keys $r, s$ minted under $k_0$ alone & $1 + d_j$ & $(1 + d_j) / (1 + 2 d_j)$ & \code{PROVED} \\
+Other single-root tree & Tree without sibling co-occurrence outside classes above & $1 + D_k$ & $(1 + D_k) / (1 + 2 D_k)$ & \code{ARGUED} \\
+Cyclic / multi-parent / bridged & Structural tree or sibling breach & bounded & bounded & \code{NONE} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Epistemic Qualification.}
+The fixed-palette and deletion cutoffs in \cref{tab:cutoffs} for chains, external-entry+child, and two sibling round kinds are proved manually in \code{docs/theory/\allowbreak key\_shapes\_proofs.md} (using copy symmetry and finite-palette deletion). The internal soundness of the constraint-based LoST liveness reductions (sent-set drainage, round retirement, and autonomy certification) is argued in design documentation and validated empirically against the exhaustive LoST search oracle across the conformance corpus; formal mechanization of those reductions remains an explicit open problem (\cref{sec:conclusion}).
+
+% =============================================================================
+\section{Implementation, Conformance Suite, and Empirical Evaluation}
+\label{sec:evaluation}
+
+\subsection{Zero-Dependency Reference Implementation}
+
+Charter~0.1 is implemented as a clean Python~3.13+ namespace package (\code{charter-protocol}) with \emph{zero third-party runtime dependencies} (including a hand-written recursive-descent AIL parser implementing Appendix~B directly, eliminating parser-combinator and schema-validator runtime dependencies). \Cref{tab:packages} reports the exact package structure and source line counts.
+
+\begin{table}[htbp]
+\centering
+\caption{Package architecture and source line counts of the \code{charter} 0.1.0 reference implementation (zero third-party runtime dependencies).}
+\label{tab:packages}
+\small
+\begin{tabularx}{\textwidth}{@{}l r r >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Package} & \textbf{Files} & \textbf{Lines} & \textbf{Responsibility} \\
+\midrule
+\code{charter.model}    & 11 & 2{,}785 & Protocol model, types, normalization, value equality, \ruleid{MSG-8}/\ruleid{MSG-9}, RFC~8785 JCS, SHA-256 \\
+\code{charter.document} &  5 &   756 & Head-and-body JSON documents, verdict schema, \ruleid{CONF-4} loader (0 verifier imports) \\
+\code{charter.engine}   &  7 & 1{,}755 & Pure peer-model \code{Engine}, cell-record validation/encoding, templates, completion \\
+\code{charter.ail}      &  8 & 2{,}389 & Hand-written Appendix~B parser, composition flattener, compiler, charter printer \\
+\code{charter.verifier} & 16 & 6{,}183 & Reference static safety \& completion verifier (key shapes, constraints, LoST BFS) \\
+\code{charter.adapters} &  4 &   572 & Optional JSON Schema generator (\code{Schemas}) and human-readable diagnostics (\code{Diagnostics}) \\
+\code{charter.driver}   &  2 &   211 & Optional stateless multi-role \code{Driver} over caller-supplied role mappers \\
+\midrule
+\textbf{Total}          & \textbf{53} & \textbf{14{,}651} & Core runtime (model + document + engine): 5{,}296 lines \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Notably, \code{charter.document} validates verdict syntax (\ruleid{VER-1}--\ruleid{VER-5}) and checks safety acceptance without importing \code{charter.verifier}, so consumer deployments never pull in the verifier. Moreover, the pure engine (\code{charter.engine}) is 1{,}755 lines---small enough to port cleanly to another host language from the specification alone.
+
+\subsection{Specification Rules and Language-Agnostic Conformance Vectors}
+
+\code{docs/\allowbreak specification.md} specifies 144 normative rules using strict BCP~14 keywords (\kw{MUST}/\kw{MUST NOT} only~\cite{rfc2119}) across 18 topic prefixes (\ruleid{PRO}:~4, \ruleid{ROL}:~3, \ruleid{PAR}:~8, \ruleid{MSG}:~9, \ruleid{TYP}:~6, \ruleid{DOC}:~18, \ruleid{VER}:~6, \ruleid{REC}:~14, \ruleid{TRN}:~6, \ruleid{OUT}:~11, \ruleid{RCV}:~6, \ruleid{ENG}:~2, \ruleid{TPL}:~3, \ruleid{DON}:~1, \ruleid{ORD}:~4, \ruleid{CONF}:~9, \ruleid{CHA}:~24, \ruleid{CMP}:~8) plus two descriptive properties (\ruleid{UNI-1}, \ruleid{UNI-2}). Every normative rule maps to one or more language-agnostic JSON test vectors across 23 vector files, including:
+\begin{itemize}
+  \item \code{tests/engine/vectors/engine.json}: 96 single-call engine vectors covering all 49 Section~9 rules (cell records, \code{decide}, \code{receive}, \code{apply}, \code{enabled}, \code{done}).
+  \item Wire and compiler vectors in \code{tests/wire/vectors/} and \code{tests/bspl/vectors/}: \code{refusals.\allowbreak json} (78 loader refusals), \code{charter\_\allowbreak refusals.json} (85 compiler refusals), \code{charter\_\allowbreak syntax.json} (49 Appendix~B syntax vectors), \code{content\_\allowbreak hash.json} (13 hash vectors), \code{numbers.json} (58 IEEE~754 double vectors), and \code{message\_\allowbreak schemas.json} (90 payload validation vectors).
+  \item Independent \emph{literal-reading tests} (\code{test\_\allowbreak section\_\allowbreak \{6,7,8,9\}\_\allowbreak reading.py} and \code{test\_\allowbreak appendix\_\allowbreak a\_\allowbreak reading.py}) that re-implement the specification prose directly from scratch and cross-check it against the reference codebase (e.g., 6{,}009 hand-authored cell records, including 2{,}992 invalid records, tested against Section~9.1).
+\end{itemize}
+
+\subsection{Compact Cell Record Benchmarks}
+
+\Cref{tab:benchmarks} and \cref{fig:cell-sizes} compare canonical JSON byte sizes between the slot-list record representation and the compact cell representation across real Returns Desk runs and synthetic multi-round Negotiation enactments.
+
+\begin{table}[htbp]
+\centering
+\caption{Canonical JSON record sizes: slot-list representation vs.\ compact cell representation.}
+\label{tab:benchmarks}
+\small
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+\textbf{Workload} & \textbf{Messages} & \textbf{Slot-List (bytes)} & \textbf{Cell Record (bytes)} & \textbf{Ratio} \\
+\midrule
+Returns Desk, rejected   &   2 &    563 &    435 & 77.3\% \\
+Returns Desk, refunded   &   6 &    988 &    522 & 52.8\% \\
+Returns Desk, escalated  &   7 &  1{,}313 &    668 & 50.9\% \\
+Negotiation, 10 rounds   &  22 &  5{,}230 &  1{,}429 & 27.3\% \\
+Negotiation, 100 rounds  & 202 & 48{,}484 & 11{,}311 & 23.3\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.92]
+  % Left panel: Returns Desk (bytes up to 1500)
+  \begin{scope}[xshift=0cm]
+    \node[font=\small\bfseries] at (2.4, 3.85) {(a) Returns Desk Runs};
+    \draw[->] (0,0) -- (5.0,0);
+    \draw[->] (0,0) -- (0,3.4);
+    \node[font=\scriptsize,rotate=90] at (-1.05, 1.7) {Bytes};
+    \foreach \y/\lbl in {0/0, 1/500, 2/1000, 3/1500} {
+      \draw (-0.08,\y) -- (0.08,\y) node[left=4pt,font=\scriptsize]{\lbl};
+      \draw[gray!20] (0,\y) -- (4.8,\y);
+    }
+    % Rejected: 563 vs 435 (scale: 1 unit = 500 bytes)
+    \fill[gray!55] (0.5,0) rectangle (1.0, 1.126);
+    \fill[teal!70!black] (1.05,0) rectangle (1.55, 0.870);
+    \node[font=\scriptsize,below] at (1.025,-0.12) {Rejected};
+    % Refunded: 988 vs 522
+    \fill[gray!55] (2.0,0) rectangle (2.5, 1.976);
+    \fill[teal!70!black] (2.55,0) rectangle (3.05, 1.044);
+    \node[font=\scriptsize,below] at (2.525,-0.12) {Refunded};
+    % Escalated: 1313 vs 668
+    \fill[gray!55] (3.5,0) rectangle (4.0, 2.626);
+    \fill[teal!70!black] (4.05,0) rectangle (4.55, 1.336);
+    \node[font=\scriptsize,below] at (4.025,-0.12) {Escalated};
+  \end{scope}
+
+  % Right panel: Negotiation rounds (KB up to 48 KB)
+  \begin{scope}[xshift=7.3cm]
+    \node[font=\small\bfseries] at (2.4, 3.85) {(b) Multi-Round Negotiation};
+    \draw[->] (0,0) -- (5.0,0);
+    \draw[->] (0,0) -- (0,3.4);
+    \node[font=\scriptsize,rotate=90] at (-0.95, 1.7) {Kilobytes};
+    \foreach \y/\lbl in {0/0, 1/16, 2/32, 3/48} {
+      \draw (-0.08,\y) -- (0.08,\y) node[left=4pt,font=\scriptsize]{\lbl};
+      \draw[gray!20] (0,\y) -- (4.8,\y);
+    }
+    % 10 rounds: 5.23 vs 1.43 KB (scale: 1 unit = 16 KB)
+    \fill[gray!55] (0.7,0) rectangle (1.3, 0.327);
+    \fill[teal!70!black] (1.35,0) rectangle (1.95, 0.089);
+    \node[font=\scriptsize,below,align=center] at (1.325,-0.12) {10 rounds\\(22 msg)};
+    % 100 rounds: 48.48 vs 11.31 KB
+    \fill[gray!55] (2.8,0) rectangle (3.4, 3.030);
+    \fill[teal!70!black] (3.45,0) rectangle (4.05, 0.707);
+    \node[font=\scriptsize,below,align=center] at (3.425,-0.12) {100 rounds\\(202 msg)};
+  \end{scope}
+
+  % Legend
+  \fill[gray!55] (3.2, -1.25) rectangle (3.6, -1.02);
+  \node[right,font=\scriptsize] at (3.65, -1.13) {Slot-list record};
+  \fill[teal!70!black] (6.3, -1.25) rectangle (6.7, -1.02);
+  \node[right,font=\scriptsize] at (6.75, -1.13) {Compact cell record (\ruleid{REC-15}--\ruleid{REC-22})};
+\end{tikzpicture}
+\caption{Canonical JSON byte-size reduction of compact cell records compared with slot lists. Each additional negotiation round adds $\approx 110$ bytes in cell form versus $\approx 480$ bytes in slot-list form.}
+\label{fig:cell-sizes}
+\end{figure}
+
+Each additional negotiation round adds $\approx 110$~bytes in cell form versus $\approx 480$~bytes in slot-list form ($4.4\times$ lower marginal growth). Because the pure engine re-reads the full record on every call, cumulative runtime remains quadratic in enactment length; nevertheless, shrinking the record cut a 1{,}000-round negotiation (2{,}002 messages, 110{,}149~bytes) from $>100\text{ s}$ timeout down to $42\text{ s}$, and 300 rounds (33{,}275~bytes) complete in $3.9\text{ s}$.
+
+\subsection{Peer-Model Verifier Cross-Check and Worked Workflows}
+
+In \code{tests/verdict/\allowbreak test\_peer\_verdict.py}, an independent exhaustive peer-state walker drives the pure \code{Engine} directly (separate records per agent, arbitrary send/receive interleavings, two values per non-entry key) across 51 protocols---closing walks totaling 5{,}247 peer states---and compares ground-truth safety and completion reachability against \code{charter.verifier.verdict}:
+\begin{itemize}
+  \item \textbf{Zero false safety claims:} No protocol marked \code{safe.shown: true} reached a second production in any walked peer state.
+  \item \textbf{Exact completion agreement:} Across all 34 closed protocols with definitive verdicts and non-exhausting keys, \code{proved} and \code{refuted} matched ground-truth reachability with zero discrepancies, and every \code{refuted} witness trace replayed cleanly through the engine.
+  \item \textbf{Fixture corpus:} Across all 45 charter fixtures at budget 3{,}000, 42 verify safe (37 \code{proved}, 5 \code{refuted}), while 3 fail to establish safety (including \code{ping-pong-chain.charter}, whose mutually cyclic key minting has no finite round cutoff).
+\end{itemize}
+
+Two end-to-end worked examples exercise the full stack: \textbf{Returns Desk} (\cref{lst:refund}, five roles, nine messages, verified safe via \code{transfer} and completing via \code{one enactment}, with three recorded runs and constrained-decoding JSON Schema generation via \code{charter.\allowbreak adapters.\allowbreak schemas}) and \textbf{Mailroom} (three roles, demonstrating a pure deterministic policy function acting as a protocol role via \code{charter.driver.Driver} and illustrating that completion means no enactment is trapped rather than forcing autonomous agents to act).
+
+% =============================================================================
+\section{Related Work}
+\label{sec:related}
+
+\Cref{tab:related} positions Charter and AIL relative to the Singh--Chopra--Christie IOP lineage and adjacent coordination formalisms.
+
+\begin{table}[htbp]
+\centering
+\caption{Comparison of Charter/AIL with BSPL/LoST, the Singh--Chopra--Christie frameworks, and Multiparty Session Types (MPST).}
+\label{tab:related}
+\small
+\footnotesize\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{2.2cm} >{\raggedright\arraybackslash}p{2.2cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{System} & \textbf{Protocol Model} & \textbf{Local State} & \textbf{Transport} & \textbf{Verification \& Portability} \\
+\midrule
+BSPL / LoST~\cite{singh2011bspl,singh2011lost,singh2012semantics} & Information causality, untyped & Mutable relational store per agent & Async, unordered & Static safety/liveness definitions; no standard IR or vectors \\
+Mandrake / Bungie~\cite{christie2021bungie,christie2022mandrake} & BSPL + fault policies & Stateful Python adapter & Unreliable UDP/async & Application-level resilience transformations \\
+Kiko / Peach~\cite{christie2023kiko,christie2026peach} & BSPL / Langshaw & Adapter + \code{feasible}/\allowbreak\code{attempt} & Async / arbitrary & Decoupled agent programming model; Python runtime \\
+Langshaw / Strabo~\cite{singh2024langshaw,christie2026strabo} & Sayso \& conflict $\to$ BSPL & Peach adapter over HTTP (UCP) & HTTP / async & High-level social-state authoring; UCP interop \\
+MPST / Scribble~\cite{honda2008mpst,honda2016mpst} & Global control-flow types & Projected local session types & FIFO channels (typical) & Type-checked safety/progress; channel-order assumptions \\
+\textbf{Charter / AIL} & \textbf{Typed BSPL subset (\ruleid{MSG-8}, \ruleid{MSG-9})} & \textbf{Pure store-free JSON cell record} & \textbf{Caller-owned, async unordered} & \textbf{Hashed IR, load-time verdicts (\ruleid{CONF-4}), JSON vectors} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{BSPL, LoST, and the Singh--Chopra--Christie Ecosystem.}
+Charter directly inherits BSPL's information-driven causality and LoST's decentralized per-agent semantics, and shares Kiko and Peach's recognition that agents should interact with protocols by querying feasible moves (\code{enabled} vs.\ \code{feasible}) and attempting transitions (\code{step} vs.\ \code{attempt}). Charter differs in its engineering focus: rather than an embedded stateful runtime adapter, Charter defines a \emph{pure, transport-free, store-free function boundary} over canonical compact cell records, enforces static safety at load time via content-hashed protocol documents, adds a cross-language typed value system, and ships a language-agnostic conformance vector suite. Langshaw's high-level sayso/conflict syntax is directly complementary---a Langshaw-style surface block could compile down to Part~I \code{charter.\allowbreak protocol/1} documents without altering a single rule of the engine or loader.
+
+\paragraph{Multiparty Session Types (MPST).}
+MPST~\cite{honda2008mpst,honda2016mpst} specifies multi-party interactions via global control-flow types projected into local session types per participant. While MPST offers strong static progress and type-safety guarantees inside host type systems, global projection typically restricts concurrency patterns and relies on ordered FIFO point-to-point channels. Following BSPL and LoST, Charter expresses coordination through information dependencies rather than control-flow sequencing, natively tolerating arbitrary message reordering, delay, and duplication without channel-ordering assumptions.
+
+\paragraph{Modern Agent Interoperability Standards.}
+Emerging agent specifications such as Model Context Protocol (MCP), Agent-to-Agent (A2A), and Agent Spec standardize tool invocation, transport messaging, or individual agent configurations (prompts, hooks, two-party loops), while UCP targets domain-specific commerce endpoints. None of these provide statically verified multi-party protocol safety and completion guarantees across decentralized peers; Charter fills this coordination layer cleanly alongside existing transports and tool interfaces, and its \code{Schemas} adapter directly bridges protocol templates into LLM constrained decoding.
+
+% =============================================================================
+\section{Limitations, Open Problems, and Conclusion}
+\label{sec:conclusion}
+
+\paragraph{Limitations and Open Problems.}
+Five concrete open problems define the path from Charter~0.1 toward version~1.0:
+\begin{enumerate}
+  \item \textbf{Proof mechanization:} All formal theorems in \cref{sec:semantics,sec:cells} and the key-shape cutoff bounds in \cref{sec:verifier} are currently manual proofs. Mechanizing them (e.g., in Lean~4 or Rocq/Coq)---and formally proving the constraint-based LoST liveness reductions (sent-set drainage, round retirement, and autonomy certification)---is the highest-priority theoretical goal.
+  \item \textbf{Pair-budget fairness in safety search:} Under a finite state budget, \code{constraints/\allowbreak safety.py} explores rival pairs in canonical message-name order; an expensive safe pair can exhaust the budget before a cheap unsafe pair is tested, making finite-budget verdicts sensitive to message renaming. Round-robin or per-pair budget allocation resolves this.
+  \item \textbf{Type cardinality unification:} Reconciling \code{charter.\allowbreak verifier.\allowbreak domain} (exact finite-type enumeration including \code{Decimal(p, s)}) with \code{synthetic.\allowbreak domain\_size} used inside LoST searches will close finite-domain edge cases uniformly.
+  \item \textbf{Encrypted non-key capsules:} While \code{@personal} keeps sensitive payloads out of structural keys, defining an interoperable wire representation for sealed/encrypted non-key values compatible with Section~6 value equality and \ruleid{REC-9} remains open.
+  \item \textbf{Independent second implementation and broader workflow validation:} Implementing a second conforming engine (e.g., in Rust or TypeScript) solely from \code{docs/\allowbreak specification.md} and the JSON conformance vectors, alongside porting 5--10 real-world multi-agent workflows, will validate specification completeness and portability end to end.
+\end{enumerate}
+
+\paragraph{Conclusion.}
+Building directly on the information-protocol foundations of Singh, Chopra, and Christie, Charter and Agent Interaction Language demonstrate that decentralized, asynchronous multiagent protocols can be enacted through a small, pure, store-free engine over canonical compact JSON records---without sacrificing BSPL's information causality, LoST's unordered peer semantics, or static safety and completion guarantees. By separating authoring syntax (AIL) from a content-hashed typed IR (\code{charter.\allowbreak protocol/1}), enforcing \ruleid{MSG-9} for enactment isolation and record merging (\ruleid{UNI-2}), compacting histories into canonical cells (\ruleid{UNI-1}), and gating execution on load-time safety verdicts (\ruleid{CONF-4}), Charter turns decentralized interaction-oriented programming into a portable, conformance-tested foundation for modern multiagent systems.
+
+\FloatBarrier
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
