@@ -661,7 +661,7 @@ Charter~0.1 is implemented as a clean Python~3.13+ namespace package (\code{char
 \textbf{Package} & \textbf{Files} & \textbf{Lines} & \textbf{Responsibility} \\
 \midrule
 \code{charter.model}    & 11 & 2{,}785 & Protocol model, types, normalization, value equality, \ruleid{MSG-8}/\ruleid{MSG-9}, RFC~8785 JCS, SHA-256 \\
-\code{charter.document} &  5 &   756 & Head-and-body JSON documents, verdict schema, \ruleid{CONF-4} loader (0 verifier imports) \\
+\code{charter.protocol} &  5 &   756 & Head-and-body JSON documents, verdict schema, \ruleid{CONF-4} loader (0 verifier imports) \\
 \code{charter.engine}   &  7 & 1{,}755 & Pure peer-model \code{Engine}, cell-record validation/encoding, templates, completion \\
 \code{charter.ail}      &  8 & 2{,}389 & Hand-written Appendix~B parser, composition flattener, compiler, charter printer \\
 \code{charter.verifier} & 16 & 6{,}183 & Reference static safety \& completion verifier (key shapes, constraints, LoST BFS) \\
@@ -673,7 +673,7 @@ Charter~0.1 is implemented as a clean Python~3.13+ namespace package (\code{char
 \end{tabularx}
 \end{table}
 
-Notably, \code{charter.document} validates verdict syntax (\ruleid{VER-1}--\ruleid{VER-5}) and checks safety acceptance without importing \code{charter.verifier}, so consumer deployments never pull in the verifier. Moreover, the pure engine (\code{charter.engine}) is 1{,}755 lines---small enough to port cleanly to another host language from the specification alone.
+Notably, \code{charter.protocol} validates verdict syntax (\ruleid{VER-1}--\ruleid{VER-5}) and checks safety acceptance without importing \code{charter.verifier}, so consumer deployments never pull in the verifier. Moreover, the pure engine (\code{charter.engine}) is 1{,}755 lines---small enough to port cleanly to another host language from the specification alone.
 
 \subsection{Specification Rules and Language-Agnostic Conformance Vectors}
 

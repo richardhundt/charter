@@ -27,7 +27,7 @@ This separation allows surface language evolution (such as future syntactic suga
 | Package | Responsibility |
 |---|---|
 | `charter.model` | Protocol model, value types, normalization, cross-language equality, key integrity, canonical form, and SHA-256 content hash |
-| `charter.document` | Protocol document (`head` + `body`), verdict schema, and verdict-checking loader (zero dependency on `charter.verifier`) |
+| `charter.protocol` | Protocol document (`head` + `body`), verdict schema, and verdict-checking loader (zero dependency on `charter.verifier`) |
 | `charter.engine` | Pure peer-model enactment engine (`Engine`) |
 | `charter.verifier` | Reference static safety and completion verifier (`charter-reference/0.1`) |
 | `charter.ail` | Hand-written recursive-descent parser, compiler, and charter printer |

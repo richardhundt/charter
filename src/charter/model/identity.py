@@ -16,7 +16,7 @@ formatting, or documentation:
   preserve hashes), messages (sender, receiver, adorned parameters), and
   declared reference kinds (omitted if empty). Excludes ``///`` doc comments,
   role type bodies, and charter annotations, which belong in the protocol
-  document header (:mod:`charter.document`).
+  document header (:mod:`charter.protocol`).
 * **Order-independent:** Roles, parameters, messages, message parameters, struct
   fields, kinds, and role types are sorted by UTF-16 code units
   (:func:`charter.model.names.sorted_names`). Enum value lists retain their

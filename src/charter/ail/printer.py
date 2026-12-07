@@ -16,7 +16,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from charter.model.identity import string_text
-from charter.document.types import Entry, HeadContent
+from charter.protocol.types import Entry, HeadContent
 from charter.model.models import (
     AGENT,
     Adornment,

@@ -16,7 +16,7 @@ import json
 import sys
 from pathlib import Path
 
-import charter.document
+import charter.protocol
 import charter.model.protocol
 from charter.driver import Driver
 from charter.engine import Engine
@@ -58,7 +58,7 @@ def mappers(protocol: charter.model.protocol.Protocol, mail: str) -> list[tuple]
 
 
 def main() -> int:
-    protocol = charter.document.load(json.loads(DOCUMENT.read_text(encoding="utf-8")))
+    protocol = charter.protocol.load(json.loads(DOCUMENT.read_text(encoding="utf-8")))
     engine = Engine(protocol)
     for mail in MAILS:
         driver = Driver(mappers(protocol, mail))

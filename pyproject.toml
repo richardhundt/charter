@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "charter-protocol"
-version = "0.1.1"
+version = "0.2.0"
 requires-python = ">=3.13"
 description = "Charter: protocol documents for multi-agent systems, a pure engine that runs them, a reference verifier, and Agent Interaction Language, which compiles to them"
 readme = "README.md"

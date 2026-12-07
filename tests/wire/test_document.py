@@ -1,4 +1,4 @@
-"""A protocol as a document (``charter.document``): a head and a body.
+"""A protocol as a document (``charter.protocol``): a head and a body.
 
 Decided on 2026-11-24 (``docs/founding.md``, "The language"): the protocol
 document has a head and a body.  The body is the canonical form the hash is
@@ -28,7 +28,7 @@ from typing import Any
 import pytest
 
 from charter.ail import Charters
-from charter.document import ProtocolDocument
+from charter.protocol import ProtocolDocument
 from charter.ail import Charters
 from charter.model.identity import FORM
 from charter.model.protocol import Protocol
@@ -520,7 +520,7 @@ def test_the_loader_from_text_refuses_what_a_loader_must() -> None:
     """``CONF-4`` of the specification, from the text of a document: no safe
     verdict, a member written twice, and a word that is not JSON are each
     refused by the one function."""
-    from charter.document import load_text
+    from charter.protocol import load_text
     from charter.verifier.verdict import verdict
 
     protocol = Charters().compile(GOOD)["P"]
@@ -540,12 +540,12 @@ def test_the_loader_from_text_refuses_what_a_loader_must() -> None:
 
 def test_the_document_reader_imports_the_model_and_nothing_of_the_verifier_or_the_language() -> None:
     """The loader is a conformance class and the verifier is not.  So the
-    document reader, with the form of a verdict (``charter.document.verdict``),
+    document reader, with the form of a verdict (``charter.protocol.verdict``),
     reads the model and nothing else of the project: a loader can be read,
     and ported, without the verifier and without the language."""
     import ast
 
-    folder = ROOT / "src" / "charter" / "document"
+    folder = ROOT / "src" / "charter" / "protocol"
     files = sorted(folder.glob("*.py"))
     assert [f.name for f in files] == ["__init__.py", "document.py", "loader.py", "types.py", "verdict.py"]
     packages: set[str] = set()
@@ -558,7 +558,7 @@ def test_the_document_reader_imports_the_model_and_nothing_of_the_verifier_or_th
                     packages.add(".".join(node.module.split(".")[:2]))
             elif isinstance(node, ast.Import):
                 assert not [a.name for a in node.names if a.name.startswith("charter")]
-    assert packages == {"charter.model", "charter.document"}
+    assert packages == {"charter.model", "charter.protocol"}
 
 
 def test_loading_the_document_reader_loads_no_module_of_the_verifier() -> None:
@@ -568,7 +568,7 @@ def test_loading_the_document_reader_loads_no_module_of_the_verifier() -> None:
     import sys
 
     script = (
-        "import sys; import charter.document; "
+        "import sys; import charter.protocol; "
         "print(sorted(m for m in sys.modules if m.startswith(('charter.verifier', 'charter.ail', 'charter.engine', 'charter.adapters'))))"
     )
     done = subprocess.run(

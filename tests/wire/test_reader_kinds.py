@@ -26,7 +26,7 @@ from typing import Any
 import pytest
 
 from charter.ail import Charters
-from charter.document import check, ProtocolDocument
+from charter.protocol import check, ProtocolDocument
 from charter.model.models import RuleBroken
 from charter.model.protocol import Protocol
 

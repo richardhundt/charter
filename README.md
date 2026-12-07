@@ -51,7 +51,7 @@ pip install -e ".[test]"
 
 ```python
 from charter.ail import Charters
-from charter.document import ProtocolDocument, load
+from charter.protocol import ProtocolDocument, load
 from charter.engine import Engine
 from charter.verifier.verdict import verdict
 
@@ -92,7 +92,7 @@ Version `0.1.1` provides an end-to-end draft of the specification alongside a po
 | Artifact | Location | Status |
 |---|---|---|
 | Specification | [docs/specification.md](docs/specification.md) | All sections written; several in draft (see below) |
-| Model, loader, and engine | `src/charter/model/`, `src/charter/document/`, `src/charter/engine/` | Built |
+| Model, loader, and engine | `src/charter/model/`, `src/charter/protocol/`, `src/charter/engine/` | Built |
 | AIL compiler and printer | `src/charter/ail/` | Built |
 | Reference verifier | `src/charter/verifier/` | Built (single reference implementation; ports do not need to re-implement it) |
 | Test vectors | `tests/engine/vectors/`, `tests/wire/vectors/`, `tests/bspl/vectors/` | Built (language-agnostic JSON vectors; each engine vector covers one call) |
@@ -122,7 +122,7 @@ Specification status by section:
 | `docs/theory/` | Formal proofs and problem statements for peer records, enactment isolation, completion, compact cells, and verifier cutoffs |
 | `paper/` | Academic paper: LaTeX source (`charter.tex`), bibliography (`references.bib`), and compiled PDF (`charter.pdf`) |
 | `src/charter/model/` | Protocol model: roles, parameters, messages, types, key integrity, canonical form, and hashing |
-| `src/charter/document/` | Protocol document schema and verdict-checking loader |
+| `src/charter/protocol/` | Protocol document schema and verdict-checking loader |
 | `src/charter/engine/` | Pure peer-model protocol engine |
 | `src/charter/driver/` | Reference multi-role driver backed by a single shared record and caller-supplied role mappers |
 | `src/charter/ail/` | AIL grammar, compiler, and charter printer |

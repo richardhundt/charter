@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 
 from charter.ail import Charters
-from charter.document import ProtocolDocument
+from charter.protocol import ProtocolDocument
 from charter.model.protocol import Protocol
 
 ROOT = Path(__file__).parents[2]

@@ -2,7 +2,7 @@
 
 A verdict is produced by the reference verifier and embedded in a protocol
 document header. It is unsigned; authenticity is asserted by the caller. The
-schema and safety-acceptance predicates live in :mod:`charter.document.verdict`;
+schema and safety-acceptance predicates live in :mod:`charter.protocol.verdict`;
 this module builds verdict payloads conforming to that schema:
 
 .. code-block:: json
@@ -45,8 +45,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from charter.document.types import Completes
-from charter.document.verdict import NOT_ESTABLISHED, PROVED, REFUTED
+from charter.protocol.types import Completes
+from charter.protocol.verdict import NOT_ESTABLISHED, PROVED, REFUTED
 from charter.engine import Engine
 from charter.engine.types import Record, SentMessage
 from charter.model.normal_form import normalize_value

@@ -69,7 +69,7 @@ pip install -e ".[test]"
 
 ```python
 from charter.ail import Charters
-from charter.document import ProtocolDocument, load
+from charter.protocol import ProtocolDocument, load
 from charter.engine import Engine
 from charter.verifier.verdict import verdict
 
@@ -108,7 +108,7 @@ engine.done(theirs)                           # True when this record satisfies 
 | Artifact | Location | Status |
 |---|---|---|
 | Specification | [specification.md](specification.md) | <span class="charter-dot charter-dot--amber"></span>All sections written; several in draft |
-| Model, loader, and engine | [src/charter/model/](../src/charter/model/), [src/charter/document/](../src/charter/document/), [src/charter/engine/](../src/charter/engine/) | <span class="charter-dot"></span>Built |
+| Model, loader, and engine | [src/charter/model/](../src/charter/model/), [src/charter/protocol/](../src/charter/protocol/), [src/charter/engine/](../src/charter/engine/) | <span class="charter-dot"></span>Built |
 | AIL compiler and printer | [src/charter/ail/](../src/charter/ail/) | <span class="charter-dot"></span>Built |
 | Reference verifier | [src/charter/verifier/](../src/charter/verifier/) | <span class="charter-dot"></span>Built |
 | Conformance vectors | [tests/](../tests/) | <span class="charter-dot"></span>Built (language-agnostic JSON vectors) |

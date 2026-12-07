@@ -22,7 +22,7 @@ import pytest
 
 from tests.engine.records import count_of_messages, slots_of
 import charter.ail
-import charter.document
+import charter.protocol
 import charter.driver
 import charter.engine
 import charter.model.models
@@ -48,7 +48,7 @@ def _example() -> ModuleType:
 
 
 desk = _example()
-REFUND = charter.document.load(json.loads((FOLDER / "refund.protocol.json").read_text(encoding="utf-8")))
+REFUND = charter.protocol.load(json.loads((FOLDER / "refund.protocol.json").read_text(encoding="utf-8")))
 
 REVIEW = _one("""protocol Review {
   roles { author: Agent; reviewer: Agent; }

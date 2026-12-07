@@ -75,7 +75,7 @@ from charter.ail.ast import (
     TypeExpr,
 )
 from charter.ail.errors import CharterError, Span
-from charter.document import Document, ProtocolDocument
+from charter.protocol import Document, ProtocolDocument
 from charter.model.values import parse_json_text
 from charter.ail.grammar import ANNOTATION_KEYWORD, KIND_KEYWORD
 

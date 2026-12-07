@@ -85,7 +85,7 @@ DOC_15 = "DOC-15"
 DOC_16 = "DOC-16"
 """Head ``annotations`` entries must be well-formed."""
 DOC_17 = "DOC-17"
-"""Head ``verdicts`` list must be well-formed and refer to the body (see ``VER-1``–``VER-5`` in :mod:`charter.document.verdict`)."""
+"""Head ``verdicts`` list must be well-formed and refer to the body (see ``VER-1``–``VER-5`` in :mod:`charter.protocol.verdict`)."""
 
 DOCUMENT_RULES = (
     DOC_1, DOC_2, DOC_3, DOC_4, DOC_5, DOC_6, DOC_7, DOC_8, DOC_9, DOC_10, DOC_11,
@@ -571,7 +571,7 @@ class RoleTypeDefinition:
     """Protocol-declared role type narrowing ``extends``.
 
     Role type body attributes (e.g. ``interactive: true``) are excluded from
-    protocol identity and stored in the document header (:mod:`charter.document`).
+    protocol identity and stored in the document header (:mod:`charter.protocol`).
     """
 
     name: str

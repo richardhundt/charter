@@ -9,8 +9,8 @@ used by loader test vectors (``CONF-7``).
 
 from __future__ import annotations
 
-from charter.document.document import ProtocolDocument, parse_document_text
-from charter.document.types import Answer
+from charter.protocol.document import ProtocolDocument, parse_document_text
+from charter.protocol.types import Answer
 from charter.model.models import RuleBroken
 from charter.model.names import sorted_names
 from charter.model.protocol import Protocol

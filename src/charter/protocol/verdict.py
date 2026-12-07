@@ -13,7 +13,7 @@ A verdict records a verifier's findings for a single protocol as a JSON object::
 and non-empty ``by`` check lists for positive claims. Extra verifier-specific
 members inside ``safe`` and ``completes`` are ignored. Verdict construction
 lives in :mod:`charter.verifier.verdict`; keeping schema validation here allows
-:mod:`charter.document` and conformant loaders to remain decoupled from the
+:mod:`charter.protocol` and conformant loaders to remain decoupled from the
 verifier.
 
 Verdicts are unsigned; authenticity is established outside this module.
@@ -24,7 +24,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from charter.document.types import Verdict
+from charter.protocol.types import Verdict
 from charter.model.models import RuleBroken
 from charter.model.names import first_name
 from charter.model.values import double_of, kind_of

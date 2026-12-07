@@ -15,21 +15,21 @@ A protocol travels as a two-key JSON document::
   ``instructions`` (message instructions keyed by message name),
   ``annotations`` (pass-through parameter annotations keyed by parameter then
   annotation name, mapped to a JSON argument or ``null``), and ``verdicts``
-  (verifier verdicts conforming to :mod:`charter.document.verdict`). Editing
+  (verifier verdicts conforming to :mod:`charter.protocol.verdict`). Editing
   ``head`` leaves the content hash unchanged.
 
 Package contents:
-    - :class:`ProtocolDocument` (:mod:`charter.document.document`): Pairs a
+    - :class:`ProtocolDocument` (:mod:`charter.protocol.document`): Pairs a
       :class:`~charter.model.protocol.Protocol` with its head, parses and
       validates documents from JSON values or text, serializes documents, and
       appends verdicts without requiring any verdict to be present.
     - :func:`load`, :func:`load_text`, :func:`check`, :func:`check_text`
-      (:mod:`charter.document.loader`): Reference loader enforcing ``CONF-4``
+      (:mod:`charter.protocol.loader`): Reference loader enforcing ``CONF-4``
       (requiring a safety verdict) and structured conformance reporting
       (``CONF-7``).
-    - :mod:`charter.document.verdict`: Verdict schema validation (``VER-1`` to
+    - :mod:`charter.protocol.verdict`: Verdict schema validation (``VER-1`` to
       ``VER-5``).
-    - :mod:`charter.document.types`: ``TypedDict`` definitions for document,
+    - :mod:`charter.protocol.types`: ``TypedDict`` definitions for document,
       head, verdict, and loader answer shapes.
 
 Callers needing only the canonical body (such as verifiers or engines) can use
@@ -45,9 +45,9 @@ Canonical body invariant:
     body.
 """
 
-from charter.document.document import ProtocolDocument, annotation_refusal
-from charter.document.loader import ACCEPTED, REFUSED, check, check_text, load, load_text
-from charter.document.types import Answer, Document, Head, HeadContent, Verdict
+from charter.protocol.document import ProtocolDocument, annotation_refusal
+from charter.protocol.loader import ACCEPTED, REFUSED, check, check_text, load, load_text
+from charter.protocol.types import Answer, Document, Head, HeadContent, Verdict
 
 __all__ = [
     "ACCEPTED",

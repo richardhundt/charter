@@ -16,7 +16,7 @@ from pathlib import Path
 
 import charter.verifier.verdict
 from charter.ail import Charters
-from charter.document import Document, ProtocolDocument
+from charter.protocol import Document, ProtocolDocument
 
 HERE = Path(__file__).parent
 CHARTER = HERE / "refund.charter"

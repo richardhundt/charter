@@ -26,7 +26,7 @@ from typing import Any
 import pytest
 
 from charter.ail import Charters
-from charter.document import ProtocolDocument
+from charter.protocol import ProtocolDocument
 
 ROOT = Path(__file__).parents[2]
 VECTORS_PATH = Path(__file__).parent / "vectors" / "charter_documents.json"

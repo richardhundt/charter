@@ -24,7 +24,7 @@ Entry points and components:
     - :class:`Printer` (:mod:`charter.ail.printer`): Formats a protocol and its
       document head back into charter source text.
 
-This package depends on :mod:`charter.model` and :mod:`charter.document`, never the
+This package depends on :mod:`charter.model` and :mod:`charter.protocol`, never the
 reverse.
 """
 

@@ -3,7 +3,7 @@
 ``Reading8`` is the text of sections 8.1 and 8.2 of ``docs/specification.md``
 written out as it reads: the rules of the form of a verdict (VER-1 to
 VER-5), when a verdict shows a protocol safe, and the table of the answers
-of a loader.  It uses nothing of ``charter.document.verdict``.
+of a loader.  It uses nothing of ``charter.protocol.verdict``.
 
 Compared with the reference: the answer of the loader for a document whose
 verdict is changed in one way, as the one verdict of the head and as a
@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from charter.ail import Charters
-from charter.document import ProtocolDocument, check
+from charter.protocol import ProtocolDocument, check
 from charter.verifier.verdict import verdict
 
 ROOT = Path(__file__).parents[2]
@@ -282,7 +282,7 @@ def test_each_rule_of_section_8_1_has_one_check_named_by_its_identifier() -> Non
     written = set(re.findall(r"^\*\*([A-Z]+-[0-9]+)\.\*\*", section, flags=re.MULTILINE))
     assert written == {"VER-1", "VER-2", "VER-3", "VER-4", "VER-5", "VER-6"}
     assert "`UNI-2`" in section and "property (section 1.5)" in section
-    tree = ast.parse((ROOT / "src" / "charter" / "document" / "verdict.py").read_text(encoding="utf-8"))
+    tree = ast.parse((ROOT / "src" / "charter" / "protocol" / "verdict.py").read_text(encoding="utf-8"))
     raised: set[tuple[str, str]] = set()
     for function in ast.walk(tree):
         if not isinstance(function, ast.FunctionDef):

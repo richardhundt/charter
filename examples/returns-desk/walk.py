@@ -18,7 +18,7 @@ import json
 import sys
 from pathlib import Path
 
-import charter.document
+import charter.protocol
 import charter.model.protocol
 from charter.adapters.texts import Diagnostics
 from charter.engine import Engine
@@ -29,7 +29,7 @@ RUNS = HERE / "runs"
 
 
 def load_protocol() -> charter.model.protocol.Protocol:
-    return charter.document.load(json.loads(DOCUMENT.read_text(encoding="utf-8")))
+    return charter.protocol.load(json.loads(DOCUMENT.read_text(encoding="utf-8")))
 
 
 def offered(engine: Engine, record: dict, role: str, transaction: dict) -> bool:

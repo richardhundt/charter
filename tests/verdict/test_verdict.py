@@ -22,11 +22,11 @@ from typing import Any
 import pytest
 
 from charter.ail import Charters
-from charter.document import load, ProtocolDocument
+from charter.protocol import load, ProtocolDocument
 from charter.engine import Engine
 from charter.model.models import RuleBroken
 from charter.model.protocol import Protocol
-from charter.document.verdict import check_verdict
+from charter.protocol.verdict import check_verdict
 from charter.verifier.verdict import VERIFIER, verdict
 
 ROOT = Path(__file__).parents[2]

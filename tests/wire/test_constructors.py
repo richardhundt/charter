@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from charter.ail import Charters
-from charter.document import ProtocolDocument
+from charter.protocol import ProtocolDocument
 from charter.engine import Engine
 from charter.model import models
 from charter.model.models import (

@@ -66,7 +66,7 @@ def test_the_sentences_are_outside_the_core() -> None:
     """The adapter imports the engine, the model and the language's printer.
     Nothing in the engine, the model, the document reader or the verifier
     imports it, so nothing there can write a sentence of this kind."""
-    for package in ("engine", "model", "document", "verifier"):
+    for package in ("engine", "model", "protocol", "verifier"):
         for path in sorted((ROOT / "src" / "charter" / package).rglob("*.py")):
             tree = ast.parse(path.read_text(encoding="utf-8"))
             for node in ast.walk(tree):

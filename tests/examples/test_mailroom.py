@@ -17,7 +17,7 @@ from types import ModuleType
 import pytest
 
 import charter.ail
-import charter.document
+import charter.protocol
 import charter.driver
 import charter.engine
 import charter.model.protocol
@@ -41,7 +41,7 @@ room = _script("mappers")
 
 @pytest.fixture(scope="module")
 def protocol() -> charter.model.protocol.Protocol:
-    return charter.document.load(json.loads((FOLDER / "mail.protocol.json").read_text(encoding="utf-8")))
+    return charter.protocol.load(json.loads((FOLDER / "mail.protocol.json").read_text(encoding="utf-8")))
 
 
 def _sent(results: list[dict]) -> list[str]:

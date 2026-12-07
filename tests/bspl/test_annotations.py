@@ -17,7 +17,7 @@ from typing import Any
 import pytest
 
 from charter.ail import CharterError, Charters, Printer
-from charter.document import load, ProtocolDocument
+from charter.protocol import load, ProtocolDocument
 from charter.engine import Engine
 from charter.model.protocol import Protocol
 from charter.model.models import BUILTIN_ANNOTATIONS, Adornment, ParameterDefinition

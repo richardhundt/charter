@@ -4,15 +4,15 @@
 (:meth:`~ProtocolDocument.from_json`, :meth:`~ProtocolDocument.from_text`),
 verifies head metadata against the protocol at construction time, and
 serializes back to JSON (:meth:`~ProtocolDocument.to_json`). JSON object shapes
-are typed in :mod:`charter.document.types`.
+are typed in :mod:`charter.protocol.types`.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from charter.document.types import Document, Entry, Head, HeadContent, Verdict
-from charter.document.verdict import check_verdict, shows_safe
+from charter.protocol.types import Document, Entry, Head, HeadContent, Verdict
+from charter.protocol.verdict import check_verdict, shows_safe
 from charter.model.models import (
     BUILTIN_ANNOTATIONS,
     DOC_1,

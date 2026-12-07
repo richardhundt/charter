@@ -30,7 +30,7 @@ import pytest
 
 from charter.ail import Charters
 from charter.ail.printer import Printer
-from charter.document import ProtocolDocument
+from charter.protocol import ProtocolDocument
 from charter.model.protocol import Protocol
 from charter.model.models import (
     Adornment,

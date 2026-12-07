@@ -45,7 +45,7 @@ from pathlib import Path
 from typing import Any
 
 from charter.ail import Charters
-from charter.document import ProtocolDocument
+from charter.protocol import ProtocolDocument
 from charter.engine import Engine, InvalidRecord
 from charter.model.identity import canonical_json
 from charter.model.models import Adornment

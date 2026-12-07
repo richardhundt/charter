@@ -29,7 +29,7 @@ python examples/returns-desk/mappers.py   # driver side: run the protocol with f
   "completes": { "verdict": "proved", "by": ["one enactment"] } }
 ```
 
-**A consumer** never runs the verifier. It passes the document to `charter.document.load`, which refuses any document lacking a safe verdict for its body hash. Execution then uses pure calls on `Engine(protocol)`:
+**A consumer** never runs the verifier. It passes the document to `charter.protocol.load`, which refuses any document lacking a safe verdict for its body hash. Execution then uses pure calls on `Engine(protocol)`:
 
 | Question | Call |
 |---|---|

@@ -1,5 +1,5 @@
 """The answer of the loader, as data: accepted, or refused with the rules
-that the document breaks (``charter.document.check``; the specification's
+that the document breaks (``charter.protocol.check``; the specification's
 ``CONF-7``).
 
 Each vector is one protocol document.  It is the document of ``Review``
@@ -43,8 +43,8 @@ from typing import Any, Callable
 import pytest
 
 from charter.ail import Charters
-from charter.document import check, check_text, load, load_text, ProtocolDocument
-from charter.document.document import MAX_DEPTH
+from charter.protocol import check, check_text, load, load_text, ProtocolDocument
+from charter.protocol.document import MAX_DEPTH
 from charter.model.identity import canonical_json
 from charter.model.models import RuleBroken
 from charter.model.values import nests_deeper_than

@@ -30,7 +30,7 @@ from typing import Any, Callable
 import pytest
 
 from charter.ail import Charters
-from charter.document import ProtocolDocument
+from charter.protocol import ProtocolDocument
 from charter.model.models import (
     Adornment,
     EnumType,

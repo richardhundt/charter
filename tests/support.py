@@ -5,7 +5,7 @@ result to the model, to show that the model itself refuses it.  They write
 the change as a dict, with ``is`` for the adornment and a type as the
 canonical form writes one.  These two functions go between that shape and
 the classes.  They are for tests only: the form a protocol travels in is the
-document (``charter.document``), and it has its own reader.
+document (``charter.protocol``), and it has its own reader.
 
 Nothing is checked here beyond naming a member the class does not have; the
 classes check what they are built from.

@@ -16,7 +16,7 @@ from types import ModuleType
 import pytest
 
 import charter.adapters.schemas
-import charter.document
+import charter.protocol
 import charter.engine
 import charter.model.protocol
 from charter.adapters.schemas import Schemas
@@ -86,7 +86,7 @@ def test_the_loader_refuses_the_document_without_its_verdict():
     document = json.loads((FOLDER / "refund.protocol.json").read_text(encoding="utf-8"))
     document["head"]["verdicts"] = []
     with pytest.raises(ValueError, match="is not shown safe"):
-        charter.document.load(document)
+        charter.protocol.load(document)
 
 
 def test_there_are_three_runs():

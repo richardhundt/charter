@@ -26,7 +26,7 @@ from typing import Any
 import pytest
 
 from charter.ail import CannotPrint, CharterError, Charters, Printer
-from charter.document import ProtocolDocument
+from charter.protocol import ProtocolDocument
 from charter.model.protocol import Protocol
 from charter.model.models import AGENT, RoleTypeDefinition, RuleBroken
 

@@ -1,8 +1,8 @@
 """``TypedDict`` definitions for protocol document, head, verdict, and loader shapes.
 
 Provides static structural typing only; runtime validation lives in
-:class:`~charter.document.document.ProtocolDocument` and
-:mod:`charter.document.verdict`. See :mod:`charter.document` for document/head
+:class:`~charter.protocol.document.ProtocolDocument` and
+:mod:`charter.protocol.verdict`. See :mod:`charter.protocol` for document/head
 semantics and :mod:`charter.model.body` for the canonical body schema.
 """
 
