@@ -1,7 +1,7 @@
 """Source spans and exception types for AIL parsing, compilation, and printing.
 
 Compilation failures report a specification rule ID (paralleling
-:class:`flint.model.models.RuleBroken`) and, when available, a character
+:class:`charter.model.models.RuleBroken`) and, when available, a character
 :class:`Span` into the charter source for diagnostic pinpointing.
 """
 
@@ -30,7 +30,7 @@ grammar in specification Appendix B."""
 
 
 class CannotPrint(ValueError):
-    """Raised by :class:`~flint.ail.printer.Printer` when a protocol cannot be
+    """Raised by :class:`~charter.ail.printer.Printer` when a protocol cannot be
     represented in charter surface syntax (not a charter rule violation)."""
 
 

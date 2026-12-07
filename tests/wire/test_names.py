@@ -16,10 +16,10 @@ from typing import Any
 
 import pytest
 
-from flint.ail import Charters
-from flint.document import ProtocolDocument
-from flint.model.protocol import Protocol
-from flint.model.models import RuleBroken, is_name, is_part
+from charter.ail import Charters
+from charter.document import ProtocolDocument
+from charter.model.protocol import Protocol
+from charter.model.models import RuleBroken, is_name, is_part
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -62,7 +62,7 @@ def _sorted(body: dict[str, Any]) -> dict[str, Any]:
 def _body() -> dict[str, Any]:
     """A protocol with one name of each kind, in canonical form."""
     return _sorted({
-        "form": "flint.protocol/1", "name": "P",
+        "form": "charter.protocol/1", "name": "P",
         "roles": [{"name": "a", "type": "Human"}, {"name": "b", "type": "Agent"}],
         "parameters": [
             {"name": "id", "is": "out", "key": True, "type": STRING},

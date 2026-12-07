@@ -2,8 +2,8 @@
 import signal
 from types import MappingProxyType
 
-from flint.ail import Charters
-from flint.engine import Engine
+from charter.ail import Charters
+from charter.engine import Engine
 
 SEALED = MappingProxyType({None: None})
 

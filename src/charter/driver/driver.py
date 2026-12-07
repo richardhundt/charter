@@ -1,13 +1,13 @@
-"""Stateless protocol driver implementation (see :mod:`flint.driver`)."""
+"""Stateless protocol driver implementation (see :mod:`charter.driver`)."""
 
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from typing import Any
 
-from flint.engine import Engine
-from flint.engine.types import Step, Template
-from flint.model.protocol import Protocol
+from charter.engine import Engine
+from charter.engine.types import Step, Template
+from charter.model.protocol import Protocol
 
 Mapper = Callable[[list[Template]], Any]
 """Role handler mapping enabled message templates to a transaction or ``None``.

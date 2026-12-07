@@ -3,7 +3,7 @@
 import pytest
 
 from tests.support import as_dict, from_dict
-from flint.model.models import (
+from charter.model.models import (
     RuleBroken,
     Scalar,
     ScalarType,
@@ -14,7 +14,7 @@ from flint.model.models import (
     RoleDefinition,
     RoleTypeDefinition,
 )
-from flint.model.protocol import Protocol
+from charter.model.protocol import Protocol
 
 
 def _make_purchase_protocol(**overrides):
@@ -224,13 +224,13 @@ class TestWhatTheModelRefusedTooLittleOf:
     model, though the compiler or the specification refuses it."""
 
     def test_a_struct_type_with_two_fields_of_one_name(self):
-        from flint.model.models import STRING_TYPE, StructField, StructType
+        from charter.model.models import STRING_TYPE, StructField, StructType
 
         with pytest.raises(RuleBroken, match="a struct type: the field 'a' is listed twice"):
             StructType(fields=[StructField("a", STRING_TYPE), StructField("a", STRING_TYPE)])
 
     def test_an_enumeration_that_repeats_a_value(self):
-        from flint.model.models import EnumType
+        from charter.model.models import EnumType
 
         with pytest.raises(RuleBroken, match="an enumeration: the value 'x' is listed twice"):
             EnumType(values=["x", "y", "x"])
@@ -255,8 +255,8 @@ class TestWhatTheModelRefusedTooLittleOf:
     @pytest.mark.parametrize("value", [float("inf"), float("-inf"), float("nan")])
     @pytest.mark.parametrize("name", ["Float", "Decimal", "JSON"])
     def test_a_number_that_json_cannot_write_is_not_a_value(self, name, value):
-        from flint.model.models import Scalar, ScalarType
-        from flint.model.check import type_problem
+        from charter.model.models import Scalar, ScalarType
+        from charter.model.check import type_problem
 
         assert type_problem(value, ScalarType(Scalar(name)), []) is not None
         if name == "JSON":
@@ -265,7 +265,7 @@ class TestWhatTheModelRefusedTooLittleOf:
     def test_a_decimal_string_ends_where_it_ends(self):
         """Python's ``$`` also matches before a final newline, so ``"1.50\\n"``
         was normalised to ``"1.5"`` while the type check refused it."""
-        from flint.model.normal_form import normalize_decimal
+        from charter.model.normal_form import normalize_decimal
 
         with pytest.raises(ValueError):
             normalize_decimal("1.50\n")

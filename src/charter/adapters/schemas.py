@@ -12,7 +12,7 @@ Two schema views are provided:
 
 - ``Schemas(protocol).supply(template)`` produces the schema for the ``out``
   payload of a single template (delegating to
-  :func:`flint.adapters.json_schema.message_schema`). Any value valid under
+  :func:`charter.adapters.json_schema.message_schema`). Any value valid under
   this schema can be passed to ``Engine.fill`` together with the template to
   construct a transaction. In a form UI, the template's fixed fields and ``in``
   values are rendered read-only while each property in the schema maps to a
@@ -38,11 +38,11 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from flint.engine.types import Template
-from flint.model.models import Adornment, MessageDefinition
-from flint.model.names import sorted_names
-from flint.model.protocol import Protocol
-from flint.adapters.json_schema import JSON_SCHEMA_DIALECT, JsonSchema, message_schema
+from charter.engine.types import Template
+from charter.model.models import Adornment, MessageDefinition
+from charter.model.names import sorted_names
+from charter.model.protocol import Protocol
+from charter.adapters.json_schema import JSON_SCHEMA_DIALECT, JsonSchema, message_schema
 
 TEMPLATE_MEMBERS = {"protocol", "message", "keys", "in", "supply"}
 """Exact set of top-level keys required in a message template."""

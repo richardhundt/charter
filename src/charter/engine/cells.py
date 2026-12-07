@@ -14,12 +14,12 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from flint.engine.errors import InvalidOutcome
-from flint.engine.rules import Rules
-from flint.engine.types import Cell, Record, Slot, Values
-from flint.model.identity import canonical_json
-from flint.model.names import code_units
-from flint.model.values import same_value
+from charter.engine.errors import InvalidOutcome
+from charter.engine.rules import Rules
+from charter.engine.types import Cell, Record, Slot, Values
+from charter.model.identity import canonical_json
+from charter.model.names import code_units
+from charter.model.values import same_value
 
 
 def place(keys: Mapping[str, Any]) -> bytes:

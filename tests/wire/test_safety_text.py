@@ -1,5 +1,5 @@
 """The words of a safety verdict under LoST
-(:mod:`flint.verifier.safety_text`), over a vector.
+(:mod:`charter.verifier.safety_text`), over a vector.
 
 ``vectors/safety_text.json`` holds one case per protocol and budget: the
 safety verdict as [verdict, reason] and its text, none for *safe*.
@@ -27,11 +27,11 @@ from typing import Any
 
 import pytest
 
-from flint.ail import Charters
-from flint.model.protocol import Protocol
-from flint.verifier.rounds import round_keys
-from flint.verifier.safety_text import rounds_text, safety_text
-from flint.verifier.search import MAX_STATES, safety_under_lost
+from charter.ail import Charters
+from charter.model.protocol import Protocol
+from charter.verifier.rounds import round_keys
+from charter.verifier.safety_text import rounds_text, safety_text
+from charter.verifier.search import MAX_STATES, safety_under_lost
 
 ROOT = Path(__file__).parents[2]
 HERE = Path(__file__).parent / "vectors"
@@ -159,7 +159,7 @@ def _expect(protocol: Protocol, max_states: int) -> dict[str, Any]:
 def build_vectors() -> dict[str, Any]:
     return {
         "spec": (
-            "The words of a safety verdict under LoST (flint.verifier.safety_text). Each case names a protocol and "
+            "The words of a safety verdict under LoST (charter.verifier.safety_text). Each case names a protocol and "
             "the state limit of each search, and gives the safety verdict as [verdict, reason] and its text, null for "
             "safe. A run is its steps joined by ' > ', each step its move, its message and its key binding, each "
             "value its canonical JSON. 'round_keys' are the protocol's keys other than its entry keys, in its order "

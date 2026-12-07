@@ -3,8 +3,8 @@
 Infinite types always admit fresh values, whereas finite types can be exhausted
 (``docs/theory/one_line_walk_proofs.md``, section 8). Originally written for the
 single-record completion decision removed on 2026-12-01, this module is not used
-by :mod:`flint.verifier.verdict` (the search uses
-:func:`flint.verifier.synthetic.domain_size`); ``tests/verdict/test_peer_verdict.py``
+by :mod:`charter.verifier.verdict` (the search uses
+:func:`charter.verifier.synthetic.domain_size`); ``tests/verdict/test_peer_verdict.py``
 uses it to detect whether a walk can exhaust a key's domain.
 
 Each type falls into one of three categories:
@@ -19,12 +19,12 @@ Each type falls into one of three categories:
   ``DateTime``, ``UUID``, and any finite type whose cardinality exceeds the
   caller's bound.
 
-Every enumerated value passes :func:`flint.model.check.type_problem`, is
-canonicalized via :func:`flint.model.normal_form.normalize_value`, and is
+Every enumerated value passes :func:`charter.model.check.type_problem`, is
+canonicalized via :func:`charter.model.normal_form.normalize_value`, and is
 deduplicated.
 
 Note:
-    :func:`flint.verifier.synthetic.domain_size` is a separate helper for LoST
+    :func:`charter.verifier.synthetic.domain_size` is a separate helper for LoST
     searches that treats ``TOO_MANY_SCALARS`` and fixed-precision ``Decimal`` as
     unbounded; this module does not use it.
 """
@@ -36,10 +36,10 @@ from dataclasses import dataclass
 from itertools import product
 from typing import Any
 
-from flint.model.check import type_problem
-from flint.model.models import EnumType, ListType, OptionalType, ParamType, RefType, Scalar, ScalarType, StructType
-from flint.model.normal_form import normalize_value
-from flint.verifier.synthetic import synthetic_value
+from charter.model.check import type_problem
+from charter.model.models import EnumType, ListType, OptionalType, ParamType, RefType, Scalar, ScalarType, StructType
+from charter.model.normal_form import normalize_value
+from charter.verifier.synthetic import synthetic_value
 
 INFINITE_SCALARS = (Scalar.STRING, Scalar.URI, Scalar.BYTES, Scalar.JSON, Scalar.DURATION)
 """Scalar types with infinite domains (Specification sections 6.3 and 6.4)."""
@@ -95,7 +95,7 @@ class Domain:
             ``most``, or :meth:`too_many` otherwise.
 
         Raises:
-            ValueError: If any candidate fails :func:`flint.model.check.type_problem`.
+            ValueError: If any candidate fails :func:`charter.model.check.type_problem`.
         """
         seen: dict[str, Any] = {}
         for value in values:

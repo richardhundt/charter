@@ -1,8 +1,8 @@
 site_name: Agent Interaction Language
-site_description: Specification, pure peer-model engine, static verifier, and formal proofs for Agent Interaction Language (AIL) and Flint.
-site_url: https://richardhundt.github.io/flint-lang/
-repo_url: https://github.com/richardhundt/flint-lang
-repo_name: richardhundt/flint-lang
+site_description: Specification, pure peer-model engine, static verifier, and formal proofs for Agent Interaction Language (AIL) and Charter.
+site_url: https://richardhundt.github.io/charter/
+repo_url: https://github.com/richardhundt/charter
+repo_name: richardhundt/charter
 edit_uri: edit/main/docs/
 
 theme:

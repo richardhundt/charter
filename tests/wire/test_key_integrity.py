@@ -25,11 +25,11 @@ from pathlib import Path
 
 import pytest
 
-from flint.ail import CharterError, Charters
-from flint.engine import Engine
-from flint.model.models import Adornment, MessageDefinition, MessageParameter, ParameterDefinition, RoleDefinition, RuleBroken
-from flint.model.models import SubjectKind
-from flint.model.protocol import Protocol
+from charter.ail import CharterError, Charters
+from charter.engine import Engine
+from charter.model.models import Adornment, MessageDefinition, MessageParameter, ParameterDefinition, RoleDefinition, RuleBroken
+from charter.model.models import SubjectKind
+from charter.model.protocol import Protocol
 
 ROOT = Path(__file__).parents[2]
 
@@ -203,7 +203,7 @@ def test_key_integrity_is_worked_out_and_checked_in_one_place() -> None:
     that check one rule can come to differ (Richard, 2026-11-29)."""
     made: list[str] = []
     read: list[str] = []
-    for path in sorted((ROOT / "src" / "flint").rglob("*.py")):
+    for path in sorted((ROOT / "src" / "charter").rglob("*.py")):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "KeyIntegrity":
                 made.append(path.name)

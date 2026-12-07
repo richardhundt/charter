@@ -14,12 +14,12 @@ from typing import Any
 
 import pytest
 
-from flint.ail import Charters
-from flint.verifier.history import History, Instance, enabled_candidates, is_enabled
-from flint.ail import Charters
-from flint.model.protocol import Protocol
-from flint.verifier.rounds import Basis, rounds
-from flint.verifier.search import Move, Outcome, Step, _Search, search
+from charter.ail import Charters
+from charter.verifier.history import History, Instance, enabled_candidates, is_enabled
+from charter.ail import Charters
+from charter.model.protocol import Protocol
+from charter.verifier.rounds import Basis, rounds
+from charter.verifier.search import Move, Outcome, Step, _Search, search
 
 ROOT = Path(__file__).parents[2]
 VECTORS = json.loads((Path(__file__).parent / "vectors" / "search.json").read_text())
@@ -120,13 +120,13 @@ def test_the_search_reads_the_rules_from_history() -> None:
     number ``rounds``'s; key integrity is the model's rule; ``identity`` writes
     a value in the texts of a run, whose words are ``runs``'s; for a covered
     protocol both verdicts are the ``constraints``' (record 0021)."""
-    source = (ROOT / "src/flint/verifier/search.py").read_text()
-    imports = [line.split()[1] for line in source.splitlines() if line.startswith(("from flint", "import flint", "from ."))]
+    source = (ROOT / "src/charter/verifier/search.py").read_text()
+    imports = [line.split()[1] for line in source.splitlines() if line.startswith(("from charter", "import charter", "from ."))]
     assert imports == [
-        "flint.verifier.history", "flint.model.identity", "flint.model.models", "flint.model.protocol",
-        "flint.verifier.rounds", "flint.verifier.rounds", "flint.verifier.runs", "flint.verifier.constraints.autonomy",
-        "flint.verifier.constraints.histories", "flint.verifier.constraints.machine", "flint.verifier.constraints.safety",
-        "flint.verifier.constraints.sets", "flint.verifier.synthetic",
+        "charter.verifier.history", "charter.model.identity", "charter.model.models", "charter.model.protocol",
+        "charter.verifier.rounds", "charter.verifier.rounds", "charter.verifier.runs", "charter.verifier.constraints.autonomy",
+        "charter.verifier.constraints.histories", "charter.verifier.constraints.machine", "charter.verifier.constraints.safety",
+        "charter.verifier.constraints.sets", "charter.verifier.synthetic",
     ]
 
 

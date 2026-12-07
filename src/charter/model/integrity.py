@@ -1,10 +1,10 @@
 """Key integrity analysis (specification section 5.5; LoST section III-C).
 
 Computes parameter homes, places, and key-integrity violations from raw
-parameter and message definitions. :class:`~flint.model.protocol.Protocol`
+parameter and message definitions. :class:`~charter.model.protocol.Protocol`
 validates key integrity during construction and rejects violations under
 ``MSG-8``; downstream consumers (engine, verifier) query the result via
-:meth:`~flint.model.protocol.Protocol.key_integrity` without re-validating.
+:meth:`~charter.model.protocol.Protocol.key_integrity` without re-validating.
 """
 
 from __future__ import annotations
@@ -12,8 +12,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from flint.model.names import sorted_names
-from flint.model.models import Adornment, MessageDefinition, ParameterDefinition, Subject, SubjectKind
+from charter.model.names import sorted_names
+from charter.model.models import Adornment, MessageDefinition, ParameterDefinition, Subject, SubjectKind
 
 
 @dataclass(frozen=True)
@@ -57,7 +57,7 @@ class KeyIntegrity:
 
     Attributes:
         violations: Key-integrity violations ordered by parameter, then message
-            (always empty on a constructed :class:`~flint.model.protocol.Protocol`
+            (always empty on a constructed :class:`~charter.model.protocol.Protocol`
             per ``MSG-8``).
         homes: Mapping from each single-home produced non-key to its home keys.
         places: Mapping from each non-key (excluding multi-home violations) to

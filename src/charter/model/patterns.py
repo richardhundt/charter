@@ -7,12 +7,12 @@ alternation, and counted repetition—no lookarounds, backreferences, inline
 flags, or shorthand classes such as ``\\d``). Final pattern strings are pinned
 in ``tests/wire/vectors/scalars.json``.
 
-Compiled by :mod:`flint.model.check`; this module exports raw pattern strings only.
+Compiled by :mod:`charter.model.check`; this module exports raw pattern strings only.
 """
 
 from __future__ import annotations
 
-from flint.model.models import Scalar
+from charter.model.models import Scalar
 
 _YEAR = "(000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})"
 _INNER_YEAR = "(000[2-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-8][0-9]{3}|9[0-8][0-9]{2}|99[0-8][0-9]|999[0-8])"

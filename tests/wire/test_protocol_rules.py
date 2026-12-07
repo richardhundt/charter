@@ -3,7 +3,7 @@
 
 Each rule of the record is refused by the ``Protocol`` model built
 directly, by the charter compiler and by the reader of a protocol document
-(the canonical form, ``flint.document``), with the message or the parameter
+(the canonical form, ``charter.document``), with the message or the parameter
 named, and the nearest well-formed protocol is accepted.
 A protocol with an ``@external`` parameter and no ``@external`` key is
 refused in every form (record 0042).
@@ -18,10 +18,10 @@ from typing import Any
 import pytest
 
 from tests.support import as_dict, from_dict
-from flint.ail import Charters
-from flint.ail import CharterError, Charters
-from flint.model.protocol import Protocol
-from flint.model.models import RuleBroken
+from charter.ail import Charters
+from charter.ail import CharterError, Charters
+from charter.model.protocol import Protocol
+from charter.model.models import RuleBroken
 
 GOOD = """protocol P {
   roles { a: Agent; b: Agent; }
@@ -264,7 +264,7 @@ _rule("a message with no key", "MSG-4", "a -> b.Open { in id;", "a -> b.Open { i
 
 @pytest.mark.parametrize(("name", "rule", "text", "changes"), COMPILER_RULES, ids=[r[0] for r in COMPILER_RULES])
 def test_the_model_refuses_what_the_compiler_refuses(name: str, rule: str, text: str, changes: dict[str, Any]) -> None:
-    """Of the compiler's refusals (``flint.ail.compiler``), those
+    """Of the compiler's refusals (``charter.ail.compiler``), those
     that are rules about a protocol, not about its text (names, types,
     aliases, includes, annotations, positions): the model refuses each,
     and the two name the same rule of the specification."""

@@ -5,8 +5,8 @@ No search: at most six accepted slots per state, with a 12-second alarm.
 from copy import deepcopy
 import signal
 
-from flint.ail import Charters
-from flint.engine import Engine
+from charter.ail import Charters
+from charter.engine import Engine
 
 
 ECHO = """protocol Echo {

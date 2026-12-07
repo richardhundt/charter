@@ -19,8 +19,8 @@ from pathlib import Path
 
 import pytest
 
-from flint.ail import CharterError, Charters, Compiler, parse_charter
-from flint.model.models import (
+from charter.ail import CharterError, Charters, Compiler, parse_charter
+from charter.model.models import (
     Adornment,
     MessageDefinition,
     MessageParameter,
@@ -31,7 +31,7 @@ from flint.model.models import (
     Subject,
     SubjectKind,
 )
-from flint.model.protocol import Protocol
+from charter.model.protocol import Protocol
 
 ROOT = Path(__file__).parents[2]
 
@@ -103,7 +103,7 @@ def test_the_compiler_names_only_the_rules_that_it_needs_to_read_a_charter() -> 
     """The source of the compiler writes the identifier of no other rule of
     section 5: each of those is the model's to check.  The rules that it
     writes beside them are the charter's own, of section 14."""
-    source = (ROOT / "src" / "flint" / "ail" / "compiler.py").read_text(encoding="utf-8")
+    source = (ROOT / "src" / "charter" / "ail" / "compiler.py").read_text(encoding="utf-8")
     written = set(re.findall(r'"([A-Z]{3}-[0-9]+)"', source))
     assert {rule for rule in written if not rule.startswith("CHA-")} == {"PRO-3", "ROL-1", "ROL-2", "ROL-3"}
     # CHA-1 is the parser's, and CHA-8 and CHA-14 say that rules of sections 5 and 6 apply:
@@ -167,7 +167,7 @@ def test_a_refusal_about_the_protocol_as_a_whole_names_nothing() -> None:
     assert refused.value.rules == ["PAR-1"] and refused.value.subject is None
 
     with pytest.raises(RuleBroken) as refused:
-        Protocol.from_body({"form": "flint.protocol/1"})
+        Protocol.from_body({"form": "charter.protocol/1"})
     assert refused.value.subject is None
 
 

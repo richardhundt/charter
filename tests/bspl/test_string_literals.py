@@ -15,10 +15,10 @@ from __future__ import annotations
 
 import pytest
 
-from flint.ail import CharterError, Charters, Printer
-from flint.model.protocol import Protocol
-from flint.ail.printer import describe_type
-from flint.adapters.json_schema import json_schema
+from charter.ail import CharterError, Charters, Printer
+from charter.model.protocol import Protocol
+from charter.ail.printer import describe_type
+from charter.adapters.json_schema import json_schema
 
 
 def _charter(size: str, desk: str = '"north"') -> str:

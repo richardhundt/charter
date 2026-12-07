@@ -1,7 +1,7 @@
 """JSON Schema generation for declared parameter types and protocol messages.
 
 :func:`json_schema` and :func:`message_schema` translate the value validation
-rules in :mod:`flint.model.check` into JSON Schema for form generators,
+rules in :mod:`charter.model.check` into JSON Schema for form generators,
 constrained decoders, and other external consumers. Generated schemas stay
 within a positive keyword subset supported by constrained decoders (``type``,
 ``properties``, ``required``, ``additionalProperties``, ``items``, ``enum``,
@@ -12,14 +12,14 @@ are non-functional annotations.
 This module does not execute schemas, and the engine never reads them; the test
 suite verifies schema-to-checker equivalence value-by-value using an external
 JSON Schema validator. Regex patterns are shared directly from
-:mod:`flint.model.patterns`.
+:mod:`charter.model.patterns`.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from flint.model.models import (
+from charter.model.models import (
     Adornment,
     EnumType,
     ListType,
@@ -31,10 +31,10 @@ from flint.model.models import (
     Scalar,
     ScalarType,
 )
-from flint.model.names import sorted_names
-from flint.model.patterns import PLAIN_DECIMAL_PATTERN, STRING_PATTERNS, URI_PATTERN, digits_pattern
-from flint.model.protocol import Protocol
-from flint.model.values import MAX_SAFE_INTEGER
+from charter.model.names import sorted_names
+from charter.model.patterns import PLAIN_DECIMAL_PATTERN, STRING_PATTERNS, URI_PATTERN, digits_pattern
+from charter.model.protocol import Protocol
+from charter.model.values import MAX_SAFE_INTEGER
 
 JSON_SCHEMA_DIALECT = "https://json-schema.org/draft/2020-12/schema"
 """JSON Schema dialect URI emitted in ``$schema`` for every message schema."""
@@ -64,7 +64,7 @@ def json_schema(t: ParamType) -> JsonSchema:
         - ``Decimal`` is encoded as a plain decimal string (never a JSON number)
           so normalization produces its canonical string representation.
         - String scalars use their regex from
-          :data:`flint.model.patterns.STRING_PATTERNS`.
+          :data:`charter.model.patterns.STRING_PATTERNS`.
         - ``Ref<K>`` delegates to :func:`_ref_schema`.
         - ``x-type`` (:data:`X_TYPE_SCALARS`) and ``x-ref`` are non-binding
           annotations for UI/form tooling. No ``format`` or ``contentEncoding``
@@ -183,7 +183,7 @@ def _digits_schema(precision: int, scale: int) -> JsonSchema:
 
 def _ref_schema(t: RefType) -> JsonSchema:
     """Build the schema for ``Ref<K>`` as an unconstrained-scheme URI
-    (:data:`flint.model.patterns.URI_PATTERN`) with a non-binding ``x-ref``
+    (:data:`charter.model.patterns.URI_PATTERN`) with a non-binding ``x-ref``
     annotation naming ``K``."""
     return {"type": "string", "pattern": URI_PATTERN, "x-ref": t.of}
 

@@ -1,12 +1,12 @@
-"""Finite templates and OUT-2 priority in the Flint (formerly Spall) reference.
+"""Finite templates and OUT-2 priority in the Charter (formerly Spall) reference.
 Use the checkout's Python. Alarm 12 seconds, graphs at most 150 ordered records each.
 """
 from collections import deque
 import json
 import signal
 
-from flint.ail import Charters
-from flint.engine import Engine
+from charter.ail import Charters
+from charter.engine import Engine
 
 
 STAMP = '''protocol HeldEntryStamp {

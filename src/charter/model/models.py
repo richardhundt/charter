@@ -1,7 +1,7 @@
 """Protocol component models: roles, role types, parameters, messages, and parameter types.
 
 Whole-protocol assembly and cross-component validation live in
-:mod:`flint.model.protocol`, which builds on this module.
+:mod:`charter.model.protocol`, which builds on this module.
 
 Construction and invariants
     Every model class validates its arguments in ``__init__`` (with strict
@@ -14,12 +14,12 @@ Construction and invariants
 Canonical body serialization
     Each class implements ``from_body`` (deserializing untrusted JSON with
     strict kind checks before delegating to ``__init__``) and ``to_body``
-    (emitting the canonical JSON structure typed in :mod:`flint.model.body`).
+    (emitting the canonical JSON structure typed in :mod:`charter.model.body`).
 
 Canonical ordering
     Declaration order is discarded on construction: roles, parameters,
     messages, role types, kinds, and struct fields are sorted by UTF-16 code
-    units (:mod:`flint.model.names`). Message parameters are grouped ``in``,
+    units (:mod:`charter.model.names`). Message parameters are grouped ``in``,
     then ``out``, then ``nil``, each sorted by name. Enum values are the sole
     exception and retain their declared order.
 """
@@ -32,7 +32,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
-from flint.model.body import (
+from charter.model.body import (
     EnumBody,
     FieldBody,
     ListBody,
@@ -46,8 +46,8 @@ from flint.model.body import (
     StructBody,
     TypeBody,
 )
-from flint.model.names import first_name, sorted_by_name
-from flint.model.values import double_of, is_number, kind_of
+from charter.model.names import first_name, sorted_by_name
+from charter.model.values import double_of, is_number, kind_of
 
 
 # Specification section 7 protocol-document rules. Shared JSON decoders accept
@@ -85,7 +85,7 @@ DOC_15 = "DOC-15"
 DOC_16 = "DOC-16"
 """Head ``annotations`` entries must be well-formed."""
 DOC_17 = "DOC-17"
-"""Head ``verdicts`` list must be well-formed and refer to the body (see ``VER-1``–``VER-5`` in :mod:`flint.document.verdict`)."""
+"""Head ``verdicts`` list must be well-formed and refer to the body (see ``VER-1``–``VER-5`` in :mod:`charter.document.verdict`)."""
 
 DOCUMENT_RULES = (
     DOC_1, DOC_2, DOC_3, DOC_4, DOC_5, DOC_6, DOC_7, DOC_8, DOC_9, DOC_10, DOC_11,
@@ -571,7 +571,7 @@ class RoleTypeDefinition:
     """Protocol-declared role type narrowing ``extends``.
 
     Role type body attributes (e.g. ``interactive: true``) are excluded from
-    protocol identity and stored in the document header (:mod:`flint.document`).
+    protocol identity and stored in the document header (:mod:`charter.document`).
     """
 
     name: str

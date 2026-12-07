@@ -40,9 +40,9 @@ from enum import StrEnum
 from itertools import product
 from typing import Any
 
-from flint.model.models import Adornment, MessageDefinition
-from flint.model.protocol import Protocol
-from flint.model.values import among, same_value
+from charter.model.models import Adornment, MessageDefinition
+from charter.model.protocol import Protocol
+from charter.model.values import among, same_value
 
 
 @dataclass(frozen=True, eq=False)
@@ -51,7 +51,7 @@ class Instance:
 
     ``nil`` parameters carry no binding (R-4.4-2, R-10.4-1). Two instances are
     equal iff they have the same message name and equal parameter bindings
-    under :func:`flint.model.values.same_value` (so ``True != 1``).
+    under :func:`charter.model.values.same_value` (so ``True != 1``).
 
     Attributes:
         message: Protocol message name.
@@ -440,7 +440,7 @@ def unbound_parameters(
 
     A parameter is bound if some role's history (including initial knowledge)
     carries it under ``enactment``'s values for its place keys
-    (:class:`~flint.model.integrity.KeyIntegrity`: its home per R-11.5-1 and
+    (:class:`~charter.model.integrity.KeyIntegrity`: its home per R-11.5-1 and
     R-11.5-3, or for an ``@external`` parameter the keys common to all carrying
     messages). Private and ``@nilable`` parameters are never required
     (R-9.11-1). Initial knowledge carries no minted keys and is matched on the

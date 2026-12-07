@@ -16,14 +16,14 @@ from typing import Any
 
 import pytest
 
-from flint.ail import CharterError, Charters, Printer
-from flint.model.protocol import Protocol
-from flint.model.models import Scalar, ScalarType
-from flint.engine import Engine
-from flint.ail.printer import describe_type
-from flint.adapters.json_schema import json_schema
-from flint.model.normal_form import normalize_value, with_places
-from flint.model.patterns import digits_pattern
+from charter.ail import CharterError, Charters, Printer
+from charter.model.protocol import Protocol
+from charter.model.models import Scalar, ScalarType
+from charter.engine import Engine
+from charter.ail.printer import describe_type
+from charter.adapters.json_schema import json_schema
+from charter.model.normal_form import normalize_value, with_places
+from charter.model.patterns import digits_pattern
 from tests.support import accepts, validate_out_values
 
 V: dict[str, Any] = json.loads((Path(__file__).parent / "vectors" / "decimal_digits.json").read_text())
@@ -76,7 +76,7 @@ def test_values_within_the_digits_are_bound_normalised_and_others_refused() -> N
 
 
 def test_a_value_is_kept_with_exactly_the_declared_places() -> None:
-    """Flint, 2026-11-25: the normal form of ``Decimal(p, s)`` has ``s`` digits
+    """Charter, 2026-11-25: the normal form of ``Decimal(p, s)`` has ``s`` digits
     after the point, and no point when ``s`` is 0.  One number, one spelling."""
     amount = PRICED.parameter("amount").type
     for case in V["accepted"]:
@@ -182,7 +182,7 @@ def test_counting_the_digits_says_what_the_pattern_says() -> None:
     is what the published schema carries: the two accept the same strings."""
     import re
 
-    from flint.model.check import has_digits
+    from charter.model.check import has_digits
 
     texts = ["0", "-0", "1", "12", "123", "1234", "0.1", "0.12", "0.123", "1.0", "12.34", "123.4", "1.234", "-1.5", "00", "01.5",
              "1.", ".5", "", "-", "1e3", "+1", "1.5\n", " 1", "0.0", "0.00", "9999", "99.99", "0.99", "1.00", 1, 1.5, None, True]

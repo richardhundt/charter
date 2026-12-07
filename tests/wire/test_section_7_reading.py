@@ -5,7 +5,7 @@ written out as it reads: the body of a protocol (DOC-7 to DOC-11), the hash
 (DOC-12), and the head (DOC-13 to DOC-17).  It writes a body from the
 members of a protocol, and it does not call ``to_body``.  The canonical JSON
 is made with the host's JSON writer and not with the reference's
-(``flint.model.identity``); the two give the same bytes for a body, which has
+(``charter.model.identity``); the two give the same bytes for a body, which has
 no number but the digits of a ``Decimal``.
 
 Compared with the reference: the body and the hash of every protocol of the
@@ -30,9 +30,9 @@ from typing import Any, Callable
 
 import pytest
 
-from flint.ail import Charters
-from flint.document import ProtocolDocument
-from flint.model.models import (
+from charter.ail import Charters
+from charter.document import ProtocolDocument
+from charter.model.models import (
     Adornment,
     EnumType,
     ListType,
@@ -44,7 +44,7 @@ from flint.model.models import (
     StructType,
     is_part,
 )
-from flint.model.protocol import Protocol
+from charter.model.protocol import Protocol
 
 ROOT = Path(__file__).parents[2]
 BUILT_IN_MARKS = ("key", "external", "role", "private", "nilable", "personal")
@@ -88,7 +88,7 @@ class Reading7:
         messages = {m.name: m for m in protocol.messages}
         role_types = {t.name: t for t in protocol.role_types}
         body: dict[str, Any] = {
-            "form": "flint.protocol/1",
+            "form": "charter.protocol/1",
             "name": protocol.name,
             "roles": [{"name": name, "type": roles[name].type} for name in self.by_name(list(roles))],
             "parameters": [],
@@ -219,7 +219,7 @@ class Reading7:
         if not required <= set(body) or not set(body) <= required | {"roleTypes", "kinds"}:
             broken.add("DOC-7")
         # The content of each member, as the table of DOC-7 gives it.
-        if "form" in body and body["form"] != "flint.protocol/1":
+        if "form" in body and body["form"] != "charter.protocol/1":
             broken.add("DOC-7")
         if "name" in body and not isinstance(body["name"], str):
             broken.add("DOC-7")

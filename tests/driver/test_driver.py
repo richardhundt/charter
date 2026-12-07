@@ -1,6 +1,6 @@
 """A first driver: it runs the transducer and calls the mappers.
 
-``flint.driver`` (2026-11-25; ``docs/founding.md``, "Direction").  A mapper
+``charter.driver`` (2026-11-25; ``docs/founding.md``, "Direction").  A mapper
 is a pure function from the message templates its role may fill to a
 transaction, or to ``None``.  The driver holds the record, asks the engine
 what each mapper's role may send, calls the mapper, hands the result to
@@ -21,15 +21,15 @@ from typing import Any
 import pytest
 
 from tests.engine.records import count_of_messages, slots_of
-import flint.ail
-import flint.document
-import flint.driver
-import flint.engine
-import flint.model.models
-from flint.ail import Charters
-from flint.driver import Driver
-from flint.engine import Engine
-from flint.model.protocol import Protocol
+import charter.ail
+import charter.document
+import charter.driver
+import charter.engine
+import charter.model.models
+from charter.ail import Charters
+from charter.driver import Driver
+from charter.engine import Engine
+from charter.model.protocol import Protocol
 
 ROOT = Path(__file__).parents[2]
 FOLDER = ROOT / "examples" / "returns-desk"
@@ -48,7 +48,7 @@ def _example() -> ModuleType:
 
 
 desk = _example()
-REFUND = flint.document.load(json.loads((FOLDER / "refund.protocol.json").read_text(encoding="utf-8")))
+REFUND = charter.document.load(json.loads((FOLDER / "refund.protocol.json").read_text(encoding="utf-8")))
 
 REVIEW = _one("""protocol Review {
   roles { author: Agent; reviewer: Agent; }
@@ -161,10 +161,10 @@ def test_a_mapper_that_opens_rounds_cannot_tell_from_its_templates_what_it_has_o
     a duplicate.  Telling it what its role has already sent needs more than
     the templates carry."""
     start = Engine(REVIEW).initial_record(SEED)
-    [before] = flint.engine.Engine(REVIEW).enabled(start, "author")
+    [before] = charter.engine.Engine(REVIEW).enabled(start, "author")
     first = Driver([(REVIEW, "author", author_once)]).hop(start)
     assert first["outcome"]["outcome"] == "accepted"
-    [after] = flint.engine.Engine(REVIEW).enabled(first["record"], "author")
+    [after] = charter.engine.Engine(REVIEW).enabled(first["record"], "author")
     assert before == after                                  # nothing in the template says round 1 is open
     again = Driver([(REVIEW, "author", author_once), (REVIEW, "reviewer", reviewer)]).hop(first["record"])
     assert again == {"outcome": {"outcome": "duplicate"}, "record": first["record"]}
@@ -285,16 +285,16 @@ def test_a_registration_that_is_not_one_is_an_error(mappers: Any, sentence: str)
 
 
 def test_the_driver_reads_the_engine_and_the_core_does_not_read_the_driver() -> None:
-    source = ROOT / "src" / "flint"
+    source = ROOT / "src" / "charter"
     tree = ast.parse((source / "driver" / "driver.py").read_text())
     imported = {
         (node.module, alias.name)
-        for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and (node.level or node.module.startswith("flint"))
+        for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and (node.level or node.module.startswith("charter"))
         for alias in node.names
     }
     assert imported == {
-        ("flint.engine", "Engine"), ("flint.engine.types", "Step"), ("flint.engine.types", "Template"),
-        ("flint.model.protocol", "Protocol"),
+        ("charter.engine", "Engine"), ("charter.engine.types", "Step"), ("charter.engine.types", "Template"),
+        ("charter.model.protocol", "Protocol"),
     }
     for path in source.rglob("*.py"):
         if "driver" in path.relative_to(source).parts:
@@ -309,7 +309,7 @@ def test_the_mappers_are_checked_at_the_call_and_not_at_the_first_item() -> None
     """``drive`` and ``run`` were generators, so a registration that is not
     one was refused only when the first item was asked for.  A port with a
     loop and a list fails at the call; so does this."""
-    from flint.driver import Driver
+    from charter.driver import Driver
 
     with pytest.raises(ValueError):
         Driver("nonsense").drive([])

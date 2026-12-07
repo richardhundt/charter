@@ -2,8 +2,8 @@
 
 import signal
 
-from flint.ail import Charters
-from flint.verifier.history import (
+from charter.ail import Charters
+from charter.verifier.history import (
     History,
     Instance,
     Refused,

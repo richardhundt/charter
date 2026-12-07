@@ -1,6 +1,6 @@
 """Directed comparisons of section 9 and S, with bounded forward walks.
 
-Run with the Flint protocol repository's _venv/bin/python -B. Ten seconds in
+Run with the Charter protocol repository's _venv/bin/python -B. Ten seconds in
 total; at most 100 records in any walk and at most twelve rows on a line.
 """
 from collections import deque
@@ -8,9 +8,9 @@ from itertools import product
 import json
 import signal
 
-from flint.ail import Charters
-from flint.engine import Engine
-from flint.verifier.history import History, Instance, blockers, is_done
+from charter.ail import Charters
+from charter.engine import Engine
+from charter.verifier.history import History, Instance, blockers, is_done
 
 
 SPLIT = """protocol SplitOpen {

@@ -2,9 +2,9 @@
 
 import pytest
 
-from flint.ail import Charters
+from charter.ail import Charters
 
-from flint.model.models import (
+from charter.model.models import (
     Scalar,
     ScalarType,
     Adornment,
@@ -13,9 +13,9 @@ from flint.model.models import (
     ParameterDefinition,
     RoleDefinition,
 )
-from flint.model.protocol import Protocol
-from flint.adapters.json_schema import message_schema
-from flint.model.patterns import UUID_PATTERN
+from charter.model.protocol import Protocol
+from charter.adapters.json_schema import message_schema
+from charter.model.patterns import UUID_PATTERN
 from tests.support import validate_out_values
 
 

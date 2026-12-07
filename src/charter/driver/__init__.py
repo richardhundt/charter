@@ -18,7 +18,7 @@ Mappers supply values only and never see the full enactment record, preserving
 role-scoped visibility via message templates.
 
 Each mapper is registered as ``(protocol, role, function)``. :class:`Driver`
-validates all registrations and instantiates one :class:`~flint.engine.Engine`
+validates all registrations and instantiates one :class:`~charter.engine.Engine`
 per distinct protocol content hash, allowing a single record stream to
 interleave multiple protocols::
 
@@ -41,6 +41,6 @@ This package is outside the core: nothing in the engine, verifier, or top-level
 package imports it.
 """
 
-from flint.driver.driver import Driver, Mapper, Registration
+from charter.driver.driver import Driver, Mapper, Registration
 
 __all__ = ["Driver", "Mapper", "Registration"]

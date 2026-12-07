@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from flint.ail import CharterError, parse_charter
-from flint.ail.ast import ListExpr, NameExpr, OptionalExpr, RefExpr, StructExpr
-from flint.model.models import Adornment
+from charter.ail import CharterError, parse_charter
+from charter.ail.ast import ListExpr, NameExpr, OptionalExpr, RefExpr, StructExpr
+from charter.model.models import Adornment
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"
 

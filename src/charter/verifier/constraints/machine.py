@@ -11,11 +11,11 @@ Protocol coverage (:func:`coverage`):
 
     * every message carries the full key set and no message both takes and
       mints a key (single key level), or
-    * :func:`~flint.verifier.rounds.rounds` returns :attr:`Basis.PROVED`: a
+    * :func:`~charter.verifier.rounds.rounds` returns :attr:`Basis.PROVED`: a
       task with rounds (including record 0023's ``@external`` entry key with a
       single minted child where every message carries both, count 0), a chain
-      of keys (:attr:`~flint.verifier.rounds.Rounds.chain`, record 0024), or
-      two kinds of round (:attr:`~flint.verifier.rounds.Rounds.kinds`, record
+      of keys (:attr:`~charter.verifier.rounds.Rounds.chain`, record 0024), or
+      two kinds of round (:attr:`~charter.verifier.rounds.Rounds.kinds`, record
       0025). A task+round protocol whose entry key is neither ``@external`` nor
       minted is not a chain, so its round key is taken from ``number.keys``.
 
@@ -53,7 +53,7 @@ Event-constraint machine (:class:`Machine`; A1, section 2.4):
 
     M1 (receive follows send) is maintained structurally by every caller.
 
-Synthetic values (:mod:`flint.verifier.synthetic`):
+Synthetic values (:mod:`charter.verifier.synthetic`):
     Initial knowledge uses ``synthetic_value(type, p, 0)`` for ``@external``
     parameters; non-key ``out`` parameters use the message's ordinal index
     among that parameter's producers; non-chain keys use index 0; round keys
@@ -62,7 +62,7 @@ Synthetic values (:mod:`flint.verifier.synthetic`):
 
 Replay and minimization (:meth:`Machine.replay`, :meth:`Machine.run`):
     Every candidate event order is replayed step by step against
-    :mod:`flint.verifier.history`, checking enabling, insertion, dual-minting
+    :mod:`charter.verifier.history`, checking enabling, insertion, dual-minting
     conflicts (R-17A-8), and duplicate non-key productions (R-17A-1). Any
     replay discrepancy raises :class:`ReplayError` (a verifier defect, never a
     verdict). Conflict runs are greedily minimized backwards (removing
@@ -78,12 +78,12 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
-from flint.verifier.history import History, Instance, Refused, insert, is_enabled
-from flint.model.models import Adornment, MessageDefinition, ParamType
-from flint.model.protocol import Protocol
-from flint.verifier.rounds import Basis, rounds
-from flint.verifier.runs import Conflict, Move, Step
-from flint.verifier.synthetic import domain_size, synthetic_value
+from charter.verifier.history import History, Instance, Refused, insert, is_enabled
+from charter.model.models import Adornment, MessageDefinition, ParamType
+from charter.model.protocol import Protocol
+from charter.verifier.rounds import Basis, rounds
+from charter.verifier.runs import Conflict, Move, Step
+from charter.verifier.synthetic import domain_size, synthetic_value
 
 
 class Uncovered(StrEnum):
@@ -129,10 +129,10 @@ def coverage(protocol: Protocol) -> Covered | Uncovered:
 
 
 class ReplayError(ValueError):
-    """Raised when a constraint-generated trace fails replay against :mod:`flint.verifier.history`.
+    """Raised when a constraint-generated trace fails replay against :mod:`charter.verifier.history`.
 
     Indicates an internal verifier defect rather than a protocol verdict. Subclasses
-    ``ValueError`` (like :class:`~flint.verifier.search.NoVerdict`) so protocol
+    ``ValueError`` (like :class:`~charter.verifier.search.NoVerdict`) so protocol
     application rejects it with the error message.
 
     Attributes:
@@ -434,7 +434,7 @@ class Machine:
             order: Sequence of machine event IDs (``2*i`` send, ``2*i + 1`` receive).
 
         Returns:
-            Minimized :class:`Conflict` witness verified against :mod:`flint.verifier.history`.
+            Minimized :class:`Conflict` witness verified against :mod:`charter.verifier.history`.
 
         Raises:
             ReplayError: If ``order`` fails replay or produces no conflict.

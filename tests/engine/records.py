@@ -3,7 +3,7 @@
 A record has each value once, and its messages as names (the
 specification's section 9.1).  A test that speaks of the messages of a
 record with their values reads them as the engine reads them
-(:class:`flint.engine.reading.Reading`), and a test that needs a record with
+(:class:`charter.engine.reading.Reading`), and a test that needs a record with
 given messages makes it with the engine's own function of the next record.
 """
 
@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from flint.engine import Engine
-from flint.engine.reading import Reading
+from charter.engine import Engine
+from charter.engine.reading import Reading
 
 
 def slots_of(engine: Engine, record: Any) -> list[dict[str, Any]]:

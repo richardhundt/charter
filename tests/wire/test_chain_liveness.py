@@ -4,8 +4,8 @@ and of two kinds of round under one task (record 0025, issue 135 step 3), over
 
 The file gives, for the named chains and protocols of two kinds and the safe
 ones drawn from ``vectors/chains.json``'s seeds, the whole result of
-:func:`flint.verifier.constraints.sets.chain_liveness`, and for named ones
-:func:`~flint.verifier.constraints.sets.chain_judgement` at explicit capacities.
+:func:`charter.verifier.constraints.sets.chain_liveness`, and for named ones
+:func:`~charter.verifier.constraints.sets.chain_judgement` at explicit capacities.
 Here also: every run reported replays; the judgement against the rules as code
 (:func:`tests.wire.checks.rules_graph`); the answer at the degrees against one
 more child of each parent; for two kinds, the judgement against the rules at
@@ -21,13 +21,13 @@ from typing import Any
 
 import pytest
 
-from flint.ail import Charters
-from flint.verifier.constraints.machine import Position
-from flint.verifier.constraints.sets import _machine, chain_judgement, chain_liveness, degrees, one_child
-from flint.model.protocol import Protocol
-from flint.verifier.rounds import rounds
-from flint.verifier.search import LivenessBy, Witness, verdicts
-from flint.verifier.synthetic import domain_size, synthetic_value
+from charter.ail import Charters
+from charter.verifier.constraints.machine import Position
+from charter.verifier.constraints.sets import _machine, chain_judgement, chain_liveness, degrees, one_child
+from charter.model.protocol import Protocol
+from charter.verifier.rounds import rounds
+from charter.verifier.search import LivenessBy, Witness, verdicts
+from charter.verifier.synthetic import domain_size, synthetic_value
 from tests.wire.checks import (
     Named,
     chain_judgement_result,
@@ -136,7 +136,7 @@ def _witnesses() -> list[tuple[str, Protocol, Witness]]:
 
 
 def test_every_run_replays() -> None:
-    """Every run reported replays with :mod:`flint.verifier.history` alone, to a
+    """Every run reported replays with :mod:`charter.verifier.history` alone, to a
     state that is not done; an exact one to a state where no role can send."""
     found = _witnesses()
     assert len(found) == 26
@@ -253,7 +253,7 @@ def test_relay_stop() -> None:
 
 
 def test_the_certificate_is_not_applied_to_kinds() -> None:
-    """Section 2.5 is for chains: :func:`~flint.verifier.constraints.sets.one_child`
+    """Section 2.5 is for chains: :func:`~charter.verifier.constraints.sets.one_child`
     refuses two kinds; the series decides them."""
     with pytest.raises(ValueError, match="do not form a chain"):
         one_child(_protocol("SiblingKeys"), max_states=CHAIN_LIVENESS_BUDGET)

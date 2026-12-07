@@ -4,7 +4,7 @@ Decided on 2026-11-27 (Richard: "I want a single order, but it doesn't need
 to be in source order").  A protocol is a set of roles, parameters and
 messages, so the order in which an author writes them says nothing.  The
 model puts each list in the order of names when a protocol is built
-(:mod:`flint.model.models`, :mod:`flint.model.names`):
+(:mod:`charter.model.models`, :mod:`charter.model.names`):
 
 * the roles, parameters, messages, role types and kinds of a protocol;
 * the fields of a struct;
@@ -30,11 +30,11 @@ from pathlib import Path
 
 import pytest
 
-from flint.ail import Charters
-from flint.ail.printer import Printer
-from flint.document import ProtocolDocument
-from flint.model.protocol import Protocol
-from flint.model.models import (
+from charter.ail import Charters
+from charter.ail.printer import Printer
+from charter.document import ProtocolDocument
+from charter.model.protocol import Protocol
+from charter.model.models import (
     Adornment,
     EnumType,
     MessageDefinition,
@@ -166,7 +166,7 @@ def test_the_order_in_which_the_lists_are_handed_in_reaches_nothing() -> None:
 def test_a_list_that_breaks_a_rule_is_still_refused() -> None:
     """Putting a list in order hides no fault: a name that is there twice is
     refused as before."""
-    from flint.model.models import RuleBroken
+    from charter.model.models import RuleBroken
 
     one = _by_hand(reverse=False)
     with pytest.raises(RuleBroken, match="Role 'a' is declared twice") as refused:

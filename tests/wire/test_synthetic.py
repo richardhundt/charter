@@ -1,4 +1,4 @@
-"""The values the verifier's searches make (:mod:`flint.verifier.synthetic`)
+"""The values the verifier's searches make (:mod:`charter.verifier.synthetic`)
 satisfy every declared type.
 """
 
@@ -8,7 +8,7 @@ from typing import Any, get_args
 
 import pytest
 
-from flint.model.models import (
+from charter.model.models import (
     EnumType,
     ListType,
     OptionalType,
@@ -21,7 +21,7 @@ from flint.model.models import (
     ScalarType,
 )
 from tests.support import both_accept
-from flint.verifier.synthetic import domain_size, synthetic_value
+from charter.verifier.synthetic import domain_size, synthetic_value
 
 _BOOLEAN = ScalarType(name=Scalar.BOOLEAN)
 _ENUM = EnumType(values=["low", "high"])

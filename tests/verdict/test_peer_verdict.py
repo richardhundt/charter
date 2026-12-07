@@ -9,7 +9,7 @@ state is reached in which the sent messages make a done record.
 engine and nothing of the verifier: each agent has its own record, sends
 with ``decide`` and receives with ``receive``, in any order.  The tests
 compare what the walk finds with what the reference verifier writes
-(``flint.verifier.verdict``), for each charter fixture and for the examples
+(``charter.verifier.verdict``), for each charter fixture and for the examples
 of this file.
 
 Bounded: one enactment, with one value for each entry key and each non-key
@@ -33,13 +33,13 @@ from typing import Any
 
 import pytest
 
-from flint.ail import Charters
-from flint.engine import Engine
-from flint.model.normal_form import normalize_value
-from flint.model.protocol import Protocol
-from flint.verifier.domain import domain
-from flint.verifier.synthetic import synthetic_value
-from flint.verifier.verdict import FIRST_RECORD, TRANSFER, verdict
+from charter.ail import Charters
+from charter.engine import Engine
+from charter.model.normal_form import normalize_value
+from charter.model.protocol import Protocol
+from charter.verifier.domain import domain
+from charter.verifier.synthetic import synthetic_value
+from charter.verifier.verdict import FIRST_RECORD, TRANSFER, verdict
 
 ROOT = Path(__file__).parents[2]
 BUDGET = 3_000

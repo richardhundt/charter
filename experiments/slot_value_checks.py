@@ -2,11 +2,11 @@
 
 import signal
 
-from flint.ail import Charters
-from flint.verifier.history import History, Instance, blockers, insert, is_enabled, known_for
-from flint.model.identity import canonical_json
-from flint.model.check import type_problem
-from flint.model.normal_form import normalize_value
+from charter.ail import Charters
+from charter.verifier.history import History, Instance, blockers, insert, is_enabled, known_for
+from charter.model.identity import canonical_json
+from charter.model.check import type_problem
+from charter.model.normal_form import normalize_value
 
 
 def accepts(value, t):
@@ -85,7 +85,7 @@ def equal_in_python():
     # equality: the two candidates below are equal there, both are enabled,
     # and they give one state while differing as canonical JSON.  That is the
     # proof reader's witness, and the original script asserts it.  Here
-    # equality of values is defined (flint.model.values): true is not 1, the two
+    # equality of values is defined (charter.model.values): true is not 1, the two
     # are different instances, and the one that does not match the seed is
     # blocked.
     protocol, = Charters().compile(EXTERNAL_JSON).values()

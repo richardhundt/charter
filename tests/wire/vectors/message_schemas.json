@@ -26,7 +26,7 @@
     {
       "source": "tests/conformance/fixtures/refund.charter",
       "name": "Refund",
-      "protocol_hash": "sha256:3dc5699d2017303923a5ae82bcb7d9393a75291537fc748439fd9aa903574e15",
+      "protocol_hash": "sha256:1d3c75c46478b66630667cb0bf5e0caa79c058b9ef5ccc918e902357183e425d",
       "messages": [
         {
           "name": "Approve",
@@ -217,7 +217,7 @@
     {
       "source": "tests/conformance/fixtures/render.charter",
       "name": "Render",
-      "protocol_hash": "sha256:a99da5624a637fb716ea688b99962123be4065957c53441d944f8dadaf0233b5",
+      "protocol_hash": "sha256:d30c7484f3416c2bc8c5108e6d1ac12ed069286ba0df73ee478838f583aeceb2",
       "messages": [
         {
           "name": "Rendered",
@@ -268,7 +268,7 @@
     {
       "source": "tests/wire/protocols/submission.charter",
       "name": "Submission",
-      "protocol_hash": "sha256:1887df3343d45f3da2fc3b18f2560678cf7e4eceb49d62d730567b3eede74231",
+      "protocol_hash": "sha256:ef41a46004e384b04ed67b376e9d1eaed1c10cd75b5f47c9d8414f0138cefa2c",
       "messages": [
         {
           "name": "Report",
@@ -326,7 +326,7 @@
     {
       "source": "tests/wire/protocols/types.charter",
       "name": "Types",
-      "protocol_hash": "sha256:5671cd1a286271ddaae9281bace4c97ec44c13c36232fef2d82410a27b31ddb3",
+      "protocol_hash": "sha256:6b59f9c83dc1afebb3a8146cef00906ca20cc6e44533c45c0adb84075e370d9c",
       "messages": [
         {
           "name": "Refs",

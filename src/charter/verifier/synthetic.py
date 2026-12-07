@@ -1,7 +1,7 @@
 """Deterministic synthetic value generation for declared protocol parameter types.
 
-Used by the LoST verifiers (:mod:`flint.verifier.search` and
-:mod:`flint.verifier.constraints`). Runtime engines do not import this module.
+Used by the LoST verifiers (:mod:`charter.verifier.search` and
+:mod:`charter.verifier.constraints`). Runtime engines do not import this module.
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from __future__ import annotations
 import base64
 from typing import Any
 
-from flint.model.models import EnumType, ListType, OptionalType, ParamType, RefType, Scalar, ScalarType, StructType
+from charter.model.models import EnumType, ListType, OptionalType, ParamType, RefType, Scalar, ScalarType, StructType
 
 
 def _padded(text: str, width: int) -> str:
@@ -67,7 +67,7 @@ def _digits(precision: int, scale: int, n: int) -> str:
 def synthetic_value(t: ParamType, name: str, n: int) -> Any:
     """Generate the ``n``-th synthetic value for parameter ``name`` of type ``t``.
 
-    Every generated value satisfies :func:`flint.model.check.type_problem` and
+    Every generated value satisfies :func:`charter.model.check.type_problem` and
     its corresponding JSON Schema. Distinct indices ``n`` yield distinct values
     up to :func:`domain_size`; finite domains wrap modulo their size.
 

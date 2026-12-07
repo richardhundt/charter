@@ -9,8 +9,8 @@ from typing import Any
 
 import pytest
 
-from flint.adapters.texts import Diagnostics, place_text
-from flint.engine import Engine
+from charter.adapters.texts import Diagnostics, place_text
+from charter.engine import Engine
 from tests.engine.test_problems import GOOD, H, ORDER, START, out, transaction
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -67,8 +67,8 @@ def test_the_sentences_are_outside_the_core() -> None:
     Nothing in the engine, the model, the document reader or the verifier
     imports it, so nothing there can write a sentence of this kind."""
     for package in ("engine", "model", "document", "verifier"):
-        for path in sorted((ROOT / "src" / "flint" / package).rglob("*.py")):
+        for path in sorted((ROOT / "src" / "charter" / package).rglob("*.py")):
             tree = ast.parse(path.read_text(encoding="utf-8"))
             for node in ast.walk(tree):
                 if isinstance(node, ast.ImportFrom):
-                    assert not node.module.startswith(("flint.adapters", "flint.ail")), path
+                    assert not node.module.startswith(("charter.adapters", "charter.ail")), path

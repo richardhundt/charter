@@ -1,6 +1,6 @@
 """The schemas adapter: what a message template asks for, as JSON Schema.
 
-``flint.adapters.schemas`` is the first adapter: a convenience around the
+``charter.adapters.schemas`` is the first adapter: a convenience around the
 core, decided on 2026-11-25 (``docs/founding.md``, "Direction").  The engine
 names what a sender must supply; this writes it as a schema for a form, and
 writes one schema over several message templates for a sender that chooses
@@ -23,14 +23,14 @@ from typing import Any
 
 import pytest
 
-from flint.adapters.schemas import Schemas
-from flint.ail import Charters
-from flint.engine import Engine
-from flint.model.models import Adornment
-from flint.model.protocol import Protocol
-from flint.adapters.json_schema import message_schema
-from flint.model.normal_form import normalize_value
-from flint.verifier.synthetic import synthetic_value
+from charter.adapters.schemas import Schemas
+from charter.ail import Charters
+from charter.engine import Engine
+from charter.model.models import Adornment
+from charter.model.protocol import Protocol
+from charter.adapters.json_schema import message_schema
+from charter.model.normal_form import normalize_value
+from charter.verifier.synthetic import synthetic_value
 from tests.support import schema_validator
 
 ROOT = Path(__file__).parents[2]
@@ -196,21 +196,21 @@ def test_a_template_that_is_not_one_of_this_protocols_is_refused() -> None:
 def test_the_adapter_reads_the_core_and_the_core_does_not_read_it() -> None:
     """What the seam is: the adapter takes the protocol model from the core,
     the message schema from the writer beside it
-    (``flint.adapters.json_schema``), and the message templates as data.  It
+    (``charter.adapters.json_schema``), and the message templates as data.  It
     calls nothing of the engine.  The writer reads the model and nothing
     else.  Nothing in the package imports an adapter."""
-    source = ROOT / "src" / "flint"
+    source = ROOT / "src" / "charter"
     imported = _imports_of_the_package(source / "adapters" / "schemas.py")
     assert imported == {
-        ("flint.model.models", "Adornment"), ("flint.model.models", "MessageDefinition"), ("flint.model.protocol", "Protocol"),
-        ("flint.engine.types", "Template"),     # the shape of a message template, as a typed dictionary
-        ("flint.model.names", "sorted_names"),
-        ("flint.adapters.json_schema", "JSON_SCHEMA_DIALECT"), ("flint.adapters.json_schema", "JsonSchema"),
-        ("flint.adapters.json_schema", "message_schema"),
+        ("charter.model.models", "Adornment"), ("charter.model.models", "MessageDefinition"), ("charter.model.protocol", "Protocol"),
+        ("charter.engine.types", "Template"),     # the shape of a message template, as a typed dictionary
+        ("charter.model.names", "sorted_names"),
+        ("charter.adapters.json_schema", "JSON_SCHEMA_DIALECT"), ("charter.adapters.json_schema", "JsonSchema"),
+        ("charter.adapters.json_schema", "message_schema"),
     }
     writer = _imports_of_the_package(source / "adapters" / "json_schema.py")
     assert {module for module, _ in writer} == {
-        "flint.model.models", "flint.model.names", "flint.model.patterns", "flint.model.protocol", "flint.model.values",
+        "charter.model.models", "charter.model.names", "charter.model.patterns", "charter.model.protocol", "charter.model.values",
     }
     for path in source.rglob("*.py"):
         if "adapters" in path.relative_to(source).parts:
@@ -227,7 +227,7 @@ def _imports_of_the_package(path: Path) -> set[tuple[str, str]]:
     tree = ast.parse(path.read_text())
     return {
         (node.module, alias.name)
-        for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and (node.level or node.module.startswith("flint"))
+        for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and (node.level or node.module.startswith("charter"))
         for alias in node.names
     }
 

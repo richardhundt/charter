@@ -26,8 +26,8 @@ from typing import Any, Callable
 
 import pytest
 
-from flint.ail import Compiler, parse_charter
-from flint.engine import Engine, InvalidOutcome, InvalidRecord
+from charter.ail import Compiler, parse_charter
+from charter.engine import Engine, InvalidOutcome, InvalidRecord
 
 ROOT = Path(__file__).parents[2]
 
@@ -224,7 +224,7 @@ def test_each_rule_of_a_records_form_has_one_check_named_by_its_identifier() -> 
     """``REC-3`` is checked by ``_check_rec_3`` and by no other function, as
     the rules of section 5 are in the model."""
     raised: list[tuple[str, str]] = []
-    for path in sorted((ROOT / "src" / "flint" / "engine").glob("*.py")):
+    for path in sorted((ROOT / "src" / "charter" / "engine").glob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for function in ast.walk(tree):
             if not isinstance(function, ast.FunctionDef):
@@ -297,7 +297,7 @@ def test_a_record_has_one_value_for_an_entry_key_that_a_message_mints() -> None:
 def test_a_role_that_the_protocol_has_not_is_refused_with_its_rule() -> None:
     """The specification's ``TPL-1``: the answer is
     ``{"role": "refused", "rules": ["TPL-1"]}``, and no list of templates."""
-    from flint.engine import UnknownRole
+    from charter.engine import UnknownRole
 
     with pytest.raises(UnknownRole) as refused:
         ENGINE.enabled(_record(LEFT), "nobody")

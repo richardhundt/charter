@@ -20,9 +20,9 @@ from typing import Any
 
 import pytest
 
-from flint.ail import Charters
-from flint.document import ProtocolDocument
-from flint.model.protocol import Protocol
+from charter.ail import Charters
+from charter.document import ProtocolDocument
+from charter.model.protocol import Protocol
 
 ROOT = Path(__file__).parents[2]
 

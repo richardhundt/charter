@@ -1,6 +1,6 @@
 """Runtime validation of JSON values against declared protocol parameter types.
 
-Validates values directly against the model's :class:`~flint.model.models.ParamType`
+Validates values directly against the model's :class:`~charter.model.models.ParamType`
 AST rather than delegating to JSON Schema, reporting structured :class:`Problem`
 diagnostics without prose. Equivalent JSON Schema generation lives in the
 schema adapter and is cross-checked against this module by tests.
@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from typing import Any, TypedDict
 
-from flint.model.models import (
+from charter.model.models import (
     EnumType,
     is_json_value,
     ListType,
@@ -22,9 +22,9 @@ from flint.model.models import (
     Scalar,
     ScalarType,
 )
-from flint.model.names import sorted_names
-from flint.model.patterns import PLAIN_DECIMAL_PATTERN, STRING_PATTERNS, URI_PATTERN
-from flint.model.values import MAX_SAFE_INTEGER, double_of
+from charter.model.names import sorted_names
+from charter.model.patterns import PLAIN_DECIMAL_PATTERN, STRING_PATTERNS, URI_PATTERN
+from charter.model.values import MAX_SAFE_INTEGER, double_of
 
 
 class Problem(TypedDict):
@@ -63,7 +63,7 @@ def _matches(value: Any, regex: re.Pattern[str]) -> bool:
 def has_digits(value: Any, precision: int, scale: int) -> bool:
     """Return whether ``value`` is a valid ``Decimal(precision, scale)`` string.
 
-    Matches the exact language of :func:`flint.model.patterns.digits_pattern`:
+    Matches the exact language of :func:`charter.model.patterns.digits_pattern`:
     a plain decimal with at most ``precision - scale`` integer digits and at
     most ``scale`` fractional digits, requiring ``0`` before the decimal point
     when ``precision == scale`` and forbidding a decimal point when ``scale == 0``.
@@ -138,7 +138,7 @@ def type_problem(value: Any, t: ParamType, at: list[Any]) -> Problem | None:
     * ``Struct`` requires a dict with exact declared field names.
     * ``Enum`` requires one of its declared string values.
     * ``Ref<K>`` requires a valid URI regardless of kind ``K``.
-    * Patterned string scalars must match :data:`flint.model.patterns.STRING_PATTERNS`.
+    * Patterned string scalars must match :data:`charter.model.patterns.STRING_PATTERNS`.
     * ``Integer`` requires an integral double within ±(2^53 − 1); booleans are rejected.
     * ``Decimal`` requires a plain decimal string (never a JSON number),
       enforcing ``(precision, scale)`` bounds when declared.

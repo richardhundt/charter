@@ -1,4 +1,4 @@
-"""Equality of two values (``flint.model.values``), and the rules that use it.
+"""Equality of two values (``charter.model.values``), and the rules that use it.
 
 Decided on 2026-11-25 (``docs/founding.md``): two values are equal when they
 are of the same JSON type and the same value.  The rules as borrowed compared
@@ -18,8 +18,8 @@ from typing import Any
 
 import pytest
 
-from flint.ail import Charters
-from flint.verifier.history import (
+from charter.ail import Charters
+from charter.verifier.history import (
     History,
     Instance,
     Refused,
@@ -31,8 +31,8 @@ from flint.verifier.history import (
     is_enabled,
     tasks,
 )
-from flint.model.protocol import Protocol
-from flint.model.values import among, same_value
+from charter.model.protocol import Protocol
+from charter.model.values import among, same_value
 from tests.support import validate_out_values
 
 
@@ -184,7 +184,7 @@ def test_values_accepted_for_a_message_are_compared_as_they_are_stored() -> None
 
 
 def test_a_refusal_names_a_json_kind_and_never_a_type_of_the_host() -> None:
-    from flint.model.values import kind_of
+    from charter.model.values import kind_of
 
     kinds = [(None, "null"), (True, "a boolean"), (0, "a number"), (1.5, "a number"), ("", "a string"), ([], "a list"), ({}, "an object")]
     for value, kind in kinds:

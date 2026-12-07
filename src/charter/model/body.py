@@ -1,8 +1,8 @@
 """TypedDict definitions for the canonical JSON protocol body.
 
 Describes the JSON structure produced by
-:meth:`flint.model.protocol.Protocol.to_body` and validated by
-:meth:`flint.model.protocol.Protocol.from_body`. Performs no runtime validation.
+:meth:`charter.model.protocol.Protocol.to_body` and validated by
+:meth:`charter.model.protocol.Protocol.from_body`. Performs no runtime validation.
 
 Fields marked ``NotRequired`` are omitted in canonical form when empty, false,
 or undeclared (e.g., false parameter flags, empty ``kinds``/``roleTypes`` lists,

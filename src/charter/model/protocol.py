@@ -4,9 +4,9 @@ Constructing a :class:`Protocol` executes three atomic steps in order:
 
 1. Sorts every component collection into canonical UTF-16 name order.
 2. Validates all specification section 5 and 6 whole-protocol rules, raising
-   :class:`~flint.model.models.RuleBroken` on the first violation.
+   :class:`~charter.model.models.RuleBroken` on the first violation.
 3. Eagerly computes ``content_hash`` as ``sha256:<64 lowercase hex>`` over the
-   RFC 8785 canonical JSON (:func:`flint.model.identity.canonical_json`) of
+   RFC 8785 canonical JSON (:func:`charter.model.identity.canonical_json`) of
    :meth:`Protocol.to_body`.
 
 Computing the hash eagerly at build time guarantees every :class:`Protocol`
@@ -20,10 +20,10 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from flint.model.body import ProtocolBody
-from flint.model.identity import FORM, canonical_json, hash_of
-from flint.model.integrity import KeyIntegrity
-from flint.model.models import (
+from charter.model.body import ProtocolBody
+from charter.model.identity import FORM, canonical_json, hash_of
+from charter.model.integrity import KeyIntegrity
+from charter.model.models import (
     AGENT,
     DOC_4,
     DOC_7,
@@ -44,8 +44,8 @@ from flint.model.models import (
     read_string,
     ref_types,
 )
-from flint.model.names import sorted_by_name, sorted_names
-from flint.model.values import same_value
+from charter.model.names import sorted_by_name, sorted_names
+from charter.model.values import same_value
 
 
 @dataclass(init=False)
@@ -194,7 +194,7 @@ class Protocol:
         """Run all whole-protocol validation checks in specification order, stopping at the first violation.
 
         ``PRO-1`` is the general refusal requirement; ``PRO-4`` (identifier
-        syntax) is checked via :func:`~flint.model.models.check_name`; single-part
+        syntax) is checked via :func:`~charter.model.models.check_name`; single-part
         rules (``PAR-2``–``PAR-6`` and distinct endpoints in ``MSG-1``) are
         checked in component constructors.
         """
@@ -416,7 +416,7 @@ class Protocol:
 
         Every producer of a non-key parameter must carry the same key set (its
         home), and every message mentioning that parameter must carry its home
-        keys. Reports the first violation from :class:`~flint.model.integrity.KeyIntegrity`.
+        keys. Reports the first violation from :class:`~charter.model.integrity.KeyIntegrity`.
         """
         violations = self.key_integrity().violations
         if violations:
@@ -442,7 +442,7 @@ class Protocol:
     # -- Protocol queries --------------------------------------------------------
 
     def key_integrity(self) -> KeyIntegrity:
-        """Return :class:`~flint.model.integrity.KeyIntegrity` (homes and places) for this protocol.
+        """Return :class:`~charter.model.integrity.KeyIntegrity` (homes and places) for this protocol.
 
         Always violation-free because ``MSG-8`` is enforced at construction.
         """

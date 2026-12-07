@@ -24,7 +24,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import CharterError, Charters, parse_charter
+from charter.ail import CharterError, Charters, parse_charter
 
 VECTORS_PATH = Path(__file__).parent / "vectors" / "charter_syntax.json"
 
@@ -186,7 +186,7 @@ def test_the_language_package_loads_nothing_but_the_standard_library() -> None:
 
     root = Path(__file__).parents[2]
     script = (
-        "import sys; import flint.ail; "
+        "import sys; import charter.ail; "
         "print(sorted(name for name, module in sys.modules.items() "
         "if 'site-packages' in (getattr(module, '__file__', None) or '')))"
     )

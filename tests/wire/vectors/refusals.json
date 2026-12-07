@@ -5,11 +5,11 @@
       "name": "the document as it is",
       "document": {
         "head": {
-          "hash": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
+          "hash": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
           "verdicts": [
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -27,7 +27,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -111,11 +111,11 @@
       "name": "one role",
       "document": {
         "head": {
-          "hash": "sha256:91411aa9bf0d425c3172fd22a253cf64f3ca309fbaa6233b153d63ca51bd4b43",
+          "hash": "sha256:c583d25915fee01630b1f52c18474680270c2896f674ae8d4e4170aa4a9c099e",
           "verdicts": [
             {
-              "protocol": "sha256:91411aa9bf0d425c3172fd22a253cf64f3ca309fbaa6233b153d63ca51bd4b43",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:c583d25915fee01630b1f52c18474680270c2896f674ae8d4e4170aa4a9c099e",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -133,7 +133,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -217,11 +217,11 @@
       "name": "no message",
       "document": {
         "head": {
-          "hash": "sha256:f8771cca78d105afe23338b7df3e82f432839fa7fce11d1ec64416c9797163b0",
+          "hash": "sha256:df8d3edf7a56d5b2e69d7ec05ccd3dc78de254256b45a4e2ba737aea3067dfea",
           "verdicts": [
             {
-              "protocol": "sha256:f8771cca78d105afe23338b7df3e82f432839fa7fce11d1ec64416c9797163b0",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:df8d3edf7a56d5b2e69d7ec05ccd3dc78de254256b45a4e2ba737aea3067dfea",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -239,7 +239,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -302,11 +302,11 @@
       "name": "a role declared twice",
       "document": {
         "head": {
-          "hash": "sha256:28a3c538087602d72282ab2d989745d162605f4a6ab9d2ac1ab50b1159ff4489",
+          "hash": "sha256:457c44b77158d768b4fec04e3273b307588e6a8053c9162c9a155332171f2751",
           "verdicts": [
             {
-              "protocol": "sha256:28a3c538087602d72282ab2d989745d162605f4a6ab9d2ac1ab50b1159ff4489",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:457c44b77158d768b4fec04e3273b307588e6a8053c9162c9a155332171f2751",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -324,7 +324,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -415,11 +415,11 @@
       "name": "a parameter declared twice",
       "document": {
         "head": {
-          "hash": "sha256:3623eb9f16e409678663d279729d3823271b96d973f904900074278daf08e4ed",
+          "hash": "sha256:f1c7619b093b720dc8868ae3e635311ea587a0973d8e57c913958f2a1d9f09b9",
           "verdicts": [
             {
-              "protocol": "sha256:3623eb9f16e409678663d279729d3823271b96d973f904900074278daf08e4ed",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:f1c7619b093b720dc8868ae3e635311ea587a0973d8e57c913958f2a1d9f09b9",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -437,7 +437,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -533,11 +533,11 @@
       "name": "a message declared twice",
       "document": {
         "head": {
-          "hash": "sha256:8133b27d5b77c07eef554bd8b93e11fc8a929eea60b9cb37b9d5aea09f137e9c",
+          "hash": "sha256:e7aeddd3bb159f70adfbead64d6d69cc16cdd7a0748f9feba33861940d626bf2",
           "verdicts": [
             {
-              "protocol": "sha256:8133b27d5b77c07eef554bd8b93e11fc8a929eea60b9cb37b9d5aea09f137e9c",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:e7aeddd3bb159f70adfbead64d6d69cc16cdd7a0748f9feba33861940d626bf2",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -555,7 +555,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -655,11 +655,11 @@
       "name": "a kind whose name begins with a digit",
       "document": {
         "head": {
-          "hash": "sha256:e616876ab164bd4f6a6736f35fd9d9a16b65b8544ad45a88b9868e628f449b1b",
+          "hash": "sha256:81fa7aa8df15b6b197b9fb10837f6bbc45b5170ffcf64b17007559afc2f32448",
           "verdicts": [
             {
-              "protocol": "sha256:e616876ab164bd4f6a6736f35fd9d9a16b65b8544ad45a88b9868e628f449b1b",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:81fa7aa8df15b6b197b9fb10837f6bbc45b5170ffcf64b17007559afc2f32448",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -677,7 +677,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -765,11 +765,11 @@
       "name": "a role of a type that is not declared",
       "document": {
         "head": {
-          "hash": "sha256:a5361b773f9f2b99ba8dfa6ca4d02d10628695f6555d299297f6e06def665dfb",
+          "hash": "sha256:d004986fdf77924a33900a2419ec96ad4c5c9fb9fa38cce9763c26562f21553b",
           "verdicts": [
             {
-              "protocol": "sha256:a5361b773f9f2b99ba8dfa6ca4d02d10628695f6555d299297f6e06def665dfb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:d004986fdf77924a33900a2419ec96ad4c5c9fb9fa38cce9763c26562f21553b",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -787,7 +787,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -874,11 +874,11 @@
       "name": "a role type declared twice",
       "document": {
         "head": {
-          "hash": "sha256:6195718ffd4341ac3996d369e66582ee1b8e69aaf5520bbb7697cd41b3056ace",
+          "hash": "sha256:9c10757a5ac6f2216c9753859a8e29aec396cdd7e154895a15b8d83e72fe1062",
           "verdicts": [
             {
-              "protocol": "sha256:6195718ffd4341ac3996d369e66582ee1b8e69aaf5520bbb7697cd41b3056ace",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:9c10757a5ac6f2216c9753859a8e29aec396cdd7e154895a15b8d83e72fe1062",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -896,7 +896,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -987,11 +987,11 @@
       "name": "a role type named Agent",
       "document": {
         "head": {
-          "hash": "sha256:38be59aee4275e75e04e6f93872e2afa62b7c9f4142d408178ba1f46392a736e",
+          "hash": "sha256:39255d240856f51ef3947a91bb8e422328aaf6a7f15fdc8e6f2a1a50ffa431c7",
           "verdicts": [
             {
-              "protocol": "sha256:38be59aee4275e75e04e6f93872e2afa62b7c9f4142d408178ba1f46392a736e",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:39255d240856f51ef3947a91bb8e422328aaf6a7f15fdc8e6f2a1a50ffa431c7",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -1009,7 +1009,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -1101,11 +1101,11 @@
       "name": "a role type that extends one that is not declared",
       "document": {
         "head": {
-          "hash": "sha256:ca93642363d7281dde584d43a3b5a7c6be6ccc2c2fce6e62a6321679773d45c0",
+          "hash": "sha256:5e7f634e9f7f5e29b2a4a8e37d464907f18b41d65e1c73e3fedecf863343c6d2",
           "verdicts": [
             {
-              "protocol": "sha256:ca93642363d7281dde584d43a3b5a7c6be6ccc2c2fce6e62a6321679773d45c0",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e7f634e9f7f5e29b2a4a8e37d464907f18b41d65e1c73e3fedecf863343c6d2",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -1123,7 +1123,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -1210,11 +1210,11 @@
       "name": "a role type that extends itself",
       "document": {
         "head": {
-          "hash": "sha256:2c12a592e50b765b296b2579431aae53d7eb3bbfed386711a9001a85fa26b821",
+          "hash": "sha256:4bab9ecf78032460c7f2ba3c8ffa5d2bfb2e24235b11085c89f489e7340f2c77",
           "verdicts": [
             {
-              "protocol": "sha256:2c12a592e50b765b296b2579431aae53d7eb3bbfed386711a9001a85fa26b821",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:4bab9ecf78032460c7f2ba3c8ffa5d2bfb2e24235b11085c89f489e7340f2c77",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -1232,7 +1232,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -1319,11 +1319,11 @@
       "name": "no key",
       "document": {
         "head": {
-          "hash": "sha256:281edbd7bd315ae1eb18da6483b5a13a1179c29f009104f5c2a0b34e805f47da",
+          "hash": "sha256:3e77c19b63bada7c1b77c0a3346ee3cd29fa111a89b9d8029f7b72028d4015bd",
           "verdicts": [
             {
-              "protocol": "sha256:281edbd7bd315ae1eb18da6483b5a13a1179c29f009104f5c2a0b34e805f47da",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:3e77c19b63bada7c1b77c0a3346ee3cd29fa111a89b9d8029f7b72028d4015bd",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -1341,7 +1341,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -1429,11 +1429,11 @@
       "name": "a private key",
       "document": {
         "head": {
-          "hash": "sha256:4769e36beb0f0bd19f313591f10ead3d90a04502917370d46fc6c1ac0932ba57",
+          "hash": "sha256:5626b6948d8a8b1ab4606a684199785834abb172dc95a0381fef1548010bb916",
           "verdicts": [
             {
-              "protocol": "sha256:4769e36beb0f0bd19f313591f10ead3d90a04502917370d46fc6c1ac0932ba57",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5626b6948d8a8b1ab4606a684199785834abb172dc95a0381fef1548010bb916",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -1451,7 +1451,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -1539,11 +1539,11 @@
       "name": "a nilable key",
       "document": {
         "head": {
-          "hash": "sha256:a5c1f90154ba3a39e2b24cb236247b3f73723a3608bef72400b0aa217f020c91",
+          "hash": "sha256:d89105176317ee4a28146bd5221767e7466ad478a0c0ba7a52fa96f6a5bc85be",
           "verdicts": [
             {
-              "protocol": "sha256:a5c1f90154ba3a39e2b24cb236247b3f73723a3608bef72400b0aa217f020c91",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:d89105176317ee4a28146bd5221767e7466ad478a0c0ba7a52fa96f6a5bc85be",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -1561,7 +1561,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -1649,11 +1649,11 @@
       "name": "a key of an optional type",
       "document": {
         "head": {
-          "hash": "sha256:38e0d66c412a5d7692e6b67660645b77adb4bad66cfd3dc495855bbdd02d66e1",
+          "hash": "sha256:e305480a637e6c1d0d6b89017a7aee86ab7b6498295e283342bc403f5399a9a7",
           "verdicts": [
             {
-              "protocol": "sha256:38e0d66c412a5d7692e6b67660645b77adb4bad66cfd3dc495855bbdd02d66e1",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:e305480a637e6c1d0d6b89017a7aee86ab7b6498295e283342bc403f5399a9a7",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -1671,7 +1671,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -1761,11 +1761,11 @@
       "name": "a personal key",
       "document": {
         "head": {
-          "hash": "sha256:601eaa3caaebeb2e35e1c57523687e872edd41c8df67de94c4525b1300f583e7",
+          "hash": "sha256:e1fc6e9d75d8beab5950ef8b363a20f58778befc8d6a7577c466029b970bbdb8",
           "verdicts": [
             {
-              "protocol": "sha256:601eaa3caaebeb2e35e1c57523687e872edd41c8df67de94c4525b1300f583e7",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:e1fc6e9d75d8beab5950ef8b363a20f58778befc8d6a7577c466029b970bbdb8",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -1783,7 +1783,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -1871,11 +1871,11 @@
       "name": "a nilable private parameter",
       "document": {
         "head": {
-          "hash": "sha256:8f619079ee00b3117ce8da7c9dddcf0b4d8159aec6ae950a4862c94a76e7bc52",
+          "hash": "sha256:e4daf071c567ef729afc02bac3839c2b6062196439a2e1683ee913f5f9f85666",
           "verdicts": [
             {
-              "protocol": "sha256:8f619079ee00b3117ce8da7c9dddcf0b4d8159aec6ae950a4862c94a76e7bc52",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:e4daf071c567ef729afc02bac3839c2b6062196439a2e1683ee913f5f9f85666",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -1893,7 +1893,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -1982,11 +1982,11 @@
       "name": "a nilable external parameter",
       "document": {
         "head": {
-          "hash": "sha256:67115828561cc6732c3607457fe7e68392fafae5427f184dbcbd2e7d7ba2ea6e",
+          "hash": "sha256:2893f9b69b30e3a810017d36bc231a69e57d1fdc7d86436b7ba201ac6efba7ba",
           "verdicts": [
             {
-              "protocol": "sha256:67115828561cc6732c3607457fe7e68392fafae5427f184dbcbd2e7d7ba2ea6e",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:2893f9b69b30e3a810017d36bc231a69e57d1fdc7d86436b7ba201ac6efba7ba",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -2004,7 +2004,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -2094,11 +2094,11 @@
       "name": "an external parameter and no external key",
       "document": {
         "head": {
-          "hash": "sha256:210035a2cff9207ce69bd0fb3d564ec9abc5c3aa7da876bef672da2d590ed8cd",
+          "hash": "sha256:3aa944e168f95507d04b6444c37ddf7353e1b87b82aa4e14b471709c35751daf",
           "verdicts": [
             {
-              "protocol": "sha256:210035a2cff9207ce69bd0fb3d564ec9abc5c3aa7da876bef672da2d590ed8cd",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:3aa944e168f95507d04b6444c37ddf7353e1b87b82aa4e14b471709c35751daf",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -2116,7 +2116,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -2204,11 +2204,11 @@
       "name": "a parameter marked with a role that is not one",
       "document": {
         "head": {
-          "hash": "sha256:94e8bd9c7d32b0b889154cbc150a4da003ff0e7415ddc4557c57c68f8e5422a5",
+          "hash": "sha256:e32f41145c68245e592af13afcdf8b7e91163f674fcd2fb621874272eb688659",
           "verdicts": [
             {
-              "protocol": "sha256:94e8bd9c7d32b0b889154cbc150a4da003ff0e7415ddc4557c57c68f8e5422a5",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:e32f41145c68245e592af13afcdf8b7e91163f674fcd2fb621874272eb688659",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -2226,7 +2226,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -2314,11 +2314,11 @@
       "name": "a sender that is not a role",
       "document": {
         "head": {
-          "hash": "sha256:77c2feca7b0c10e094d157d76f4eeb3ccbc49aeff7170f418f5e4d5088689ca6",
+          "hash": "sha256:6e26e95fe1ffc16fe44696c96b613b09bc27c86f20644af4a9767ea942374b89",
           "verdicts": [
             {
-              "protocol": "sha256:77c2feca7b0c10e094d157d76f4eeb3ccbc49aeff7170f418f5e4d5088689ca6",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:6e26e95fe1ffc16fe44696c96b613b09bc27c86f20644af4a9767ea942374b89",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -2336,7 +2336,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -2423,11 +2423,11 @@
       "name": "a sender that is the receiver",
       "document": {
         "head": {
-          "hash": "sha256:83de8734c42512e4d402c76f799bb2bb0b51c28b6d756914a9151c23a8609941",
+          "hash": "sha256:ed69faa60c9d592a4ee7abc920d74ad51d2c3fb69e9c5b73570328bc6e82e74b",
           "verdicts": [
             {
-              "protocol": "sha256:83de8734c42512e4d402c76f799bb2bb0b51c28b6d756914a9151c23a8609941",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:ed69faa60c9d592a4ee7abc920d74ad51d2c3fb69e9c5b73570328bc6e82e74b",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -2445,7 +2445,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -2532,11 +2532,11 @@
       "name": "a message with a parameter the protocol has not",
       "document": {
         "head": {
-          "hash": "sha256:9a90bba14ec0a2b98ac457c4e8f887fd1eb2cf43631c2472d57c3c60915b724d",
+          "hash": "sha256:1f61e2b368d1a126bdf5e1804745babb0c5baf227bfcc8c8e8a1a69f0478b043",
           "verdicts": [
             {
-              "protocol": "sha256:9a90bba14ec0a2b98ac457c4e8f887fd1eb2cf43631c2472d57c3c60915b724d",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:1f61e2b368d1a126bdf5e1804745babb0c5baf227bfcc8c8e8a1a69f0478b043",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -2554,7 +2554,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -2642,11 +2642,11 @@
       "name": "a parameter twice under one adornment",
       "document": {
         "head": {
-          "hash": "sha256:d35bf880dc0b807b524a72a265a103d4ff3cc000adedd108d61dc23e02b8f88c",
+          "hash": "sha256:d0380260c9a3aa4a69f85b983282c54399f2c911ff343130f19315bfbef19e42",
           "verdicts": [
             {
-              "protocol": "sha256:d35bf880dc0b807b524a72a265a103d4ff3cc000adedd108d61dc23e02b8f88c",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:d0380260c9a3aa4a69f85b983282c54399f2c911ff343130f19315bfbef19e42",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -2664,7 +2664,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -2752,11 +2752,11 @@
       "name": "a parameter under two adornments",
       "document": {
         "head": {
-          "hash": "sha256:62d7acfb8e60ac5476700070b16cf117a8e547583e9b858a87aec9069f226e7d",
+          "hash": "sha256:51715183ae88ac4a9cd4fc6849f460d7dbf7ca192ff0e76bf5d57710d3fa4620",
           "verdicts": [
             {
-              "protocol": "sha256:62d7acfb8e60ac5476700070b16cf117a8e547583e9b858a87aec9069f226e7d",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:51715183ae88ac4a9cd4fc6849f460d7dbf7ca192ff0e76bf5d57710d3fa4620",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -2774,7 +2774,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -2864,11 +2864,11 @@
       "name": "a message that carries no key",
       "document": {
         "head": {
-          "hash": "sha256:ff63b49ba68fed34ec63884527db9fd8151f609d94dd499ec627a9fd66e30de9",
+          "hash": "sha256:53a1828eeb535cbe9833ca6169f48c0514bf7caac9df0041ccef588ce1b189aa",
           "verdicts": [
             {
-              "protocol": "sha256:ff63b49ba68fed34ec63884527db9fd8151f609d94dd499ec627a9fd66e30de9",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:53a1828eeb535cbe9833ca6169f48c0514bf7caac9df0041ccef588ce1b189aa",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -2886,7 +2886,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -2974,11 +2974,11 @@
       "name": "a key adorned nil",
       "document": {
         "head": {
-          "hash": "sha256:c4194da7f4558da35409ab4f89f590b7f2c5fe20eb2a64a0d0cf56b8470bfded",
+          "hash": "sha256:35f99628ded6d9e30ccf48d8f1b5887c0da9cec5f2042b67dbe2438ffc9b4720",
           "verdicts": [
             {
-              "protocol": "sha256:c4194da7f4558da35409ab4f89f590b7f2c5fe20eb2a64a0d0cf56b8470bfded",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:35f99628ded6d9e30ccf48d8f1b5887c0da9cec5f2042b67dbe2438ffc9b4720",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -2996,7 +2996,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -3085,11 +3085,11 @@
       "name": "an external key adorned out",
       "document": {
         "head": {
-          "hash": "sha256:a7269404f7bfc3d680d9cf03a4f5dc900fbacbcf75fc8aa20dd7003aaffee093",
+          "hash": "sha256:2bfb564280f13ad4ba6e655a7d3e6a1e43377edd80c438f2ce8ce2af8cd74c72",
           "verdicts": [
             {
-              "protocol": "sha256:a7269404f7bfc3d680d9cf03a4f5dc900fbacbcf75fc8aa20dd7003aaffee093",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:2bfb564280f13ad4ba6e655a7d3e6a1e43377edd80c438f2ce8ce2af8cd74c72",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -3107,7 +3107,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -3194,11 +3194,11 @@
       "name": "a parameter that no message adorns out",
       "document": {
         "head": {
-          "hash": "sha256:4f68e9e07194bf0218dcae3006336038192ae576a9ab1b7417b53a3386cfa4ca",
+          "hash": "sha256:e9172046b9cc71a7bde137936cdbe064635485620984a3d60edc51850e1e15c7",
           "verdicts": [
             {
-              "protocol": "sha256:4f68e9e07194bf0218dcae3006336038192ae576a9ab1b7417b53a3386cfa4ca",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:e9172046b9cc71a7bde137936cdbe064635485620984a3d60edc51850e1e15c7",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -3216,7 +3216,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -3302,11 +3302,11 @@
       "name": "a message that reads a parameter without a key of its home",
       "document": {
         "head": {
-          "hash": "sha256:1208bc425ce2531eb22c32b7412ac18815b2ffe4767333190c9d6bb95ac5e0d2",
+          "hash": "sha256:7482fab4a8911a78e8921cd66dd3de5e8193f81c28d12caaebfd6a2d0dfe42fc",
           "verdicts": [
             {
-              "protocol": "sha256:1208bc425ce2531eb22c32b7412ac18815b2ffe4767333190c9d6bb95ac5e0d2",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:7482fab4a8911a78e8921cd66dd3de5e8193f81c28d12caaebfd6a2d0dfe42fc",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -3324,7 +3324,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -3422,11 +3422,11 @@
       "name": "a parameter that two messages produce under different keys",
       "document": {
         "head": {
-          "hash": "sha256:d7ecc0cdcec35d12a1e65f62c363e29418f543c90a891a13655c646fea956a44",
+          "hash": "sha256:1b5d5b63a1e8562a04aab7541e86771f3eff12f30f7953126a97dd1943ed7554",
           "verdicts": [
             {
-              "protocol": "sha256:d7ecc0cdcec35d12a1e65f62c363e29418f543c90a891a13655c646fea956a44",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:1b5d5b63a1e8562a04aab7541e86771f3eff12f30f7953126a97dd1943ed7554",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -3444,7 +3444,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -3542,11 +3542,11 @@
       "name": "a message without an entry key",
       "document": {
         "head": {
-          "hash": "sha256:071fa21ca3791ce5c053c2412d313b6c3b80b34c4eb10d373148c8a2e247265d",
+          "hash": "sha256:987a638c7d329055407fb82064a815cd5440074bbae386cd81d6d9f4b984fb86",
           "verdicts": [
             {
-              "protocol": "sha256:071fa21ca3791ce5c053c2412d313b6c3b80b34c4eb10d373148c8a2e247265d",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:987a638c7d329055407fb82064a815cd5440074bbae386cd81d6d9f4b984fb86",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -3564,7 +3564,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -3660,11 +3660,11 @@
       "name": "a body with a member that the form does not have",
       "document": {
         "head": {
-          "hash": "sha256:58995ce87def2fb7d6d4ff0d913ac152d88fccbdd0b147b9fa850219d5575b0f",
+          "hash": "sha256:290fcc1a79fa61b1d3c3fff5479dc44463622086f89ee5e6f4f45c7c7591af17",
           "verdicts": [
             {
-              "protocol": "sha256:58995ce87def2fb7d6d4ff0d913ac152d88fccbdd0b147b9fa850219d5575b0f",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:290fcc1a79fa61b1d3c3fff5479dc44463622086f89ee5e6f4f45c7c7591af17",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -3682,7 +3682,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -3770,11 +3770,11 @@
       "name": "a parameter whose key is the number 1",
       "document": {
         "head": {
-          "hash": "sha256:a164109f53974b5a3c9c9b542e5a94b73ff2a4ba727063a3c5373bd737247b83",
+          "hash": "sha256:df37a5d53eadc5d8fe62a620adf518619d3cedbe27fcd25d1e6e73425fe8322a",
           "verdicts": [
             {
-              "protocol": "sha256:a164109f53974b5a3c9c9b542e5a94b73ff2a4ba727063a3c5373bd737247b83",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:df37a5d53eadc5d8fe62a620adf518619d3cedbe27fcd25d1e6e73425fe8322a",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -3792,7 +3792,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -3879,11 +3879,11 @@
       "name": "a type written with kind",
       "document": {
         "head": {
-          "hash": "sha256:b9ef1e89754f2e8afebf50a5c56ebb72d458d11cfb3a50ae86357e34f9d59820",
+          "hash": "sha256:b439a004ebf635854639ab4d5aba9a3fc4945ae7b6de587b5f02894ffec00111",
           "verdicts": [
             {
-              "protocol": "sha256:b9ef1e89754f2e8afebf50a5c56ebb72d458d11cfb3a50ae86357e34f9d59820",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:b439a004ebf635854639ab4d5aba9a3fc4945ae7b6de587b5f02894ffec00111",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -3901,7 +3901,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -3988,11 +3988,11 @@
       "name": "a body that is not in the order of names",
       "document": {
         "head": {
-          "hash": "sha256:f0dc8e3299570e089cd8e00d5aa1f52b27a71970c08c83b34c71682c5a357aba",
+          "hash": "sha256:821253eac7296b80e9aa0ebe9543436305ded976327b9c4506d67e83b21bed90",
           "verdicts": [
             {
-              "protocol": "sha256:f0dc8e3299570e089cd8e00d5aa1f52b27a71970c08c83b34c71682c5a357aba",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:821253eac7296b80e9aa0ebe9543436305ded976327b9c4506d67e83b21bed90",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -4010,7 +4010,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -4097,11 +4097,11 @@
       "name": "a mark written as false",
       "document": {
         "head": {
-          "hash": "sha256:3798a92a1c076a7fe3f6c05e233395954ecbf47a60ce5777db5e68e643fe6abc",
+          "hash": "sha256:2fc8579c53629ef41e225e5c8f4d2c058004ee0168633432366f253b8a472ed0",
           "verdicts": [
             {
-              "protocol": "sha256:3798a92a1c076a7fe3f6c05e233395954ecbf47a60ce5777db5e68e643fe6abc",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:2fc8579c53629ef41e225e5c8f4d2c058004ee0168633432366f253b8a472ed0",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -4119,7 +4119,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -4207,11 +4207,11 @@
       "name": "a scalar that is not one",
       "document": {
         "head": {
-          "hash": "sha256:5e4ef89d29302083e12fe132e83ba4e961bcd41a7a8d939fb430570b13f75715",
+          "hash": "sha256:363f239aabe7ef0c33abaeaf25cd250933f82c44544c75ad6d0e05dc9e7976ee",
           "verdicts": [
             {
-              "protocol": "sha256:5e4ef89d29302083e12fe132e83ba4e961bcd41a7a8d939fb430570b13f75715",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:363f239aabe7ef0c33abaeaf25cd250933f82c44544c75ad6d0e05dc9e7976ee",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -4229,7 +4229,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -4316,11 +4316,11 @@
       "name": "a decimal whose scale is more than its precision",
       "document": {
         "head": {
-          "hash": "sha256:50e4790b7eda2371c305e9f227706b232b928fe24dec6125038e4aebcc9aa557",
+          "hash": "sha256:24c938a9db32337b8577a0ddde4f733639e2f01acead0baca28eb10b368fc6ca",
           "verdicts": [
             {
-              "protocol": "sha256:50e4790b7eda2371c305e9f227706b232b928fe24dec6125038e4aebcc9aa557",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:24c938a9db32337b8577a0ddde4f733639e2f01acead0baca28eb10b368fc6ca",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -4338,7 +4338,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -4427,11 +4427,11 @@
       "name": "a string that declares digits",
       "document": {
         "head": {
-          "hash": "sha256:f06d5730a7eff6012f4bccaca400d8932aef57ecb74e1bf884008812dc54f8b4",
+          "hash": "sha256:1229e5d9ffbd2e5af44ffc71cd0998a1de7356b521592bba1421ec237dd82ec7",
           "verdicts": [
             {
-              "protocol": "sha256:f06d5730a7eff6012f4bccaca400d8932aef57ecb74e1bf884008812dc54f8b4",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:1229e5d9ffbd2e5af44ffc71cd0998a1de7356b521592bba1421ec237dd82ec7",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -4449,7 +4449,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -4538,11 +4538,11 @@
       "name": "a struct with one field twice",
       "document": {
         "head": {
-          "hash": "sha256:6b08822197367aa1558fe18a91e33a87c9d80d8139b539a74c792c7ad82f582d",
+          "hash": "sha256:d69f29af5d78825d9688824212576071615691f04288c6a72fd0c368a91f41d9",
           "verdicts": [
             {
-              "protocol": "sha256:6b08822197367aa1558fe18a91e33a87c9d80d8139b539a74c792c7ad82f582d",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:d69f29af5d78825d9688824212576071615691f04288c6a72fd0c368a91f41d9",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -4560,7 +4560,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -4662,11 +4662,11 @@
       "name": "an enumeration with no value",
       "document": {
         "head": {
-          "hash": "sha256:17af604b3e5b163ca892a91d2395cf9a3328366a93a60e26a286e0f4750a4148",
+          "hash": "sha256:be261a9e61448e76d2fdba5689bb5ba37bc91cc24c668e548be29c5c257d480f",
           "verdicts": [
             {
-              "protocol": "sha256:17af604b3e5b163ca892a91d2395cf9a3328366a93a60e26a286e0f4750a4148",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:be261a9e61448e76d2fdba5689bb5ba37bc91cc24c668e548be29c5c257d480f",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -4684,7 +4684,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -4771,11 +4771,11 @@
       "name": "an enumeration with one value twice",
       "document": {
         "head": {
-          "hash": "sha256:19bdf1528700a36722bb3ce2f88cd53f8d4ba8a39c385fae711347f2f6505444",
+          "hash": "sha256:b86f78a0f5666090ec4f7f980db5b08b40676a8c50a62df21de75fdc279412e5",
           "verdicts": [
             {
-              "protocol": "sha256:19bdf1528700a36722bb3ce2f88cd53f8d4ba8a39c385fae711347f2f6505444",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:b86f78a0f5666090ec4f7f980db5b08b40676a8c50a62df21de75fdc279412e5",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -4793,7 +4793,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -4883,11 +4883,11 @@
       "name": "a reference to a kind that is not declared",
       "document": {
         "head": {
-          "hash": "sha256:c37504a82e5adbc69040857b524551817814084e2f338dd456fb866c076d43aa",
+          "hash": "sha256:47407b301665ec53095feccb21e34d3371eb52db00d150513b92af5882401b2f",
           "verdicts": [
             {
-              "protocol": "sha256:c37504a82e5adbc69040857b524551817814084e2f338dd456fb866c076d43aa",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:47407b301665ec53095feccb21e34d3371eb52db00d150513b92af5882401b2f",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -4905,7 +4905,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -4989,11 +4989,11 @@
       "name": "a kind declared twice",
       "document": {
         "head": {
-          "hash": "sha256:fb5b3d67cf4797ed9bdba3f70bb4baa3812906f63cf20e55356b602cec5ffdd9",
+          "hash": "sha256:07c5f3c91c56296f7475e398e576e2effb8ebe254040454b1fa91d24ea089037",
           "verdicts": [
             {
-              "protocol": "sha256:fb5b3d67cf4797ed9bdba3f70bb4baa3812906f63cf20e55356b602cec5ffdd9",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:07c5f3c91c56296f7475e398e576e2effb8ebe254040454b1fa91d24ea089037",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -5011,7 +5011,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -5099,11 +5099,11 @@
       "name": "a document with a member that the form does not have",
       "document": {
         "head": {
-          "hash": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
+          "hash": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
           "verdicts": [
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -5121,7 +5121,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -5212,8 +5212,8 @@
           "hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
           "verdicts": [
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -5231,7 +5231,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -5318,11 +5318,11 @@
       "name": "entries of a role type that the body does not declare",
       "document": {
         "head": {
-          "hash": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
+          "hash": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
           "verdicts": [
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -5345,7 +5345,7 @@
           }
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -5432,11 +5432,11 @@
       "name": "an instruction that is a number",
       "document": {
         "head": {
-          "hash": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
+          "hash": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
           "verdicts": [
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -5457,7 +5457,7 @@
           }
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -5544,11 +5544,11 @@
       "name": "a parameter that is listed with no annotation",
       "document": {
         "head": {
-          "hash": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
+          "hash": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
           "verdicts": [
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -5569,7 +5569,7 @@
           }
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -5656,11 +5656,11 @@
       "name": "a second verdict that is about another protocol",
       "document": {
         "head": {
-          "hash": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
+          "hash": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
           "verdicts": [
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -5677,7 +5677,7 @@
             },
             {
               "protocol": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
-              "verifier": "flint-reference/0.1",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -5695,7 +5695,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -5782,11 +5782,11 @@
       "name": "a second verdict with a member that a verdict does not have",
       "document": {
         "head": {
-          "hash": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
+          "hash": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
           "verdicts": [
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -5802,8 +5802,8 @@
               }
             },
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -5822,7 +5822,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -5909,11 +5909,11 @@
       "name": "a second verdict whose verifier is a number",
       "document": {
         "head": {
-          "hash": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
+          "hash": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
           "verdicts": [
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -5929,7 +5929,7 @@
               }
             },
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
               "verifier": 7,
               "budget": 3000,
               "safe": {
@@ -5948,7 +5948,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -6035,11 +6035,11 @@
       "name": "a second verdict whose budget has a fraction",
       "document": {
         "head": {
-          "hash": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
+          "hash": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
           "verdicts": [
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -6055,8 +6055,8 @@
               }
             },
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000.5,
               "safe": {
                 "shown": true,
@@ -6074,7 +6074,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -6161,11 +6161,11 @@
       "name": "a second verdict whose budget is less than zero",
       "document": {
         "head": {
-          "hash": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
+          "hash": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
           "verdicts": [
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -6181,8 +6181,8 @@
               }
             },
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": -5,
               "safe": {
                 "shown": true,
@@ -6200,7 +6200,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -6287,11 +6287,11 @@
       "name": "a second verdict that shows safety and names no check",
       "document": {
         "head": {
-          "hash": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
+          "hash": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
           "verdicts": [
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -6307,8 +6307,8 @@
               }
             },
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true
@@ -6323,7 +6323,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -6410,11 +6410,11 @@
       "name": "a second verdict whose completion is another word",
       "document": {
         "head": {
-          "hash": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
+          "hash": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
           "verdicts": [
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -6430,8 +6430,8 @@
               }
             },
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -6446,7 +6446,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -6533,11 +6533,11 @@
       "name": "a second verdict that says proved and names no check",
       "document": {
         "head": {
-          "hash": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
+          "hash": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
           "verdicts": [
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -6553,8 +6553,8 @@
               }
             },
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -6569,7 +6569,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -6656,11 +6656,11 @@
       "name": "a second verdict that says proved and names a check as one string",
       "document": {
         "head": {
-          "hash": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
+          "hash": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
           "verdicts": [
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -6676,8 +6676,8 @@
               }
             },
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -6693,7 +6693,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -6780,10 +6780,10 @@
       "name": "a head with no verdict",
       "document": {
         "head": {
-          "hash": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb"
+          "hash": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6"
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -6870,11 +6870,11 @@
       "name": "a head whose one verdict does not show the protocol safe",
       "document": {
         "head": {
-          "hash": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
+          "hash": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
           "verdicts": [
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": false
@@ -6889,7 +6889,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -6976,11 +6976,11 @@
       "name": "a second verdict that does not show the protocol safe",
       "document": {
         "head": {
-          "hash": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
+          "hash": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
           "verdicts": [
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -6996,8 +6996,8 @@
               }
             },
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": false
@@ -7012,7 +7012,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -7096,11 +7096,11 @@
       "name": "a verdict whose completion is not established",
       "document": {
         "head": {
-          "hash": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
+          "hash": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
           "verdicts": [
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -7115,7 +7115,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -7199,11 +7199,11 @@
       "name": "a verdict with a budget written with a fraction of zero",
       "document": {
         "head": {
-          "hash": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
+          "hash": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
           "verdicts": [
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000.0,
               "safe": {
                 "shown": true,
@@ -7221,7 +7221,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -7305,11 +7305,11 @@
       "name": "a verdict with a budget of zero",
       "document": {
         "head": {
-          "hash": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
+          "hash": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
           "verdicts": [
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 0,
               "safe": {
                 "shown": true,
@@ -7327,7 +7327,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -7411,11 +7411,11 @@
       "name": "a verdict with other members inside safe and completes",
       "document": {
         "head": {
-          "hash": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
+          "hash": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
           "verdicts": [
             {
-              "protocol": "sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb",
-              "verifier": "flint-reference/0.1",
+              "protocol": "sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6",
+              "verifier": "charter-reference/0.1",
               "budget": 3000,
               "safe": {
                 "shown": true,
@@ -7435,7 +7435,7 @@
           ]
         },
         "body": {
-          "form": "flint.protocol/1",
+          "form": "charter.protocol/1",
           "name": "Review",
           "roles": [
             {
@@ -7517,7 +7517,7 @@
     },
     {
       "name": "a text that is not JSON",
-      "text": "{\"head\": {\"hash\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verdicts\": [{\"protocol\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}",
+      "text": "{\"head\": {\"hash\": \"sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6\", \"verdicts\": [{\"protocol\": \"sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6\", \"verifier\": \"charter-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"charter.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}",
       "answer": "refused",
       "breaks": [
         "DOC-1"
@@ -7525,7 +7525,7 @@
     },
     {
       "name": "a text with a member written twice",
-      "text": "{\"head\": {}, \"head\": {\"hash\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verdicts\": [{\"protocol\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}}",
+      "text": "{\"head\": {}, \"head\": {\"hash\": \"sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6\", \"verdicts\": [{\"protocol\": \"sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6\", \"verifier\": \"charter-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"charter.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}}",
       "answer": "refused",
       "breaks": [
         "DOC-2"
@@ -7533,7 +7533,7 @@
     },
     {
       "name": "a text with a member written twice inside the body",
-      "text": "{\"head\": {\"hash\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verdicts\": [{\"protocol\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}}",
+      "text": "{\"head\": {\"hash\": \"sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6\", \"verdicts\": [{\"protocol\": \"sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6\", \"verifier\": \"charter-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"charter.protocol/1\", \"form\": \"charter.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}}",
       "answer": "refused",
       "breaks": [
         "DOC-2"
@@ -7541,7 +7541,7 @@
     },
     {
       "name": "a text with the word NaN",
-      "text": "{\"head\": {\"hash\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verdicts\": [{\"protocol\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}, \"more\": NaN}",
+      "text": "{\"head\": {\"hash\": \"sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6\", \"verdicts\": [{\"protocol\": \"sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6\", \"verifier\": \"charter-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"charter.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}, \"more\": NaN}",
       "answer": "refused",
       "breaks": [
         "DOC-1",
@@ -7551,7 +7551,7 @@
     },
     {
       "name": "a text with the word Infinity",
-      "text": "{\"head\": {\"hash\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verdicts\": [{\"protocol\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}, \"more\": Infinity}",
+      "text": "{\"head\": {\"hash\": \"sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6\", \"verdicts\": [{\"protocol\": \"sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6\", \"verifier\": \"charter-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"charter.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}, \"more\": Infinity}",
       "answer": "refused",
       "breaks": [
         "DOC-1",
@@ -7561,7 +7561,7 @@
     },
     {
       "name": "a text with the word -Infinity",
-      "text": "{\"head\": {\"hash\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verdicts\": [{\"protocol\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}, \"more\": -Infinity}",
+      "text": "{\"head\": {\"hash\": \"sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6\", \"verdicts\": [{\"protocol\": \"sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6\", \"verifier\": \"charter-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"charter.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}, \"more\": -Infinity}",
       "answer": "refused",
       "breaks": [
         "DOC-1",
@@ -7571,7 +7571,7 @@
     },
     {
       "name": "a text with a number that no double holds",
-      "text": "{\"head\": {\"hash\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verdicts\": [{\"protocol\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}, \"more\": 1e400}",
+      "text": "{\"head\": {\"hash\": \"sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6\", \"verdicts\": [{\"protocol\": \"sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6\", \"verifier\": \"charter-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"charter.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}, \"more\": 1e400}",
       "answer": "refused",
       "breaks": [
         "DOC-3",
@@ -7580,7 +7580,7 @@
     },
     {
       "name": "a text with half of a surrogate pair in the head",
-      "text": "{\"head\": {\"hash\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verdicts\": [{\"protocol\": \"sha256:67e02f3f83b8003aed08663c0b562bd0fe004567932df076ed4e844c19dccccb\", \"verifier\": \"flint\\ud800-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}}",
+      "text": "{\"head\": {\"hash\": \"sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6\", \"verdicts\": [{\"protocol\": \"sha256:5e379d53cb289eff3f4f9abd4253ae2049ae127b5e684684bf48f6e771327ba6\", \"verifier\": \"charter\\ud800-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"charter.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}}",
       "answer": "refused",
       "breaks": [
         "DOC-4"
@@ -7588,7 +7588,7 @@
     },
     {
       "name": "a text with half of a surrogate pair in the body",
-      "text": "{\"head\": {\"hash\": \"sha256:523bbf7abf0a7461bbf5275337751f0781f9555e668e1d755bd3b75dd1a6f2e2\", \"verdicts\": [{\"protocol\": \"sha256:523bbf7abf0a7461bbf5275337751f0781f9555e668e1d755bd3b75dd1a6f2e2\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"enum\", \"values\": [\"r\\ud800ed\"]}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}}",
+      "text": "{\"head\": {\"hash\": \"sha256:6a774982501dc77dbed7cd2ebd8247108b46db302335ac70183aaf7247508d5f\", \"verdicts\": [{\"protocol\": \"sha256:6a774982501dc77dbed7cd2ebd8247108b46db302335ac70183aaf7247508d5f\", \"verifier\": \"charter-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"charter.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"enum\", \"values\": [\"r\\ud800ed\"]}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}}",
       "answer": "refused",
       "breaks": [
         "CONF-4",
@@ -7599,12 +7599,12 @@
     },
     {
       "name": "a text nested 64 deep",
-      "text": "{\"head\": {\"hash\": \"sha256:09ddfe46cd65bcdf528382f1b59039cbe32c4be4d5018ce181b2b55f7d03bb69\", \"verdicts\": [{\"protocol\": \"sha256:09ddfe46cd65bcdf528382f1b59039cbe32c4be4d5018ce181b2b55f7d03bb69\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"list\", \"item\": {\"type\": \"list\", \"item\": {\"type\": \"scalar\", \"name\": \"String\"}}}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}}",
+      "text": "{\"head\": {\"hash\": \"sha256:26e63ed7fc90cddc7b7fc51c2794eb57b2b110b24b1451ae01281997d39a2d7c\", \"verdicts\": [{\"protocol\": \"sha256:26e63ed7fc90cddc7b7fc51c2794eb57b2b110b24b1451ae01281997d39a2d7c\", \"verifier\": \"charter-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"charter.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"list\", \"item\": {\"type\": \"list\", \"item\": {\"type\": \"scalar\", \"name\": \"String\"}}}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}}",
       "answer": "accepted"
     },
     {
       "name": "a text nested 65 deep",
-      "text": "{\"head\": {\"hash\": \"sha256:77926f7f2fd709a1556c7eed84a058ac684f06f8aa0448b694b61538c1831c0e\", \"verdicts\": [{\"protocol\": \"sha256:77926f7f2fd709a1556c7eed84a058ac684f06f8aa0448b694b61538c1831c0e\", \"verifier\": \"flint-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"flint.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}}",
+      "text": "{\"head\": {\"hash\": \"sha256:1afd1ab0581449d3201f1c0b6ad31a92ff35f347728d9a826a0a25e35ffe2a26\", \"verdicts\": [{\"protocol\": \"sha256:1afd1ab0581449d3201f1c0b6ad31a92ff35f347728d9a826a0a25e35ffe2a26\", \"verifier\": \"charter-reference/0.1\", \"budget\": 3000, \"safe\": {\"shown\": true, \"by\": [\"transfer\"]}, \"completes\": {\"verdict\": \"proved\", \"by\": [\"one enactment\"]}}]}, \"body\": {\"form\": \"charter.protocol/1\", \"name\": \"Review\", \"roles\": [{\"name\": \"author\", \"type\": \"Human\"}, {\"name\": \"reviewer\", \"type\": \"Agent\"}], \"parameters\": [{\"name\": \"draft\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"ref\", \"of\": \"Draft\"}}, {\"name\": \"id\", \"is\": \"out\", \"key\": true, \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}, {\"name\": \"verdict\", \"is\": \"out\", \"key\": false, \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"struct\", \"fields\": [{\"name\": \"f\", \"type\": {\"type\": \"scalar\", \"name\": \"String\"}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]}}], \"messages\": [{\"name\": \"Decide\", \"sender\": \"reviewer\", \"receiver\": \"author\", \"in\": [\"draft\", \"id\"], \"out\": [\"verdict\"], \"nil\": []}, {\"name\": \"Submit\", \"sender\": \"author\", \"receiver\": \"reviewer\", \"in\": [], \"out\": [\"draft\", \"id\"], \"nil\": []}], \"roleTypes\": [{\"name\": \"Human\", \"extends\": \"Agent\"}], \"kinds\": [\"Draft\"]}}",
       "answer": "refused",
       "breaks": [
         "DOC-5"

@@ -13,8 +13,8 @@ from typing import Any
 
 import pytest
 
-from flint.ail import Charters
-from flint.engine import Engine, PROBLEMS
+from charter.ail import Charters
+from charter.engine import Engine, PROBLEMS
 
 ORDER = Charters().compile("""protocol Order {
   roles { a: Agent; b: Agent; }

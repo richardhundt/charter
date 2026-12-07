@@ -15,9 +15,9 @@ from typing import Any
 
 import pytest
 
-from flint.ail import Charters
-from flint.model.protocol import Protocol
-from flint.verifier.rounds import Basis, Breach, Rounds, rounds
+from charter.ail import Charters
+from charter.model.protocol import Protocol
+from charter.verifier.rounds import Basis, Breach, Rounds, rounds
 
 ROOT = Path(__file__).parents[2]
 VECTORS = json.loads((Path(__file__).parent / "vectors" / "rounds.json").read_text())
@@ -136,6 +136,6 @@ def test_a_number_is_for_one_entry_key(case: dict[str, Any]) -> None:
 def test_the_module_reads_the_model_only() -> None:
     """No history, search, engine or verifier: only the model, and the size of
     a type from ``synthetic``."""
-    source = (ROOT / "src/flint/verifier/rounds.py").read_text()
-    imports = [line.split()[1] for line in source.splitlines() if line.startswith(("from flint", "import flint", "from ."))]
-    assert imports == ["flint.model.models", "flint.model.protocol", "flint.verifier.synthetic"]
+    source = (ROOT / "src/charter/verifier/rounds.py").read_text()
+    imports = [line.split()[1] for line in source.splitlines() if line.startswith(("from charter", "import charter", "from ."))]
+    assert imports == ["charter.model.models", "charter.model.protocol", "charter.verifier.synthetic"]

@@ -1,4 +1,4 @@
-"""A protocol as a document (``flint.document``): a head and a body.
+"""A protocol as a document (``charter.document``): a head and a body.
 
 Decided on 2026-11-24 (``docs/founding.md``, "The language"): the protocol
 document has a head and a body.  The body is the canonical form the hash is
@@ -27,12 +27,12 @@ from typing import Any
 
 import pytest
 
-from flint.ail import Charters
-from flint.document import ProtocolDocument
-from flint.ail import Charters
-from flint.model.identity import FORM
-from flint.model.protocol import Protocol
-from flint.model.models import RuleBroken
+from charter.ail import Charters
+from charter.document import ProtocolDocument
+from charter.ail import Charters
+from charter.model.identity import FORM
+from charter.model.protocol import Protocol
+from charter.model.models import RuleBroken
 
 ROOT = Path(__file__).parents[2]
 
@@ -520,8 +520,8 @@ def test_the_loader_from_text_refuses_what_a_loader_must() -> None:
     """``CONF-4`` of the specification, from the text of a document: no safe
     verdict, a member written twice, and a word that is not JSON are each
     refused by the one function."""
-    from flint.document import load_text
-    from flint.verifier.verdict import verdict
+    from charter.document import load_text
+    from charter.verifier.verdict import verdict
 
     protocol = Charters().compile(GOOD)["P"]
     with pytest.raises(RuleBroken, match="is not shown safe: its document holds no verdict"):
@@ -540,12 +540,12 @@ def test_the_loader_from_text_refuses_what_a_loader_must() -> None:
 
 def test_the_document_reader_imports_the_model_and_nothing_of_the_verifier_or_the_language() -> None:
     """The loader is a conformance class and the verifier is not.  So the
-    document reader, with the form of a verdict (``flint.document.verdict``),
+    document reader, with the form of a verdict (``charter.document.verdict``),
     reads the model and nothing else of the project: a loader can be read,
     and ported, without the verifier and without the language."""
     import ast
 
-    folder = ROOT / "src" / "flint" / "document"
+    folder = ROOT / "src" / "charter" / "document"
     files = sorted(folder.glob("*.py"))
     assert [f.name for f in files] == ["__init__.py", "document.py", "loader.py", "types.py", "verdict.py"]
     packages: set[str] = set()
@@ -554,11 +554,11 @@ def test_the_document_reader_imports_the_model_and_nothing_of_the_verifier_or_th
         for node in ast.walk(tree):
             if isinstance(node, ast.ImportFrom):
                 assert not node.level, "the document reader names what it imports in full"
-                if node.module.startswith("flint"):
+                if node.module.startswith("charter"):
                     packages.add(".".join(node.module.split(".")[:2]))
             elif isinstance(node, ast.Import):
-                assert not [a.name for a in node.names if a.name.startswith("flint")]
-    assert packages == {"flint.model", "flint.document"}
+                assert not [a.name for a in node.names if a.name.startswith("charter")]
+    assert packages == {"charter.model", "charter.document"}
 
 
 def test_loading_the_document_reader_loads_no_module_of_the_verifier() -> None:
@@ -568,8 +568,8 @@ def test_loading_the_document_reader_loads_no_module_of_the_verifier() -> None:
     import sys
 
     script = (
-        "import sys; import flint.document; "
-        "print(sorted(m for m in sys.modules if m.startswith(('flint.verifier', 'flint.ail', 'flint.engine', 'flint.adapters'))))"
+        "import sys; import charter.document; "
+        "print(sorted(m for m in sys.modules if m.startswith(('charter.verifier', 'charter.ail', 'charter.engine', 'charter.adapters'))))"
     )
     done = subprocess.run(
         [sys.executable, "-B", "-c", script], capture_output=True, text=True, timeout=60,

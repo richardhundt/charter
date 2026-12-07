@@ -15,9 +15,9 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
-from flint.model.identity import string_text
-from flint.document.types import Entry, HeadContent
-from flint.model.models import (
+from charter.model.identity import string_text
+from charter.document.types import Entry, HeadContent
+from charter.model.models import (
     AGENT,
     Adornment,
     EnumType,
@@ -31,9 +31,9 @@ from flint.model.models import (
     ScalarType,
     StructType,
 )
-from flint.model.protocol import Protocol
-from flint.ail.errors import CannotPrint
-from flint.ail.grammar import ANNOTATION_KEYWORD, KIND_KEYWORD
+from charter.model.protocol import Protocol
+from charter.ail.errors import CannotPrint
+from charter.ail.grammar import ANNOTATION_KEYWORD, KIND_KEYWORD
 
 
 def describe_type(t: ParamType) -> str:
@@ -107,7 +107,7 @@ class Printer:
 
     Normalized composite protocols (spec section 16) contain namespaced names
     such as ``collect.Submit`` that have no charter declaration syntax;
-    :meth:`text` rejects them with :class:`~flint.ail.errors.CannotPrint`.
+    :meth:`text` rejects them with :class:`~charter.ail.errors.CannotPrint`.
 
     Attributes:
         protocol: Canonical protocol model to print.

@@ -2,7 +2,7 @@
   "description": "Calls of the functions of an engine and the answer to each (CONF-2; the specification, sections 9 and 10). A vector names a protocol of this file, a function (outcome, next record, templates, done, received), the inputs of the function and the answer. An engine passes a vector when its answer is equal to 'answer' as JSON values. Where 'answer' is the word 'refused', 'breaks' lists every rule that the input breaks, and an engine passes when it refuses the input and names one or more of those rules and no other. 'rules' lists the rules that the vector tests.",
   "protocols": {
     "Race": {
-      "form": "flint.protocol/1",
+      "form": "charter.protocol/1",
       "name": "Race",
       "roles": [
         {
@@ -199,7 +199,7 @@
       ]
     },
     "Chain": {
-      "form": "flint.protocol/1",
+      "form": "charter.protocol/1",
       "name": "Chain",
       "roles": [
         {
@@ -313,7 +313,7 @@
       ]
     },
     "Desk": {
-      "form": "flint.protocol/1",
+      "form": "charter.protocol/1",
       "name": "Desk",
       "roles": [
         {
@@ -456,7 +456,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -475,7 +475,7 @@
         "extra": 1
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Right",
         "keys": {
           "id": "R-1"
@@ -498,7 +498,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "entry": {},
         "cells": [
           {
@@ -513,7 +513,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Right",
         "keys": {
           "id": "R-1"
@@ -536,7 +536,7 @@
       "protocol": "Race",
       "function": "done",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -585,7 +585,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Right",
         "keys": {
           "id": "R-1"
@@ -608,7 +608,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {},
         "entry": {},
         "cells": [
@@ -624,7 +624,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Right",
         "keys": {
           "id": "R-1"
@@ -647,7 +647,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1",
           "other": 1
@@ -666,7 +666,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Right",
         "keys": {
           "id": "R-1"
@@ -689,7 +689,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -697,7 +697,7 @@
         "cells": {}
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Right",
         "keys": {
           "id": "R-1"
@@ -720,7 +720,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -740,7 +740,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Right",
         "keys": {
           "id": "R-1"
@@ -763,7 +763,7 @@
       "protocol": "Chain",
       "function": "done",
       "record": {
-        "protocol": "sha256:f42ed6afb57a8038b81ea6f44b59538a091958e83ab2e69e9c6bbf65dd78047b",
+        "protocol": "sha256:a1ef18d26b43391e1a4d2671f948cda809612de21e23e02eb9dd559cd7cca2b3",
         "seed": {},
         "entry": {},
         "cells": [
@@ -793,7 +793,7 @@
       "function": "templates",
       "role": "a",
       "record": {
-        "protocol": "sha256:f42ed6afb57a8038b81ea6f44b59538a091958e83ab2e69e9c6bbf65dd78047b",
+        "protocol": "sha256:a1ef18d26b43391e1a4d2671f948cda809612de21e23e02eb9dd559cd7cca2b3",
         "seed": {},
         "entry": {
           "id": "C-1"
@@ -814,7 +814,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -833,7 +833,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Right",
         "keys": {
           "id": "R-1"
@@ -856,7 +856,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -874,7 +874,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Right",
         "keys": {
           "id": "R-1"
@@ -897,7 +897,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -916,7 +916,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Right",
         "keys": {
           "id": "R-1"
@@ -939,7 +939,7 @@
       "protocol": "Race",
       "function": "done",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -985,7 +985,7 @@
       "protocol": "Race",
       "function": "done",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -1033,7 +1033,7 @@
       "function": "templates",
       "role": "seller",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -1066,7 +1066,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -1091,7 +1091,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Right",
         "keys": {
           "id": "R-1"
@@ -1114,7 +1114,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -1130,7 +1130,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Right",
         "keys": {
           "id": "R-1"
@@ -1153,7 +1153,7 @@
       "protocol": "Desk",
       "function": "done",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -1185,7 +1185,7 @@
       "protocol": "Chain",
       "function": "done",
       "record": {
-        "protocol": "sha256:f42ed6afb57a8038b81ea6f44b59538a091958e83ab2e69e9c6bbf65dd78047b",
+        "protocol": "sha256:a1ef18d26b43391e1a4d2671f948cda809612de21e23e02eb9dd559cd7cca2b3",
         "seed": {},
         "entry": {
           "id": "C-1"
@@ -1235,7 +1235,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -1254,7 +1254,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Right",
         "keys": {
           "id": "R-1"
@@ -1277,7 +1277,7 @@
       "protocol": "Race",
       "function": "done",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -1331,7 +1331,7 @@
       "protocol": "Race",
       "function": "done",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -1367,7 +1367,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -1386,7 +1386,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Right",
         "keys": {
           "id": "R-1"
@@ -1409,7 +1409,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -1436,7 +1436,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Right",
         "keys": {
           "id": "R-1"
@@ -1459,7 +1459,7 @@
       "protocol": "Race",
       "function": "received",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -1478,7 +1478,7 @@
         ]
       },
       "sent": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Right",
         "keys": {
           "id": "R-1"
@@ -1502,7 +1502,7 @@
       "protocol": "Race",
       "function": "templates",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -1524,7 +1524,7 @@
       "protocol": "Race",
       "function": "done",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {},
         "entry": {},
         "cells": [
@@ -1553,7 +1553,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -1594,7 +1594,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -1612,7 +1612,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Right",
         "out": {
           "p": "x"
@@ -1646,7 +1646,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -1690,7 +1690,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -1708,7 +1708,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Nope",
         "keys": {},
         "out": {}
@@ -1734,7 +1734,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -1752,7 +1752,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Right",
         "keys": [],
         "out": {
@@ -1783,7 +1783,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -1801,7 +1801,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Count",
         "keys": {
           "id": 7,
@@ -1862,7 +1862,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -1880,7 +1880,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Count",
         "keys": {
           "id": "R-1"
@@ -1915,7 +1915,7 @@
       "protocol": "Chain",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:f42ed6afb57a8038b81ea6f44b59538a091958e83ab2e69e9c6bbf65dd78047b",
+        "protocol": "sha256:a1ef18d26b43391e1a4d2671f948cda809612de21e23e02eb9dd559cd7cca2b3",
         "seed": {},
         "entry": {
           "id": "C-1"
@@ -1933,7 +1933,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:f42ed6afb57a8038b81ea6f44b59538a091958e83ab2e69e9c6bbf65dd78047b",
+        "protocol": "sha256:a1ef18d26b43391e1a4d2671f948cda809612de21e23e02eb9dd559cd7cca2b3",
         "message": "Quote",
         "keys": {
           "id": "C-1"
@@ -1967,7 +1967,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -1985,7 +1985,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Count",
         "keys": {
           "id": "R-1"
@@ -2021,7 +2021,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -2044,7 +2044,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Count",
         "keys": {
           "id": "R-1"
@@ -2068,7 +2068,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -2091,7 +2091,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Count",
         "keys": {
           "id": "R-1"
@@ -2116,7 +2116,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -2134,7 +2134,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Right",
         "keys": {
           "id": "R-2"
@@ -2161,7 +2161,7 @@
       "protocol": "Chain",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:f42ed6afb57a8038b81ea6f44b59538a091958e83ab2e69e9c6bbf65dd78047b",
+        "protocol": "sha256:a1ef18d26b43391e1a4d2671f948cda809612de21e23e02eb9dd559cd7cca2b3",
         "seed": {},
         "entry": {
           "id": "C-1"
@@ -2179,7 +2179,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:f42ed6afb57a8038b81ea6f44b59538a091958e83ab2e69e9c6bbf65dd78047b",
+        "protocol": "sha256:a1ef18d26b43391e1a4d2671f948cda809612de21e23e02eb9dd559cd7cca2b3",
         "message": "Ask",
         "keys": {},
         "out": {
@@ -2206,7 +2206,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -2229,7 +2229,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Count",
         "keys": {
           "id": "R-2"
@@ -2260,7 +2260,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -2268,7 +2268,7 @@
         "cells": []
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Round",
         "keys": {
           "id": "R-1"
@@ -2296,7 +2296,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -2319,7 +2319,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Count",
         "keys": {
           "id": "R-1"
@@ -2353,7 +2353,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -2388,7 +2388,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Close",
         "keys": {
           "id": "R-1",
@@ -2417,7 +2417,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -2449,7 +2449,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Close",
         "keys": {
           "id": "R-1",
@@ -2482,7 +2482,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -2500,7 +2500,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Right",
         "keys": {
           "id": "R-1"
@@ -2530,7 +2530,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -2548,7 +2548,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Right",
         "keys": {
           "id": "R-1"
@@ -2578,7 +2578,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -2601,7 +2601,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Tally",
         "keys": {
           "id": "R-1"
@@ -2642,7 +2642,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -2674,7 +2674,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Right",
         "keys": {
           "id": "R-1"
@@ -2712,7 +2712,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -2744,7 +2744,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Lap",
         "keys": {
           "id": "R-1"
@@ -2773,7 +2773,7 @@
       "protocol": "Race",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -2805,7 +2805,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "message": "Round",
         "keys": {
           "id": "R-1"
@@ -2836,7 +2836,7 @@
       "protocol": "Desk",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -2856,7 +2856,7 @@
         ]
       },
       "transaction": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "message": "Echo",
         "keys": {
           "id": "D-1"
@@ -2885,7 +2885,7 @@
       "protocol": "Desk",
       "function": "outcome",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -2894,7 +2894,7 @@
         "cells": []
       },
       "transaction": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "message": "Echo",
         "keys": {
           "id": "D-1"
@@ -2925,7 +2925,7 @@
       "protocol": "Race",
       "function": "next record",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -2960,7 +2960,7 @@
         "out": {}
       },
       "answer": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -3001,7 +3001,7 @@
       "protocol": "Chain",
       "function": "next record",
       "record": {
-        "protocol": "sha256:f42ed6afb57a8038b81ea6f44b59538a091958e83ab2e69e9c6bbf65dd78047b",
+        "protocol": "sha256:a1ef18d26b43391e1a4d2671f948cda809612de21e23e02eb9dd559cd7cca2b3",
         "seed": {},
         "entry": {
           "id": "C-1"
@@ -3033,7 +3033,7 @@
         }
       },
       "answer": {
-        "protocol": "sha256:f42ed6afb57a8038b81ea6f44b59538a091958e83ab2e69e9c6bbf65dd78047b",
+        "protocol": "sha256:a1ef18d26b43391e1a4d2671f948cda809612de21e23e02eb9dd559cd7cca2b3",
         "seed": {},
         "entry": {
           "id": "C-1"
@@ -3071,7 +3071,7 @@
       "protocol": "Chain",
       "function": "next record",
       "record": {
-        "protocol": "sha256:f42ed6afb57a8038b81ea6f44b59538a091958e83ab2e69e9c6bbf65dd78047b",
+        "protocol": "sha256:a1ef18d26b43391e1a4d2671f948cda809612de21e23e02eb9dd559cd7cca2b3",
         "seed": {},
         "entry": {},
         "cells": []
@@ -3088,7 +3088,7 @@
         }
       },
       "answer": {
-        "protocol": "sha256:f42ed6afb57a8038b81ea6f44b59538a091958e83ab2e69e9c6bbf65dd78047b",
+        "protocol": "sha256:a1ef18d26b43391e1a4d2671f948cda809612de21e23e02eb9dd559cd7cca2b3",
         "seed": {},
         "entry": {
           "id": "C-1"
@@ -3115,7 +3115,7 @@
       "protocol": "Race",
       "function": "next record",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -3159,7 +3159,7 @@
         "out": {}
       },
       "answer": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -3209,7 +3209,7 @@
       "protocol": "Race",
       "function": "next record",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -3238,7 +3238,7 @@
         }
       },
       "answer": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -3265,7 +3265,7 @@
       "protocol": "Race",
       "function": "next record",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -3295,7 +3295,7 @@
         ]
       },
       "answer": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -3321,7 +3321,7 @@
       "protocol": "Desk",
       "function": "next record",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -3343,7 +3343,7 @@
         }
       },
       "answer": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -3372,7 +3372,7 @@
       "protocol": "Desk",
       "function": "next record",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -3405,7 +3405,7 @@
         }
       },
       "answer": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -3434,7 +3434,7 @@
       "protocol": "Race",
       "function": "templates",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -3467,7 +3467,7 @@
       "protocol": "Race",
       "function": "templates",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -3477,7 +3477,7 @@
       "role": "a",
       "answer": [
         {
-          "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+          "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
           "message": "Count",
           "keys": {
             "id": "R-1"
@@ -3489,7 +3489,7 @@
           ]
         },
         {
-          "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+          "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
           "message": "Left",
           "keys": {
             "id": "R-1"
@@ -3510,7 +3510,7 @@
       "protocol": "Race",
       "function": "templates",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -3530,7 +3530,7 @@
       "role": "c",
       "answer": [
         {
-          "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+          "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
           "message": "Round",
           "keys": {
             "id": "R-1"
@@ -3553,7 +3553,7 @@
       "protocol": "Race",
       "function": "templates",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -3596,7 +3596,7 @@
       "role": "a",
       "answer": [
         {
-          "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+          "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
           "message": "Close",
           "keys": {
             "id": "R-1",
@@ -3608,7 +3608,7 @@
           ]
         },
         {
-          "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+          "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
           "message": "Close",
           "keys": {
             "id": "R-1",
@@ -3629,7 +3629,7 @@
       "protocol": "Race",
       "function": "templates",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -3648,7 +3648,7 @@
       "protocol": "Chain",
       "function": "templates",
       "record": {
-        "protocol": "sha256:f42ed6afb57a8038b81ea6f44b59538a091958e83ab2e69e9c6bbf65dd78047b",
+        "protocol": "sha256:a1ef18d26b43391e1a4d2671f948cda809612de21e23e02eb9dd559cd7cca2b3",
         "seed": {},
         "entry": {},
         "cells": []
@@ -3656,7 +3656,7 @@
       "role": "a",
       "answer": [
         {
-          "protocol": "sha256:f42ed6afb57a8038b81ea6f44b59538a091958e83ab2e69e9c6bbf65dd78047b",
+          "protocol": "sha256:a1ef18d26b43391e1a4d2671f948cda809612de21e23e02eb9dd559cd7cca2b3",
           "message": "Ask",
           "keys": {},
           "in": {},
@@ -3675,7 +3675,7 @@
       "protocol": "Chain",
       "function": "templates",
       "record": {
-        "protocol": "sha256:f42ed6afb57a8038b81ea6f44b59538a091958e83ab2e69e9c6bbf65dd78047b",
+        "protocol": "sha256:a1ef18d26b43391e1a4d2671f948cda809612de21e23e02eb9dd559cd7cca2b3",
         "seed": {},
         "entry": {
           "id": "C-1"
@@ -3703,7 +3703,7 @@
       "protocol": "Desk",
       "function": "templates",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -3725,7 +3725,7 @@
       "role": "clerk",
       "answer": [
         {
-          "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+          "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
           "message": "Echo",
           "keys": {
             "id": "D-1"
@@ -3737,7 +3737,7 @@
           "supply": []
         },
         {
-          "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+          "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
           "message": "Offer",
           "keys": {
             "id": "D-1"
@@ -3759,7 +3759,7 @@
       "protocol": "Desk",
       "function": "templates",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -3778,7 +3778,7 @@
       "protocol": "Race",
       "function": "done",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -3810,7 +3810,7 @@
       "protocol": "Race",
       "function": "done",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -3854,7 +3854,7 @@
       "protocol": "Race",
       "function": "done",
       "record": {
-        "protocol": "sha256:957ebc0dd8359ade9ae26c8ab53a203e1c8111c762c814ddbcf399fa3ab66f3d",
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
         "seed": {
           "id": "R-1"
         },
@@ -3907,7 +3907,7 @@
       "protocol": "Chain",
       "function": "done",
       "record": {
-        "protocol": "sha256:f42ed6afb57a8038b81ea6f44b59538a091958e83ab2e69e9c6bbf65dd78047b",
+        "protocol": "sha256:a1ef18d26b43391e1a4d2671f948cda809612de21e23e02eb9dd559cd7cca2b3",
         "seed": {},
         "entry": {},
         "cells": []
@@ -3922,7 +3922,7 @@
       "protocol": "Chain",
       "function": "done",
       "record": {
-        "protocol": "sha256:f42ed6afb57a8038b81ea6f44b59538a091958e83ab2e69e9c6bbf65dd78047b",
+        "protocol": "sha256:a1ef18d26b43391e1a4d2671f948cda809612de21e23e02eb9dd559cd7cca2b3",
         "seed": {},
         "entry": {
           "id": "C-1"
@@ -3972,7 +3972,7 @@
       "protocol": "Chain",
       "function": "done",
       "record": {
-        "protocol": "sha256:f42ed6afb57a8038b81ea6f44b59538a091958e83ab2e69e9c6bbf65dd78047b",
+        "protocol": "sha256:a1ef18d26b43391e1a4d2671f948cda809612de21e23e02eb9dd559cd7cca2b3",
         "seed": {},
         "entry": {
           "id": "C-1"
@@ -4033,7 +4033,7 @@
       "protocol": "Chain",
       "function": "done",
       "record": {
-        "protocol": "sha256:f42ed6afb57a8038b81ea6f44b59538a091958e83ab2e69e9c6bbf65dd78047b",
+        "protocol": "sha256:a1ef18d26b43391e1a4d2671f948cda809612de21e23e02eb9dd559cd7cca2b3",
         "seed": {},
         "entry": {
           "id": "C-1"
@@ -4073,7 +4073,7 @@
       "protocol": "Desk",
       "function": "received",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -4082,7 +4082,7 @@
         "cells": []
       },
       "sent": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "message": "Ask",
         "keys": {
           "id": "D-1"
@@ -4117,7 +4117,7 @@
       "protocol": "Desk",
       "function": "received",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -4126,7 +4126,7 @@
         "cells": []
       },
       "sent": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "message": "Tell",
         "keys": {
           "id": "D-1"
@@ -4160,7 +4160,7 @@
       "protocol": "Desk",
       "function": "received",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -4179,7 +4179,7 @@
         ]
       },
       "sent": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "message": "Ask",
         "keys": {
           "id": "D-1"
@@ -4203,7 +4203,7 @@
       "protocol": "Desk",
       "function": "received",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -4224,7 +4224,7 @@
         ]
       },
       "sent": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "message": "Quote",
         "keys": {
           "id": "D-1"
@@ -4249,7 +4249,7 @@
       "protocol": "Desk",
       "function": "received",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -4258,7 +4258,7 @@
         "cells": []
       },
       "sent": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "message": "Ask",
         "keys": {
           "id": "D-2"
@@ -4290,7 +4290,7 @@
       "protocol": "Desk",
       "function": "received",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -4299,7 +4299,7 @@
         "cells": []
       },
       "sent": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "message": "Ask",
         "keys": {
           "id": "D-1"
@@ -4331,7 +4331,7 @@
       "protocol": "Desk",
       "function": "received",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -4340,7 +4340,7 @@
         "cells": []
       },
       "sent": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "message": "Ask",
         "keys": {
           "id": "D-2"
@@ -4374,7 +4374,7 @@
       "protocol": "Desk",
       "function": "received",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -4393,7 +4393,7 @@
         ]
       },
       "sent": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "message": "Ask",
         "keys": {
           "id": "D-2"
@@ -4425,7 +4425,7 @@
       "protocol": "Desk",
       "function": "received",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -4446,7 +4446,7 @@
         ]
       },
       "sent": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "message": "Offer",
         "keys": {
           "id": "D-1"
@@ -4480,7 +4480,7 @@
       "protocol": "Desk",
       "function": "received",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -4501,7 +4501,7 @@
         ]
       },
       "sent": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "message": "Offer",
         "keys": {
           "id": "D-1"
@@ -4535,7 +4535,7 @@
       "protocol": "Desk",
       "function": "received",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -4555,7 +4555,7 @@
         ]
       },
       "sent": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "message": "Ask",
         "keys": {
           "id": "D-1"
@@ -4589,7 +4589,7 @@
       "protocol": "Desk",
       "function": "received",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -4608,7 +4608,7 @@
         ]
       },
       "sent": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "message": "Quote",
         "keys": {
           "id": "D-1"
@@ -4643,7 +4643,7 @@
       "protocol": "Desk",
       "function": "received",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -4666,7 +4666,7 @@
         ]
       },
       "sent": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "message": "Ask",
         "keys": {
           "id": "D-1"
@@ -4691,7 +4691,7 @@
       "protocol": "Desk",
       "function": "received",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -4719,7 +4719,7 @@
       "protocol": "Desk",
       "function": "received",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -4728,7 +4728,7 @@
         "cells": []
       },
       "sent": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "message": "Ask",
         "keys": {
           "id": "D-1"
@@ -4764,7 +4764,7 @@
       "protocol": "Desk",
       "function": "received",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -4805,7 +4805,7 @@
       "protocol": "Desk",
       "function": "received",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -4814,7 +4814,7 @@
         "cells": []
       },
       "sent": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "message": "Nope",
         "keys": {
           "id": "D-1"
@@ -4848,7 +4848,7 @@
       "protocol": "Desk",
       "function": "received",
       "record": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "seed": {
           "id": "D-1",
           "limit": 10
@@ -4857,7 +4857,7 @@
         "cells": []
       },
       "sent": {
-        "protocol": "sha256:b75fbc84195ed5f0a4fe8c2e7050f13b2912be31276661fedeff4ce7843d890e",
+        "protocol": "sha256:c3b8bd451a0c52365575d4c4e192742db18baba72f85ba7d4dd0c7bdb8555daa",
         "message": "Quote",
         "keys": {
           "id": 7,

@@ -5,7 +5,7 @@ review's M2).  A body is read by ``Protocol.from_body`` and the
 ``from_body`` of each part of a protocol.  Before one of them makes a value
 of the model, it checks that each member is of the JSON kind the form gives
 it: a string, ``true`` or ``false``, a whole number, a list, an object
-(the functions ``read_...`` of :mod:`flint.model.models`).  A member of
+(the functions ``read_...`` of :mod:`charter.model.models`).  A member of
 another kind is refused there, in the words of JSON.  No constructor is
 handed one.
 
@@ -32,10 +32,10 @@ from typing import Any
 
 import pytest
 
-from flint.ail import Charters
-from flint.document import check, ProtocolDocument
-from flint.model.models import RuleBroken
-from flint.model.protocol import Protocol
+from charter.ail import Charters
+from charter.document import check, ProtocolDocument
+from charter.model.models import RuleBroken
+from charter.model.protocol import Protocol
 
 CHARTER = """\
 kind Zebra;

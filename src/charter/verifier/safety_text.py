@@ -2,14 +2,14 @@
 
 When a protocol is not proved safe, the reference verifier verdict records a
 single-sentence diagnostic under ``safe.under_lost``
-(:mod:`flint.verifier.verdict`). :func:`safety_text` formats that diagnostic
+(:mod:`charter.verifier.verdict`). :func:`safety_text` formats that diagnostic
 and :func:`rounds_text` formats per-key round counts.
 
 Note:
-    Prior to 2026-11-30 these helpers resided in ``flint.verifier.verify``,
+    Prior to 2026-11-30 these helpers resided in ``charter.verifier.verify``,
     which also produced a structural-findings report (unreachable messages,
     unused roles, potentially known ``nil`` parameters, choices leaving outputs
-    unbound) alongside ``flint.verifier.analysis``. Because Flint verdicts did
+    unbound) alongside ``charter.verifier.analysis``. Because Charter verdicts did
     not consume that report, both modules were removed; commit ``62e4247`` is
     the last revision containing them.
 """
@@ -18,9 +18,9 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from flint.verifier.history import INITIAL
-from flint.verifier.rounds import Broken
-from flint.verifier.search import Reason, Safety, SafetyBy, Searched, Verdict, bindings_text, run_text
+from charter.verifier.history import INITIAL
+from charter.verifier.rounds import Broken
+from charter.verifier.search import Reason, Safety, SafetyBy, Searched, Verdict, bindings_text, run_text
 
 
 def rounds_text(counts: Sequence[int], keys: Sequence[str]) -> str:
@@ -100,8 +100,8 @@ def safety_text(safety: Safety, keys: tuple[str, ...], *, max_states: int) -> st
     """Format a LoST safety verdict as a single diagnostic sentence.
 
     Args:
-        safety: Safety verdict produced by :func:`flint.verifier.search.verdicts`.
-        keys: Protocol round keys (:func:`~flint.verifier.rounds.round_keys`).
+        safety: Safety verdict produced by :func:`charter.verifier.search.verdicts`.
+        keys: Protocol round keys (:func:`~charter.verifier.rounds.round_keys`).
         max_states: State or candidate-support budget used during verification.
 
     Returns:

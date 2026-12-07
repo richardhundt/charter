@@ -15,15 +15,15 @@ from pathlib import Path
 
 import pytest
 
-from flint.ail import Charters
-from flint.verifier.constraints.answers import Answers
-from flint.verifier.constraints.autonomy import Disturbance, disturbance
-from flint.verifier.constraints.histories import Walk
-from flint.verifier.constraints.machine import Covered, Machine, ReplayError, Uncovered, coverage
-from flint.verifier.constraints.safety import safety
-from flint.verifier.constraints.sets import Budget, Sets
-from flint.model.models import Adornment
-from flint.model.protocol import Protocol
+from charter.ail import Charters
+from charter.verifier.constraints.answers import Answers
+from charter.verifier.constraints.autonomy import Disturbance, disturbance
+from charter.verifier.constraints.histories import Walk
+from charter.verifier.constraints.machine import Covered, Machine, ReplayError, Uncovered, coverage
+from charter.verifier.constraints.safety import safety
+from charter.verifier.constraints.sets import Budget, Sets
+from charter.model.models import Adornment
+from charter.model.protocol import Protocol
 
 ROOT = Path(__file__).parents[2]
 HERE = Path(__file__).parent / "vectors"

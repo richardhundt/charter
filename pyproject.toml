@@ -3,10 +3,10 @@ requires = ["setuptools >= 77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "flint"
+name = "charter"
 version = "0.1.0"
 requires-python = ">=3.13"
-description = "Flint: protocol documents for multi-agent systems, a pure engine that runs them, a reference verifier, and Agent Interaction Language, which compiles to them"
+description = "Charter: protocol documents for multi-agent systems, a pure engine that runs them, a reference verifier, and Agent Interaction Language, which compiles to them"
 # The licence as an SPDX expression, with its file (PEP 639), which
 # setuptools reads from version 77.0.3.
 license = "Apache-2.0"
@@ -24,8 +24,8 @@ test = [
 ]
 
 [project.urls]
-Repository = "https://github.com/richardhundt/flint-lang"
-Documentation = "https://richardhundt.github.io/flint-lang/"
+Repository = "https://github.com/richardhundt/charter"
+Documentation = "https://richardhundt.github.io/charter/"
 
 [tool.setuptools.packages.find]
 where = ["src"]

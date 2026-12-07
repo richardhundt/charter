@@ -25,8 +25,8 @@ from typing import Any
 
 import pytest
 
-from flint.ail import Charters
-from flint.document import ProtocolDocument
+from charter.ail import Charters
+from charter.document import ProtocolDocument
 
 ROOT = Path(__file__).parents[2]
 VECTORS_PATH = Path(__file__).parent / "vectors" / "charter_documents.json"

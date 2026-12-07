@@ -21,13 +21,13 @@ from typing import Any
 
 import pytest
 
-from flint.ail import Charters
-from flint.document import load, ProtocolDocument
-from flint.engine import Engine
-from flint.model.models import RuleBroken
-from flint.model.protocol import Protocol
-from flint.document.verdict import check_verdict
-from flint.verifier.verdict import VERIFIER, verdict
+from charter.ail import Charters
+from charter.document import load, ProtocolDocument
+from charter.engine import Engine
+from charter.model.models import RuleBroken
+from charter.model.protocol import Protocol
+from charter.document.verdict import check_verdict
+from charter.verifier.verdict import VERIFIER, verdict
 
 ROOT = Path(__file__).parents[2]
 BUDGET = 3_000

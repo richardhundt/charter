@@ -52,9 +52,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from flint.model.protocol import Protocol
-from flint.verifier.constraints.machine import Machine
-from flint.verifier.constraints.safety import closure
+from charter.model.protocol import Protocol
+from charter.verifier.constraints.machine import Machine
+from charter.verifier.constraints.safety import closure
 
 
 @dataclass(frozen=True)

@@ -4,12 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from flint.ail import CharterError, Charters, Printer
-from flint.verifier.history import History, Instance, insert
-from flint.ail import Charters
-from flint.model.models import Adornment, Scalar, ScalarType
-from flint.model.protocol import Protocol
-from flint.verifier.verdict import verdict
+from charter.ail import CharterError, Charters, Printer
+from charter.verifier.history import History, Instance, insert
+from charter.ail import Charters
+from charter.model.models import Adornment, Scalar, ScalarType
+from charter.model.protocol import Protocol
+from charter.verifier.verdict import verdict
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"
 

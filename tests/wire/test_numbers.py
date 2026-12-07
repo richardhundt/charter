@@ -26,13 +26,13 @@ from typing import Any
 
 import pytest
 
-from flint.ail import Charters
-from flint.engine import Engine
-from flint.model.identity import canonical_json
-from flint.model.models import Scalar, ScalarType
-from flint.model.check import type_problem
-from flint.model.normal_form import normalize_value
-from flint.model.values import MAX_SAFE_INTEGER, double_of, number_form, parse_json_text, same_value
+from charter.ail import Charters
+from charter.engine import Engine
+from charter.model.identity import canonical_json
+from charter.model.models import Scalar, ScalarType
+from charter.model.check import type_problem
+from charter.model.normal_form import normalize_value
+from charter.model.values import MAX_SAFE_INTEGER, double_of, number_form, parse_json_text, same_value
 
 VECTORS_PATH = Path(__file__).parent / "vectors" / "numbers.json"
 

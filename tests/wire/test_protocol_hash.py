@@ -3,7 +3,7 @@
 Decided on 2026-11-28 (Richard: "Yes, at build").  The content hash is a
 plain member of a protocol.  The one step that builds a protocol works it
 out, after it has put the lists in order and checked the rules
-(:mod:`flint.model.protocol`).  Nothing works it out later and nothing
+(:mod:`charter.model.protocol`).  Nothing works it out later and nothing
 hands one in, so a protocol with a hash that is not its own cannot be
 written.
 
@@ -23,11 +23,11 @@ from pathlib import Path
 
 import pytest
 
-from flint.ail import Charters
-from flint.document import ProtocolDocument
-from flint.engine import Engine
-from flint.model.identity import canonical_json, hash_of
-from flint.model.models import (
+from charter.ail import Charters
+from charter.document import ProtocolDocument
+from charter.engine import Engine
+from charter.model.identity import canonical_json, hash_of
+from charter.model.models import (
     Adornment,
     EnumType,
     MessageDefinition,
@@ -36,10 +36,10 @@ from flint.model.models import (
     RoleDefinition,
     RuleBroken,
 )
-from flint.model.protocol import Protocol
+from charter.model.protocol import Protocol
 
 ROOT = Path(__file__).parents[2]
-MODEL = ROOT / "src" / "flint" / "model"
+MODEL = ROOT / "src" / "charter" / "model"
 
 SMALL = """\
 protocol Small {
@@ -185,8 +185,8 @@ def test_the_parts_the_canonical_form_and_the_protocol_are_three_layers() -> Non
     for path in sorted(MODEL.glob("*.py")):
         imports = _imports(path)
         assert all(at_top for _, at_top in imports), f"{path.name} imports inside a function"
-        reads[path.stem] = {module.removeprefix("flint.model.") for module, _ in imports if module.startswith("flint.model.")}
-        assert not [module for module, _ in imports if module.startswith("flint") and not module.startswith("flint.model.")]
+        reads[path.stem] = {module.removeprefix("charter.model.") for module, _ in imports if module.startswith("charter.model.")}
+        assert not [module for module, _ in imports if module.startswith("charter") and not module.startswith("charter.model.")]
     assert reads["names"] == set() and reads["values"] == set() and reads["body"] == set()
     assert reads["identity"] == {"names", "values"}
     assert reads["models"] == {"body", "names", "values"}

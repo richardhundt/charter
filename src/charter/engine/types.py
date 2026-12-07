@@ -1,7 +1,7 @@
 """TypedDict definitions and closed-set constants for engine data structures.
 
-Each structure represents a JSON object exchanged with :class:`~flint.engine.Engine`.
-See :mod:`flint.engine` for execution semantics; this module defines static shapes
+Each structure represents a JSON object exchanged with :class:`~charter.engine.Engine`.
+See :mod:`charter.engine` for execution semantics; this module defines static shapes
 only and performs no runtime validation.
 
 Values under ``seed``, ``keys``, ``in``, and ``out`` are JSON values conforming to
@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Any, Literal, TypedDict
 
-from flint.model.check import MISSING, NOT_EXPECTED, WRONG_TYPE, Problem
+from charter.model.check import MISSING, NOT_EXPECTED, WRONG_TYPE, Problem
 
 # Closed set of outcome discriminators (enumerated by OUTCOMES).
 ACCEPTED = "accepted"

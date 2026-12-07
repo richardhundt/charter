@@ -4,12 +4,12 @@
 
 The file gives, for every protocol of ``vectors/rounds.json``, the named
 chains and the named protocols of two kinds, the chain and the kinds
-:func:`flint.verifier.rounds.rounds` names, with the count of each kind
+:func:`charter.verifier.rounds.rounds` names, with the count of each kind
 (:func:`tests.wire.checks.kind_counts`); for the named cases, the chains
 drawn from ``vectors/chains.json``'s seeds and the protocols of two kinds
 drawn from its sibling seeds the whole result of
-:func:`flint.verifier.constraints.safety.series`; and the result of
-:func:`flint.verifier.constraints.safety.safety` at fixed capacities of two
+:func:`charter.verifier.constraints.safety.series`; and the result of
+:func:`charter.verifier.constraints.safety.safety` at fixed capacities of two
 kinds.  Here each count of a chain
 is also checked against section 2.1's definition of ``D_i``
 (``docs/theory/key_shapes_proofs.md``), read by depth, and each count of a
@@ -27,13 +27,13 @@ from typing import Any
 
 import pytest
 
-from flint.ail import Charters
-from flint.verifier.constraints.safety import Series, safety, series
-from flint.model.models import Adornment
-from flint.model.protocol import Protocol
-from flint.verifier.rounds import Basis, rounds
-from flint.verifier.runs import Step
-from flint.verifier.synthetic import domain_size
+from charter.ail import Charters
+from charter.verifier.constraints.safety import Series, safety, series
+from charter.model.models import Adornment
+from charter.model.protocol import Protocol
+from charter.verifier.rounds import Basis, rounds
+from charter.verifier.runs import Step
+from charter.verifier.synthetic import domain_size
 from tests.wire.checks import (
     chain,
     conflict_replays,
@@ -428,7 +428,7 @@ def _runs() -> list[tuple[str, Protocol, int]]:
 
 @pytest.mark.parametrize(("name", "protocol", "budget"), _runs(), ids=[n for n, _, _ in _runs()])
 def test_the_run_replays(name: str, protocol: Protocol, budget: int) -> None:
-    """Every run reported replays with :mod:`flint.verifier.history` alone."""
+    """Every run reported replays with :mod:`charter.verifier.history` alone."""
     found = series(protocol, max_states=budget)
     assert found.conflict is not None
     conflict_replays(protocol, found.conflict)
@@ -445,7 +445,7 @@ def _depth_one() -> list[dict[str, Any]]:
 @pytest.mark.parametrize("case", _depth_one(), ids=lambda c: c["name"])
 def test_depth_one_is_todays_safety(case: dict[str, Any]) -> None:
     """For a task with rounds, the series is the safety series of
-    :func:`flint.verifier.search.verdicts`, as ``safety.json`` pinned it before
+    :func:`charter.verifier.search.verdicts`, as ``safety.json`` pinned it before
     this step: the same round limits, candidate supports and conflict."""
     found = series_result(vector_protocol(case["protocol"], SAFETY["protocols"][case["protocol"]]), case["max_states"])
     expect = case["expect"]
@@ -550,7 +550,7 @@ def test_a_drawn_protocol_of_two_kinds_against_the_rules(seed: int) -> None:
     conflict there exactly at the point the series reports one.  At each
     capacity ``vectors/chains.json`` pins for the seed, where the walk
     finishes within :data:`~tests.wire.generated.CHAIN_LIMIT` by
-    construction: :func:`~flint.verifier.constraints.safety.safety` finds a
+    construction: :func:`~charter.verifier.constraints.safety.safety` finds a
     conflict exactly when the walk holds one."""
     protocol = _drawn_kinds(seed)
     found = series(protocol, max_states=CHAIN_SAFETY_BUDGET)

@@ -11,7 +11,7 @@ values by JSON type and value rather than Python equality (where ``True == 1``):
 * Values of distinct JSON types are never equal.
 
 Values are assumed already normalized via
-:func:`flint.model.normal_form.normalize_value`.
+:func:`charter.model.normal_form.normalize_value`.
 
 Number model
     Every JSON number is modeled as the nearest finite IEEE 754 binary64 double
@@ -243,7 +243,7 @@ def nests_deeper_than(value: Any, limit: int) -> bool:
 
 
 def parse_json_text(text: str) -> Any:
-    """Parse ``text`` under strict Flint JSON rules.
+    """Parse ``text`` under strict Charter JSON rules.
 
     Enforces IEEE 754 binary64 number conversion (rejecting overflowing or
     non-finite numbers), rejects duplicate object keys, rejects non-standard

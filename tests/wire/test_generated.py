@@ -3,9 +3,9 @@
 
 The vector holds, for each seed of a fixed list, the protocol
 :func:`tests.wire.generated.charter` draws and the verdicts
-:func:`~flint.verifier.search.verdicts` gives it.  For each
+:func:`~charter.verifier.search.verdicts` gives it.  For each
 seed: the generator still draws the file's protocol; the verdicts are the
-pinned ones, and every run they report replays with :mod:`flint.verifier.history`
+pinned ones, and every run they report replays with :mod:`charter.verifier.history`
 alone; and the search, the oracle, gives the same verdicts, through the last
 round limit at which it finishes within :data:`ORACLE_LIMIT` states
 (:data:`ORACLE_LAST` pins it where that is short of the series).
@@ -24,14 +24,14 @@ from typing import Any
 
 import pytest
 
-from flint.ail import Charters
-from flint.verifier.constraints.histories import liveness as by_histories
-from flint.verifier.constraints.machine import Covered, coverage
-from flint.verifier.constraints.safety import safety as by_constraints
-from flint.model.protocol import Protocol
-from flint.verifier.rounds import Basis, rounds
-from flint.verifier.search import Life, Liveness, Rests, Safety, Verdict, search, verdicts
-from flint.verifier.synthetic import domain_size
+from charter.ail import Charters
+from charter.verifier.constraints.histories import liveness as by_histories
+from charter.verifier.constraints.machine import Covered, coverage
+from charter.verifier.constraints.safety import safety as by_constraints
+from charter.model.protocol import Protocol
+from charter.verifier.rounds import Basis, rounds
+from charter.verifier.search import Life, Liveness, Rests, Safety, Verdict, search, verdicts
+from charter.verifier.synthetic import domain_size
 from tests.wire.checks import conflict_replays, limits, liveness_by_search, witness_replays
 from tests.wire.generated import BUDGET, OUTSIDE_SEEDS, OUTSIDE_VECTOR, SEEDS, VECTOR, charter, outside
 

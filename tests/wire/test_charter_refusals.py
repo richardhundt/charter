@@ -32,7 +32,7 @@ from typing import Any
 
 import pytest
 
-from flint.ail import CharterError, Charters
+from charter.ail import CharterError, Charters
 from tests.wire.test_refusals import REVIEW, VECTORS as DOCUMENT_VECTORS
 
 ROOT = Path(__file__).parents[2]

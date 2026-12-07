@@ -25,11 +25,11 @@ from pathlib import Path
 
 import pytest
 
-from flint.ail import Charters
-from flint.document import ProtocolDocument
-from flint.engine import Engine
-from flint.model import models
-from flint.model.models import (
+from charter.ail import Charters
+from charter.document import ProtocolDocument
+from charter.engine import Engine
+from charter.model import models
+from charter.model.models import (
     Adornment,
     EnumType,
     ListType,
@@ -46,12 +46,12 @@ from flint.model.models import (
     StructField,
     StructType,
 )
-from flint.model.protocol import Protocol
-from flint.adapters.json_schema import message_schema
-from flint.verifier.verdict import verdict
+from charter.model.protocol import Protocol
+from charter.adapters.json_schema import message_schema
+from charter.verifier.verdict import verdict
 
 ROOT = Path(__file__).parents[2]
-SOURCE = ROOT / "src" / "flint"
+SOURCE = ROOT / "src" / "charter"
 MODEL = SOURCE / "model"
 
 CLASSES = [

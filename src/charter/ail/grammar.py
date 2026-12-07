@@ -11,7 +11,7 @@ languages:
 - Appendix B.4 (declarations) and B.5 (type expressions):
   :meth:`_Parser.charter` and its subordinate production methods.
 
-Produces the AST defined in :mod:`flint.ail.ast`. Node spans begin at the
+Produces the AST defined in :mod:`charter.ail.ast`. Node spans begin at the
 construct's first token (including leading ``///`` doc comments) and end at the
 start of the following token.
 
@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import json
 
-from flint.ail.ast import (
+from charter.ail.ast import (
     Adornment,
     AliasDecl,
     Annotation,
@@ -49,7 +49,7 @@ from flint.ail.ast import (
     TypeDecl,
     TypeExpr,
 )
-from flint.ail.errors import SYNTAX_RULE, CharterError, Span
+from charter.ail.errors import SYNTAX_RULE, CharterError, Span
 
 ANNOTATION_KEYWORD = "annotation"
 """Keyword introducing a pass-through annotation declaration (``annotation retention;``).

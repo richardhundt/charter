@@ -1,4 +1,4 @@
-"""How many values a type has (:mod:`flint.verifier.domain`; the
+"""How many values a type has (:mod:`charter.verifier.domain`; the
 specification's section 6.3).
 
 The decision of completion walks every value of a round key of finite type,
@@ -12,11 +12,11 @@ from __future__ import annotations
 
 import pytest
 
-from flint.model.check import type_problem
-from flint.model.models import EnumType, ListType, OptionalType, ParamType, RefType, Scalar, ScalarType, StructField, StructType
-from flint.model.normal_form import normalize_value
-from flint.verifier.domain import Domain, NotEnoughValues, distinct_values, domain
-from flint.verifier.synthetic import domain_size, synthetic_value
+from charter.model.check import type_problem
+from charter.model.models import EnumType, ListType, OptionalType, ParamType, RefType, Scalar, ScalarType, StructField, StructType
+from charter.model.normal_form import normalize_value
+from charter.verifier.domain import Domain, NotEnoughValues, distinct_values, domain
+from charter.verifier.synthetic import domain_size, synthetic_value
 
 
 def _scalar(name: Scalar, precision: int | None = None, scale: int | None = None) -> ScalarType:

@@ -21,7 +21,7 @@ Structural conditions (the study, "Are rounds interchangeable?"):
     * *No sibling keys together*: no message carries two keys where neither is
       an ancestor of the other.
     * *Single home* (record 0013; R-11.5-1, R-11.5-2): enforced earlier by model
-      rule ``MSG-8`` (:class:`~flint.model.integrity.KeyIntegrity`) and assumed
+      rule ``MSG-8`` (:class:`~charter.model.integrity.KeyIntegrity`) and assumed
       here. Each parameter's home (or place per R-11.5-3 if never bound ``out``)
       is read from the model.
     * *Minted keys are compared* (R-11.2-2): a semantic invariant assumed by the
@@ -98,9 +98,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 
-from flint.model.models import Adornment, MessageDefinition
-from flint.model.protocol import Protocol
-from flint.verifier.synthetic import domain_size
+from charter.model.models import Adornment, MessageDefinition
+from charter.model.protocol import Protocol
+from charter.verifier.synthetic import domain_size
 
 
 class Basis(StrEnum):
@@ -248,7 +248,7 @@ class _KeyTree:
     """Per-message set of carried key names."""
     breaches: list[Broken]
     home: dict[str, frozenset[str]]
-    """Parameter homes (R-11.5-1) or places (R-11.5-3) read from :class:`~flint.model.integrity.KeyIntegrity`."""
+    """Parameter homes (R-11.5-1) or places (R-11.5-3) read from :class:`~charter.model.integrity.KeyIntegrity`."""
     parents: dict[str, set[frozenset[str]]]
     """For each key, the distinct sets of ``in`` keys on messages that mint it."""
     parent: dict[str, tuple[str, ...]]

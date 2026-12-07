@@ -28,7 +28,7 @@ Retirement test:
 Round-local completion:
     A round is locally complete iff no required parameter carried exclusively by
     messages with the round key remains unbound in its enactment
-    (:func:`~flint.verifier.history.unbound_parameters`), evaluated from the
+    (:func:`~charter.verifier.history.unbound_parameters`), evaluated from the
     task slots and that round alone.
 
 Round retirement:
@@ -52,10 +52,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from flint.verifier.history import unbound_parameters
-from flint.verifier.synthetic import synthetic_value
-from flint.verifier.constraints.machine import Machine, indices
-from flint.verifier.constraints.sets import Groups, Sets, histories
+from charter.verifier.history import unbound_parameters
+from charter.verifier.synthetic import synthetic_value
+from charter.verifier.constraints.machine import Machine, indices
+from charter.verifier.constraints.sets import Groups, Sets, histories
 
 
 class Answers:

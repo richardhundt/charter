@@ -4,10 +4,10 @@ A protocol travels as a two-key JSON document::
 
     {"head": {"hash": "sha256:...", "roleTypes": {...}, "instructions": {...}, "annotations": {...},
               "verdicts": [...]},
-     "body": {"form": "flint.protocol/1", "name": ..., "roles": [...], ...}}
+     "body": {"form": "charter.protocol/1", "name": ..., "roles": [...], ...}}
 
 - **body**: Canonical semantic representation of the protocol
-  (:meth:`flint.model.protocol.Protocol.to_body`), stripped of surface syntax.
+  (:meth:`charter.model.protocol.Protocol.to_body`), stripped of surface syntax.
   The protocol content hash is computed strictly over ``body``; semantic rules,
   verifiers, and the engine read ``body`` only.
 - **head**: Non-identity metadata accompanying the protocol: ``hash`` (hash of
@@ -15,25 +15,25 @@ A protocol travels as a two-key JSON document::
   ``instructions`` (message instructions keyed by message name),
   ``annotations`` (pass-through parameter annotations keyed by parameter then
   annotation name, mapped to a JSON argument or ``null``), and ``verdicts``
-  (verifier verdicts conforming to :mod:`flint.document.verdict`). Editing
+  (verifier verdicts conforming to :mod:`charter.document.verdict`). Editing
   ``head`` leaves the content hash unchanged.
 
 Package contents:
-    - :class:`ProtocolDocument` (:mod:`flint.document.document`): Pairs a
-      :class:`~flint.model.protocol.Protocol` with its head, parses and
+    - :class:`ProtocolDocument` (:mod:`charter.document.document`): Pairs a
+      :class:`~charter.model.protocol.Protocol` with its head, parses and
       validates documents from JSON values or text, serializes documents, and
       appends verdicts without requiring any verdict to be present.
     - :func:`load`, :func:`load_text`, :func:`check`, :func:`check_text`
-      (:mod:`flint.document.loader`): Reference loader enforcing ``CONF-4``
+      (:mod:`charter.document.loader`): Reference loader enforcing ``CONF-4``
       (requiring a safety verdict) and structured conformance reporting
       (``CONF-7``).
-    - :mod:`flint.document.verdict`: Verdict schema validation (``VER-1`` to
+    - :mod:`charter.document.verdict`: Verdict schema validation (``VER-1`` to
       ``VER-5``).
-    - :mod:`flint.document.types`: ``TypedDict`` definitions for document,
+    - :mod:`charter.document.types`: ``TypedDict`` definitions for document,
       head, verdict, and loader answer shapes.
 
 Callers needing only the canonical body (such as verifiers or engines) can use
-:meth:`flint.model.protocol.Protocol.from_body` directly. This package imports
+:meth:`charter.model.protocol.Protocol.from_body` directly. This package imports
 neither the AIL front end nor the verifier so loaders remain self-contained and
 portable.
 
@@ -45,9 +45,9 @@ Canonical body invariant:
     body.
 """
 
-from flint.document.document import ProtocolDocument, annotation_refusal
-from flint.document.loader import ACCEPTED, REFUSED, check, check_text, load, load_text
-from flint.document.types import Answer, Document, Head, HeadContent, Verdict
+from charter.document.document import ProtocolDocument, annotation_refusal
+from charter.document.loader import ACCEPTED, REFUSED, check, check_text, load, load_text
+from charter.document.types import Answer, Document, Head, HeadContent, Verdict
 
 __all__ = [
     "ACCEPTED",

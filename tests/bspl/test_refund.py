@@ -21,9 +21,9 @@ from pathlib import Path
 
 import pytest
 
-from flint.ail import Charters
-from flint.model.protocol import Protocol
-from flint.verifier.verdict import verdict
+from charter.ail import Charters
+from charter.model.protocol import Protocol
+from charter.verifier.verdict import verdict
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"
 ROLES = ["carrier", "customer", "finance", "payments", "support"]

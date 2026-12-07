@@ -1,4 +1,4 @@
-"""The engine (``flint.engine``): ``decide``, ``receive``, ``apply`` and ``step``.
+"""The engine (``charter.engine``): ``decide``, ``receive``, ``apply`` and ``step``.
 
 Decided on 2026-11-25 (``docs/founding.md``, "Direction"): the record is a
 seed and slots; ``decide`` gives one of five outcomes; ``apply`` appends
@@ -10,7 +10,7 @@ it produced); an agent receives a message with ``receive``.
 Three kinds of test:
 
 * the worked example, each outcome exactly as the specification will show it;
-* the engine held to the reference rules (``flint.verifier.history``, LoST's rules on
+* the engine held to the reference rules (``charter.verifier.history``, LoST's rules on
   role histories): on every one-line run of every charter fixture, at a small
   palette, each transaction gets the outcome the reference rules give, and
   the engine's record has one slot for each message of the run.  A line is
@@ -32,16 +32,16 @@ from typing import Any
 
 import pytest
 
-from flint.ail import CharterError, Charters
-from flint.engine import Engine, InvalidSeed
-from flint.engine.reading import Reading
+from charter.ail import CharterError, Charters
+from charter.engine import Engine, InvalidSeed
+from charter.engine.reading import Reading
 from tests.engine.records import count_of_messages, record_of, slots_of
-from flint.verifier.history import Block, History, Instance, blockers, enabled_candidates, is_done, is_enabled
-from flint.model.models import Adornment
-from flint.model.protocol import Protocol
-from flint.model.names import sorted_names
-from flint.model.normal_form import normalize_value
-from flint.verifier.synthetic import synthetic_value
+from charter.verifier.history import Block, History, Instance, blockers, enabled_candidates, is_done, is_enabled
+from charter.model.models import Adornment
+from charter.model.protocol import Protocol
+from charter.model.names import sorted_names
+from charter.model.normal_form import normalize_value
+from charter.verifier.synthetic import synthetic_value
 
 ROOT = Path(__file__).parents[2]
 
@@ -309,34 +309,34 @@ def test_the_engine_imports_no_schema_writer_and_no_adapter() -> None:
     (the specification's ``REC-22``; since 2026-12-01)."""
     import ast
 
-    folder = ROOT / "src" / "flint" / "engine"
+    folder = ROOT / "src" / "charter" / "engine"
     files = sorted(folder.glob("*.py"))
     assert [f.name for f in files] == ["__init__.py", "cells.py", "engine.py", "errors.py", "reading.py", "rules.py", "types.py"]
     froms = []
     for file in files:
         tree = ast.parse(file.read_text())
         froms.extend(node for node in ast.walk(tree) if isinstance(node, ast.ImportFrom))
-        assert not [node for node in ast.walk(tree) if isinstance(node, ast.Import) and any(a.name.startswith("flint") for a in node.names)]
+        assert not [node for node in ast.walk(tree) if isinstance(node, ast.Import) and any(a.name.startswith("charter") for a in node.names)]
     assert not [node for node in froms if node.level], "the engine names what it imports in full"
     # What the engine's modules import of the project, beside each other.
     imported = {
         (node.module, alias.name) for node in froms
-        if node.module.startswith("flint") and not node.module.startswith("flint.engine") for alias in node.names
+        if node.module.startswith("charter") and not node.module.startswith("charter.engine") for alias in node.names
     }
     assert imported == {
-        ("flint.model.models", "Adornment"), ("flint.model.models", "MessageDefinition"),
-        ("flint.model.models", "MessageParameter"), ("flint.model.models", "ParamType"), ("flint.model.protocol", "Protocol"),
-        ("flint.model.check", "MISSING"), ("flint.model.check", "NOT_EXPECTED"), ("flint.model.check", "WRONG_TYPE"),
-        ("flint.model.check", "Problem"), ("flint.model.check", "problem"), ("flint.model.check", "type_problem"),
-        ("flint.model.normal_form", "normalize_value"),
-        ("flint.model.names", "sorted_names"), ("flint.model.names", "code_units"),
-        ("flint.model.identity", "canonical_json"),
-        ("flint.model.values", "among"), ("flint.model.values", "same_value"),
+        ("charter.model.models", "Adornment"), ("charter.model.models", "MessageDefinition"),
+        ("charter.model.models", "MessageParameter"), ("charter.model.models", "ParamType"), ("charter.model.protocol", "Protocol"),
+        ("charter.model.check", "MISSING"), ("charter.model.check", "NOT_EXPECTED"), ("charter.model.check", "WRONG_TYPE"),
+        ("charter.model.check", "Problem"), ("charter.model.check", "problem"), ("charter.model.check", "type_problem"),
+        ("charter.model.normal_form", "normalize_value"),
+        ("charter.model.names", "sorted_names"), ("charter.model.names", "code_units"),
+        ("charter.model.identity", "canonical_json"),
+        ("charter.model.values", "among"), ("charter.model.values", "same_value"),
     }
-    others = {node.module for node in froms if not node.module.startswith("flint")}
+    others = {node.module for node in froms if not node.module.startswith("charter")}
     assert others <= {"__future__", "collections.abc", "dataclasses", "typing"}
     # of this project, the engine imports the model and nothing else
-    assert {module.rsplit(".", 1)[0] for module, _ in imported} == {"flint.model"}
+    assert {module.rsplit(".", 1)[0] for module, _ in imported} == {"charter.model"}
 
 
 
@@ -468,7 +468,7 @@ def test_the_entry_keys_are_what_the_model_says_and_nothing_else_works_them_out(
     assert REVIEW.entry_keys() == ["id"]
     assert Engine(REVIEW).rules.entry == {"id"}
     defined: list[str] = []
-    for path in sorted((ROOT / "src" / "flint").rglob("*.py")):
+    for path in sorted((ROOT / "src" / "charter").rglob("*.py")):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.FunctionDef) and "entry_keys" in node.name and node.name != "_held_entry_keys":
                 defined.append(f"{path.name}:{node.name}")
@@ -824,7 +824,7 @@ def test_the_choices_of_keys_come_in_one_stated_order() -> None:
     """One value from each list, the last list varying fastest.  With no list
     there is one way, the empty one: a message that takes no key is still
     offered.  With an empty list there is no way."""
-    from flint.engine.engine import _combinations
+    from charter.engine.engine import _combinations
 
     assert _combinations([["a", "b"], [1, 2]]) == [["a", 1], ["a", 2], ["b", 1], ["b", 2]]
     assert _combinations([]) == [[]]
@@ -832,7 +832,7 @@ def test_the_choices_of_keys_come_in_one_stated_order() -> None:
 
 
 def test_the_outcomes_and_the_reasons_are_two_closed_sets() -> None:
-    from flint.engine import Engine, OUTCOMES, REASONS
+    from charter.engine import Engine, OUTCOMES, REASONS
 
     assert OUTCOMES == ("accepted", "duplicate", "refused", "malformed", "conflict")
     assert REASONS == ("unknown", "already known", "must be unknown", "another enactment", "another seed")

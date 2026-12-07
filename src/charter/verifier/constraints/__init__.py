@@ -1,7 +1,7 @@
 """Constraint-based safety and liveness verifier for covered protocols (record 0021).
 
 Proofs reside in ``docs/theory/verifying_by_constraints_proofs.md``.
-:func:`flint.verifier.search.verdicts` dispatches both safety and liveness
+:func:`charter.verifier.search.verdicts` dispatches both safety and liveness
 decisions to this package whenever a protocol is covered:
 
 * :mod:`.machine`: protocol coverage checks, event-constraint compilation (A1),

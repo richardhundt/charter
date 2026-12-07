@@ -1,6 +1,6 @@
 """Stateless protocol execution engine (:class:`Engine`).
 
-See :mod:`flint.engine` for data model definitions and specification overview.
+See :mod:`charter.engine` for data model definitions and specification overview.
 """
 
 from __future__ import annotations
@@ -8,11 +8,11 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from flint.engine.cells import with_slot
-from flint.engine.errors import InvalidOutcome, InvalidSeed, InvalidTemplate, InvalidValues, UnknownRole
-from flint.engine.reading import Reading, Row, same_at
-from flint.engine.rules import MessageRules, Rules, has_all, has_any
-from flint.engine.types import (
+from charter.engine.cells import with_slot
+from charter.engine.errors import InvalidOutcome, InvalidSeed, InvalidTemplate, InvalidValues, UnknownRole
+from charter.engine.reading import Reading, Row, same_at
+from charter.engine.rules import MessageRules, Rules, has_all, has_any
+from charter.engine.types import (
     ACCEPTED,
     ALREADY_KNOWN,
     ANOTHER_ENACTMENT,
@@ -41,12 +41,12 @@ from flint.engine.types import (
     Transaction,
     Values,
 )
-from flint.model.models import Adornment
-from flint.model.names import sorted_names
-from flint.model.protocol import Protocol
-from flint.model.check import problem, type_problem
-from flint.model.normal_form import normalize_value
-from flint.model.values import among, same_value
+from charter.model.models import Adornment
+from charter.model.names import sorted_names
+from charter.model.protocol import Protocol
+from charter.model.check import problem, type_problem
+from charter.model.normal_form import normalize_value
+from charter.model.values import among, same_value
 
 TRANSACTION_MEMBERS = frozenset({"protocol", "message", "keys", "out"})
 SENT_MEMBERS = frozenset({"protocol", "message", "keys", "in", "out"})

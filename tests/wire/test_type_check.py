@@ -1,4 +1,4 @@
-"""The check of a value against its declared type (``flint.model.check``).
+"""The check of a value against its declared type (``charter.model.check``).
 
 Decided on 2026-11-25 (``docs/founding.md``): the package runs no JSON
 Schema.  A message's out values are accepted when there is a value for each
@@ -20,8 +20,8 @@ from typing import Any
 
 import pytest
 
-from flint.ail import Charters
-from flint.model.models import (
+from charter.ail import Charters
+from charter.model.models import (
     EnumType,
     ListType,
     OptionalType,
@@ -32,7 +32,7 @@ from flint.model.models import (
     Scalar,
     ScalarType,
 )
-from flint.model.check import type_problem
+from charter.model.check import type_problem
 from tests.support import accepts, both_accept, validate_out_values
 
 MONEY = StructType(fields=[
@@ -142,7 +142,7 @@ def test_accepted_values_come_back_normalised() -> None:
 
 
 def test_the_package_runs_no_schema() -> None:
-    """Nothing under ``src/flint`` imports a JSON Schema validator: the one
+    """Nothing under ``src/charter`` imports a JSON Schema validator: the one
     the tests use is the tests' own."""
-    source = Path(__file__).parents[2] / "src" / "flint"
+    source = Path(__file__).parents[2] / "src" / "charter"
     assert not [str(p) for p in source.rglob("*.py") if "jsonschema" in p.read_text()]

@@ -19,13 +19,13 @@ from pathlib import Path
 
 import pytest
 
-from flint.ail import Charters
-from flint.model.identity import (
+from charter.ail import Charters
+from charter.model.identity import (
     FORM,
     canonical_json,
 )
-from flint.model.protocol import Protocol
-from flint.ail import Charters
+from charter.model.protocol import Protocol
+from charter.ail import Charters
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"
 VECTORS_PATH = Path(__file__).parent / "vectors" / "content_hash.json"
@@ -181,7 +181,7 @@ def test_a_narrower_role_type_is_another_protocol_and_its_body_is_metadata():
 
 def test_a_printed_charter_has_the_identity_of_its_protocol():
     """A protocol printed to charter and compiled again has one identity."""
-    from flint.ail import Charters, Printer
+    from charter.ail import Charters, Printer
 
     purchase = Charters().read_file(PROTOCOLS_DIR / "purchase.charter")
     [reprinted] = Charters().compile(Printer(purchase).text()).values()
@@ -435,7 +435,7 @@ def test_a_string_is_written_with_the_escapes_of_rfc_8785_and_no_other():
     """Section 3.2.2.2: ``"`` and ``\\`` after a ``\\``; five two-character
     escapes; every other character below U+0020 as ``\\u00xx`` in lower case;
     everything else as it is."""
-    from flint.model.identity import string_text
+    from charter.model.identity import string_text
 
     assert string_text('a"b\\c') == '"a\\"b\\\\c"'
     assert string_text("\b\t\n\f\r") == '"\\b\\t\\n\\f\\r"'
@@ -455,7 +455,7 @@ def test_half_of_a_surrogate_pair_is_not_written():
     (123456789.0, "123456789", 9), (5e-324, "5", -323), (0.1, "1", 0),
 ])
 def test_the_shortest_digits_of_a_double(value, digits, point):
-    from flint.model.identity import shortest_digits
+    from charter.model.identity import shortest_digits
 
     assert shortest_digits(value) == (digits, point)
 
@@ -478,7 +478,7 @@ def test_the_shortest_digits_of_a_double(value, digits, point):
         "back into a leap day", "back into February of a common year", "1900 is no leap year", "2000 is a leap year",
         "on over the end of a year", "back over the start of a year", "the first year", "the last year"])
 def test_a_datetime_is_written_in_utc_by_the_stated_steps(value, normal):
-    from flint.model.normal_form import normalize_datetime
+    from charter.model.normal_form import normalize_datetime
 
     assert normalize_datetime(value) == normal
 
@@ -488,14 +488,14 @@ def test_a_datetime_is_written_in_utc_by_the_stated_steps(value, normal):
     ("12345678901234567890123.4500", "12345678901234567890123.45"),
 ])
 def test_a_decimal_is_normalised_as_text(value, normal):
-    from flint.model.normal_form import normalize_decimal
+    from charter.model.normal_form import normalize_decimal
 
     assert normalize_decimal(value) == normal
 
 
 @pytest.mark.parametrize("value", [9.99, 12, True, None])
 def test_a_decimal_is_a_string_and_a_number_is_not_normalised(value):
-    from flint.model.normal_form import normalize_decimal
+    from charter.model.normal_form import normalize_decimal
 
     with pytest.raises(TypeError, match="a decimal is a string"):
         normalize_decimal(value)
@@ -508,7 +508,7 @@ ASTRAL = "\U00010000"       # two code units, D800 DC00: before E000 by code uni
 
 
 def test_names_are_ordered_by_utf_16_code_units():
-    from flint.model.names import code_units, sorted_names
+    from charter.model.names import code_units, sorted_names
 
     assert sorted([PRIVATE, ASTRAL]) == [PRIVATE, ASTRAL]                  # Python's own order, by code point
     assert sorted_names([PRIVATE, ASTRAL]) == [ASTRAL, PRIVATE]            # the order of names

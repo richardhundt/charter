@@ -8,10 +8,10 @@
       "documents": {
         "Ask": {
           "head": {
-            "hash": "sha256:f36b090d76739b3ac9b34cfbef6f5a0ad6417dac50326d055d90c4f927c0c3db"
+            "hash": "sha256:3077f0de2038f0d7277191f510f7168fb9cc1b06db99413dbbd735d64e593fbb"
           },
           "body": {
-            "form": "flint.protocol/1",
+            "form": "charter.protocol/1",
             "name": "Ask",
             "roles": [
               {
@@ -60,10 +60,10 @@
         },
         "Tell": {
           "head": {
-            "hash": "sha256:59537d3d21333b57828762e9381cce3e0193e8cbd35867dcb3a81cea5231e2b5"
+            "hash": "sha256:016ce5b8ee6aad729e0cfbb9226b97acb8fe3c06d15ceac39a475c32ad45b231"
           },
           "body": {
-            "form": "flint.protocol/1",
+            "form": "charter.protocol/1",
             "name": "Tell",
             "roles": [
               {
@@ -119,10 +119,10 @@
       "documents": {
         "Desk": {
           "head": {
-            "hash": "sha256:e4ea6e7090117832a7c60cccd15f30ec17f325c492a9987038991bacd741f64d"
+            "hash": "sha256:b5db9cf8d7c3441ea80ad1a29b2e59c77816961c00833bf7cfce29e96ee00258"
           },
           "body": {
-            "form": "flint.protocol/1",
+            "form": "charter.protocol/1",
             "name": "Desk",
             "roles": [
               {
@@ -207,10 +207,10 @@
       "documents": {
         "Marks": {
           "head": {
-            "hash": "sha256:b88e3e764e602db192686e32660a91248919625c78e58ac29504266cbd5ca34a"
+            "hash": "sha256:735c195dbb8196715b40b45dc4eb730ec8677e38ee04c27e90e17e7c5dfb67c8"
           },
           "body": {
-            "form": "flint.protocol/1",
+            "form": "charter.protocol/1",
             "name": "Marks",
             "roles": [
               {
@@ -332,10 +332,10 @@
       "documents": {
         "Types": {
           "head": {
-            "hash": "sha256:6e77b23b8492b5c1794704a42818b36c5e6460b17fb077893c83b13231ec521b"
+            "hash": "sha256:0117cc529f0f138ea66816e061eeff7a58f5bfa368d687f060e645a0765edc8c"
           },
           "body": {
-            "form": "flint.protocol/1",
+            "form": "charter.protocol/1",
             "name": "Types",
             "roles": [
               {
@@ -475,10 +475,10 @@
       "documents": {
         "Kinds": {
           "head": {
-            "hash": "sha256:9c53f39aa37bf4d3b5258a87a572c09810a309287434ea445785a83cdcc6d3da"
+            "hash": "sha256:694d22edc3948f4075037743206d5381b4b2cc9b537cc197b5bd1a8f639d4ad8"
           },
           "body": {
-            "form": "flint.protocol/1",
+            "form": "charter.protocol/1",
             "name": "Kinds",
             "roles": [
               {
@@ -540,10 +540,10 @@
       "documents": {
         "Messages": {
           "head": {
-            "hash": "sha256:22400bd7eb14697f45478fd3cd919613b178a3eead831d65f543e07b2cb54c65"
+            "hash": "sha256:6a17c2cd26717eafea5f43bb3d9e891a82bbeb99fb5f856684ce2cc3c4c25992"
           },
           "body": {
-            "form": "flint.protocol/1",
+            "form": "charter.protocol/1",
             "name": "Messages",
             "roles": [
               {
@@ -645,10 +645,10 @@
       "documents": {
         "Left": {
           "head": {
-            "hash": "sha256:661da0a0e457da3c5184f8f33b126cbd429423e63bb9b8baff6a96e50405ac52"
+            "hash": "sha256:43150505a8305554aa5168a9dd2eff4a64be6aab701be799622152966e8082b0"
           },
           "body": {
-            "form": "flint.protocol/1",
+            "form": "charter.protocol/1",
             "name": "Left",
             "roles": [
               {
@@ -719,7 +719,7 @@
         },
         "Right": {
           "head": {
-            "hash": "sha256:f432dc08feac6eb97e6dd982f566ac74df40f6d7cee80f7b1b547f5e2a419ab7",
+            "hash": "sha256:59d48d07a4e405af1320265dc3b92def88e745d9b6c00f50f257cee729f8ceb6",
             "annotations": {
               "w": {
                 "seen": null,
@@ -728,7 +728,7 @@
             }
           },
           "body": {
-            "form": "flint.protocol/1",
+            "form": "charter.protocol/1",
             "name": "Right",
             "roles": [
               {
@@ -789,7 +789,7 @@
         },
         "Both": {
           "head": {
-            "hash": "sha256:7063d90c9c1fe908dfabbf8f7d6656cf4b6c2e187c4070074c60d34e1d9b4525",
+            "hash": "sha256:25928a9a55b64b664a1baa0c66f4fe43ec7433b823ca93221ee6af95c5bf2697",
             "annotations": {
               "value": {
                 "seen": null,
@@ -798,7 +798,7 @@
             }
           },
           "body": {
-            "form": "flint.protocol/1",
+            "form": "charter.protocol/1",
             "name": "Both",
             "roles": [
               {
@@ -921,7 +921,7 @@
       "documents": {
         "Signup": {
           "head": {
-            "hash": "sha256:9d75ebd73ae8d81100b714c2dc6550426420f35bf79734d9f157fae6dd9c38d8",
+            "hash": "sha256:a9299a66cf92b908be0e87f2561a6784fc14fc8c8a7e81c0ca155561e5611173",
             "roleTypes": {
               "Human": {
                 "interactive": true,
@@ -943,7 +943,7 @@
             }
           },
           "body": {
-            "form": "flint.protocol/1",
+            "form": "charter.protocol/1",
             "name": "Signup",
             "roles": [
               {

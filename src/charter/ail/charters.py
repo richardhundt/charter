@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from flint.ail.compiler import Compiler
-from flint.ail.errors import CharterError
-from flint.ail.grammar import parse_charter
-from flint.ail.types import Answer
-from flint.document import Document, ProtocolDocument
-from flint.model.names import sorted_names
-from flint.model.protocol import Protocol
+from charter.ail.compiler import Compiler
+from charter.ail.errors import CharterError
+from charter.ail.grammar import parse_charter
+from charter.ail.types import Answer
+from charter.document import Document, ProtocolDocument
+from charter.model.names import sorted_names
+from charter.model.protocol import Protocol
 
 ACCEPTED = "accepted"
 REFUSED = "refused"
@@ -55,7 +55,7 @@ class Charters:
         """Parse and compile every protocol in ``source`` into a protocol document.
 
         Produced documents carry no verdicts; attach verdicts via
-        :meth:`flint.document.ProtocolDocument.with_verdict`.
+        :meth:`charter.document.ProtocolDocument.with_verdict`.
 
         Args:
             source: Charter source text.
@@ -120,7 +120,7 @@ class Charters:
         JSON protocol document file.
 
         Does not require a safety verdict for document files; use
-        :func:`flint.document.load_text` when verdict verification is required.
+        :func:`charter.document.load_text` when verdict verification is required.
 
         Args:
             path: Path to a ``.charter`` file (compiled) or JSON document file

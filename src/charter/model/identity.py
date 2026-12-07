@@ -2,7 +2,7 @@
 
 Provides :func:`canonical_json` and :func:`hash_of` without depending on model
 classes. Protocol objects serialize themselves via
-:meth:`flint.model.protocol.Protocol.to_body` (schema in :mod:`flint.model.body`)
+:meth:`charter.model.protocol.Protocol.to_body` (schema in :mod:`charter.model.body`)
 and compute their ``content_hash`` at construction time.
 
 A protocol's **content hash** (``sha256:<64 lowercase hex>``) uniquely
@@ -16,10 +16,10 @@ formatting, or documentation:
   preserve hashes), messages (sender, receiver, adorned parameters), and
   declared reference kinds (omitted if empty). Excludes ``///`` doc comments,
   role type bodies, and charter annotations, which belong in the protocol
-  document header (:mod:`flint.document`).
+  document header (:mod:`charter.document`).
 * **Order-independent:** Roles, parameters, messages, message parameters, struct
   fields, kinds, and role types are sorted by UTF-16 code units
-  (:func:`flint.model.names.sorted_names`). Enum value lists retain their
+  (:func:`charter.model.names.sorted_names`). Enum value lists retain their
   declared order because order is semantically significant.
 * **Post-composition:** Composed protocols are hashed after flattening so
   equivalent expansions share the same hash regardless of authoring structure.
@@ -27,7 +27,7 @@ formatting, or documentation:
   binary64 number formatting (section 3.2.2.3), RFC 8785 string escaping
   (section 3.2.2.2), and UTF-16 code-unit object key sorting (section 3.2.3).
   Non-JSON types, non-finite numbers, and lone surrogates are rejected.
-* **Versioned envelope:** Carries ``"form": "flint.protocol/1"`` so future
+* **Versioned envelope:** Carries ``"form": "charter.protocol/1"`` so future
   canonical formats produce disjoint hashes.
 """
 
@@ -37,10 +37,10 @@ import hashlib
 import math
 from typing import Any
 
-from flint.model.names import sorted_names
-from flint.model.values import double_of, is_number
+from charter.model.names import sorted_names
+from charter.model.values import double_of, is_number
 
-FORM = "flint.protocol/1"
+FORM = "charter.protocol/1"
 """Canonical protocol body format identifier."""
 
 HASH_PREFIX = "sha256:"

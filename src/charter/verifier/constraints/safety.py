@@ -40,7 +40,7 @@ Support search (A3, "Solving the first-conflict question"):
     (no impossible slots, no M4 dual-mint violations except the rival key pair
     itself, and no forbidden key observation for key pairs) and greedily
     scheduled with ``send(second)`` last under M1–M3. A complete schedule is
-    replayed via :meth:`~flint.verifier.constraints.machine.Machine.replay`; an
+    replayed via :meth:`~charter.verifier.constraints.machine.Machine.replay`; an
     incomplete schedule branches on allowed teachers outside the support,
     symmetry-broken to the first unoccupied child at the first unoccupied
     ancestor position and child 0 below it (A1; part 2, A2 step 5).
@@ -55,11 +55,11 @@ Chains and two kinds at depth (part 2, section 2.4):
     kind.
 
 Capacity series (:func:`series`):
-    * Chain (:attr:`~flint.verifier.rounds.Rounds.chain`): per-parent bound is
+    * Chain (:attr:`~charter.verifier.rounds.Rounds.chain`): per-parent bound is
       ``min(n, 1 + D)`` (part 2, section 2.2). Starts at ``(1, ..., 1)`` and
       increments the deepest level still below its bound until all bounds are
       reached (``(1, 1), (1, 2), ..., (1, b2), (2, b2), ...``).
-    * Two kinds (:attr:`~flint.verifier.rounds.Rounds.kinds`): per-task bound
+    * Two kinds (:attr:`~charter.verifier.rounds.Rounds.kinds`): per-task bound
       is ``min(n_j, 1 + d_j)`` (section 4.1). Both kinds advance together as
       ``min(t, b_j)``.
 
@@ -78,11 +78,11 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from flint.model.protocol import Protocol
-from flint.verifier.rounds import rounds as number_of_rounds
-from flint.verifier.runs import Conflict
-from flint.verifier.synthetic import domain_size
-from flint.verifier.constraints.machine import Machine, Position, indices
+from charter.model.protocol import Protocol
+from charter.verifier.rounds import rounds as number_of_rounds
+from charter.verifier.runs import Conflict
+from charter.verifier.synthetic import domain_size
+from charter.verifier.constraints.machine import Machine, Position, indices
 
 
 @dataclass(frozen=True)

@@ -1,6 +1,6 @@
 """Record validation and row-oriented query view for engine rule evaluation.
 
-Records store values deduplicated across cells (:mod:`flint.engine.cells`),
+Records store values deduplicated across cells (:mod:`charter.engine.cells`),
 whereas execution rules evaluate **rows**—one per recorded message with all of
 its carried keys, read values, and produced values. :class:`Reading` validates a
 record against the protocol rules, materializes its slots from cells, and
@@ -13,12 +13,12 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from flint.engine.cells import order, part, place
-from flint.engine.errors import InvalidRecord
-from flint.engine.rules import MessageRules, Rules, has_all
-from flint.engine.types import Cell, Slot, Values
-from flint.model.names import code_units, sorted_names
-from flint.model.values import same_value
+from charter.engine.cells import order, part, place
+from charter.engine.errors import InvalidRecord
+from charter.engine.rules import MessageRules, Rules, has_all
+from charter.engine.types import Cell, Slot, Values
+from charter.model.names import code_units, sorted_names
+from charter.model.values import same_value
 
 RECORD_MEMBERS = frozenset({"protocol", "seed", "entry", "cells"})
 CELL_MEMBERS = frozenset({"keys", "values", "messages"})
@@ -52,7 +52,7 @@ class Reading:
 
     Constructing :class:`Reading` validates record structure and invariants
     ``REC-1``–``REC-4`` and ``REC-15``–``REC-22``, raising
-    :class:`~flint.engine.errors.InvalidRecord` on the first violation. Value
+    :class:`~charter.engine.errors.InvalidRecord` on the first violation. Value
     types inside a record are not checked (``REC-9``).
 
     Slots are reconstructed from cells per specification section 9.3 in cell

@@ -16,7 +16,7 @@ Sent sets and transitions:
     A *set* is a bitmask of :class:`~.machine.Machine` slots where every sent
     message has also been received (idle state, nothing in flight). Because any
     failing state can be drained to an idle failing state (A5), sets suffice.
-    Done status is evaluated via :func:`~flint.verifier.history.is_done`
+    Done status is evaluated via :func:`~charter.verifier.history.is_done`
     (R-9.10-4) using replay values (copy ``c`` receiving the ``c``-th synthetic
     value of its key).
 
@@ -100,7 +100,7 @@ from enum import StrEnum
 from math import inf
 from typing import Any
 
-from flint.verifier.history import (
+from charter.verifier.history import (
     History,
     Instance,
     enabled_candidates,
@@ -109,12 +109,12 @@ from flint.verifier.history import (
     unbound_parameters,
     unextended,
 )
-from flint.model.protocol import Protocol
-from flint.verifier.rounds import rounds
-from flint.verifier.runs import Unbound, Witness
-from flint.verifier.synthetic import domain_size, synthetic_value
-from flint.verifier.constraints.autonomy import Certificate, certificate
-from flint.verifier.constraints.machine import Machine, Position, ReplayError, indices
+from charter.model.protocol import Protocol
+from charter.verifier.rounds import rounds
+from charter.verifier.runs import Unbound, Witness
+from charter.verifier.synthetic import domain_size, synthetic_value
+from charter.verifier.constraints.autonomy import Certificate, certificate
+from charter.verifier.constraints.machine import Machine, Position, ReplayError, indices
 
 
 @dataclass(frozen=True)
@@ -166,7 +166,7 @@ def one_round(protocol: Protocol, inner: str, count: int, *, max_states: int) ->
     Args:
         protocol: Safe, covered protocol whose rounds cannot disturb task enabling.
         inner: Round key name.
-        count: Round count ``D`` for ``inner`` from :func:`~flint.verifier.rounds.rounds`.
+        count: Round count ``D`` for ``inner`` from :func:`~charter.verifier.rounds.rounds`.
         max_states: Maximum sent sets to examine.
 
     Returns:
@@ -673,7 +673,7 @@ class Sets:
         box: Slot bitmask of positions within the configured report capacities.
         parents: Bottom-up list of ``(first_slot, child_masks, fresh_start_mask, level)``
             tuples for each ``(parent_position, child_key)``.
-        dones: Memoized :func:`~flint.verifier.history.is_done` results per slot bitmask.
+        dones: Memoized :func:`~charter.verifier.history.is_done` results per slot bitmask.
     """
 
     machine: Machine

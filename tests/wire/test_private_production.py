@@ -24,9 +24,9 @@ from typing import Any
 
 import pytest
 
-from flint.ail import Charters
-from flint.ail import CharterError, Charters
-from flint.model.protocol import Protocol
+from charter.ail import Charters
+from charter.ail import CharterError, Charters
+from charter.model.protocol import Protocol
 
 VECTORS_PATH = Path(__file__).parent / "vectors" / "private_production.json"
 

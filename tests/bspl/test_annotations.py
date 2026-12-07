@@ -16,12 +16,12 @@ from typing import Any
 
 import pytest
 
-from flint.ail import CharterError, Charters, Printer
-from flint.document import load, ProtocolDocument
-from flint.engine import Engine
-from flint.model.protocol import Protocol
-from flint.model.models import BUILTIN_ANNOTATIONS, Adornment, ParameterDefinition
-from flint.verifier.verdict import verdict
+from charter.ail import CharterError, Charters, Printer
+from charter.document import load, ProtocolDocument
+from charter.engine import Engine
+from charter.model.protocol import Protocol
+from charter.model.models import BUILTIN_ANNOTATIONS, Adornment, ParameterDefinition
+from charter.verifier.verdict import verdict
 
 CHARTER = """annotation retention;
 annotation purpose;

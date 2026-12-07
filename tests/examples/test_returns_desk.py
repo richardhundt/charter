@@ -16,11 +16,11 @@ from types import ModuleType
 
 import pytest
 
-import flint.adapters.schemas
-import flint.document
-import flint.engine
-import flint.model.protocol
-from flint.adapters.schemas import Schemas
+import charter.adapters.schemas
+import charter.document
+import charter.engine
+import charter.model.protocol
+from charter.adapters.schemas import Schemas
 from tests.engine.records import count_of_messages, slots_of
 from tests.support import schema_validator
 
@@ -41,7 +41,7 @@ walk = _script("walk")
 
 
 @pytest.fixture(scope="module")
-def protocol() -> flint.model.protocol.Protocol:
+def protocol() -> charter.model.protocol.Protocol:
     return walk.load_protocol()
 
 
@@ -49,7 +49,7 @@ def _run(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def test_the_charter_is_flints_but_for_what_was_declared_here():
+def test_the_charter_is_charters_but_for_what_was_declared_here():
     # The borrowed fixture is the platform's charter with the role types declared.
     # The example differs from it in two ways: the amount declares its
     # places, and Approve and Reject declare what support decides them on.
@@ -88,7 +88,7 @@ def test_the_loader_refuses_the_document_without_its_verdict():
     document = json.loads((FOLDER / "refund.protocol.json").read_text(encoding="utf-8"))
     document["head"]["verdicts"] = []
     with pytest.raises(ValueError, match="is not shown safe"):
-        flint.document.load(document)
+        charter.document.load(document)
 
 
 def test_there_are_three_runs():
@@ -125,13 +125,13 @@ def test_what_is_accepted_was_offered_and_what_is_refused_was_not(protocol, path
 @pytest.mark.parametrize("path", RUNS, ids=lambda p: p.stem)
 def test_only_an_accepted_step_changes_the_record(protocol, path):
     run = _run(path)
-    record = flint.engine.Engine(protocol).initial_record(run["seed"])
+    record = charter.engine.Engine(protocol).initial_record(run["seed"])
     for step in run["steps"]:
-        stepped = flint.engine.Engine(protocol).step(record, step["transaction"])
+        stepped = charter.engine.Engine(protocol).step(record, step["transaction"])
         assert stepped["outcome"] == step["outcome"]
         after = stepped["record"]
         if step["outcome"]["outcome"] == "accepted":
-            engine = flint.engine.Engine(protocol)
+            engine = charter.engine.Engine(protocol)
             before, grown = slots_of(engine, record), slots_of(engine, after)
             assert all(slot in grown for slot in before)
             [added] = [slot for slot in grown if slot not in before]
@@ -146,9 +146,9 @@ def test_only_an_accepted_step_changes_the_record(protocol, path):
 def test_a_run_ends_done_with_nothing_left_to_send(protocol, path):
     run = _run(path)
     assert run["steps"][-1]["done"] is True
-    assert flint.engine.Engine(protocol).done(run["record"]) is True
+    assert charter.engine.Engine(protocol).done(run["record"]) is True
     for role in ROLES:
-        assert flint.engine.Engine(protocol).enabled(run["record"], role) == []
+        assert charter.engine.Engine(protocol).enabled(run["record"], role) == []
 
 
 def test_done_first_holds_at_the_message_that_settles(protocol):
@@ -185,7 +185,7 @@ def test_the_record_holds_each_value_once_and_the_name_of_each_message(protocol)
         }],
     }
     # The engine reads each message with what it read and what it produced.
-    slots = {slot["message"]: slot for slot in slots_of(flint.engine.Engine(protocol), record)}
+    slots = {slot["message"]: slot for slot in slots_of(charter.engine.Engine(protocol), record)}
     assert slots["Approve"] == {
         "message": "Approve", "keys": {"returnId": "R-5521"},
         "in": {"item": "Trail Runner shoes, size 44", "reason": "A full size too small"},
@@ -229,12 +229,12 @@ def test_a_role_sees_only_what_it_sent_or_received(protocol):
     # Payments learns of a return when a message reaches it, not before:
     # after Escalate it is offered nothing; after Authorize, Refunded.
     run = _run(FOLDER / "runs" / "bram-approved-escalated.json")
-    record = flint.engine.Engine(protocol).initial_record(run["seed"])
+    record = charter.engine.Engine(protocol).initial_record(run["seed"])
     offers = {}
     for step in run["steps"]:
-        record = flint.engine.Engine(protocol).step(record, step["transaction"])["record"]
+        record = charter.engine.Engine(protocol).step(record, step["transaction"])["record"]
         if step["outcome"]["outcome"] == "accepted":
-            offers[step["transaction"]["message"]] = flint.engine.Engine(protocol).enabled(record, "payments")
+            offers[step["transaction"]["message"]] = charter.engine.Engine(protocol).enabled(record, "payments")
     assert offers["Escalate"] == []
     assert offers["Authorize"] == [{
         "protocol": protocol.content_hash, "message": "Refunded", "keys": {"returnId": "R-5530"},
@@ -247,12 +247,12 @@ def test_the_amount_support_supplies_is_described_with_its_places(protocol):
     # adapter: an amount of at most ten digits before the point and two
     # after, as the charter declares.
     run = _run(FOLDER / "runs" / "alice-approved-refunded.json")
-    record = flint.engine.Engine(protocol).initial_record(run["seed"])
+    record = charter.engine.Engine(protocol).initial_record(run["seed"])
     for step in run["steps"]:
         if step["transaction"]["message"] == "Refund" and step["outcome"]["outcome"] == "accepted":
             break
-        record = flint.engine.Engine(protocol).step(record, step["transaction"])["record"]
-    refund = next(e for e in flint.engine.Engine(protocol).enabled(record, "support") if e["message"] == "Refund")
+        record = charter.engine.Engine(protocol).step(record, step["transaction"])["record"]
+    refund = next(e for e in charter.engine.Engine(protocol).enabled(record, "support") if e["message"] == "Refund")
     assert refund["keys"] == {"returnId": "R-5521"}
     assert refund["in"] == {"receivedAt": "2026-11-05T15:30:00.000000Z"}
     assert refund["supply"] == ["amount"]
@@ -268,8 +268,8 @@ def test_a_message_template_filled_in_is_a_transaction(protocol):
     # The person at a form: the customer's opening request.  Nothing is
     # fixed yet, and the form has a field for each thing to supply, the
     # return's id among them, since this message mints it.
-    start = flint.engine.Engine(protocol).initial_record({})
-    [template] = flint.engine.Engine(protocol).enabled(start, "customer")
+    start = charter.engine.Engine(protocol).initial_record({})
+    [template] = charter.engine.Engine(protocol).enabled(start, "customer")
     assert (template["protocol"], template["message"], template["keys"], template["in"]) == (
         protocol.content_hash, "RequestReturn", {}, {},
     )
@@ -277,9 +277,9 @@ def test_a_message_template_filled_in_is_a_transaction(protocol):
     form = schema_validator(Schemas(protocol).supply(template))
     entered = {"returnId": "R-5521", "orderId": "O-5521", "item": "Trail Runner shoes, size 44", "reason": "Too small"}
     assert form.is_valid(entered)
-    transaction = flint.engine.Engine.fill(template, entered)
+    transaction = charter.engine.Engine.fill(template, entered)
     assert transaction == {"protocol": protocol.content_hash, "message": "RequestReturn", "keys": {}, "out": entered}
-    assert flint.engine.Engine(protocol).decide(start, transaction)["outcome"] == "accepted"
+    assert charter.engine.Engine(protocol).decide(start, transaction)["outcome"] == "accepted"
     assert not form.is_valid({**entered, "reason": 7})
 
 
@@ -287,11 +287,11 @@ def test_the_union_lets_support_choose_and_fill_in_at_once(protocol):
     # The model decoding a message: after the request, support may approve
     # or reject.  One schema covers both; a document it accepts is a
     # transaction, and it copies back nothing the message reads.
-    start = flint.engine.Engine(protocol).initial_record({})
-    [opening] = flint.engine.Engine(protocol).enabled(start, "customer")
-    request = flint.engine.Engine.fill(opening, {"returnId": "R-5521", "orderId": "O-5521", "item": "Headlamp", "reason": "Does not switch on"})
-    record = flint.engine.Engine(protocol).step(start, request)["record"]
-    templates = flint.engine.Engine(protocol).enabled(record, "support")
+    start = charter.engine.Engine(protocol).initial_record({})
+    [opening] = charter.engine.Engine(protocol).enabled(start, "customer")
+    request = charter.engine.Engine.fill(opening, {"returnId": "R-5521", "orderId": "O-5521", "item": "Headlamp", "reason": "Does not switch on"})
+    record = charter.engine.Engine(protocol).step(start, request)["record"]
+    templates = charter.engine.Engine(protocol).enabled(record, "support")
     assert [e["message"] for e in templates] == ["Approve", "Reject"]
     # what support decides on is in each template, because the charter says the message reads it
     assert all(e["in"] == {"item": "Headlamp", "reason": "Does not switch on"} for e in templates)
@@ -300,11 +300,11 @@ def test_the_union_lets_support_choose_and_fill_in_at_once(protocol):
     assert all(a["properties"]["protocol"] == {"const": protocol.content_hash} for a in union["anyOf"])
     assert all(a["properties"]["keys"]["properties"] == {"returnId": {"const": "R-5521"}} for a in union["anyOf"])
     accepts = schema_validator(union).is_valid
-    approve = flint.engine.Engine.fill(templates[0], {"decision": "approved", "label": "DHL-RET-0001"})
-    reject = flint.engine.Engine.fill(templates[1], {"decision": "rejected", "rejection": "Out of warranty", "settlement": "none"})
+    approve = charter.engine.Engine.fill(templates[0], {"decision": "approved", "label": "DHL-RET-0001"})
+    reject = charter.engine.Engine.fill(templates[1], {"decision": "rejected", "rejection": "Out of warranty", "settlement": "none"})
     for document in (approve, reject):
         assert accepts(document)
-        assert flint.engine.Engine(protocol).decide(record, document)["outcome"] == "accepted"
+        assert charter.engine.Engine(protocol).decide(record, document)["outcome"] == "accepted"
     assert not accepts({**approve, "keys": {"returnId": "R-9999"}})          # another return
     assert not accepts({**approve, "out": reject["out"]})                     # Reject's values under Approve
     assert not accepts({**approve, "message": "Refund", "out": {"amount": "1.00"}})   # not enabled
@@ -316,23 +316,23 @@ def test_a_run_is_a_chain_of_records_each_built_by_the_engine(protocol):
     # role may send, pick a message template, supply its values, and step.
     # Every record on the way names the protocol and is built by the engine;
     # the code here writes values and no structure.
-    record = flint.engine.Engine(protocol).initial_record({})
+    record = charter.engine.Engine(protocol).initial_record({})
     supplied = [
         ("customer", "RequestReturn", {"returnId": "R-5544", "orderId": "O-5544", "item": "Headlamp", "reason": "Does not switch on"}),
         ("support", "Reject", {"decision": "rejected", "rejection": "Out of warranty", "settlement": "none"}),
     ]
     chain = [record]
     for role, message, values in supplied:
-        template = next(m for m in flint.engine.Engine(protocol).enabled(record, role) if m["message"] == message)
-        result = flint.engine.Engine(protocol).step(record, flint.engine.Engine.fill(template, values))
+        template = next(m for m in charter.engine.Engine(protocol).enabled(record, role) if m["message"] == message)
+        result = charter.engine.Engine(protocol).step(record, charter.engine.Engine.fill(template, values))
         assert result["outcome"]["outcome"] == "accepted"
         record = result["record"]
         chain.append(record)
     assert [count_of_messages(r) for r in chain] == [0, 1, 2]
     assert all(r["protocol"] == protocol.content_hash for r in chain)
-    assert flint.engine.Engine(protocol).done(chain[-1]) and not flint.engine.Engine(protocol).done(chain[1])
+    assert charter.engine.Engine(protocol).done(chain[-1]) and not charter.engine.Engine(protocol).done(chain[1])
     # each record has the messages of the one before and one more
-    slots = [slots_of(flint.engine.Engine(protocol), r) for r in chain]
+    slots = [slots_of(charter.engine.Engine(protocol), r) for r in chain]
     assert all(all(slot in later for slot in earlier) for earlier, later in zip(slots, slots[1:], strict=False))
 
 

@@ -1,13 +1,13 @@
 """Human-readable diagnostic formatting for ``malformed`` engine outcomes.
 
 The engine reports transaction errors as structured problem records pairing a
-problem code with a path (:mod:`flint.engine`, ``malformed``).
+problem code with a path (:mod:`charter.engine`, ``malformed``).
 :class:`Diagnostics` renders each problem as a prose sentence for display to
 end users. Wording is purely presentational and excluded from cross-engine
 wire equivalence, so implementations are free to phrase diagnostics differently.
 
 Because type formatting uses charter surface syntax via
-:func:`flint.ail.printer.describe_type`, this logic lives in an adapter so the
+:func:`charter.ail.printer.describe_type`, this logic lives in an adapter so the
 core engine has no dependency on the language printer.
 """
 
@@ -16,11 +16,11 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from flint.ail.printer import describe_type
-from flint import engine
-from flint.engine.types import Malformed, Problem
-from flint.model.models import ListType, OptionalType, ParamType, StructType
-from flint.model.protocol import Protocol
+from charter.ail.printer import describe_type
+from charter import engine
+from charter.engine.types import Malformed, Problem
+from charter.model.models import ListType, OptionalType, ParamType, StructType
+from charter.model.protocol import Protocol
 
 Place = list[Any]
 """Path from the transaction root to a problem site: string keys for object

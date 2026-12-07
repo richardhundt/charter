@@ -1,7 +1,7 @@
 """Canonical value normalization for storage and equality comparison.
 
 :func:`normalize_value` converts values that have already passed type validation
-(:func:`flint.model.check.type_problem`) into their canonical representation.
+(:func:`charter.model.check.type_problem`) into their canonical representation.
 Decimal and timestamp normalizers (:func:`normalize_decimal`,
 :func:`normalize_datetime`) operate purely on string representations to avoid
 floating-point rounding.
@@ -12,9 +12,9 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from flint.model.models import EnumType, ListType, OptionalType, ParamType, RefType, Scalar, ScalarType, StructType
-from flint.model.patterns import PLAIN_DECIMAL_PATTERN
-from flint.model.values import double_of, is_number, number_form
+from charter.model.models import EnumType, ListType, OptionalType, ParamType, RefType, Scalar, ScalarType, StructType
+from charter.model.patterns import PLAIN_DECIMAL_PATTERN
+from charter.model.values import double_of, is_number, number_form
 
 _PLAIN_DECIMAL_RE = re.compile(PLAIN_DECIMAL_PATTERN)
 
@@ -79,7 +79,7 @@ def normalize_datetime(value: str) -> str:
 
     Example: ``"2026-11-04T09:30:00.250000Z"``.
 
-    Assumes ``value`` has already passed :func:`flint.model.check.type_problem`
+    Assumes ``value`` has already passed :func:`charter.model.check.type_problem`
     (valid RFC 3339 with offset, zero-only digits beyond microsecond precision,
     and zero offset in boundary years 0001 and 9999), so shifting to UTC
     requires no rounding and remains within years 0001–9999.
@@ -148,12 +148,12 @@ def normalize_value(value: Any, t: ParamType) -> Any:
     * ``DateTime``: UTC RFC 3339 with ``Z`` and 6 fractional digits.
     * ``UUID``: lowercase hexadecimal.
     * ``Integer``, ``Float``, and numbers inside ``JSON``: canonical double form
-      via :func:`flint.model.values.number_form` (``Decimal`` is a string and
+      via :func:`charter.model.values.number_form` (``Decimal`` is a string and
       unaffected).
     * All other validated values are returned unchanged.
 
     Args:
-        value: Value previously accepted by :func:`flint.model.check.type_problem`.
+        value: Value previously accepted by :func:`charter.model.check.type_problem`.
         t: Declared parameter type.
 
     Returns:
@@ -199,7 +199,7 @@ def _normalize_scalar(value: Any, t: ScalarType) -> Any:
 
 
 def _json_form(value: Any) -> Any:
-    """Recursively normalize all numbers in a JSON value via :func:`flint.model.values.number_form`."""
+    """Recursively normalize all numbers in a JSON value via :func:`charter.model.values.number_form`."""
     if is_number(value):
         double = double_of(value)
         return value if double is None else number_form(double)

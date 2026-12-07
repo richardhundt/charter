@@ -22,12 +22,12 @@ from typing import Any
 
 import pytest
 
-from flint.ail import Charters
-from flint.verifier.history import History, is_complete, unbound_parameters
-from flint.ail import CharterError, Charters
-from flint.ail.printer import Printer
-from flint.model.protocol import Protocol
-from flint.verifier.verdict import completes
+from charter.ail import Charters
+from charter.verifier.history import History, is_complete, unbound_parameters
+from charter.ail import CharterError, Charters
+from charter.ail.printer import Printer
+from charter.model.protocol import Protocol
+from charter.verifier.verdict import completes
 
 ROOT = Path(__file__).parents[2]
 VECTORS_PATH = Path(__file__).parent / "vectors" / "nilable.json"
@@ -130,7 +130,7 @@ protocol Both {{
 """
 
 # A removed line of the cart, as one role's initial knowledge: every public
-# parameter but qty (flint.verifier.history.unbound_parameters).
+# parameter but qty (charter.verifier.history.unbound_parameters).
 REMOVED_LINE = {"ID": "C1", "lineID": "L1", "item": "apple", "price": "2.00", "lineOutcome": "removed", "finalize": "discarded"}
 LINE = {"ID": "C1", "lineID": "L1"}
 """The removed line's enactment: a binding of the cart's whole key."""

@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from flint.ail import CannotPrint, Charters, Printer
-from flint.ail import Charters
+from charter.ail import CannotPrint, Charters, Printer
+from charter.ail import Charters
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"
 

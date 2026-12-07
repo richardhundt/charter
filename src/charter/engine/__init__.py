@@ -15,9 +15,9 @@ Example::
     sent = engine.sent_message(result["outcome"])                 # sender output
     theirs = engine.apply(theirs, engine.receive(theirs, sent))   # receiver side
 
-Data shapes are defined as typed dictionaries in :mod:`flint.engine.types`.
+Data shapes are defined as typed dictionaries in :mod:`charter.engine.types`.
 Exceptions raised for invalid caller inputs are defined in
-:mod:`flint.engine.errors`; exceptions indicate contract violations, never
+:mod:`charter.engine.errors`; exceptions indicate contract violations, never
 protocol outcomes.
 
 Records
@@ -47,7 +47,7 @@ Slots
     materializes a single recorded message with all of its values:
     ``{"message": ..., "keys": {...}, "in": {...}, "out": {...}}`` (carried keys,
     read non-keys, and produced non-keys). Slots are reconstructed from cells on
-    each call (:mod:`flint.engine.reading`) and preserve cell order.
+    each call (:mod:`charter.engine.reading`) and preserve cell order.
 
     No central store is required. Each agent maintains its own record, sending via
     ``decide`` and ingesting messages via ``receive``; messages may arrive late,
@@ -68,7 +68,7 @@ Transactions and sent messages
 
 Protocol identity and record validation
     An engine reads the ``content_hash`` attribute precomputed on every
-    :class:`~flint.model.protocol.Protocol` (:mod:`flint.model.protocol`) and
+    :class:`~charter.model.protocol.Protocol` (:mod:`charter.model.protocol`) and
     performs no hashing itself. A record targeting a different protocol or
     violating the record schema raises :class:`InvalidRecord`, naming the broken
     rule (``REC-1``–``REC-4``; ``REC-15`` for entry keys; ``REC-16``–``REC-19``
@@ -99,7 +99,7 @@ Core operations
         problem codes are ``missing``, ``not expected``, ``wrong type``,
         ``another protocol``, and ``unknown message``. Problems carry no prose;
         human-readable messages are rendered outside the engine
-        (``flint.adapters.texts``).
+        (``charter.adapters.texts``).
       * ``conflict``: The record holds a different value for at least one
         parameter under its home keys. Each collision is ``{"parameter": ...,
         "message": ..., "keys": {...}}`` identifying the conflicting slot without
@@ -126,7 +126,7 @@ Core operations
     * ``engine.fill(template, values)`` constructs a transaction from a template
       and supplied ``out`` values, allowing role implementations to provide only
       values rather than message framing. JSON Schema generation for templates
-      lives in ``flint.adapters.schemas``, outside the engine.
+      lives in ``charter.adapters.schemas``, outside the engine.
     * ``engine.done(record)`` evaluates whether the enactment is currently
       complete. Completion is a level predicate over bound parameters, not a
       monotonic latch: accepting subsequent messages can cause it to become false
@@ -136,7 +136,7 @@ Core operations
 Deterministic ordering
     Every list returned by the engine has a canonical order derived solely from
     parameter/message names and record contents, never from protocol declaration
-    order. Name sorting uses :func:`flint.model.names.sorted_names`:
+    order. Name sorting uses :func:`charter.model.names.sorted_names`:
 
     * ``enabled`` templates: by message name, then by key-value combinations with
       keys ordered by name (last key varying fastest) and each key's candidate
@@ -162,16 +162,16 @@ Semantics and dependencies
     import reference rules, published schemas, or adapters.
 
 Modules:
-    * :mod:`flint.engine.engine`: :class:`Engine` implementation.
-    * :mod:`flint.engine.rules`: Precomputed per-protocol rule tables.
-    * :mod:`flint.engine.reading`: Record validation and slot/view queries.
-    * :mod:`flint.engine.cells`: Cell addressing, ordering, and slot insertion.
-    * :mod:`flint.engine.types`: TypedDict definitions and protocol constants.
-    * :mod:`flint.engine.errors`: Engine exception hierarchy.
+    * :mod:`charter.engine.engine`: :class:`Engine` implementation.
+    * :mod:`charter.engine.rules`: Precomputed per-protocol rule tables.
+    * :mod:`charter.engine.reading`: Record validation and slot/view queries.
+    * :mod:`charter.engine.cells`: Cell addressing, ordering, and slot insertion.
+    * :mod:`charter.engine.types`: TypedDict definitions and protocol constants.
+    * :mod:`charter.engine.errors`: Engine exception hierarchy.
 """
 
-from flint.engine.engine import Engine
-from flint.engine.errors import (
+from charter.engine.engine import Engine
+from charter.engine.errors import (
     EngineError,
     InvalidOutcome,
     InvalidRecord,
@@ -180,7 +180,7 @@ from flint.engine.errors import (
     InvalidValues,
     UnknownRole,
 )
-from flint.engine.types import (
+from charter.engine.types import (
     ACCEPTED,
     ALREADY_KNOWN,
     ANOTHER_ENACTMENT,

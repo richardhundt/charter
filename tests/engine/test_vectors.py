@@ -34,10 +34,10 @@ from typing import Any
 
 import pytest
 
-from flint.ail import Compiler, parse_charter
-from flint.engine import Engine, InvalidRecord, UnknownRole
-from flint.model.protocol import Protocol
-from flint.model.values import nests_deeper_than, same_value
+from charter.ail import Compiler, parse_charter
+from charter.engine import Engine, InvalidRecord, UnknownRole
+from charter.model.protocol import Protocol
+from charter.model.values import nests_deeper_than, same_value
 
 ROOT = Path(__file__).parents[2]
 VECTORS_PATH = Path(__file__).parent / "vectors" / "engine.json"

@@ -1,23 +1,23 @@
 """Abstract syntax tree for AIL charter source files.
 
 Defines one frozen dataclass per declaration and type-expression form in the
-v0.3 language specification, carrying source :class:`~flint.ail.errors.Span`
+v0.3 language specification, carrying source :class:`~charter.ail.errors.Span`
 metadata. Nodes are purely syntactic (unresolved names and raw type
 expressions); name resolution and lowering to
-:class:`flint.model.protocol.Protocol` occur in :mod:`flint.ail.compiler`.
+:class:`charter.model.protocol.Protocol` occur in :mod:`charter.ail.compiler`.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from flint.ail.errors import Span
-from flint.model.models import Adornment
+from charter.ail.errors import Span
+from charter.model.models import Adornment
 
 # --- Type expressions ---------------------------------------------------------
 #
 # Surface type syntax prior to resolution. The compiler expands declared type
-# aliases and lowers the resulting expressions into ``flint.model.models`` types.
+# aliases and lowers the resulting expressions into ``charter.model.models`` types.
 
 
 @dataclass(frozen=True)

@@ -1,7 +1,7 @@
 """Shared run, safety-conflict, and liveness-witness data structures.
 
-Both LoST verification backends—state-space search (:mod:`flint.verifier.search`)
-and constraint solving (:mod:`flint.verifier.constraints`)—report counterexamples
+Both LoST verification backends—state-space search (:mod:`charter.verifier.search`)
+and constraint solving (:mod:`charter.verifier.constraints`)—report counterexamples
 using these types, avoiding any circular dependency between them.
 """
 
@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
-from flint.verifier.history import Instance
+from charter.verifier.history import Instance
 
 
 class Move(StrEnum):
@@ -43,14 +43,14 @@ class Conflict:
 
     For a duplicate non-key production (R-17A-1), ``second`` binds ``parameter``
     under the ``home`` key binding already carried by ``first`` (named
-    :data:`~flint.verifier.history.INITIAL` if from initial knowledge), and
+    :data:`~charter.verifier.history.INITIAL` if from initial knowledge), and
     ``run`` terminates with the send of ``second``.
 
     For two roles minting the same key (R-17A-8, record 0018), ``parameter`` is
     the contested key, ``home`` is the parent key binding taken by ``second``,
     ``first`` is the other role's minting instance, and ``second`` is the
     coinciding candidate of ``sender`` carrying ``first``'s minted key values
-    (see :mod:`flint.verifier.search`).
+    (see :mod:`charter.verifier.search`).
 
     Attributes:
         parameter: Conflicting non-key parameter or contested minted key.

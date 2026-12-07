@@ -5,7 +5,7 @@ result to the model, to show that the model itself refuses it.  They write
 the change as a dict, with ``is`` for the adornment and a type as the
 canonical form writes one.  These two functions go between that shape and
 the classes.  They are for tests only: the form a protocol travels in is the
-document (``flint.document``), and it has its own reader.
+document (``charter.document``), and it has its own reader.
 
 Nothing is checked here beyond naming a member the class does not have; the
 classes check what they are built from.
@@ -20,11 +20,11 @@ from typing import Any
 from jsonschema import Draft202012Validator, ValidationError, validators
 from jsonschema.protocols import Validator
 
-from flint.ail.printer import describe_type
-from flint.adapters.json_schema import json_schema
-from flint.model.check import _ecma_regex, type_problem
-from flint.model.normal_form import normalize_value
-from flint.model.models import (
+from charter.ail.printer import describe_type
+from charter.adapters.json_schema import json_schema
+from charter.model.check import _ecma_regex, type_problem
+from charter.model.normal_form import normalize_value
+from charter.model.models import (
     Adornment,
     EnumType,
     ListType,
@@ -40,7 +40,7 @@ from flint.model.models import (
     ScalarType,
     type_from_body,
 )
-from flint.model.protocol import Protocol
+from charter.model.protocol import Protocol
 
 _KIND = {ScalarType: "scalar", OptionalType: "optional", ListType: "list", StructType: "struct", RefType: "ref", EnumType: "enum"}
 
@@ -136,7 +136,7 @@ def from_dict(cls: type, data: Any) -> Any:
 # -- the published schema, held to the engine's check ----------------------------------------
 #
 # The engine checks a value against its declared type directly
-# (``flint.model.check.type_problem``) and runs no schema.  The JSON Schema it
+# (``charter.model.check.type_problem``) and runs no schema.  The JSON Schema it
 # publishes for others says the same rule; these helpers are how the tests
 # hold the two together, with a JSON Schema validator that only the tests
 # depend on.
@@ -177,7 +177,7 @@ def validate_out_values(message: MessageDefinition, protocol: Protocol, values: 
     """The tests' way to hand values to the check of the types through one
     message, with no state: a value for each parameter the message adorns
     ``out`` and no other name, each of its declared type
-    (``flint.model.check.type_problem``), and the accepted values in their
+    (``charter.model.check.type_problem``), and the accepted values in their
     normal form (``normalize_value``).  The first thing wrong is a
     ``ValueError``; for a value of the wrong type its text names the
     parameter, its declared type, and the problem as ``kind at place``.  The

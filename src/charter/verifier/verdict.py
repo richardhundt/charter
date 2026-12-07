@@ -2,13 +2,13 @@
 
 A verdict is produced by the reference verifier and embedded in a protocol
 document header. It is unsigned; authenticity is asserted by the caller. The
-schema and safety-acceptance predicates live in :mod:`flint.document.verdict`;
+schema and safety-acceptance predicates live in :mod:`charter.document.verdict`;
 this module builds verdict payloads conforming to that schema:
 
 .. code-block:: json
 
     { "protocol": "sha256:...",
-      "verifier": "flint-reference/0.1",
+      "verifier": "charter-reference/0.1",
       "budget": 50000,
       "safe": { "shown": true, "by": ["transfer"] },
       "completes": { "verdict": "proved", "by": ["one enactment"] } }
@@ -17,7 +17,7 @@ Verdicts assume peer agents that each maintain an independent local record
 (Specification section 9; ``docs/section-8-for-peers.md``): each role acts on
 messages it has sent or received, and messages may arrive arbitrarily late.
 This corresponds to LoST semantics, so both ``safe`` and ``completes`` derive
-from a single call to :func:`flint.verifier.search.verdicts`.
+from a single call to :func:`charter.verifier.search.verdicts`.
 
 * ``safe``: reports whether LoST verification established the absence of
   duplicate parameter production (method ``transfer``). If not proved safe,
@@ -26,10 +26,10 @@ from a single call to :func:`flint.verifier.search.verdicts`.
 * ``completes``: evaluated only for protocols proved safe. Reports whether
   every reachable state can still reach a state whose sent messages form a
   done record. ``proved`` names the decision method in ``by``
-  (:class:`~flint.verifier.search.LivenessBy`). ``refuted`` also includes the
+  (:class:`~charter.verifier.search.LivenessBy`). ``refuted`` also includes the
   initial ``seed`` and a counterexample ``run`` of ``send`` (transaction
   without ``protocol``) and ``receive`` (message name and keys) steps,
-  replayed through :class:`flint.engine.Engine` with per-agent records before
+  replayed through :class:`charter.engine.Engine` with per-agent records before
   serialization. ``not established`` provides a diagnostic ``why`` string.
 
 Because the LoST search only judges states after at least one message has been
@@ -45,20 +45,20 @@ from __future__ import annotations
 
 from typing import Any
 
-from flint.document.types import Completes
-from flint.document.verdict import NOT_ESTABLISHED, PROVED, REFUTED
-from flint.engine import Engine
-from flint.engine.types import Record, SentMessage
-from flint.model.normal_form import normalize_value
-from flint.model.protocol import Protocol
-from flint.model.values import same_value
-from flint.verifier.rounds import round_keys
-from flint.verifier.runs import Move, Step, Witness
-from flint.verifier.safety_text import safety_text
-from flint.verifier.search import Life, Liveness, Reason, Safety, Verdict, verdicts
-from flint.verifier.synthetic import synthetic_value
+from charter.document.types import Completes
+from charter.document.verdict import NOT_ESTABLISHED, PROVED, REFUTED
+from charter.engine import Engine
+from charter.engine.types import Record, SentMessage
+from charter.model.normal_form import normalize_value
+from charter.model.protocol import Protocol
+from charter.model.values import same_value
+from charter.verifier.rounds import round_keys
+from charter.verifier.runs import Move, Step, Witness
+from charter.verifier.safety_text import safety_text
+from charter.verifier.search import Life, Liveness, Reason, Safety, Verdict, verdicts
+from charter.verifier.synthetic import synthetic_value
 
-VERIFIER = "flint-reference/0.1"
+VERIFIER = "charter-reference/0.1"
 """Identifier written to the ``verifier`` field of generated verdicts."""
 
 TRANSFER = "transfer"
@@ -96,7 +96,7 @@ def verdict(protocol: Protocol, *, max_states: int) -> dict[str, Any]:
         ``verifier``, ``budget``, ``safe``, and ``completes``.
 
     Raises:
-        flint.verifier.search.NoVerdict: If LoST verification encounters an
+        charter.verifier.search.NoVerdict: If LoST verification encounters an
             unexpected refusal prior to any safety conflict.
         RunNotReplayed: If a liveness counterexample fails engine replay.
     """
@@ -121,7 +121,7 @@ def completes(protocol: Protocol, *, max_states: int) -> Completes:
         Serialized ``completes`` verdict payload.
 
     Raises:
-        flint.verifier.search.NoVerdict: If LoST verification fails to reach a verdict.
+        charter.verifier.search.NoVerdict: If LoST verification fails to reach a verdict.
         RunNotReplayed: If a liveness counterexample fails engine replay.
     """
     safety, liveness = verdicts(protocol, max_states=max_states)

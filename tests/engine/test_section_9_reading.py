@@ -3,7 +3,7 @@
 ``Reading9`` is the text of sections 9.1 (REC-15 to REC-22), 9.3, 9.4
 (OUT-5, OUT-7, OUT-8, OUT-10, OUT-12), 9.5 (ENG-2), 9.6, 9.7 and 9.9
 (RCV-5) of ``docs/specification.md`` written out as it reads, from the
-protocol model alone.  It imports nothing of ``flint.engine``.  The test
+protocol model alone.  It imports nothing of ``charter.engine``.  The test
 walks records of every charter fixture, and of four small protocols that are
 not safe or that have a required external parameter, with the reference
 engine, and compares at each record: the message templates of each role,
@@ -44,15 +44,15 @@ import time
 from pathlib import Path
 from typing import Any
 
-from flint.ail import Charters
-from flint.document import ProtocolDocument
-from flint.engine import Engine, InvalidRecord
-from flint.model.identity import canonical_json
-from flint.model.models import Adornment
-from flint.model.names import sorted_names
-from flint.model.normal_form import normalize_value
-from flint.model.values import among, same_value
-from flint.verifier.synthetic import synthetic_value
+from charter.ail import Charters
+from charter.document import ProtocolDocument
+from charter.engine import Engine, InvalidRecord
+from charter.model.identity import canonical_json
+from charter.model.models import Adornment
+from charter.model.names import sorted_names
+from charter.model.normal_form import normalize_value
+from charter.model.values import among, same_value
+from charter.verifier.synthetic import synthetic_value
 
 ROOT = Path(__file__).parents[2]
 RECORDS = 40
@@ -469,7 +469,7 @@ protocol Opens {
 
 
 def protocols():
-    from flint.ail import Compiler, parse_charter
+    from charter.ail import Compiler, parse_charter
     for name in ("Race", "TwoMints", "Given", "Opens"):
         yield f"inline:{name}", Compiler().compile_one(parse_charter(UNSAFE), name, UNSAFE)
     for folder in ("tests", "examples", "specs"):

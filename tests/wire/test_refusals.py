@@ -1,5 +1,5 @@
 """The answer of the loader, as data: accepted, or refused with the rules
-that the document breaks (``flint.document.check``; the specification's
+that the document breaks (``charter.document.check``; the specification's
 ``CONF-7``).
 
 Each vector is one protocol document.  It is the document of ``Review``
@@ -43,13 +43,13 @@ from typing import Any, Callable
 
 import pytest
 
-from flint.ail import Charters
-from flint.document import check, check_text, load, load_text, ProtocolDocument
-from flint.document.document import MAX_DEPTH
-from flint.model.identity import canonical_json
-from flint.model.models import RuleBroken
-from flint.model.values import nests_deeper_than
-from flint.verifier.verdict import verdict
+from charter.ail import Charters
+from charter.document import check, check_text, load, load_text, ProtocolDocument
+from charter.document.document import MAX_DEPTH
+from charter.model.identity import canonical_json
+from charter.model.models import RuleBroken
+from charter.model.values import nests_deeper_than
+from charter.verifier.verdict import verdict
 
 ROOT = Path(__file__).parents[2]
 VECTORS_PATH = Path(__file__).parent / "vectors" / "refusals.json"
@@ -355,14 +355,14 @@ def _text_cases() -> list[tuple[str, str, list[str], str]]:
     rule, and is right.  The words ``NaN`` and ``Infinity`` are not JSON
     (RFC 8259, section 6), so their texts break ``DOC-1`` too."""
     good = json.dumps(_good())
-    assert good.startswith('{"head": {') and good.count('"flint-reference/0.1"') == 1
+    assert good.startswith('{"head": {') and good.count('"charter-reference/0.1"') == 1
     # A body with a string that is free text: the one value of an enumeration.
     with_value = json.dumps(_with_body(_verdict_is_one_of_red))
     assert with_value.count('"red"') == 1
     return [
         ("a text that is not JSON", good[:-1], ["DOC-1"], "DOC-1"),
         ("a text with a member written twice", '{"head": {}, ' + good[1:], ["DOC-2"], "DOC-2"),
-        ("a text with a member written twice inside the body", good.replace('"form": ', '"form": "flint.protocol/1", "form": ', 1),
+        ("a text with a member written twice inside the body", good.replace('"form": ', '"form": "charter.protocol/1", "form": ', 1),
          ["DOC-2"], "DOC-2"),
         ("a text with the word NaN", good[:-1] + ', "more": NaN}', ["DOC-1", "DOC-3", "DOC-6"], "DOC-3"),
         ("a text with the word Infinity", good[:-1] + ', "more": Infinity}', ["DOC-1", "DOC-3", "DOC-6"], "DOC-3"),
@@ -370,7 +370,7 @@ def _text_cases() -> list[tuple[str, str, list[str], str]]:
         # JSON, and no finite double is nearest to it (section 6.1).
         ("a text with a number that no double holds", good[:-1] + ', "more": 1e400}', ["DOC-3", "DOC-6"], "DOC-3"),
         # The six characters \ud800 in the text: an escape for half of a pair.
-        ("a text with half of a surrogate pair in the head", good.replace('"flint-reference/0.1"', '"flint\\ud800-reference/0.1"'),
+        ("a text with half of a surrogate pair in the head", good.replace('"charter-reference/0.1"', '"charter\\ud800-reference/0.1"'),
          ["DOC-4"], "DOC-4"),
         # A body with such a string has no canonical JSON, so it has no
         # hash: the hash in the head is not the hash of the body (DOC-13),
@@ -599,7 +599,7 @@ def test_no_check_names_conf_1() -> None:
     2026-11-29: "Yes, name DOC rules")."""
     for vector in REFUSED + REFUSED_TEXTS:
         assert "CONF-1" not in vector["breaks"]
-    for path in sorted((ROOT / "src" / "flint").rglob("*.py")):
+    for path in sorted((ROOT / "src" / "charter").rglob("*.py")):
         assert "CONF-1" not in path.read_text(encoding="utf-8"), path
 
 
@@ -657,7 +657,7 @@ def _rules_raised_by_each_function() -> list[tuple[str, str, str]]:
 
     found: list[tuple[str, str, str]] = []
     for module in ("models.py", "protocol.py", "integrity.py"):
-        tree = ast.parse((ROOT / "src" / "flint" / "model" / module).read_text(encoding="utf-8"))
+        tree = ast.parse((ROOT / "src" / "charter" / "model" / module).read_text(encoding="utf-8"))
         for function in ast.walk(tree):
             if not isinstance(function, ast.FunctionDef):
                 continue
@@ -704,7 +704,7 @@ def test_the_checks_of_a_whole_protocol_run_in_the_order_of_the_specification() 
     import ast
     import inspect
 
-    from flint.model.protocol import Protocol
+    from charter.model.protocol import Protocol
 
     tree = ast.parse(inspect.getsource(Protocol))
     [check_rules] = [node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == "_check_rules"]

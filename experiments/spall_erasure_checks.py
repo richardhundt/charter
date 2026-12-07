@@ -4,9 +4,9 @@ import signal
 from itertools import combinations
 from types import MappingProxyType
 
-from flint.ail import Charters
-from flint.engine import Engine
-from flint.model.values import same_value
+from charter.ail import Charters
+from charter.engine import Engine
+from charter.model.values import same_value
 
 
 # A Mapping for Spall's equality, with a member name outside the JSON

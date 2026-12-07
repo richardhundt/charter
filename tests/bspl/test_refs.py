@@ -25,13 +25,13 @@ import pytest
 
 
 from tests.support import as_dict, both_accept, from_dict
-from flint.ail import CharterError, Charters, Printer, parse_charter
-from flint.ail.ast import KindDecl
-from flint.model.protocol import Protocol
-from flint.model.models import ListType, MessageDefinition, OptionalType, ParamType, RefType, Scalar, ScalarType
-from flint.ail.printer import describe_type
-from flint.adapters.json_schema import json_schema, message_schema
-from flint.model.patterns import URI_PATTERN
+from charter.ail import CharterError, Charters, Printer, parse_charter
+from charter.ail.ast import KindDecl
+from charter.model.protocol import Protocol
+from charter.model.models import ListType, MessageDefinition, OptionalType, ParamType, RefType, Scalar, ScalarType
+from charter.ail.printer import describe_type
+from charter.adapters.json_schema import json_schema, message_schema
+from charter.model.patterns import URI_PATTERN
 from tests.support import validate_out_values
 
 PROTOCOLS_DIR = Path(__file__).parent / "protocols"

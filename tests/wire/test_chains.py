@@ -29,11 +29,11 @@ from typing import Any
 
 import pytest
 
-from flint.ail import Charters
-from flint.verifier.constraints.machine import Machine
-from flint.model.protocol import Protocol
-from flint.verifier.rounds import rounds
-from flint.verifier.synthetic import domain_size
+from charter.ail import Charters
+from charter.verifier.constraints.machine import Machine
+from charter.model.protocol import Protocol
+from charter.verifier.rounds import rounds
+from charter.verifier.synthetic import domain_size
 from tests.wire.checks import Graph, chain, machine_graph, rules_graph, two_kinds
 from tests.wire.generated import (
     CHAIN_LIMIT,

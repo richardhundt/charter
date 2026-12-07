@@ -9,9 +9,9 @@ from typing import Any
 import pytest
 
 from tests.support import as_dict, both_accept, from_dict
-from flint.ail import CharterError, Charters, Printer
-from flint.verifier.history import History, Instance, enabled_candidates, insert
-from flint.model.models import (
+from charter.ail import CharterError, Charters, Printer
+from charter.verifier.history import History, Instance, enabled_candidates, insert
+from charter.model.models import (
     RuleBroken,
     Adornment,
     ListType,
@@ -24,12 +24,12 @@ from flint.model.models import (
     Scalar,
     ScalarType,
 )
-from flint.model.identity import canonical_json
-from flint.model.patterns import PLAIN_DECIMAL_PATTERN
-from flint.ail.printer import describe_type
-from flint.adapters.json_schema import json_schema, message_schema
-from flint.model.normal_form import normalize_value
-from flint.model.patterns import UUID_PATTERN
+from charter.model.identity import canonical_json
+from charter.model.patterns import PLAIN_DECIMAL_PATTERN
+from charter.ail.printer import describe_type
+from charter.adapters.json_schema import json_schema, message_schema
+from charter.model.normal_form import normalize_value
+from charter.model.patterns import UUID_PATTERN
 from tests.support import validate_out_values
 
 UUID = ScalarType(name=Scalar.UUID)
@@ -153,7 +153,7 @@ class TestValueChecking:
         # The host's own decimal type is not a JSON value.  This is asked of
         # the package's check alone: the validator of the published schema
         # takes the host's type for a number.
-        from flint.model.check import type_problem
+        from charter.model.check import type_problem
         assert type_problem(HostDecimal("3.500"), decimal, []) is not None
         assert normalize_value("9.99", decimal) == "9.99"
         assert normalize_value("9.990", decimal) == "9.99"
@@ -178,7 +178,7 @@ class TestValueChecking:
         they would be hashed, which a state that is never hashed did not
         reach.  A JSON Schema has no keyword for this; the package's own
         check does not need one."""
-        from flint.model.check import type_problem
+        from charter.model.check import type_problem
 
         # asked of the package's check alone: the published schema, which the
         # helper ``accepts`` holds the check to, cannot say this
@@ -376,7 +376,7 @@ class TestEnum:
         return Charters().compile(ENUM_SOURCE)["Triage"]
 
     def test_inline_and_aliased_enumerations_compile(self):
-        from flint.model.models import EnumType
+        from charter.model.models import EnumType
 
         p = self._triage()
         assert p.parameter("priority").type == EnumType(values=["low", "normal", "high"])

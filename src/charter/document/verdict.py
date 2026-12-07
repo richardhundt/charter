@@ -3,7 +3,7 @@
 A verdict records a verifier's findings for a single protocol as a JSON object::
 
     { "protocol": "sha256:...",
-      "verifier": "flint-reference/0.1",
+      "verifier": "charter-reference/0.1",
       "budget": 50000,
       "safe": { "shown": true, "by": ["transfer", "mutual visibility", "exposed pairs"] },
       "completes": { "verdict": "proved", "by": ["transfer"] } }
@@ -12,8 +12,8 @@ A verdict records a verifier's findings for a single protocol as a JSON object::
 ``VER-5``): required top-level keys, field types, completion verdict literals,
 and non-empty ``by`` check lists for positive claims. Extra verifier-specific
 members inside ``safe`` and ``completes`` are ignored. Verdict construction
-lives in :mod:`flint.verifier.verdict`; keeping schema validation here allows
-:mod:`flint.document` and conformant loaders to remain decoupled from the
+lives in :mod:`charter.verifier.verdict`; keeping schema validation here allows
+:mod:`charter.document` and conformant loaders to remain decoupled from the
 verifier.
 
 Verdicts are unsigned; authenticity is established outside this module.
@@ -24,10 +24,10 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from flint.document.types import Verdict
-from flint.model.models import RuleBroken
-from flint.model.names import first_name
-from flint.model.values import double_of, kind_of
+from charter.document.types import Verdict
+from charter.model.models import RuleBroken
+from charter.model.names import first_name
+from charter.model.values import double_of, kind_of
 
 PROVED = "proved"
 REFUTED = "refuted"

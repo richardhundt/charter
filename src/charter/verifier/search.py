@@ -1,11 +1,11 @@
 """Explicit-state LoST model checker and top-level safety/liveness verdict dispatcher.
 
 Explores asynchronous protocol executions (with messages in flight) strictly
-according to the per-role history rules in :mod:`flint.verifier.history`
-(records 0014–0016), using :func:`~flint.verifier.history.enabled_candidates`
-and :func:`~flint.verifier.history.insert` directly. :func:`verdicts` decides
-both safety and liveness using bounds from :func:`flint.verifier.rounds.rounds`,
-dispatching covered protocols to :mod:`flint.verifier.constraints` (record
+according to the per-role history rules in :mod:`charter.verifier.history`
+(records 0014–0016), using :func:`~charter.verifier.history.enabled_candidates`
+and :func:`~charter.verifier.history.insert` directly. :func:`verdicts` decides
+both safety and liveness using bounds from :func:`charter.verifier.rounds.rounds`,
+dispatching covered protocols to :mod:`charter.verifier.constraints` (record
 0021) and falling back to :func:`search` otherwise. Conformance vectors live in
 ``tests/wire/vectors/search.json``, ``tests/wire/vectors/safety.json``, and
 ``tests/wire/vectors/liveness.json``. Rule numbers refer to the 0.4 draft
@@ -100,7 +100,7 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Any
 
-from flint.verifier.history import (
+from charter.verifier.history import (
     INITIAL,
     Candidate,
     History,
@@ -116,24 +116,24 @@ from flint.verifier.history import (
     unbound_parameters,
     unextended,
 )
-from flint.model.identity import canonical_json
-from flint.model.models import Adornment, ParamType
-from flint.model.protocol import Protocol
-from flint.verifier.rounds import Basis, Broken, KeyCount, Rounds, round_keys
-from flint.verifier.rounds import rounds as number_of_rounds
-from flint.verifier.runs import (
+from charter.model.identity import canonical_json
+from charter.model.models import Adornment, ParamType
+from charter.model.protocol import Protocol
+from charter.verifier.rounds import Basis, Broken, KeyCount, Rounds, round_keys
+from charter.verifier.rounds import rounds as number_of_rounds
+from charter.verifier.runs import (
     Conflict as Conflict,
     Move as Move,
     Step as Step,
     Unbound as Unbound,
     Witness as Witness,
 )
-from flint.verifier.constraints.autonomy import certificate, disturbance
-from flint.verifier.constraints.histories import liveness as by_histories
-from flint.verifier.constraints.machine import Covered, coverage
-from flint.verifier.constraints.safety import safety as by_constraints, series
-from flint.verifier.constraints.sets import chain_liveness, degrees, one_child, one_enactment, one_round
-from flint.verifier.synthetic import domain_size, synthetic_value
+from charter.verifier.constraints.autonomy import certificate, disturbance
+from charter.verifier.constraints.histories import liveness as by_histories
+from charter.verifier.constraints.machine import Covered, coverage
+from charter.verifier.constraints.safety import safety as by_constraints, series
+from charter.verifier.constraints.sets import chain_liveness, degrees, one_child, one_enactment, one_round
+from charter.verifier.synthetic import domain_size, synthetic_value
 
 
 @dataclass(frozen=True)
@@ -814,17 +814,17 @@ class LivenessBy(StrEnum):
     SEARCH = "search"
     """Explicit-state BFS (:attr:`Searched.states` counts stored states)."""
     ONE_ENACTMENT = "one enactment"
-    """Single-level sent-set search (:mod:`flint.verifier.constraints.sets`; counts examined sets)."""
+    """Single-level sent-set search (:mod:`charter.verifier.constraints.sets`; counts examined sets)."""
     ONE_ROUND = "one round"
-    """Autonomy-certified one-round sent-set search (:mod:`flint.verifier.constraints.autonomy`; counts examined sets)."""
+    """Autonomy-certified one-round sent-set search (:mod:`charter.verifier.constraints.autonomy`; counts examined sets)."""
     HISTORIES = "histories"
-    """History-cut walk for uncertified single-round-key protocols (:mod:`flint.verifier.constraints.histories`; counts cuts + sets)."""
+    """History-cut walk for uncertified single-round-key protocols (:mod:`charter.verifier.constraints.histories`; counts cuts + sets)."""
     ONE_PATH = "one path"
-    """Fully certified chain on one child per parent (record 0024, :class:`~flint.verifier.constraints.sets.ChainBy`; counts examined sets)."""
+    """Fully certified chain on one child per parent (record 0024, :class:`~charter.verifier.constraints.sets.ChainBy`; counts examined sets)."""
     ONE_CHILD_OF_THE_TASK = "one child of the task"
     """Task-certified chain with one task child and full lower degrees (counts examined sets)."""
     SERIES = "series"
-    """Lazy capacity series for chains or two sibling kinds (record 0025, :func:`~flint.verifier.constraints.sets.chain_liveness`; counts examined sets)."""
+    """Lazy capacity series for chains or two sibling kinds (record 0025, :func:`~charter.verifier.constraints.sets.chain_liveness`; counts examined sets)."""
 
 
 @dataclass(frozen=True)
@@ -832,7 +832,7 @@ class Searched:
     """Record of one bounded pass contributing to a safety or liveness verdict.
 
     Attributes:
-        rounds: Per-round-key capacities in protocol key order (:func:`~flint.verifier.rounds.round_keys`); empty for single-level protocols.
+        rounds: Per-round-key capacities in protocol key order (:func:`~charter.verifier.rounds.round_keys`); empty for single-level protocols.
         states: Work units consumed (states, candidate supports, or sets/cuts per backend).
         finished: ``True`` if this pass completed within budget.
     """
@@ -850,9 +850,9 @@ class Safety:
     Attributes:
         verdict: ``SAFE``, ``UNSAFE``, or ``BOUNDED``.
         reason: Reason for ``BOUNDED``, else ``None``.
-        basis: Proof basis from :func:`~flint.verifier.rounds.rounds`.
+        basis: Proof basis from :func:`~charter.verifier.rounds.rounds`.
         needed: Per-round-key bounds required for safety (1 per key if ``NOT_NEEDED``, ``None`` if ``NONE``).
-        breaches: Structural key-tree breaches reported by :func:`~flint.verifier.rounds.rounds`.
+        breaches: Structural key-tree breaches reported by :func:`~charter.verifier.rounds.rounds`.
         searches: Completed and aborted passes in execution order.
         searched: Capacities of the last completed pass (0 per key if none completed).
         conflict: Minimized conflict witness if ``UNSAFE``, else ``None``.
@@ -863,11 +863,11 @@ class Safety:
     reason: Reason | None
     """Reason for ``BOUNDED`` verdict, or ``None``."""
     basis: Basis
-    """Proof basis from :func:`~flint.verifier.rounds.rounds`."""
+    """Proof basis from :func:`~charter.verifier.rounds.rounds`."""
     needed: tuple[int, ...] | None
     """Per-round-key safety bounds in protocol key order, or ``None`` if unavailable."""
     breaches: tuple[Broken, ...]
-    """Structural breaches found by :func:`~flint.verifier.rounds.rounds`."""
+    """Structural breaches found by :func:`~charter.verifier.rounds.rounds`."""
     searches: tuple[Searched, ...]
     """Passes executed in ascending capacity order."""
     searched: tuple[int, ...]
@@ -937,7 +937,7 @@ class Liveness:
         verdict: ``LIVE``, ``NOT_LIVE``, or ``BOUNDED``.
         rests: Ground for ``NOT_LIVE`` (``EXACT`` or ``BY_THE_BOUND``), else ``None``.
         reason: Reason for ``BOUNDED``, else ``None``.
-        basis: Proof basis from :func:`~flint.verifier.rounds.rounds`.
+        basis: Proof basis from :func:`~charter.verifier.rounds.rounds`.
         count: Per-round-key count ``D`` (or ``d_j``) for proved/argued bases, else ``None``.
         search_to: Per-round-key liveness search degree, or ``None``.
         report_to: Per-round-key liveness report degree, or ``None``.
@@ -955,7 +955,7 @@ class Liveness:
     reason: Reason | None
     """Reason for ``BOUNDED``, or ``None``."""
     basis: Basis
-    """Proof basis from :func:`~flint.verifier.rounds.rounds`."""
+    """Proof basis from :func:`~charter.verifier.rounds.rounds`."""
     count: tuple[int, ...] | None
     """Per-round-key ``D`` count for proved or argued bases."""
     search_to: tuple[int, ...] | None
@@ -1013,7 +1013,7 @@ class NoVerdict(ValueError):
 def verdicts(protocol: Protocol, *, max_states: int) -> tuple[Safety, Liveness]:
     """Compute LoST safety and liveness verdicts for ``protocol`` within ``max_states``.
 
-    Dispatches covered protocols (:func:`~flint.verifier.constraints.machine.coverage`)
+    Dispatches covered protocols (:func:`~charter.verifier.constraints.machine.coverage`)
     to the constraint verifier (record 0021) and falls back to explicit-state
     BFS (:func:`search`) for uncovered protocols.
 
@@ -1027,7 +1027,7 @@ def verdicts(protocol: Protocol, *, max_states: int) -> tuple[Safety, Liveness]:
         * *Liveness* (R-17A-3; proved in "Liveness: the bound, proved" and
           "The lemma, the renaming and the values, proved", record 0019):
             1. ``Basis.NONE``: ``NOT_LIVE`` (exact, empty run) if
-               :func:`~flint.verifier.history.never_together` holds (record
+               :func:`~charter.verifier.history.never_together` holds (record
                0022), else ``BOUNDED`` (``NO_NUMBER``).
             2. Any safety conflict: ``BOUNDED`` (``NOT_SAFE``).
             3. Any exact failure in a finished pass: ``NOT_LIVE`` (``EXACT``).
@@ -1042,22 +1042,22 @@ def verdicts(protocol: Protocol, *, max_states: int) -> tuple[Safety, Liveness]:
 
     Constraint-verifier dispatch (record 0021):
         * Single level / single round key: safety via
-          :func:`~flint.verifier.constraints.safety.safety` for ``1 .. safety_top``;
-          once ``SAFE``, liveness via :func:`~flint.verifier.constraints.sets.one_enactment`
-          (no round key), :func:`~flint.verifier.constraints.sets.one_round` (if
-          :func:`~flint.verifier.constraints.autonomy.disturbance` returns ``None``),
-          or :func:`~flint.verifier.constraints.histories.liveness`.
+          :func:`~charter.verifier.constraints.safety.safety` for ``1 .. safety_top``;
+          once ``SAFE``, liveness via :func:`~charter.verifier.constraints.sets.one_enactment`
+          (no round key), :func:`~charter.verifier.constraints.sets.one_round` (if
+          :func:`~charter.verifier.constraints.autonomy.disturbance` returns ``None``),
+          or :func:`~charter.verifier.constraints.histories.liveness`.
         * Multi-key chain (record 0024): safety via
-          :func:`~flint.verifier.constraints.safety.series`; once ``SAFE``,
-          liveness via :func:`~flint.verifier.constraints.sets.one_child`
+          :func:`~charter.verifier.constraints.safety.series`; once ``SAFE``,
+          liveness via :func:`~charter.verifier.constraints.sets.one_child`
           (``ONE_PATH``, ``ONE_CHILD_OF_THE_TASK``, or ``SERIES``).
         * Two sibling kinds (record 0025): safety via
-          :func:`~flint.verifier.constraints.safety.series` (both kinds raised
+          :func:`~charter.verifier.constraints.safety.series` (both kinds raised
           together); once ``SAFE``, liveness via
-          :func:`~flint.verifier.constraints.sets.chain_liveness` (``SERIES``).
+          :func:`~charter.verifier.constraints.sets.chain_liveness` (``SERIES``).
 
     All per-key vectors in the returned verdicts are mapped from depth order to
-    protocol key order (:func:`~flint.verifier.rounds.round_keys`).
+    protocol key order (:func:`~charter.verifier.rounds.round_keys`).
 
     Args:
         protocol: Protocol definition to verify.

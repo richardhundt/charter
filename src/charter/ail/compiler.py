@@ -1,5 +1,5 @@
 """AIL charter compiler: lowers a parsed :class:`Module` into canonical
-:class:`~flint.model.protocol.Protocol` models and protocol documents.
+:class:`~charter.model.protocol.Protocol` models and protocol documents.
 
 Implements specification sections 14 and 15 for self-contained single-text
 charters. Compilation runs in three stages per protocol:
@@ -10,12 +10,12 @@ charters. Compilation runs in three stages per protocol:
 2. **Composition flattening (section 14.6)**: Expand ``include`` directives
    into ``alias.member`` namespaces and unify equivalence classes declared
    under ``aliases``.
-3. **Model emission (section 15)**: Construct :class:`flint.model.protocol.Protocol`
+3. **Model emission (section 15)**: Construct :class:`charter.model.protocol.Protocol`
    and assemble the non-identity document head (role-type metadata, message
    instructions, and pass-through annotations).
 
 Section 5 protocol well-formedness rules are enforced once by
-:class:`~flint.model.protocol.Protocol` during emission (including for each
+:class:`~charter.model.protocol.Protocol` during emission (including for each
 included component), not duplicated here. The compiler emits section 5 rule IDs
 directly only where duplicate names or role-type cycles prevent table
 construction.
@@ -31,7 +31,7 @@ import re
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from flint.model.models import (
+from charter.model.models import (
     AGENT,
     BUILTIN_ANNOTATIONS,
     DIGITS_ARGUMENTS,
@@ -58,8 +58,8 @@ from flint.model.models import (
     is_part,
     ref_types,
 )
-from flint.model.protocol import Protocol
-from flint.ail.ast import (
+from charter.model.protocol import Protocol
+from charter.ail.ast import (
     AliasDecl,
     BindingDecl,
     DecimalExpr,
@@ -74,10 +74,10 @@ from flint.ail.ast import (
     StructExpr,
     TypeExpr,
 )
-from flint.ail.errors import CharterError, Span
-from flint.document import Document, ProtocolDocument
-from flint.model.values import parse_json_text
-from flint.ail.grammar import ANNOTATION_KEYWORD, KIND_KEYWORD
+from charter.ail.errors import CharterError, Span
+from charter.document import Document, ProtocolDocument
+from charter.model.values import parse_json_text
+from charter.ail.grammar import ANNOTATION_KEYWORD, KIND_KEYWORD
 
 # Built-in scalar type names (``Text`` is intentionally excluded; use ``String``).
 BUILTIN_TYPES: frozenset[str] = SCALAR_NAMES

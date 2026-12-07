@@ -4,8 +4,8 @@
 ``docs/specification.md`` written out as it reads: when a JSON value is a
 value of a type, the first problem of one that is not, the normal form, and
 the equality of two values.  It uses the six patterns as the specification
-prints them, read from its text, and nothing of ``flint.model.check``,
-``flint.model.normal_form`` or the equality of ``flint.model.values``.  The
+prints them, read from its text, and nothing of ``charter.model.check``,
+``charter.model.normal_form`` or the equality of ``charter.model.values``.  The
 instant of a ``DateTime`` is worked out with the host's calendar and not
 with the reference's arithmetic.
 
@@ -24,8 +24,8 @@ import re
 from pathlib import Path
 from typing import Any
 
-from flint.model.check import type_problem
-from flint.model.models import (
+from charter.model.check import type_problem
+from charter.model.models import (
     EnumType,
     ListType,
     OptionalType,
@@ -36,10 +36,10 @@ from flint.model.models import (
     StructField,
     StructType,
 )
-from flint.model.names import sorted_names
-from flint.model.normal_form import normalize_value
-from flint.model.patterns import STRING_PATTERNS
-from flint.model.values import same_value
+from charter.model.names import sorted_names
+from charter.model.normal_form import normalize_value
+from charter.model.patterns import STRING_PATTERNS
+from charter.model.values import same_value
 
 ROOT = Path(__file__).parents[2]
 SPECIFICATION = (ROOT / "docs" / "specification.md").read_text(encoding="utf-8")

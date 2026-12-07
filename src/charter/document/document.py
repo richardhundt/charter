@@ -4,16 +4,16 @@
 (:meth:`~ProtocolDocument.from_json`, :meth:`~ProtocolDocument.from_text`),
 verifies head metadata against the protocol at construction time, and
 serializes back to JSON (:meth:`~ProtocolDocument.to_json`). JSON object shapes
-are typed in :mod:`flint.document.types`.
+are typed in :mod:`charter.document.types`.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from flint.document.types import Document, Entry, Head, HeadContent, Verdict
-from flint.document.verdict import check_verdict, shows_safe
-from flint.model.models import (
+from charter.document.types import Document, Entry, Head, HeadContent, Verdict
+from charter.document.verdict import check_verdict, shows_safe
+from charter.model.models import (
     BUILTIN_ANNOTATIONS,
     DOC_1,
     DOC_2,
@@ -34,9 +34,9 @@ from flint.model.models import (
     read_members,
     read_object,
 )
-from flint.model.names import first_name
-from flint.model.protocol import Protocol
-from flint.model.values import (
+from charter.model.names import first_name
+from charter.model.protocol import Protocol
+from charter.model.values import (
     HALF_OF_A_PAIR,
     TextFault,
     TextRefused,
@@ -58,8 +58,8 @@ def annotation_refusal(name: object, argument: object) -> str | None:
     or ``None`` if valid.
 
     Requires ``name`` to be a single-part identifier
-    (:func:`flint.model.models.is_part`) outside
-    :data:`~flint.model.models.BUILTIN_ANNOTATIONS`, and ``argument`` to be
+    (:func:`charter.model.models.is_part`) outside
+    :data:`~charter.model.models.BUILTIN_ANNOTATIONS`, and ``argument`` to be
     either ``None`` (no argument) or a valid JSON value.
 
     Args:
@@ -102,7 +102,7 @@ def _rule_of_the_text(fault: TextFault) -> str:
 
 def parse_document_text(text: str) -> object:
     """Parse JSON ``text`` into a Python value, mapping parser faults to
-    ``DOC-1``..``DOC-5`` :class:`~flint.model.models.RuleBroken` exceptions.
+    ``DOC-1``..``DOC-5`` :class:`~charter.model.models.RuleBroken` exceptions.
 
     Enforces:
         - ``DOC-1``: valid JSON syntax.
@@ -133,7 +133,7 @@ class ProtocolDocument:
     non-identity metadata (role-type entries, message instructions,
     pass-through parameter annotations, and verifier verdicts). The constructor
     validates and copies all head entries against ``protocol``, raising
-    :class:`~flint.model.models.RuleBroken` on any violation.
+    :class:`~charter.model.models.RuleBroken` on any violation.
 
     Attributes:
         protocol: Canonical protocol model.

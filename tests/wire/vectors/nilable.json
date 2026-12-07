@@ -44,7 +44,7 @@
       "id": "document-refuses-a-key",
       "note": "R-9.11-2, however the protocol was written",
       "document": {
-        "form": "flint.protocol/1",
+        "form": "charter.protocol/1",
         "name": "Line",
         "roles": [
           {
@@ -115,7 +115,7 @@
       "id": "document-refuses-a-private",
       "note": "R-9.11-3, however the protocol was written",
       "document": {
-        "form": "flint.protocol/1",
+        "form": "charter.protocol/1",
         "name": "Line",
         "roles": [
           {
@@ -187,7 +187,7 @@
       "id": "document-refuses-an-external",
       "note": "R-9.11-4, however the protocol was written",
       "document": {
-        "form": "flint.protocol/1",
+        "form": "charter.protocol/1",
         "name": "Line",
         "roles": [
           {
@@ -259,7 +259,7 @@
       "id": "document-accepts",
       "note": "a public non-key parameter, from a document",
       "document": {
-        "form": "flint.protocol/1",
+        "form": "charter.protocol/1",
         "name": "Line",
         "roles": [
           {
@@ -390,7 +390,7 @@
           "nilable": true
         }
       ],
-      "hash": "sha256:2b5909f9ccf7f29d9d59ec128bcb52bba8b9668f1874e10919f9f7b61c67fdc2"
+      "hash": "sha256:f0475dd13dcd2a63df9c7f6f1969eb750e7fe7bfa1ea4e8d886e133fb71606c6"
     },
     {
       "id": "composed-one-required",
@@ -427,7 +427,7 @@
           }
         }
       ],
-      "hash": "sha256:39843e54a3868da16a1b6f11570d544d4a7f98d2c693a1a18b345688661f6969"
+      "hash": "sha256:b22e55cf60441872c17e084d7812390e7356d1ba4e12bb2f694cac4b4c733d5c"
     },
     {
       "id": "cart-with-nilable",
@@ -519,7 +519,7 @@
           "private": true
         }
       ],
-      "hash": "sha256:ee90ceaecef725c5abe63962c5bdc3675fa7714371f85ab4b7eb72958c823217",
+      "hash": "sha256:e7767bbd20126d06d6267181ca9eb1caca6324e6b236b9f559790ab6df240e52",
       "incomplete": [],
       "completes": "proved"
     },
@@ -612,7 +612,7 @@
           "private": true
         }
       ],
-      "hash": "sha256:73da20656c0fb0de2840bfba39bed66357d368c7ef69b64473c6d8d4cb80d708",
+      "hash": "sha256:3a752439157b35f0f3519cf275d5d7eeb23292449846aa6806fe1eeb32f97551",
       "incomplete": [
         "qty"
       ],

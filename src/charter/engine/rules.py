@@ -1,6 +1,6 @@
 """Precomputed per-protocol rule tables.
 
-An :class:`~flint.engine.Engine` builds :class:`Rules` once on construction.
+An :class:`~charter.engine.Engine` builds :class:`Rules` once on construction.
 Every table here depends solely on the protocol definition, with no record state.
 """
 
@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from flint.model.models import Adornment, MessageDefinition, MessageParameter, ParamType
-from flint.model.names import sorted_names
-from flint.model.protocol import Protocol
+from charter.model.models import Adornment, MessageDefinition, MessageParameter, ParamType
+from charter.model.names import sorted_names
+from charter.model.protocol import Protocol
 
 
 def has_all(given: Iterable[str], names: Iterable[str]) -> bool:
@@ -88,7 +88,7 @@ class Rules:
 
     All parameter and message lists use canonical name order so engine outputs
     never depend on protocol declaration order. Key integrity (``MSG-8``) and
-    parameter homes (:class:`~flint.model.integrity.KeyIntegrity`) are enforced
+    parameter homes (:class:`~charter.model.integrity.KeyIntegrity`) are enforced
     and computed by the model.
 
     Attributes:
@@ -101,7 +101,7 @@ class Rules:
         external: Set of all external parameter names.
         home: Home key list for each produced non-key parameter.
         required: Non-key, public, non-nilable parameters required for completion.
-        entry: Entry key names (:meth:`~flint.model.protocol.Protocol.entry_keys`).
+        entry: Entry key names (:meth:`~charter.model.protocol.Protocol.entry_keys`).
         minted_entry: Canonically sorted non-external entry keys stored under ``entry``.
         cell_keys: Non-entry home keys per non-external non-key parameter, sorted by name.
     """

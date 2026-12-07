@@ -9,8 +9,8 @@ protocol has already been proved safe.
 
 Limit series (:func:`liveness`):
     Iterates round limits ``L = 1 .. top`` (bounded by
-    :func:`~flint.verifier.rounds.rounds` and any finite round-key domain size,
-    matching :func:`flint.verifier.search.verdicts`). At each limit ``L`` on a
+    :func:`~charter.verifier.rounds.rounds` and any finite round-key domain size,
+    matching :func:`charter.verifier.search.verdicts`). At each limit ``L`` on a
     :class:`~.machine.Machine` of ``L`` rounds, the walk searches first for an
     *exact* terminal failure and, failing that, retains a failure *by the bound*:
     a reached base with ``k`` begun rounds satisfying ``max(1, k) + D <= L``
@@ -24,7 +24,7 @@ Cut exploration:
     in-flight slot bitmask, and event path from the initial cut. Exploration is
     depth-first (LIFO) with deduplication on the canonical cut key:
 
-    * If *persistent* (below) and :func:`~flint.verifier.history.is_done` holds
+    * If *persistent* (below) and :func:`~charter.verifier.history.is_done` holds
       for the sent slots, the branch terminates because no extension can fail.
     * A non-empty, idle (nothing in flight), non-done cut is judged: if
       terminal, it immediately returns an exact failure; otherwise, if no bound
@@ -85,13 +85,13 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from flint.model.models import Adornment
-from flint.model.protocol import Protocol
-from flint.verifier.runs import Witness
-from flint.verifier.synthetic import domain_size
-from flint.verifier.constraints.answers import Answers
-from flint.verifier.constraints.machine import Machine, indices
-from flint.verifier.constraints.sets import Budget, Sets, Spent, witness
+from charter.model.models import Adornment
+from charter.model.protocol import Protocol
+from charter.verifier.runs import Witness
+from charter.verifier.synthetic import domain_size
+from charter.verifier.constraints.answers import Answers
+from charter.verifier.constraints.machine import Machine, indices
+from charter.verifier.constraints.sets import Budget, Sets, Spent, witness
 
 
 @dataclass(frozen=True)
@@ -140,7 +140,7 @@ def liveness(protocol: Protocol, inner: str, count: int, top: int, *, max_states
     Args:
         protocol: Safe, covered protocol with one round key.
         inner: Round key name.
-        count: Round count ``D`` for ``inner`` from :func:`~flint.verifier.rounds.rounds`.
+        count: Round count ``D`` for ``inner`` from :func:`~charter.verifier.rounds.rounds`.
         top: Maximum round limit to evaluate.
         max_states: Shared budget of visited cuts and examined sets across the series.
 

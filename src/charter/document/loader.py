@@ -2,18 +2,18 @@
 
 :func:`load` and :func:`load_text` parse a protocol document and reject it
 unless a verdict in its head attests safety (``CONF-4``), raising
-:class:`~flint.model.models.RuleBroken` with a human-readable diagnostic.
+:class:`~charter.model.models.RuleBroken` with a human-readable diagnostic.
 :func:`check` and :func:`check_text` return the structured conformance answer
 used by loader test vectors (``CONF-7``).
 """
 
 from __future__ import annotations
 
-from flint.document.document import ProtocolDocument, parse_document_text
-from flint.document.types import Answer
-from flint.model.models import RuleBroken
-from flint.model.names import sorted_names
-from flint.model.protocol import Protocol
+from charter.document.document import ProtocolDocument, parse_document_text
+from charter.document.types import Answer
+from charter.model.models import RuleBroken
+from charter.model.names import sorted_names
+from charter.model.protocol import Protocol
 
 ACCEPTED = "accepted"
 REFUSED = "refused"
@@ -52,7 +52,7 @@ def load(document: object) -> Protocol:
 def load_text(text: str) -> Protocol:
     """Parse JSON ``text`` and load its protocol per ``CONF-4``.
 
-    Combines :func:`flint.model.values.parse_json_text` (via
+    Combines :func:`charter.model.values.parse_json_text` (via
     :func:`parse_document_text`) with :func:`load`, implementing the full
     specification requirements for a conformant loader.
 

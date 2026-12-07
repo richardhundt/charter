@@ -8,7 +8,7 @@ Beside the vector, every reduced search of a protocol with an inner key (the
 only kind on which ``reduced`` changes the search) is checked against the
 plain search through the last round limit at which both finish
 (:data:`PLAIN_LAST`), and every run reported is replayed with
-:mod:`flint.verifier.history` alone.  For a
+:mod:`charter.verifier.history` alone.  For a
 protocol the constraints cover (record 0021) the verdict is theirs, and on
 every covered protocol of the vectors they are compared with the search,
 round limit by round limit, through the last at which the search finishes
@@ -24,14 +24,14 @@ from typing import Any
 
 import pytest
 
-from flint.ail import Charters
-from flint.verifier.constraints.machine import Covered, coverage
-from flint.verifier.constraints.safety import safety
-from flint.verifier.history import Instance
-from flint.ail import Charters
-from flint.model.protocol import Protocol
-from flint.verifier.rounds import Basis, round_keys, rounds
-from flint.verifier.search import Safety, Step, search, verdicts
+from charter.ail import Charters
+from charter.verifier.constraints.machine import Covered, coverage
+from charter.verifier.constraints.safety import safety
+from charter.verifier.history import Instance
+from charter.ail import Charters
+from charter.model.protocol import Protocol
+from charter.verifier.rounds import Basis, round_keys, rounds
+from charter.verifier.search import Safety, Step, search, verdicts
 from tests.wire.checks import ORACLE_LAST, SLOW_ORACLE, conflict_replays, limits, marked, points, safety_top
 
 ROOT = Path(__file__).parents[2]
@@ -118,7 +118,7 @@ def test_a_count_for_each_round_key(case: dict[str, Any]) -> None:
 
 def _inner(case: dict[str, Any]) -> bool:
     """Whether the case's protocol has an inner key, one round key under a
-    proved number (:func:`~flint.verifier.search.search`): without one,
+    proved number (:func:`~charter.verifier.search.search`): without one,
     ``reduced`` changes nothing and the reduced search is the plain one.  A
     chain's series is compared with the rules in ``test_chain_safety.py``."""
     number = rounds(_protocol(case["protocol"]))

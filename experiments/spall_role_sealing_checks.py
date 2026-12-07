@@ -6,11 +6,11 @@ No production rule or comparator is replaced.
 import signal
 from types import MappingProxyType
 
-from flint.engine import Engine
-from flint.engine.reading import Reading
-from flint.ail import Charters
-from flint.model.models import Adornment as D
-from flint.model.values import same_value
+from charter.engine import Engine
+from charter.engine.reading import Reading
+from charter.ail import Charters
+from charter.model.models import Adornment as D
+from charter.model.values import same_value
 
 
 # No JSON object can have a null *member name*. This Mapping is recognized

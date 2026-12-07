@@ -1,16 +1,16 @@
 """``TypedDict`` definitions for protocol document, head, verdict, and loader shapes.
 
 Provides static structural typing only; runtime validation lives in
-:class:`~flint.document.document.ProtocolDocument` and
-:mod:`flint.document.verdict`. See :mod:`flint.document` for document/head
-semantics and :mod:`flint.model.body` for the canonical body schema.
+:class:`~charter.document.document.ProtocolDocument` and
+:mod:`charter.document.verdict`. See :mod:`charter.document` for document/head
+semantics and :mod:`charter.model.body` for the canonical body schema.
 """
 
 from __future__ import annotations
 
 from typing import Any, NotRequired, TypedDict
 
-from flint.model.body import ProtocolBody
+from charter.model.body import ProtocolBody
 
 
 class Safe(TypedDict):
