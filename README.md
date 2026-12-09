@@ -106,7 +106,7 @@ Version `0.2.0` provides an end-to-end draft of the specification alongside a po
 | Test vectors | `tests/engine/vectors/`, `tests/wire/vectors/`, `tests/bspl/vectors/` | Built (language-agnostic JSON vectors; each engine vector covers one call) |
 | Formal proofs | [docs/theory/](docs/theory/) | Formal proofs covering safety, completion, enactment isolation, and compact cell records |
 | Adapters | `src/charter/adapters/` | Built: JSON Schema for enabled messages and human-readable malformed-transaction diagnostics. Planned: signing, hash chains, capsules |
-| Paper | [paper/charter.pdf](paper/charter.pdf) ([LaTeX](paper/charter.tex), [docs page](https://richardhundt.github.io/charter/paper/)) | Preprint (22 pages) |
+| Paper | [paper/charter.pdf](paper/charter.pdf) ([LaTeX](paper/charter.tex), [docs page](https://richardhundt.github.io/charter/paper/)) | Preprint (24 pages) |
 
 Specification status by section:
 

@@ -114,7 +114,7 @@ engine.done(theirs)                           # True when this record satisfies 
 | Conformance vectors | [tests/](../tests/) | <span class="charter-dot"></span>Built (language-agnostic JSON vectors) |
 | Formal proofs | [theory/README.md](theory/README.md) | <span class="charter-dot"></span>Peer model, enactment isolation, compact cells &amp; verifier cutoffs |
 | Adapters | [src/charter/adapters/](../src/charter/adapters/) | <span class="charter-dot"></span>Built (JSON Schema &amp; diagnostics) |
-| Paper | [paper.md](paper.md) · [PDF](../paper/charter.pdf) · [LaTeX](../paper/charter.tex) | <span class="charter-dot"></span>Preprint (22 pages) |
+| Paper | [paper.md](paper.md) · [PDF](../paper/charter.pdf) · [LaTeX](../paper/charter.tex) | <span class="charter-dot"></span>Preprint (24 pages) |
 
 ## Non-goals
 
