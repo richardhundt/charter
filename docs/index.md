@@ -5,6 +5,16 @@
 People, programs, language models, and services coordinate by exchanging typed messages using only their own local record, with no central coordinator, shared database, or global message ordering.
 
 <div class="charter-grid">
+  <a class="charter-card" href="guide/quickstart/">
+    <span class="charter-card__label">Developer Guide</span>
+    <span class="charter-card__title">Python Quickstart</span>
+    <span class="charter-card__body">Compile a .charter file, attach a static verdict, enact messages across peer records, and emit JSON Schemas.</span>
+  </a>
+  <a class="charter-card" href="api/">
+    <span class="charter-card__label">Library · Python 3.13+</span>
+    <span class="charter-card__title">API Reference</span>
+    <span class="charter-card__body">Auto-generated reference for charter.ail, charter.protocol, charter.engine, charter.verifier, adapters, and driver.</span>
+  </a>
   <a class="charter-card" href="specification/">
     <span class="charter-card__label">RFC · Parts I &amp; II</span>
     <span class="charter-card__title">Formal Specification</span>
@@ -14,16 +24,6 @@ People, programs, language models, and services coordinate by exchanging typed m
     <span class="charter-card__label">Formal Proofs</span>
     <span class="charter-card__title">Formal Theory</span>
     <span class="charter-card__body">Proofs and counterexamples covering peer records, enactment isolation, completion, compact cell records, and verifier cutoffs.</span>
-  </a>
-  <a class="charter-card" href="founding/">
-    <span class="charter-card__label">Architecture</span>
-    <span class="charter-card__title">Design &amp; Rationale</span>
-    <span class="charter-card__body">Peer-model semantics, compact cell records, prior art positioning, and architectural decisions behind Charter and AIL.</span>
-  </a>
-  <a class="charter-card" href="principles/">
-    <span class="charter-card__label">Engineering</span>
-    <span class="charter-card__title">Principles &amp; Tripwires</span>
-    <span class="charter-card__body">Core design constraints governing the specification, pure engine boundary, and verification discipline.</span>
   </a>
 </div>
 
@@ -53,13 +53,13 @@ See [examples/returns-desk/refund.charter](../examples/returns-desk/refund.chart
 
 ## Install
 
-Requires **Python 3.13+**. The `charter` runtime package has zero third-party dependencies.
+Requires **Python 3.13+**. The `charter-protocol` package uses only the Python standard library.
 
 ```bash
-pip install -e .
+pip install charter-protocol
 ```
 
-To install optional test dependencies (`pytest`, `jsonschema`):
+For local development and running the conformance test suite (`pytest`, `jsonschema`):
 
 ```bash
 pip install -e ".[test]"

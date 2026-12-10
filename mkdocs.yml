@@ -41,6 +41,22 @@ theme:
 extra_css:
   - stylesheets/extra.css
 
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: google
+            members_order: source
+            merge_init_into_class: true
+            separate_signature: true
+            show_root_heading: true
+            show_signature_annotations: true
+            show_source: false
+            signature_crossrefs: true
+
 hooks:
   - docs_hooks.py
 
@@ -69,6 +85,18 @@ nav:
   - Overview:
       - index.md
       - Principles: principles.md
+  - Guide:
+      - Python Quickstart: guide/quickstart.md
+      - AIL Language Guide: guide/language.md
+  - API Reference:
+      - api/index.md
+      - charter.ail: api/ail.md
+      - charter.protocol: api/protocol.md
+      - charter.engine: api/engine.md
+      - charter.verifier: api/verifier.md
+      - charter.adapters: api/adapters.md
+      - charter.driver: api/driver.md
+      - charter.model: api/model.md
   - Specification:
       - specification.md
   - Architecture:
