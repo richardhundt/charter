@@ -5,6 +5,7 @@ Protocol document container, content-hash verification, verdict schema validatio
 ::: charter.protocol
     options:
       show_submodules: false
+      show_root_heading: false
       members:
         - ProtocolDocument
         - load

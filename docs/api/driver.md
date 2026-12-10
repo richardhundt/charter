@@ -5,6 +5,7 @@ Minimal transducer driver coupling `Engine.enabled` and `Engine.step` with user-
 ::: charter.driver
     options:
       show_submodules: false
+      show_root_heading: false
       members:
         - Driver
         - Mapper

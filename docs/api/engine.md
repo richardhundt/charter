@@ -5,6 +5,7 @@ Pure, store-free peer-model protocol execution engine (`Engine`), outcome consta
 ::: charter.engine
     options:
       show_submodules: false
+      show_root_heading: false
       members:
         - Engine
         - EngineError

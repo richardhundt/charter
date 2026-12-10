@@ -5,6 +5,7 @@ Agent Interaction Language (AIL) front end for parsing, compiling, checking, and
 ::: charter.ail
     options:
       show_submodules: false
+      show_root_heading: false
       members:
         - Charters
         - Compiler

@@ -123,3 +123,16 @@ def on_page_markdown(markdown: str, page: Any, config: dict[str, Any], files: Fi
     markdown = _INLINE_LINK.sub(repl_inline, markdown)
     markdown = _REF_LINK.sub(repl_ref, markdown)
     return markdown
+
+
+_RST_ROLE = re.compile(r":(?:class|mod|func|meth|data|attr|exc|obj|const):<code>~?([^<]+)</code>")
+_RST_DOUBLE_COLON = re.compile(r"::</p>")
+
+
+def on_page_content(html: str, page: Any, config: dict[str, Any], files: Files) -> str:
+    """Clean up Sphinx-style inline role prefixes in mkdocstrings-rendered API pages."""
+    if not page.file.src_uri.startswith("api/"):
+        return html
+    html = _RST_ROLE.sub(r"<code>\1</code>", html)
+    html = _RST_DOUBLE_COLON.sub(":</p>", html)
+    return html
