@@ -3,25 +3,28 @@
 Whole-protocol assembly and cross-component validation live in
 :mod:`charter.model.protocol`, which builds on this module.
 
-Construction and invariants
-    Every model class validates its arguments in ``__init__`` (with strict
-    runtime type checks and no implicit coercion—e.g. ``1`` is not ``True``),
-    copies input sequences, sorts order-independent lists, and raises
-    :class:`RuleBroken` on any violation so invalid instances cannot exist.
-    Model objects are treated as immutable value objects (enforced by
-    ``tests/wire/test_constructors.py``) and are not hashable.
+**Construction and invariants**
 
-Canonical body serialization
-    Each class implements ``from_body`` (deserializing untrusted JSON with
-    strict kind checks before delegating to ``__init__``) and ``to_body``
-    (emitting the canonical JSON structure typed in :mod:`charter.model.body`).
+Every model class validates its arguments in `__init__` (with strict
+runtime type checks and no implicit coercion—e.g. `1` is not `True`),
+copies input sequences, sorts order-independent lists, and raises
+:class:`RuleBroken` on any violation so invalid instances cannot exist.
+Model objects are treated as immutable value objects (enforced by
+`tests/wire/test_constructors.py`) and are not hashable.
 
-Canonical ordering
-    Declaration order is discarded on construction: roles, parameters,
-    messages, role types, kinds, and struct fields are sorted by UTF-16 code
-    units (:mod:`charter.model.names`). Message parameters are grouped ``in``,
-    then ``out``, then ``nil``, each sorted by name. Enum values are the sole
-    exception and retain their declared order.
+**Canonical body serialization**
+
+Each class implements `from_body` (deserializing untrusted JSON with
+strict kind checks before delegating to `__init__`) and `to_body`
+(emitting the canonical JSON structure typed in :mod:`charter.model.body`).
+
+**Canonical ordering**
+
+Declaration order is discarded on construction: roles, parameters,
+messages, role types, kinds, and struct fields are sorted by UTF-16 code
+units (:mod:`charter.model.names`). Message parameters are grouped `in`,
+then `out`, then `nil`, each sorted by name. Enum values are the sole
+exception and retain their declared order.
 """
 
 from __future__ import annotations

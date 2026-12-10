@@ -5,13 +5,15 @@ document header. It is unsigned; authenticity is asserted by the caller. The
 schema and safety-acceptance predicates live in :mod:`charter.protocol.verdict`;
 this module builds verdict payloads conforming to that schema:
 
-.. code-block:: json
-
-    { "protocol": "sha256:...",
-      "verifier": "charter-reference/0.1",
-      "budget": 50000,
-      "safe": { "shown": true, "by": ["transfer"] },
-      "completes": { "verdict": "proved", "by": ["one enactment"] } }
+```json
+{
+  "protocol": "sha256:...",
+  "verifier": "charter-reference/0.1",
+  "budget": 50000,
+  "safe": { "shown": true, "by": ["transfer"] },
+  "completes": { "verdict": "proved", "by": ["one enactment"] }
+}
+```
 
 Verdicts assume peer agents that each maintain an independent local record
 (Specification sections 8.3 and 9): each role acts on messages it has sent or

@@ -7,79 +7,84 @@ using :func:`~charter.verifier.history.enabled_candidates` and
 both safety and liveness using bounds from :func:`charter.verifier.rounds.rounds`,
 dispatching covered protocols to :mod:`charter.verifier.constraints` and
 falling back to :func:`search` otherwise. Conformance vectors live in
-``tests/wire/vectors/search.json``, ``tests/wire/vectors/safety.json``, and
-``tests/wire/vectors/liveness.json``.
+`tests/wire/vectors/search.json`, `tests/wire/vectors/safety.json`, and
+`tests/wire/vectors/liveness.json`.
 
-State representation:
-    A state pairs each role's history (set of message instances) with the set
-    of in-flight instances (each implicitly addressed to its message's
-    receiver). States with identical sets are merged regardless of path. All
-    roles share immutable initial knowledge containing every ``@external``
-    parameter bound to ``synthetic_value(type, name, 0)``, with nothing
-    initially in flight.
+**State representation**
 
-Transitions (evaluated per state in order):
-    * *Send*: for each role in protocol order and each candidate from
-      ``enabled_candidates``, supplies synthetic ``out`` values, inserts into
-      the sender's history, and places the instance in flight. Duplicate sends
-      already in the sender's history are skipped (LoST Algorithm 3 lines
-      17–20, Algorithm 1 line 5). Refused insertions emit nothing.
-    * *Receive*: delivers each in-flight instance (in first-interned order) to
-      its receiver's history and removes it from flight. Refused receipts are
-      dropped without modifying the receiver's history.
+A state pairs each role's history (set of message instances) with the set
+of in-flight instances (each implicitly addressed to its message's
+receiver). States with identical sets are merged regardless of path. All
+roles share immutable initial knowledge containing every `@external`
+parameter bound to `synthetic_value(type, name, 0)`, with nothing
+initially in flight.
 
-Deterministic synthetic values:
-    * Non-key ``out`` parameter: ``synthetic_value(type, p, i)`` where ``i`` is
-      the message's ordinal index among producers of ``p``.
-    * Minted key: ``synthetic_value(type, k, n)`` using the smallest ``n``
-      unused by any state instance agreeing on the message's parent keys.
-      Finite keys with no remaining values under their parent cannot be minted.
-    * Single enactment: entry keys (minted without input keys) take at most one
-      value; nested keys take at most ``rounds`` values per parent binding
-      (messages throttled by ``rounds`` are recorded in
-      :attr:`Outcome.held_back`).
+**Transitions (evaluated per state in order)**
 
-Symmetry reduction (``reduced=True``):
-    For ``Basis.PROVED`` protocols with a single nested (*inner*) key (multi-key
-    chains use constraints), states differing only by a permutation of round
-    key values are equivalent. Each round is summarized by its per-role and
-    in-flight sorted instance codes (message index + synthetic-value ordinals
-    for non-inner parameters); rounds are relabeled by ascending shape into a
-    canonical state, and per-step renamings are recorded so witness traces
-    reconstruct consistent chronological round names.
+* *Send*: for each role in protocol order and each candidate from
+  `enabled_candidates`, supplies synthetic `out` values, inserts into
+  the sender's history, and places the instance in flight. Duplicate sends
+  already in the sender's history are skipped (LoST Algorithm 3 lines
+  17–20, Algorithm 1 line 5). Refused insertions emit nothing.
+* *Receive*: delivers each in-flight instance (in first-interned order) to
+  its receiver's history and removes it from flight. Refused receipts are
+  dropped without modifying the receiver's history.
 
-Safety checks:
-    * Duplicate non-key production: a send binding non-key ``p`` ``out``
-      conflicts if any stored instance (including initial knowledge) already
-      carries ``p`` under the same home keys, regardless of value equality.
-    * Dual-role key minting: before assigning fresh key values (including for
-      throttled or exhausted sends), checks every enabled minting candidate
-      against instances of other roles minting the same key ``k``; if
-      substituting the other instance's minted key values yields an enabled
-      coincidence candidate for the sender, reports a minting conflict.
+**Deterministic synthetic values**
 
-    Paths do not expand past a conflict; the first conflict breadth-first is
-    reported while all conflict-free paths are explored exhaustively up to
-    ``max_states``. Any refusal prior to a conflict is recorded in
-    :attr:`Outcome.refusals`.
+* Non-key `out` parameter: `synthetic_value(type, p, i)` where `i` is
+  the message's ordinal index among producers of `p`.
+* Minted key: `synthetic_value(type, k, n)` using the smallest `n`
+  unused by any state instance agreeing on the message's parent keys.
+  Finite keys with no remaining values under their parent cannot be minted.
+* Single enactment: entry keys (minted without input keys) take at most one
+  value; nested keys take at most `rounds` values per parent binding
+  (messages throttled by `rounds` are recorded in :attr:`Outcome.held_back`).
 
-Liveness graph (``graph=True``):
-    Records all transition edges and per-state flags (done per R-9.10-4,
-    limited by round cap, idle, and round count). On completion, classifies
-    states via backward reachability (:class:`Graph`):
+**Symmetry reduction (`reduced=True`)**
 
-    * *good*: can reach a done state in zero or more steps (R-17A-3).
-    * *open*: can reach a limited state (unexplored beyond the round cap).
-    * *exact failure*: non-initial state that is neither good nor open; because
-      the state graph is acyclic, an exact failure guarantees a reachable
-      *stuck* (R-9.10-3) idle state with no successor (:attr:`Graph.exact`).
-    * *failure through the bound* (proved basis): non-initial, non-good state
-      with ``k`` rounds satisfying ``max(1, k) + D <= rounds`` (the study,
-      "Liveness: the bound, proved", Claim B).
+For `Basis.PROVED` protocols with a single nested (*inner*) key (multi-key
+chains use constraints), states differing only by a permutation of round
+key values are equivalent. Each round is summarized by its per-role and
+in-flight sorted instance codes (message index + synthetic-value ordinals
+for non-inner parameters); rounds are relabeled by ascending shape into a
+canonical state, and per-step renamings are recorded so witness traces
+reconstruct consistent chronological round names.
 
-    The initial state is never treated as a liveness failure. :func:`search`
-    returns raw exploration data without issuing verdicts; :func:`verdicts`
-    applies the verdict rules (R-17A-5, R-17A-6).
+**Safety checks**
+
+* Duplicate non-key production: a send binding non-key `p` `out`
+  conflicts if any stored instance (including initial knowledge) already
+  carries `p` under the same home keys, regardless of value equality.
+* Dual-role key minting: before assigning fresh key values (including for
+  throttled or exhausted sends), checks every enabled minting candidate
+  against instances of other roles minting the same key `k`; if
+  substituting the other instance's minted key values yields an enabled
+  coincidence candidate for the sender, reports a minting conflict.
+
+Paths do not expand past a conflict; the first conflict breadth-first is
+reported while all conflict-free paths are explored exhaustively up to
+`max_states`. Any refusal prior to a conflict is recorded in
+:attr:`Outcome.refusals`.
+
+**Liveness graph (`graph=True`)**
+
+Records all transition edges and per-state flags (done per R-9.10-4,
+limited by round cap, idle, and round count). On completion, classifies
+states via backward reachability (:class:`Graph`):
+
+* *good*: can reach a done state in zero or more steps (R-17A-3).
+* *open*: can reach a limited state (unexplored beyond the round cap).
+* *exact failure*: non-initial state that is neither good nor open; because
+  the state graph is acyclic, an exact failure guarantees a reachable
+  *stuck* (R-9.10-3) idle state with no successor (:attr:`Graph.exact`).
+* *failure through the bound* (proved basis): non-initial, non-good state
+  with `k` rounds satisfying `max(1, k) + D <= rounds` (the study,
+  "Liveness: the bound, proved", Claim B).
+
+The initial state is never treated as a liveness failure. :func:`search`
+returns raw exploration data without issuing verdicts; :func:`verdicts`
+applies the verdict rules (R-17A-5, R-17A-6).
 """
 
 from __future__ import annotations
