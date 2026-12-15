@@ -323,8 +323,15 @@ class Engine:
         and its values inserted into their respective cells; for any other
         outcome, returns ``record`` unchanged. Because no decision rules are
         re-evaluated, a log of accepted outcomes can be replayed by folding
-        ``apply`` in any order. Structural shape is validated on both arguments,
-        but parameter value types are not re-checked.
+        ``apply`` in any order.
+
+        The record's header and the shape of each cell are validated for every
+        outcome (``REC-1``–``REC-4``, ``REC-15``, ``REC-16``), so a record of
+        another protocol, or of another version of this protocol, is rejected.
+        ``REC-17``–``REC-22`` are not re-validated, because :meth:`decide` and
+        :meth:`receive` validate them before returning an outcome. Parameter
+        value types are not checked. An outcome does not identify its protocol,
+        so ``apply`` cannot detect an outcome that another engine returned.
 
         Args:
             record: Current enactment record.
@@ -334,11 +341,15 @@ class Engine:
             Updated record if ``outcome`` is ``accepted``, else ``record``.
 
         Raises:
-            InvalidRecord: If ``record`` fails basic structural checks.
+            InvalidRecord: If ``record`` violates ``REC-1``–``REC-4``,
+                ``REC-15``, or ``REC-16``.
             InvalidOutcome: If ``outcome`` is malformed or conflicts with ``record``.
         """
         Reading._check_rec_1(record)
+        Reading._check_rec_2(self.rules, record)
+        Reading._check_rec_3(self.rules, record["seed"])
         Reading._check_rec_4(record["cells"])
+        Reading._check_rec_15(self.rules, record["entry"], record["cells"])
         for cell in record["cells"]:
             Reading._check_rec_16(cell)
         _check_outcome(outcome)

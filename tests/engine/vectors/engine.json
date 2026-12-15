@@ -3427,6 +3427,350 @@
       }
     },
     {
+      "name": "next record: refused, a record with no seed",
+      "rules": [
+        "REC-1",
+        "REC-10"
+      ],
+      "protocol": "Race",
+      "function": "next record",
+      "record": {
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
+        "entry": {},
+        "cells": [
+          {
+            "keys": {},
+            "values": {
+              "p": "from a"
+            },
+            "messages": [
+              "Left"
+            ]
+          }
+        ]
+      },
+      "outcome": {
+        "outcome": "accepted",
+        "message": "Count",
+        "keys": {
+          "id": "R-1"
+        },
+        "in": {},
+        "out": {
+          "box": {
+            "w": 2
+          },
+          "n": 1
+        }
+      },
+      "breaks": [
+        "REC-1"
+      ],
+      "answer": "refused"
+    },
+    {
+      "name": "next record: refused, a record of another protocol",
+      "rules": [
+        "REC-2",
+        "REC-10"
+      ],
+      "protocol": "Race",
+      "function": "next record",
+      "record": {
+        "protocol": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "seed": {
+          "id": "R-1"
+        },
+        "entry": {},
+        "cells": [
+          {
+            "keys": {},
+            "values": {
+              "p": "from a"
+            },
+            "messages": [
+              "Left"
+            ]
+          }
+        ]
+      },
+      "outcome": {
+        "outcome": "accepted",
+        "message": "Count",
+        "keys": {
+          "id": "R-1"
+        },
+        "in": {},
+        "out": {
+          "box": {
+            "w": 2
+          },
+          "n": 1
+        }
+      },
+      "breaks": [
+        "REC-2"
+      ],
+      "answer": "refused"
+    },
+    {
+      "name": "next record: refused, a record of another protocol with an outcome that is not accepted",
+      "rules": [
+        "REC-2",
+        "REC-10"
+      ],
+      "protocol": "Race",
+      "function": "next record",
+      "record": {
+        "protocol": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "seed": {
+          "id": "R-1"
+        },
+        "entry": {},
+        "cells": [
+          {
+            "keys": {},
+            "values": {
+              "p": "from a"
+            },
+            "messages": [
+              "Left"
+            ]
+          }
+        ]
+      },
+      "outcome": {
+        "outcome": "conflict",
+        "collisions": [
+          {
+            "parameter": "p",
+            "message": "Left",
+            "keys": {
+              "id": "R-1"
+            }
+          }
+        ]
+      },
+      "breaks": [
+        "REC-2"
+      ],
+      "answer": "refused"
+    },
+    {
+      "name": "next record: refused, a seed without an external parameter",
+      "rules": [
+        "REC-3",
+        "REC-10"
+      ],
+      "protocol": "Race",
+      "function": "next record",
+      "record": {
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
+        "seed": {},
+        "entry": {},
+        "cells": [
+          {
+            "keys": {},
+            "values": {
+              "p": "from a"
+            },
+            "messages": [
+              "Left"
+            ]
+          }
+        ]
+      },
+      "outcome": {
+        "outcome": "accepted",
+        "message": "Count",
+        "keys": {
+          "id": "R-1"
+        },
+        "in": {},
+        "out": {
+          "box": {
+            "w": 2
+          },
+          "n": 1
+        }
+      },
+      "breaks": [
+        "REC-3"
+      ],
+      "answer": "refused"
+    },
+    {
+      "name": "next record: refused, cells that are not a list",
+      "rules": [
+        "REC-4",
+        "REC-10"
+      ],
+      "protocol": "Race",
+      "function": "next record",
+      "record": {
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
+        "seed": {
+          "id": "R-1"
+        },
+        "entry": {},
+        "cells": {}
+      },
+      "outcome": {
+        "outcome": "accepted",
+        "message": "Count",
+        "keys": {
+          "id": "R-1"
+        },
+        "in": {},
+        "out": {
+          "box": {
+            "w": 2
+          },
+          "n": 1
+        }
+      },
+      "breaks": [
+        "REC-4"
+      ],
+      "answer": "refused"
+    },
+    {
+      "name": "next record: refused, an external entry key under entry",
+      "rules": [
+        "REC-15",
+        "REC-10"
+      ],
+      "protocol": "Race",
+      "function": "next record",
+      "record": {
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
+        "seed": {
+          "id": "R-1"
+        },
+        "entry": {
+          "id": "R-1"
+        },
+        "cells": [
+          {
+            "keys": {},
+            "values": {
+              "p": "from a"
+            },
+            "messages": [
+              "Left"
+            ]
+          }
+        ]
+      },
+      "outcome": {
+        "outcome": "accepted",
+        "message": "Count",
+        "keys": {
+          "id": "R-1"
+        },
+        "in": {},
+        "out": {
+          "box": {
+            "w": 2
+          },
+          "n": 1
+        }
+      },
+      "breaks": [
+        "REC-15"
+      ],
+      "answer": "refused"
+    },
+    {
+      "name": "next record: refused, a record with a cell and without the value of a minted entry key",
+      "rules": [
+        "REC-15",
+        "REC-10"
+      ],
+      "protocol": "Chain",
+      "function": "next record",
+      "record": {
+        "protocol": "sha256:a1ef18d26b43391e1a4d2671f948cda809612de21e23e02eb9dd559cd7cca2b3",
+        "seed": {},
+        "entry": {},
+        "cells": [
+          {
+            "keys": {},
+            "values": {
+              "item": "apples"
+            },
+            "messages": [
+              "Ask"
+            ]
+          }
+        ]
+      },
+      "outcome": {
+        "outcome": "accepted",
+        "message": "Quote",
+        "keys": {
+          "id": "C-1",
+          "r": "1"
+        },
+        "in": {
+          "item": "apples"
+        },
+        "out": {
+          "price": "2.50"
+        }
+      },
+      "breaks": [
+        "REC-15"
+      ],
+      "answer": "refused"
+    },
+    {
+      "name": "next record: refused, a cell with an extra member",
+      "rules": [
+        "REC-16",
+        "REC-10"
+      ],
+      "protocol": "Race",
+      "function": "next record",
+      "record": {
+        "protocol": "sha256:7adeb0a794d78e234d50bc91739584f0ba8e28ca0b6342e3ba4b76dfe866aca0",
+        "seed": {
+          "id": "R-1"
+        },
+        "entry": {},
+        "cells": [
+          {
+            "keys": {},
+            "values": {
+              "p": "from a"
+            },
+            "messages": [
+              "Left"
+            ],
+            "extra": 1
+          }
+        ]
+      },
+      "outcome": {
+        "outcome": "accepted",
+        "message": "Count",
+        "keys": {
+          "id": "R-1"
+        },
+        "in": {},
+        "out": {
+          "box": {
+            "w": 2
+          },
+          "n": 1
+        }
+      },
+      "breaks": [
+        "REC-16"
+      ],
+      "answer": "refused"
+    },
+    {
       "name": "a role that the protocol has not",
       "rules": [
         "TPL-1"

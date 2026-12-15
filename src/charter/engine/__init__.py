@@ -115,8 +115,9 @@ as its sole problem.
   engine.
 * `engine.apply(record, outcome)` returns a new record with the message and
   its values inserted if `outcome` is `accepted`, or returns `record`
-  unchanged otherwise. `engine.step(record, transaction)` composes
-  `decide` followed by `apply`.
+  unchanged otherwise. A record of another protocol, or of another version
+  of the same protocol, raises :class:`InvalidRecord`.
+  `engine.step(record, transaction)` composes `decide` followed by `apply`.
 * `engine.enabled(record, role)` returns templates of messages `role` may
   currently send: `{"protocol": ..., "message": ..., "keys": {...}, "in": {...}, "supply": [...]}`.
   Everything except `supply` (minted keys and produced non-keys) is fixed by

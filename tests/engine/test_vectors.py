@@ -218,6 +218,8 @@ def _cases() -> list[dict[str, Any]]:
             more = {"role": role}
         if function == RECEIVED:
             more = {"sent": {**RIGHT, "in": {}}}
+        if function == NEXT_RECORD:
+            more = {"outcome": ENGINES["Race"].decide(left, COUNT)}
         return {"name": name, "rules": [rule, "REC-10"], "protocol": "Race", "function": function,
                 "record": _changed(left, change), **more, "breaks": [rule]}
 
@@ -349,6 +351,21 @@ def _cases() -> list[dict[str, Any]]:
          "protocol": "Desk", "function": NEXT_RECORD, "record": nobody, "outcome": ENGINES["Desk"].receive(nobody, sent_tell)},
         {"name": "two messages in the other order make the same record", "rules": ["UNI-1", "ENG-2"], "protocol": "Desk",
          "function": NEXT_RECORD, "record": only_quote, "outcome": ENGINES["Desk"].receive(only_quote, sent_ask)},
+        # The outcome is accepted for ``left``; the record is ``left`` with one header or cell defect.
+        refused_record("next record: refused, a record with no seed", "REC-1", without_seed, NEXT_RECORD),
+        refused_record("next record: refused, a record of another protocol", "REC-2",
+                       lambda r: r.update(protocol="sha256:" + "0" * 64), NEXT_RECORD),
+        {**refused_record("next record: refused, a record of another protocol with an outcome that is not accepted", "REC-2",
+                          lambda r: r.update(protocol="sha256:" + "0" * 64), NEXT_RECORD), "outcome": conflict},
+        refused_record("next record: refused, a seed without an external parameter", "REC-3", lambda r: r.update(seed={}), NEXT_RECORD),
+        refused_record("next record: refused, cells that are not a list", "REC-4", lambda r: r.update(cells={}), NEXT_RECORD),
+        refused_record("next record: refused, an external entry key under entry", "REC-15",
+                       lambda r: r.update(entry={"id": "R-1"}), NEXT_RECORD),
+        {"name": "next record: refused, a record with a cell and without the value of a minted entry key",
+         "rules": ["REC-15", "REC-10"], "protocol": "Chain", "function": NEXT_RECORD,
+         "record": _changed(asked, lambda r: r.update(entry={})), "outcome": ENGINES["Chain"].decide(asked, QUOTE_1),
+         "breaks": ["REC-15"]},
+        refused_record("next record: refused, a cell with an extra member", "REC-16", lambda r: r["cells"][0].update(extra=1), NEXT_RECORD),
 
         # -- 9.6: the message templates of a role ----------------------------------------------------
         {"name": "a role that the protocol has not", "rules": ["TPL-1"], "protocol": "Race", "function": TEMPLATES,

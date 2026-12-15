@@ -894,7 +894,7 @@ Each cell stores the record's state for one binding of non-entry keys. The cell 
 
 **REC-9.** Every parameter value in `seed`, `entry`, and `cells` MUST be a valid value of its parameter's type in normal form (section 6). [ours]
 
-**REC-10.** If a record violates any of rules REC-1 through REC-4 or REC-15 through REC-22, an engine MUST refuse the record and MUST NOT return an outcome, next record, completion boolean, or template list. [ours]
+**REC-10.** If a record violates any of rules REC-1 through REC-4 or REC-15 through REC-22, an engine MUST refuse the record and MUST NOT return an outcome, next record, completion boolean, or template list. The function of section 9.5 is exempt from this requirement for a record that violates only rules among REC-17 through REC-22. [ours]
 
 When refusing a record, an engine returns `{"record": "refused", "rules": [...]}`, with `rules` formatted as specified for loaders in section 3.1.
 
@@ -1157,7 +1157,11 @@ Note: Any value in the outcome already stored in the record is left as-is; becau
 
 Note: ENG-2 consults the protocol definition only for entry keys and parameter homes; it does not re-evaluate acceptance rules. A caller storing accepted outcomes can reconstruct the exact record from the first record by replaying them in any order.
 
-Note: Behavior is defined only for an outcome produced by the first or fifth engine function for the same input record; behavior for arbitrary synthetic outcomes is undefined.
+Note: This function refuses a record that violates REC-1 through REC-4, REC-15, or REC-16, whether or not the outcome is `accepted` (REC-10). REC-2 in particular prevents an engine from applying an outcome to a record of another protocol, or of another version of the same protocol. Without that check, a message declared by both versions would be inserted into the other version's record, and the result could satisfy every record rule under that version's engine.
+
+Note: The exemption in REC-10 exists because the first and fifth engine functions validate REC-17 through REC-22 before they return an outcome for a record. Behavior of this function on a record violating only rules among REC-17 through REC-22 is undefined.
+
+Note: For a record that this function does not refuse, behavior is defined only for an outcome produced by the first or fifth engine function for the same input record; behavior for arbitrary synthetic outcomes is undefined. An outcome does not identify its protocol, so an engine cannot detect an outcome that was produced under another protocol.
 
 Basis of the uniqueness and placement note: proved in `docs/theory/compact_record_proofs.md`, section 4; verified empirically by `tests/engine/test_section_9_reading.py`.
 

@@ -178,11 +178,11 @@ def test_two_cells_are_two_places_when_the_values_of_their_keys_are_not_equal() 
 
 
 def test_the_next_record_checks_the_form_of_what_it_is_handed() -> None:
-    """``apply`` is defined for an outcome that ``decide`` or ``receive``
-    gave for the same record, so the record was checked then.  Of a record
-    it checks the members, that the cells are a list, and the members of
-    each cell.  An accepted outcome that does not fit the record is an
-    error, and never a record with two values."""
+    """``apply`` validates the record's header and the shape of each cell
+    (``REC-1`` to ``REC-4``, ``REC-15``, ``REC-16``).  ``decide`` and
+    ``receive`` validate the remaining rules before returning an outcome.
+    An accepted outcome that conflicts with the record raises
+    ``InvalidOutcome``."""
     start = ENGINE.initial_record({"id": "R-1"})
     outcome = ENGINE.decide(start, LEFT)
     with pytest.raises(InvalidRecord) as refused:
@@ -194,6 +194,14 @@ def test_the_next_record_checks_the_form_of_what_it_is_handed() -> None:
     with pytest.raises(InvalidRecord) as refused:
         ENGINE.apply({"protocol": HASH, "seed": {"id": "R-1"}, "entry": {}, "cells": ["Left"]}, outcome)     # type: ignore[list-item]
     assert refused.value.rules == ["REC-16"]
+    for seed in ({}, {"id": "R-1", "other": 1}, None):
+        with pytest.raises(InvalidRecord) as refused:
+            ENGINE.apply({**start, "seed": seed}, outcome)     # type: ignore[typeddict-item]
+        assert refused.value.rules == ["REC-3"]
+    for entry in ([], 5, None, {"id": "R-1"}):
+        with pytest.raises(InvalidRecord) as refused:
+            ENGINE.apply({**start, "entry": entry}, outcome)     # type: ignore[typeddict-item]
+        assert refused.value.rules == ["REC-15"]
 
     has_left = ENGINE.apply(start, outcome)
     with pytest.raises(InvalidOutcome, match="already has the message 'Left'"):
@@ -204,6 +212,36 @@ def test_the_next_record_checks_the_form_of_what_it_is_handed() -> None:
         ENGINE.apply(start, {"outcome": "accepted", "message": "Nope", "keys": {"id": "R-1"}, "in": {}, "out": {}})
     with pytest.raises(InvalidOutcome, match="its 'out' has a value for each of"):
         ENGINE.apply(start, {"outcome": "accepted", "message": "Left", "keys": {"id": "R-1"}, "in": {}, "out": {}})
+
+
+def test_apply_rejects_a_record_of_another_version_of_the_protocol() -> None:
+    """Both versions declare ``X`` and ``Y`` identically, and the second adds
+    ``Z``.  If ``apply`` accepted the first version's record, a ``Y`` decided
+    under the second version would produce a record that is valid under the
+    first, and no later check would detect the mix-up."""
+    source = """protocol P {
+      roles { a: Agent; b: Agent; }
+      bindings { id: String @key; p: String; q: String; r: String; }
+      messages { a -> b.X { out id; out p; } b -> a.Y { in id; in p; out q; } %s }
+    }"""
+    first, second = (
+        Engine(Compiler().compile_one(parse_charter(text), "P", text))
+        for text in (source.replace(" r: String;", "") % "", source % "b -> a.Z { in id; in p; out r; }")
+    )
+
+    def after_x(engine: Engine) -> Any:
+        x = {"protocol": engine.rules.hash, "message": "X", "keys": {}, "out": {"id": "I", "p": "one"}}
+        return engine.step(engine.initial_record({}), x)["record"]
+
+    of_first, of_second = after_x(first), after_x(second)
+    assert {**of_first, "protocol": None} == {**of_second, "protocol": None}
+    for message, out in (("Y", {"q": "two"}), ("Z", {"r": "three"})):
+        accepted = second.decide(of_second, {"protocol": second.rules.hash, "message": message, "keys": {"id": "I"}, "out": out})
+        assert accepted["outcome"] == "accepted"
+        for outcome in (accepted, {"outcome": "duplicate"}):
+            with pytest.raises(InvalidRecord) as refused:
+                second.apply(of_first, outcome)     # type: ignore[arg-type]
+            assert refused.value.rules == ["REC-2"]
 
 
 def test_the_next_record_does_not_change_the_record_that_it_is_handed() -> None:
