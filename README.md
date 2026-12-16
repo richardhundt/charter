@@ -95,7 +95,7 @@ engine.done(theirs)                           # True when this record satisfies 
 
 ## Artifacts & specification status
 
-Version `0.2.0` provides an end-to-end draft of the specification alongside a portable Python reference implementation. Architectural decisions and peer-model design rationale are recorded in [docs/founding.md](docs/founding.md).
+Version `0.2.1` provides an end-to-end draft of the specification alongside a portable Python reference implementation. Architectural decisions and peer-model design rationale are recorded in [docs/founding.md](docs/founding.md).
 
 | Artifact | Location | Status |
 |---|---|---|
